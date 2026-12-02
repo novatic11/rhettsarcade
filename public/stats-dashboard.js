@@ -1,4 +1,5 @@
 import {timeLabel} from './arcade-model.js';
+import {achievementReward} from './rewards-model.js';
 import {statsOverview,filterAchievements,filterRecords} from './stats-dashboard-model.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -16,6 +17,7 @@ function goalText(a){return a.unit==='seconds'?timeLabel(a.current)+' / '+timeLa
 function achievement(a,gameById){
  const n=el('article','sd-award'+(a.unlocked?' sd-earned':'')),top=el('div','sd-award-top'),badge=el('span','sd-badge',a.unlocked?'✦':'◇');badge.setAttribute('aria-hidden','true');
  top.append(badge,el('span','sd-kicker',a.gameTitle),el('span','sd-award-status',a.unlocked?'Unlocked':'To earn'));n.append(top,el('h3','',a.title),el('p','sd-award-description',a.description));
+ const reward=achievementReward(a.id),chip=el('span','reward-chip reward-'+reward.tier,reward.name+' · +'+reward.xp+' XP · +'+reward.tokens+' ◆');chip.title='Earns '+reward.xp+' XP and '+reward.tokens+' Tokens for your profile';n.append(chip);
  const foot=el('div','sd-award-foot');foot.append(el('span','',a.unlocked?(a.at?'Recognized '+date(a.at):'Recognized from your save'):goalText(a)));
  if(a.gameId&&gameById.has(a.gameId))foot.append(link(gameById.get(a.gameId),'Play'));
  n.append(progress(a.progress,a.title+': '+(a.unlocked?'unlocked':goalText(a))),foot);return n;

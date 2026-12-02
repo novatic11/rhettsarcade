@@ -1,0 +1,332 @@
+/* ==========================================================================
+   Rhett's Arcade — Shop themes
+   Bought with Tokens in the Shop (see themes.js). Same token set as themes.css,
+   plus a few whole-page decorations scoped to html[data-theme=…].
+   ========================================================================== */
+[data-theme=liminal],[data-theme=win95],[data-theme=wii],[data-theme=skeuo]{--tint-amount:46%;--tint-against:#1a1200}
+[data-theme=gameboy]{--tint-amount:0%;--tint-against:#0f380f}
+
+/* ---------- Liminal (The Backrooms) ---------- */
+[data-theme=liminal]{
+  color-scheme:light;
+  --font-body:'Helvetica Neue',Arial,'Segoe UI',sans-serif;
+  --font-display:'VT323','Courier Prime','Courier New',monospace;
+  --font-mono:'VT323','Courier Prime','Courier New',monospace;
+  --display-weight:400;--display-tracking:.02em;--display-case:uppercase;--ds:1.18;--label-tracking:.14em;
+  --bg:#c9b45e;
+  --page-bg:url('/theme-art/liminal-wall.svg') 0 0/56px 64px,#c9b45e;
+  --text:#2a220c;--text-muted:#463a15;--text-faint:#56491d;--heading:#1f1806;
+  --accent:#6b5410;--accent-strong:#574409;--accent-text:#4f3d08;--on-accent:#fff6cf;--accent-soft:#6b541024;--accent-2:#2f7d3a;
+  --success:#1f6e2e;--success-soft:#1f6e2e1f;--danger:#a3221a;--danger-soft:#b3261e1f;--warning:#7a5000;
+  --surface:#ece1a8;--surface-bg:linear-gradient(180deg,#f1e7b4,#e6d998);--surface-2:#e2d58f;--surface-sunken:#f4ecc4;--surface-hover:#f3eabb;
+  --line:#b19c50;--line-strong:#8c7a36;
+  --radius-lg:4px;--radius:3px;--radius-sm:2px;--radius-pill:3px;--border-w:1px;
+  --shadow-sm:0 2px 6px #3b2f0a33;--shadow:0 8px 24px #3b2f0a40;--shadow-lg:0 24px 60px #2a200880;--card-hover-shadow:0 14px 34px #3b2f0a59;
+  --glass:none;
+  --sidebar-bg:radial-gradient(#4b401f 1px,transparent 1.6px) 0 0/6px 6px,linear-gradient(180deg,#3d3419,#2f2812);--sidebar-text:#efe4a6;--sidebar-muted:#bcab68;--sidebar-line:#54471f;
+  --nav-hover:#4c411f;--nav-active-bg:#f6edba;--nav-active-text:#2a220c;--nav-active-mark:#fffbe0;
+  --topbar-bg:linear-gradient(90deg,#00000017 1px,transparent 1px) 0 0/72px 100%,linear-gradient(#ebe6cf,#ddd7bb);--topbar-text:#3a3118;--topbar-line:#a99f78;
+  --btn-bg:#efe5b0;--btn-text:#2a220c;--btn-line:#8c7a36;--btn-hover-bg:#f7efc6;--btn-shadow:inset 0 -2px 0 #c9b45e;
+  --primary-bg:#2f7d3a;--primary-text:#f2ffe9;--primary-line:#1d5a26;--primary-hover-bg:#379245;--primary-shadow:0 0 18px #4fd16459;
+  --input-bg:#f6efcb;--input-line:#8c7a36;--input-text:#2a220c;
+  --chip-bg:transparent;--chip-text:#3d3312;--chip-line:#a8944a;--chip-hover-bg:#e8dc9f;--chip-active-bg:#3a3118;--chip-active-text:#f6edba;--chip-active-line:#3a3118;
+  --hero-bg:#2b2410;--hero-shade:#2a2310;--hero-text:#f6ecb6;--hero-muted:#ddd08f;
+  --dialog-bg:#efe5b0;--dialog-head-bg:#3a3118;--dialog-head-text:#f6edba;--close-bg:#a3221a;--close-text:#ffffff;--close-line:#6e1610;
+  --scrim:#1d170599;--focus:#1f1806;
+  --scrollbar:#8c7a36;
+}
+
+/* ---------- Windows 95 ---------- */
+[data-theme=win95]{
+  color-scheme:light;
+  --font-body:'MS Sans Serif','Microsoft Sans Serif',Tahoma,Geneva,'Segoe UI',sans-serif;
+  --font-display:'MS Sans Serif','Microsoft Sans Serif',Tahoma,Geneva,'Segoe UI',sans-serif;
+  --font-mono:'Fixedsys','Lucida Console',Consolas,monospace;
+  --display-weight:700;--display-tracking:0;--display-case:none;--ds:.9;--label-tracking:.03em;
+  --bg:#008080;
+  --page-bg:#008080;
+  --text:#000000;--text-muted:#262626;--text-faint:#3a3a3a;--heading:#000000;
+  --accent:#000080;--accent-strong:#0000a8;--accent-text:#000080;--on-accent:#ffffff;--accent-soft:#0000801a;--accent-2:#008080;
+  --success:#005e00;--success-soft:#00640014;--danger:#a00000;--danger-soft:#a0000014;--warning:#6b5000;
+  --surface:#c0c0c0;--surface-bg:#c0c0c0;--surface-2:#d4d0c8;--surface-sunken:#ffffff;--surface-hover:#cbcbcb;
+  --line:#808080;--line-strong:#404040;
+  --radius-lg:0;--radius:0;--radius-sm:0;--radius-pill:0;--border-w:1px;
+  --bevel:inset -1px -1px #0a0a0a,inset 1px 1px #ffffff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;
+  --shadow-sm:var(--bevel);--shadow:var(--bevel);--shadow-lg:var(--bevel),4px 4px 0 #00000059;--card-hover-shadow:var(--bevel);
+  --glass:none;
+  --sidebar-bg:#c0c0c0;--sidebar-text:#000000;--sidebar-muted:#3a3a3a;--sidebar-line:#808080;
+  --nav-hover:#000080;--nav-active-bg:#000080;--nav-active-text:#ffffff;--nav-active-mark:#000080;
+  --topbar-bg:linear-gradient(90deg,#000080,#1084d0);--topbar-text:#ffffff;--topbar-line:#000000;
+  --btn-bg:#c0c0c0;--btn-text:#000000;--btn-line:#0a0a0a;--btn-hover-bg:#c8c8c8;--btn-shadow:inset 1px 1px #ffffff,inset -1px -1px #808080,inset 2px 2px #dfdfdf;
+  --primary-bg:#c0c0c0;--primary-text:#000000;--primary-line:#000000;--primary-hover-bg:#cacaca;--primary-shadow:inset 1px 1px #ffffff,inset -1px -1px #808080,inset 2px 2px #dfdfdf,0 0 0 1px #000000;
+  --input-bg:#ffffff;--input-line:#808080;--input-text:#000000;
+  --chip-bg:#c0c0c0;--chip-text:#000000;--chip-line:#808080;--chip-hover-bg:#d4d0c8;--chip-active-bg:#000080;--chip-active-text:#ffffff;--chip-active-line:#000080;
+  --hero-bg:#000080;--hero-shade:#000080;--hero-text:#ffffff;--hero-muted:#dcdcff;
+  --dialog-bg:#c0c0c0;--dialog-head-bg:linear-gradient(90deg,#000080,#1084d0);--dialog-head-text:#ffffff;--close-bg:#c0c0c0;--close-text:#000000;--close-line:#000000;
+  --scrim:#00000040;--focus:#000000;
+  --scrollbar:#c0c0c0;
+}
+
+/* ---------- Game Boy ---------- */
+[data-theme=gameboy]{
+  color-scheme:light;
+  --font-body:'Pixelify Sans','VT323',ui-monospace,Consolas,monospace;
+  --font-display:'Press Start 2P','Pixelify Sans',ui-monospace,monospace;
+  --font-mono:'Pixelify Sans',ui-monospace,Consolas,monospace;
+  --display-weight:400;--display-tracking:0;--display-case:uppercase;--ds:.6;--label-tracking:.06em;
+  --bg:#9bbc0f;
+  --page-bg:linear-gradient(#8bac0f40 1px,transparent 1px) 0 0/4px 4px,linear-gradient(90deg,#8bac0f40 1px,transparent 1px) 0 0/4px 4px,#9bbc0f;
+  --text:#0f380f;--text-muted:#173f17;--text-faint:#1f4a1f;--heading:#0f380f;
+  --accent:#0f380f;--accent-strong:#306230;--accent-text:#0f380f;--on-accent:#9bbc0f;--accent-soft:#0f380f1f;--accent-2:#306230;
+  --success:#0f380f;--success-soft:#0f380f1a;--danger:#7a1a3a;--danger-soft:#7a1a3a1f;--warning:#306230;
+  --surface:#8bac0f;--surface-bg:#8bac0f;--surface-2:#9bbc0f;--surface-sunken:#a9c82a;--surface-hover:#94b511;
+  --line:#306230;--line-strong:#0f380f;
+  --radius-lg:0;--radius:0;--radius-sm:0;--radius-pill:0;--border-w:2px;
+  --shadow-sm:3px 3px 0 #306230;--shadow:4px 4px 0 #306230;--shadow-lg:6px 6px 0 #0f380f;--card-hover-shadow:6px 6px 0 #0f380f;
+  --glass:none;
+  --sidebar-bg:linear-gradient(180deg,#d6d4cb,#bebbb1);--sidebar-text:#25255a;--sidebar-muted:#4b4b74;--sidebar-line:#a6a398;
+  --nav-hover:#c9c6bb;--nav-active-bg:#8bac0f;--nav-active-text:#0f380f;--nav-active-mark:#9a2257;
+  --topbar-bg:linear-gradient(#9a2257,#9a2257) 0 calc(100% - 12px)/38% 3px no-repeat,linear-gradient(#2c2c8c,#2c2c8c) 0 calc(100% - 6px)/38% 3px no-repeat,#5b5f6e;--topbar-text:#eceaf4;--topbar-line:#3d404b;
+  --btn-bg:#9bbc0f;--btn-text:#0f380f;--btn-line:#0f380f;--btn-hover-bg:#8bac0f;--btn-shadow:2px 2px 0 #306230;
+  --primary-bg:#9a2257;--primary-text:#ffffff;--primary-line:#6a1238;--primary-hover-bg:#b02a65;--primary-shadow:0 3px 0 #6a1238;
+  --input-bg:#acc937;--input-line:#0f380f;--input-text:#0f380f;
+  --chip-bg:transparent;--chip-text:#0f380f;--chip-line:#306230;--chip-hover-bg:#8bac0f;--chip-active-bg:#0f380f;--chip-active-text:#9bbc0f;--chip-active-line:#0f380f;
+  --hero-bg:#0f380f;--hero-shade:#0f380f;--hero-text:#9bbc0f;--hero-muted:#8bac0f;
+  --dialog-bg:#9bbc0f;--dialog-head-bg:#0f380f;--dialog-head-text:#9bbc0f;--close-bg:#9a2257;--close-text:#ffffff;--close-line:#6a1238;
+  --scrim:#0f380f99;--focus:#9a2257;
+  --scrollbar:#306230;
+}
+
+/* ---------- Wii Menu ---------- */
+[data-theme=wii]{
+  color-scheme:light;
+  --font-body:'M PLUS Rounded 1c','Nunito','Segoe UI',system-ui,sans-serif;
+  --font-display:'M PLUS Rounded 1c','Nunito','Segoe UI',system-ui,sans-serif;
+  --font-mono:'M PLUS Rounded 1c',ui-monospace,monospace;
+  --display-weight:800;--display-tracking:-.01em;--display-case:none;--ds:1;--label-tracking:.08em;
+  --bg:#eceef0;
+  --page-bg:radial-gradient(1100px 500px at 50% -10%,#ffffff,transparent 70%),repeating-linear-gradient(180deg,#f3f4f5 0 3px,#e8eaec 3px 6px);
+  --text:#3b4044;--text-muted:#565d62;--text-faint:#646b70;--heading:#2f3438;
+  --accent:#34beed;--accent-strong:#1aa9dc;--accent-text:#086f99;--on-accent:#ffffff;--accent-soft:#34beed26;--accent-2:#8cdcf7;
+  --success:#237a31;--success-soft:#2c8a3a1a;--danger:#c42a40;--danger-soft:#d6334a1a;--warning:#8a6400;
+  --surface:#ffffff;--surface-bg:linear-gradient(180deg,#ffffff,#f5f6f7);--surface-2:#f1f2f3;--surface-sunken:#ffffff;--surface-hover:#fafbfc;
+  --line:#d3d8dc;--line-strong:#b9c3c9;
+  --radius-lg:26px;--radius:20px;--radius-sm:14px;--radius-pill:999px;--border-w:2px;
+  --shadow-sm:0 2px 6px #00000012;--shadow:0 8px 22px #0000001c;--shadow-lg:0 24px 60px #0000002e;--card-hover-shadow:0 0 0 3px #34beed,0 0 24px #34beed80;
+  --glass:none;
+  --sidebar-bg:linear-gradient(180deg,#fbfbfc,#eceef0);--sidebar-text:#4a5055;--sidebar-muted:#6c7378;--sidebar-line:#dde1e4;
+  --nav-hover:#e8f7fd;--nav-active-bg:#ffffff;--nav-active-text:#086f99;--nav-active-mark:#34beed;
+  --topbar-bg:#ffffffe6;--topbar-text:#4a5055;--topbar-line:#d3d8dc;
+  --btn-bg:linear-gradient(180deg,#ffffff,#eef0f2);--btn-text:#3b4044;--btn-line:#b9c3c9;--btn-hover-bg:linear-gradient(180deg,#ffffff,#e3f6fd);--btn-shadow:0 2px 0 #c5ccd1;
+  --primary-bg:#ffffff;--primary-text:#086f99;--primary-line:#34beed;--primary-hover-bg:#e6f7fd;--primary-shadow:0 0 0 2px #34beed40,0 3px 0 #9fdff4;
+  --input-bg:#ffffff;--input-line:#b9c3c9;--input-text:#3b4044;
+  --chip-bg:#ffffff;--chip-text:#4a5055;--chip-line:#d3d8dc;--chip-hover-bg:#f0faff;--chip-active-bg:#087aa8;--chip-active-text:#ffffff;--chip-active-line:#087aa8;
+  --hero-bg:linear-gradient(180deg,#ffffff,#eef0f2);--hero-shade:#f6f7f8;--hero-text:#2f3438;--hero-muted:#565d62;
+  --dialog-bg:#f7f8f9;--dialog-head-bg:linear-gradient(180deg,#ffffff,#e9ecee);--dialog-head-text:#2f3438;--close-bg:#ffffff;--close-text:#086f99;--close-line:#34beed;
+  --scrim:#2f343866;--focus:#0a8fc4;
+  --scrollbar:#b9c3c9;
+}
+
+/* ---------- GeoCities ---------- */
+[data-theme=geocities]{
+  color-scheme:dark;
+  --font-body:'Comic Sans MS','Comic Neue','Chalkboard SE','Comic Sans',cursive;
+  --font-display:'Comic Sans MS','Comic Neue','Chalkboard SE','Comic Sans',cursive;
+  --font-mono:'Courier New',Courier,monospace;
+  --display-weight:700;--display-tracking:0;--display-case:none;--ds:1;--label-tracking:.06em;
+  --bg:#000010;
+  --page-bg:url('/theme-art/stars.svg') 0 0/240px 240px,#000010;
+  --text:#ffffff;--text-muted:#dcdcff;--text-faint:#bdbdf0;--heading:#ffff00;
+  --accent:#00ffff;--accent-strong:#66ffff;--accent-text:#00ffff;--on-accent:#000000;--accent-soft:#00ffff22;--accent-2:#ff00ff;
+  --success:#00ff66;--success-soft:#00ff6622;--danger:#ff6060;--danger-soft:#ff505026;--warning:#ffcc00;
+  --surface:#000080;--surface-bg:#000080;--surface-2:#00006a;--surface-sunken:#000044;--surface-hover:#0000a0;
+  --line:#8080ff;--line-strong:#c0c0c0;
+  --radius-lg:0;--radius:0;--radius-sm:0;--radius-pill:0;--border-w:3px;
+  --shadow-sm:none;--shadow:none;--shadow-lg:6px 6px 0 #000000;--card-hover-shadow:0 0 14px #ff00ff;
+  --glass:none;
+  --sidebar-bg:#000000;--sidebar-text:#7cfc00;--sidebar-muted:#ffcc00;--sidebar-line:#ff00ff;
+  --nav-hover:#330033;--nav-active-bg:#ff00ff;--nav-active-text:#000000;--nav-active-mark:#ffff00;
+  --topbar-bg:#000080;--topbar-text:#ffff00;--topbar-line:#ff00ff;
+  --btn-bg:#c0c0c0;--btn-text:#000000;--btn-line:#c0c0c0;--btn-hover-bg:#dcdcdc;--btn-shadow:none;
+  --primary-bg:#00ff00;--primary-text:#000000;--primary-line:#00aa00;--primary-hover-bg:#ffff00;--primary-shadow:3px 3px 0 #ff00ff;
+  --input-bg:#ffffff;--input-line:#c0c0c0;--input-text:#000000;
+  --chip-bg:transparent;--chip-text:#00ffff;--chip-line:#00ffff;--chip-hover-bg:#000080;--chip-active-bg:#ffff00;--chip-active-text:#000000;--chip-active-line:#ffff00;
+  --hero-bg:#000000;--hero-shade:#000000;--hero-text:#ffff00;--hero-muted:#ffffff;
+  --dialog-bg:#000080;--dialog-head-bg:#800080;--dialog-head-text:#ffff00;--close-bg:#c0c0c0;--close-text:#000000;--close-line:#ffffff;
+  --scrim:#000000b3;--focus:#ffff00;
+  --scrollbar:#c0c0c0;
+}
+
+/* ---------- Skeuomorphism (iOS 6) ---------- */
+[data-theme=skeuo]{
+  color-scheme:light;
+  --font-body:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --font-display:Georgia,'Times New Roman',serif;
+  --font-mono:Menlo,Consolas,monospace;
+  --display-weight:700;--display-tracking:0;--display-case:none;--ds:1;--label-tracking:.08em;
+  --bg:#c08a4f;
+  --page-bg:url('/theme-art/wood.svg') 0 0/640px 420px,#c08a4f;
+  --text:#2b1708;--text-muted:#3b230f;--text-faint:#4a2d14;--heading:#2b1708;
+  --accent:#2f6fd6;--accent-strong:#2459b3;--accent-text:#1b4a99;--on-accent:#ffffff;--accent-soft:#2f6fd61f;--accent-2:#3c8a3c;
+  --success:#2a7030;--success-soft:#2e7d321a;--danger:#a3221a;--danger-soft:#b3261e1a;--warning:#7a5000;
+  --surface:#fbf7ee;--surface-bg:linear-gradient(180deg,#fffdf7,#f3ecdc);--surface-2:#f4ede0;--surface-sunken:#fffdf8;--surface-hover:#fffaf0;
+  --line:#d8c9ad;--line-strong:#a88b5e;
+  --radius-lg:12px;--radius:10px;--radius-sm:7px;--radius-pill:999px;--border-w:1px;
+  --shadow-sm:inset 0 1px 0 #ffffff,0 2px 4px #3b1f0a4d;--shadow:inset 0 1px 0 #ffffffb3,0 8px 18px #3b1f0a59,0 2px 3px #3b1f0a40;--shadow-lg:0 30px 60px #1e0f0480;--card-hover-shadow:inset 0 1px 0 #ffffff,0 16px 30px #3b1f0a73;
+  --glass:none;
+  --sidebar-bg:url('/theme-art/linen.svg') 0 0/180px 180px,#2c2f33;--sidebar-text:#e7e9ec;--sidebar-muted:#a4aab2;--sidebar-line:#1a1c1f;
+  --nav-hover:#ffffff14;--nav-active-bg:linear-gradient(180deg,#6f9fe8,#3a78dc 55%,#2f6fd6);--nav-active-text:#ffffff;--nav-active-mark:#8fb8ff;
+  --topbar-bg:linear-gradient(180deg,#8f5e37,#6b4123);--topbar-text:#fbe8cf;--topbar-line:#3e2311;
+  --btn-bg:linear-gradient(180deg,#fdfdfd,#e0e0e0);--btn-text:#333333;--btn-line:#9a9a9a;--btn-hover-bg:linear-gradient(180deg,#ffffff,#ebebeb);--btn-shadow:inset 0 1px 0 #ffffff,0 1px 2px #00000033;
+  --primary-bg:linear-gradient(180deg,#8ab6f5 0%,#4c8be8 50%,#2f6fd6 51%,#3a7be0 100%);--primary-text:#ffffff;--primary-line:#1f4f9e;--primary-hover-bg:linear-gradient(180deg,#9dc3f8 0%,#5c97ec 50%,#3a7be0 51%,#4887e6 100%);--primary-shadow:inset 0 1px 0 #ffffff80,0 2px 4px #00000044;
+  --input-bg:#fffdf8;--input-line:#a88b5e;--input-text:#2b1708;
+  --chip-bg:linear-gradient(180deg,#fdf8ef,#eadfc8);--chip-text:#3b230f;--chip-line:#a88b5e;--chip-hover-bg:#fffaf0;--chip-active-bg:linear-gradient(180deg,#555a62,#2c2f33);--chip-active-text:#ffffff;--chip-active-line:#1a1c1f;
+  --hero-bg:radial-gradient(120% 140% at 30% 15%,#3f8a46,#1f5a28 72%);--hero-shade:#1f5a28;--hero-text:#fffbe8;--hero-muted:#dcefd3;
+  --dialog-bg:#fbf7ee;--dialog-head-bg:linear-gradient(180deg,#8f5e37,#6b4123);--dialog-head-text:#fbe8cf;--close-bg:linear-gradient(180deg,#f08a7a,#c8341f 55%,#b02a18);--close-text:#ffffff;--close-line:#7a1810;
+  --scrim:#1e0f0480;--focus:#2f6fd6;
+  --scrollbar:#a88b5e;
+}
+
+/* ==========================================================================
+   Whole-page decorations
+   ========================================================================== */
+
+/* ----- Liminal: wallpaper, buzzing lights and a camcorder running ----- */
+html[data-theme=liminal] body::before{background:radial-gradient(70% 38% at 50% 0,#fffbe066,transparent 70%),radial-gradient(120% 90% at 50% 50%,transparent 55%,#2a200a59 100%);animation:liminal-hum 9s steps(1) infinite}
+@keyframes liminal-hum{0%,100%{opacity:1}61%{opacity:.82}62%{opacity:1}63%{opacity:.88}64%{opacity:1}}
+html[data-theme=liminal] body::after{content:'● REC  TAPE 07';position:fixed;inset:0;z-index:50;pointer-events:none;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 26px 22px 0;color:#c8321f;font:22px/1 'VT323','Courier New',monospace;letter-spacing:.08em;text-shadow:0 0 6px #ffffff88;
+  background:repeating-linear-gradient(180deg,#2a200a10 0 1px,transparent 1px 4px),
+  linear-gradient(#fff8c8cc,#fff8c8cc) left 14px top calc(var(--topbar-h) + 14px)/34px 2px no-repeat,linear-gradient(#fff8c8cc,#fff8c8cc) left 14px top calc(var(--topbar-h) + 14px)/2px 34px no-repeat,
+  linear-gradient(#fff8c8cc,#fff8c8cc) right 14px top calc(var(--topbar-h) + 14px)/34px 2px no-repeat,linear-gradient(#fff8c8cc,#fff8c8cc) right 14px top calc(var(--topbar-h) + 14px)/2px 34px no-repeat,
+  linear-gradient(#fff8c8cc,#fff8c8cc) left 14px bottom 14px/34px 2px no-repeat,linear-gradient(#fff8c8cc,#fff8c8cc) left 14px bottom 14px/2px 34px no-repeat}
+html[data-theme=liminal] .main-shell{position:relative}
+html[data-theme=liminal] .breadcrumb i{background:#c8321f;animation:liminal-rec 1.2s steps(1) infinite}
+@keyframes liminal-rec{50%{opacity:0}}
+html[data-theme=liminal] .topbar{box-shadow:0 6px 22px #fffbe055}
+html[data-theme=liminal] .brand{color:#f6edba}
+html[data-theme=liminal] .brand-name{font-size:22px;letter-spacing:.04em}
+html[data-theme=liminal] :is(.sidebar .nav-count,.request-notification-count){background:#f6edba;color:#2a220c}
+html[data-theme=liminal] .brand-icon{background:#f6edba;color:#2a220c;box-shadow:0 0 18px #fffbe0aa}
+html[data-theme=liminal] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading){max-width:none;padding:24px 26px;border:1px solid var(--line-strong);background:linear-gradient(90deg,#f1e7b4 0%,#f1e7b4f0 38%,#f1e7b499 62%,transparent 100%),url('/theme-art/liminal-hall.svg') right center/cover no-repeat,#c9b45e;box-shadow:var(--shadow)}
+html[data-theme=liminal] :is(h1,.feature-info h2){text-shadow:2px 0 0 #c8321f40,-2px 0 0 #2f7d3a33}
+html[data-theme=liminal] .card-art img{filter:sepia(.22) saturate(.9)}
+html[data-theme=liminal] .game-card:hover .card-art img{filter:none}
+html[data-theme=liminal] .primary{text-transform:uppercase;letter-spacing:.08em}
+html[data-theme=liminal] :is(.collection-heading,.choice-header,.toolbar) :is(h2,p,span,label){text-shadow:0 1px 0 #f3e6a080}
+html[data-theme=liminal] #toast{background:#2a220c;color:#f6edba;font-family:'VT323',monospace;font-size:20px;letter-spacing:.04em}
+html[data-theme=liminal] ::selection{background:#2f7d3a;color:#fff}
+
+/* ----- Windows 95: a grey window on a teal desktop ----- */
+html[data-theme=win95] body{font-size:14px}
+html[data-theme=win95] .main-shell>main{width:calc(100% - 36px);margin:18px auto 0;background:#c0c0c0;box-shadow:var(--bevel)}
+html[data-theme=win95] .main-shell>main::before{content:'C:\\ARCADE\\LIBRARY.EXE';display:flex;align-items:center;height:26px;margin:-32px calc(var(--gutter) * -1 + 3px) 26px;padding:0 6px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font:700 13px/1 var(--font-body);background-clip:padding-box;border-top:3px solid #c0c0c0}
+html[data-theme=win95] .hub-mode .main-shell>main::before{content:'C:\\ARCADE\\HUB.EXE'}
+html[data-theme=win95] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading,.choice-header){max-width:none;padding:16px 18px;background:#ffffff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf}
+html[data-theme=win95] .choice-header{padding:6px 10px;margin-bottom:0;background:linear-gradient(90deg,#000080,#1084d0);box-shadow:none}
+html[data-theme=win95] .choice-heading{color:#fff;font-size:15px}
+html[data-theme=win95] .choice-heading>span{color:#ffff80}
+html[data-theme=win95] .featured{border:0;box-shadow:var(--bevel);padding:3px}
+html[data-theme=win95] :is(input:not([type=range],[type=radio],[type=checkbox],[type=file]),select,textarea),html[data-theme=win95] .search{border-color:transparent;box-shadow:inset 1px 1px #808080,inset -1px -1px #ffffff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf}
+html[data-theme=win95] :is(.primary,.play-link,.secondary-action,.random,.sd-button,.sd-tab,.filters button,.details-link,.browse-options button):active{box-shadow:inset 1px 1px #0a0a0a,inset -1px -1px #ffffff,inset 2px 2px #808080!important;transform:translate(1px,1px)}
+html[data-theme=win95] .play-link{background:var(--btn-bg);color:#000;border-color:#0a0a0a;box-shadow:var(--btn-shadow)}
+html[data-theme=win95] .play-link:hover{background:#c8c8c8;color:#000;border-color:#0a0a0a}
+html[data-theme=win95] .details-link{color:#000080;text-decoration:underline}
+html[data-theme=win95] .sidebar{border-right:0;box-shadow:var(--bevel)}
+html[data-theme=win95] .sidebar nav a:hover,html[data-theme=win95] .sidebar nav button:hover{color:#ffffff}
+html[data-theme=win95] .sidebar nav .nav-active{box-shadow:none}
+html[data-theme=win95] .brand-icon{background:#008080;color:#fff;box-shadow:var(--bevel)}
+html[data-theme=win95] .game-card:hover,html[data-theme=win95] .game-card:focus-within{transform:none;border-color:var(--line)}
+html[data-theme=win95] .card-art{border-bottom:2px solid #808080}
+html[data-theme=win95] .main-shell>footer{max-width:none;margin:22px 0 0;padding:8px 14px;align-items:center;background:#c0c0c0;box-shadow:inset 0 1px #dfdfdf,inset 0 2px #ffffff;color:#000}
+html[data-theme=win95] .main-shell>footer b{color:#000}
+html[data-theme=win95] .main-shell>footer::before{content:'Start';order:-1;padding:3px 10px 3px 26px;font-weight:700;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 2h6v6H1z' fill='%23f03'/%3E%3Cpath d='M9 2h6v6H9z' fill='%230b0'/%3E%3Cpath d='M1 9h6v6H1z' fill='%2300f'/%3E%3Cpath d='M9 9h6v6H9z' fill='%23fc0'/%3E%3C/svg%3E") 6px center/14px no-repeat,#c0c0c0;box-shadow:var(--bevel)}
+html[data-theme=win95] #toast{background:#ffffe1;color:#000;border:1px solid #000;border-radius:0;font-weight:400}
+html[data-theme=win95] ::selection{background:#000080;color:#fff}
+html[data-theme=win95] *{scrollbar-color:#c0c0c0 #dfdfdf}
+@media (min-width:901px){
+  html[data-theme=win95] .sidebar{padding-left:42px}
+  html[data-theme=win95] .sidebar::before{content:'Arcade 95';position:absolute;left:3px;top:3px;bottom:3px;width:28px;padding:12px 0;background:linear-gradient(0deg,#000080,#1084d0);color:#c0c0c0;writing-mode:vertical-rl;transform:rotate(180deg);font:900 21px/28px Arial,sans-serif;letter-spacing:.02em;text-align:start}
+}
+
+/* ----- Game Boy: a dot-matrix screen in a plastic shell ----- */
+html[data-theme=gameboy] :is(.card-art img,.feature-background,.quest-cover,.update-identity img,.continue-game img,.sd-spotlight>img,.sd-record-identity img,.detail-preview img){filter:grayscale(1) contrast(1.15) sepia(1) hue-rotate(38deg) saturate(2.4) brightness(.82)}
+html[data-theme=gameboy] .game-card:hover .card-art img{filter:none}
+html[data-theme=gameboy] .primary{border-radius:999px;text-transform:uppercase;letter-spacing:.06em}
+html[data-theme=gameboy] .brand-icon{border-radius:50%;background:#9a2257;color:#fff;box-shadow:0 3px 0 #6a1238}
+html[data-theme=gameboy] .sidebar{border-right:4px solid #a6a398;box-shadow:inset -6px 0 12px #00000014}
+html[data-theme=gameboy] .sidebar nav .nav-active{box-shadow:inset 4px 0 0 #9a2257,inset 0 0 0 2px #306230}
+html[data-theme=gameboy] .topbar{border-bottom-width:4px}
+html[data-theme=gameboy] .breadcrumb i{width:9px;height:9px;background:#e8343a;box-shadow:0 0 8px #ff4a50}
+html[data-theme=gameboy] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading){max-width:none;padding:22px 24px;border:4px solid #0f380f;background:#8bac0f;box-shadow:inset 0 0 0 4px #9bbc0f,6px 6px 0 #306230}
+html[data-theme=gameboy] :is(.card-body h3,.hub-heading h1,.page-heading h1,.sd-heading h1){line-height:1.45}
+html[data-theme=gameboy] .online-dot,html[data-theme=gameboy] .status-dot{border-radius:0}
+html[data-theme=gameboy] #toast{background:#0f380f;color:#9bbc0f;border-radius:0;border:2px solid #9bbc0f}
+html[data-theme=gameboy] ::selection{background:#0f380f;color:#9bbc0f}
+html[data-theme=gameboy] .avatar,html[data-theme=gameboy] .online-avatar{border-radius:0}
+@media (min-width:901px) and (min-height:900px){
+  html[data-theme=gameboy] .sidebar::after{content:'';position:absolute;right:20px;bottom:76px;width:58px;height:46px;pointer-events:none;background:repeating-linear-gradient(-60deg,transparent 0 7px,#8f8c82 7px 11px);-webkit-mask:linear-gradient(#000,#000);opacity:.75;transform:skewY(-30deg)}
+}
+
+/* ----- Wii Menu: channels, stripes and a cyan glow ----- */
+html[data-theme=wii] .main-shell>footer{max-width:none;margin-top:24px;padding:58px var(--gutter) 26px;background:url('/theme-art/wii-bar.svg') center top/100% 100% no-repeat;color:#565d62}
+html[data-theme=wii] .game-card{border-color:#c5ccd1;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
+html[data-theme=wii] .game-card:hover,html[data-theme=wii] .game-card:focus-within{border-color:#34beed;transform:scale(1.025)}
+html[data-theme=wii] .card-art{margin:6px 6px 0;border-radius:calc(var(--radius) - 6px);overflow:hidden}
+html[data-theme=wii] .brand-icon{border-radius:50%;background:#ffffff;color:#34beed;border:3px solid #34beed;box-shadow:0 0 14px #34beed66}
+html[data-theme=wii] .sidebar nav .nav-active{box-shadow:inset 0 0 0 2px #34beed,0 0 12px #34beed55}
+html[data-theme=wii] .primary{font-weight:800}
+html[data-theme=wii] .primary:hover{box-shadow:0 0 0 3px #34beed,0 0 18px #34beed80}
+html[data-theme=wii] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading){max-width:none;padding:22px 28px;border:2px solid #d3d8dc;border-radius:var(--radius-lg);background:linear-gradient(180deg,#ffffff,#f1f3f4);box-shadow:var(--shadow-sm)}
+html[data-theme=wii] #toast{background:#ffffff;color:#2f3438;border:2px solid #34beed;border-radius:999px;box-shadow:0 0 20px #34beed66}
+html[data-theme=wii] ::selection{background:#34beed;color:#fff}
+
+/* ----- GeoCities: welcome to my homepage! ----- */
+html[data-theme=geocities] .main-shell main a:not(.primary,.play-link,.secondary-action,.junkyard-link,.brand,.profile-mark,[data-hub-nav],.sd-link,.card-art,.continue-game){color:#00ff66;text-decoration:underline}
+html[data-theme=geocities] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){background:linear-gradient(90deg,#ff3b3b,#ffa500,#ffff00,#00ff66,#00ffff,#4d7bff,#ff00ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+html[data-theme=geocities] .main-shell>main::before{content:'';display:block;height:14px;margin:-8px 0 24px;background:repeating-linear-gradient(45deg,#ffcc00 0 14px,#111 14px 28px);border:2px solid #ffcc00}
+html[data-theme=geocities] :is(.toolbar,.collection-heading,.hub-heading,.sd-heading){border-bottom:4px solid;border-image:linear-gradient(90deg,#ff3b3b,#ffa500,#ffff00,#00ff66,#00ffff,#4d7bff,#ff00ff) 1;padding-bottom:14px}
+html[data-theme=geocities] :is(.game-card,.sd-panel,.quest-card,.profile-panel,.profile-stat,.shop-card,.update-entry,.settings-form){border-style:ridge}
+html[data-theme=geocities] :is(.secondary-action,.random,.sd-button,.browse-options button,.save-transfer button,.save-dialog-actions button){border-style:outset}
+html[data-theme=geocities] :is(.secondary-action,.random,.sd-button,.browse-options button,.save-transfer button,.save-dialog-actions button):active{border-style:inset}
+html[data-theme=geocities] .primary{border-style:outset;font-weight:700;text-transform:uppercase}
+html[data-theme=geocities] .eyebrow{color:#ff00ff}
+html[data-theme=geocities] .collection-note i,html[data-theme=geocities] .breadcrumb i{animation:geo-blink 1s steps(1) infinite;background:#ff0000}
+@keyframes geo-blink{50%{opacity:0}}
+html[data-theme=geocities] .new-update{animation:geo-blink 1.2s steps(1) infinite}
+html[data-theme=geocities] .brand-icon{background:#ff00ff;color:#ffff00;border:3px outset #ff66ff}
+html[data-theme=geocities] .topbar{border-bottom:4px solid;border-image:linear-gradient(90deg,#ff3b3b,#ffa500,#ffff00,#00ff66,#00ffff,#4d7bff,#ff00ff) 1}
+html[data-theme=geocities] .main-shell>footer{flex-direction:column;align-items:center;text-align:center;color:#c0c0c0}
+html[data-theme=geocities] .main-shell>footer::after{content:'Visitors: 0 0 0 4 2 0 · Best viewed at 800 × 600 · Sign my guestbook!';padding:4px 10px;background:#000;border:2px inset #808080;color:#00ff66;font:700 13px/1.4 'Courier New',monospace;letter-spacing:.06em}
+html[data-theme=geocities] #toast{background:#ffff00;color:#000;border:3px outset #ffff66;border-radius:0}
+html[data-theme=geocities] ::selection{background:#ff00ff;color:#ffff00}
+
+/* ----- Skeuomorphism: a wooden shelf, felt and leather ----- */
+html[data-theme=skeuo] .topbar{position:sticky}
+html[data-theme=skeuo] .topbar::after{content:'';position:absolute;left:10px;right:10px;bottom:6px;border-bottom:2px dashed #e9c79c80;pointer-events:none}
+html[data-theme=skeuo] .topbar::before{content:'';position:absolute;left:10px;right:10px;top:6px;border-top:2px dashed #e9c79c59;pointer-events:none}
+html[data-theme=skeuo] .breadcrumb{text-shadow:0 -1px 0 #3e2311}
+html[data-theme=skeuo] .sidebar{border-right:1px solid #111;box-shadow:inset -1px 0 0 #ffffff12}
+html[data-theme=skeuo] .sidebar :is(a,button,.brand,span,small,p){text-shadow:0 -1px 0 #000a}
+html[data-theme=skeuo] .sidebar nav .nav-active{box-shadow:inset 0 1px 0 #ffffff66,0 1px 3px #000a}
+html[data-theme=skeuo] .brand{color:#ffffff}
+html[data-theme=skeuo] .sidebar .nav-count{background:#ffffff26;color:#ffffff}
+html[data-theme=skeuo] .brand-icon{background:linear-gradient(180deg,#8ab6f5,#2f6fd6);color:#fff;border-radius:11px;box-shadow:inset 0 1px 0 #ffffffaa,0 2px 5px #000a}
+html[data-theme=skeuo] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading){max-width:none;padding:24px 28px;border-radius:12px;background:var(--hero-bg);color:#fffbe8;outline:2px dashed #ffffff5c;outline-offset:-10px;box-shadow:inset 0 2px 10px #0006,0 6px 14px #3b1f0a66}
+html[data-theme=skeuo] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading) :is(h1,p,.eyebrow,.hub-description,.sd-since,span){color:#fffbe8;text-shadow:0 2px 0 #0007}
+html[data-theme=skeuo] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading) .quest-clock{color:var(--text-muted);text-shadow:none}
+html[data-theme=skeuo] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading) .quest-clock span{color:var(--text-muted);text-shadow:none}
+html[data-theme=skeuo] :is(.collection-heading,.choice-header,.toolbar,.updates-toolbar,.main-shell>footer) :is(h2,p,span,label,b),html[data-theme=skeuo] .main-shell>footer{color:#2b1708;text-shadow:0 1px 0 #f0c99a99}
+html[data-theme=skeuo] .collection-note{color:#2b1708}
+html[data-theme=skeuo] .game-grid{padding-bottom:6px}
+html[data-theme=skeuo] .game-card{border-color:#c9b48f}
+html[data-theme=skeuo] .card-art{border-bottom:1px solid #c9b48f}
+html[data-theme=skeuo] .primary{text-shadow:0 -1px 0 #0005}
+html[data-theme=skeuo] .featured{border:6px solid #6b4123;box-shadow:inset 0 0 0 1px #3e2311,0 10px 22px #3b1f0a73}
+html[data-theme=skeuo] #toast{background:linear-gradient(180deg,#4a4f57,#2c2f33);color:#fff;border:1px solid #111;border-radius:10px;text-shadow:0 -1px 0 #000}
+html[data-theme=skeuo] ::selection{background:#2f6fd6;color:#fff}
+
+html[data-profile=chromebook][data-theme=liminal] body::before,html[data-profile=chromebook][data-theme=liminal] body::after{display:none}
+@media (max-width:900px){
+  html[data-theme=win95] .main-shell>main{width:calc(100% - 16px);margin-top:10px}
+  html[data-theme=liminal] body::after{font-size:18px;padding:0 16px 14px 0}
+}

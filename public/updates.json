@@ -1,5 +1,19 @@
 [
   {
+    "id": "profiles-and-shop",
+    "gameId": null,
+    "date": "2026-12-02T00:24:12.246Z",
+    "title": "Profiles, levels and the Shop",
+    "summary": "Link your save password to get a profile with a username, levels, XP and Tokens.",
+    "changes": [
+      "The new Profile tab links your save password (or helps you make one) and lets you claim a unique username.",
+      "Achievements and daily quests now earn XP and Tokens. Every level takes a little more XP than the last.",
+      "Your profile shows your level, XP, Tokens, achievements, quests, play time and more.",
+      "Spend Tokens in the new Shop on six themes (Liminal, Windows 95, Game Boy, Wii Menu, GeoCities and Skeuomorphism) and five profile pictures.",
+      "The online count now shows who is online and what they are playing."
+    ]
+  },
+  {
     "id": "backrooms-shops-redrawn",
     "gameId": "backrooms-for-science",
     "date": "2026-11-27T21:47:23.251Z",

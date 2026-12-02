@@ -1,5 +1,6 @@
 import {questRows} from './quests-model.js';
 import {timeLabel} from './arcade-model.js';
+import {QUEST_REWARD,DAILY_BONUS} from './rewards-model.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 let timer=null;
@@ -24,13 +25,14 @@ export function renderQuests({root,catalog,storage,onDetails}){
   const card=el('li','quest-card'+(q.done?' quest-done':'')),art=el('img','quest-cover');art.src=q.game.cover;art.alt='';art.loading='lazy';
   const body=el('div','quest-body'),top=el('div','quest-top');top.append(el('span','quest-number','Quest '+(i+1)),el('span','quest-game',q.game.title),el('span','quest-status',q.done?'✓ Complete':'In progress'));
   const bar=el('progress','quest-progress');bar.max=1;bar.value=q.progress;bar.setAttribute('aria-label',q.text+': '+(q.done?'complete':amount(q)));
-  const foot=el('div','quest-foot');foot.append(el('span','quest-amount',q.done?'Completed':amount(q)));
+  const foot=el('div','quest-foot');foot.append(el('span','quest-amount',q.done?'Completed':amount(q)),el('span','reward-chip','+'+QUEST_REWARD.xp+' XP · +'+QUEST_REWARD.tokens+' ◆'));
   const details=el('button','details-link','Details');details.type='button';details.onclick=()=>onDetails?.(q.game.id);
   const play=el('a','play-link launch',q.done?'Play again ↗':'Play ↗');play.href='?play='+encodeURIComponent(q.game.id);foot.append(details,play);
   body.append(top,el('h2','quest-text',q.text),bar,foot);card.append(art,body);list.append(card);
  });
  if(!data.rows.length)list.append(el('li','hub-empty','No quests today. Check back after the library loads.'));
  root.append(list);
+ const bonus=el('p','quest-bonus');bonus.append(el('strong','','Daily bonus: '),document.createTextNode('finish all three for an extra +'+DAILY_BONUS.xp+' XP and +'+DAILY_BONUS.tokens+' Tokens. '),Object.assign(el('a','','Rewards go to your profile.'),{href:'?view=profile'}));bonus.querySelector('a').dataset.hubNav='profile';root.append(bonus);
  root.append(el('p','quest-note',done===data.rows.length&&data.rows.length?'All done for today. Nice work — come back tomorrow for three more.':'Progress updates as you play. Quests count what you do after they’re dealt, so earlier records don’t count.'));
 
  const tick=()=>{if(!count.isConnected){clearInterval(timer);return;}const left=data.resetAt-Date.now();if(left<=0){clearInterval(timer);renderQuests({root,catalog,storage,onDetails});return;}count.textContent=untilLabel(left);};

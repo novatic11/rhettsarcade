@@ -1,6 +1,8 @@
 import {renderStatsDashboard} from './stats-dashboard.js';
 import {renderQuests,questsLeft} from './quests.js';
-import {checkQuests,rebaselineQuests} from './quests-model.js';
+import {checkQuests,rebaselineQuests,questsFor,questGames} from './quests-model.js';
+import {account} from './account.js';
+import {renderProfile,renderShop} from './profile.js';
 import {STATS_KEY,SETTINGS_KEY,validStats,validSettings,addSession,timeLabel,readJSON,gameRecord,achievementList,publicUpdateFeed} from './arcade-model.js';
 const q=s=>document.querySelector(s),node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 let info={},previews={},updates=[],view=null,active=null,ready=false,visible=!document.hidden,tickAt=performance.now(),settings=validSettings(readJSON(localStorage,SETTINGS_KEY)),stats=validStats(readJSON(localStorage,STATS_KEY));
@@ -9,17 +11,21 @@ function storeStats(value){stats=value;try{localStorage.setItem(STATS_KEY,JSON.s
 function syncAchievements(){
  const latest=validStats(readJSON(localStorage,STATS_KEY));let changed=false;for(const a of achievementList(localStorage,latest,catalog(),favoriteIds()))if(a.unlocked&&!latest.unlocked[a.id]){latest.unlocked[a.id]=Date.now();changed=true;}
  if(changed)storeStats(latest);else stats=latest;
+ if(changed)account.syncRewards();
 }
+// Names for reward toasts and the profile's reward history.
+window.arcadeAchievementTitle=id=>achievementList(localStorage,stats,catalog(),favoriteIds()).find(a=>a.id===id)?.title||null;
+window.arcadeQuestText=id=>{for(const g of questGames(catalog()))for(const q of questsFor(g))if(q.id===id)return q.text;return null;};
 function flush(){const now=performance.now(),dt=Math.min(15,Math.max(0,(now-tickAt)/1000));tickAt=now;if(active&&ready&&visible&&dt>0)storeStats(addSession(readJSON(localStorage,STATS_KEY),active.id,dt));syncQuests();}
 // Daily quests: mark finished ones, announce them, and keep the sidebar badge current.
 let questToastTimer;
 function syncQuests(){
  if(!catalog().length)return;let fresh=[];try{fresh=checkQuests(localStorage,catalog());}catch{return;}
  const left=questsLeft(localStorage,catalog()),badge=q('#quest-count');if(badge){badge.textContent=String(left);badge.hidden=!left;}
- if(fresh.length){const t=q('#toast');t.textContent=(fresh.length>1?fresh.length+' quests complete!':'Quest complete: '+fresh[0].text)+(left?'':' · All of today’s quests are done!');t.classList.add('show');clearTimeout(questToastTimer);questToastTimer=setTimeout(()=>t.classList.remove('show'),4500);if(view==='quests')renderQuestsView();}
+ if(fresh.length){account.syncRewards();const t=q('#toast');t.textContent=(fresh.length>1?fresh.length+' quests complete!':'Quest complete: '+fresh[0].text)+(left?'':' · All of today’s quests are done!');t.classList.add('show');clearTimeout(questToastTimer);questToastTimer=setTimeout(()=>t.classList.remove('show'),4500);if(view==='quests')renderQuestsView();}
 }
 function renderQuestsView(){renderQuests({root:q('#arcade-hub'),catalog:catalog(),storage:localStorage,onDetails:details});}
-function start(game,loaded=false){flush();active=game;ready=loaded;tickAt=performance.now();storeStats(addSession(readJSON(localStorage,STATS_KEY),game.id,0,true));}
+function start(game,loaded=false){window.arcadeThemes?.endPreview();flush();active=game;ready=loaded;tickAt=performance.now();storeStats(addSession(readJSON(localStorage,STATS_KEY),game.id,0,true));}
 function stop(){flush();active=null;ready=false;syncAchievements();if(view==='stats')renderStats();}
 q('#game-frame').addEventListener('load',()=>{if(active){ready=true;tickAt=performance.now();}});
 document.addEventListener('visibilitychange',()=>{flush();visible=!document.hidden;tickAt=performance.now();});
@@ -42,12 +48,13 @@ function settingsForm(){
 // Theme picker: each option shows a small preview painted with that theme's own colours (themes.css).
 let themePickers=0;
 function themePicker(){
- const api=window.arcadeThemes;if(!api)return null;
+ const api=window.arcadeThemes;if(!api)return null;const locked=api.list().filter(t=>!t.unlocked).length;
  const row=node('div','setting-row setting-theme'),copy=node('div'),title=node('p','setting-title','Theme'),picker=node('div','theme-picker'),name='arcade-theme-'+(++themePickers);
  title.id=name+'-label';
  copy.append(title,node('p','','Changes how the launcher looks on this browser. Games keep their own style.'));
+ if(locked){const more=node('a','details-link theme-shop-link',locked+' more '+(locked===1?'theme':'themes')+' in the Shop ↗');more.href='?view=shop';more.dataset.hubNav='shop';more.addEventListener('click',()=>q('#quick-settings').open&&q('#quick-settings').close());copy.append(more);}
  picker.setAttribute('role','radiogroup');picker.setAttribute('aria-labelledby',title.id);
- for(const theme of api.list()){
+ for(const theme of api.list().filter(t=>t.unlocked)){
   const option=node('label','theme-option'),input=node('input'),preview=node('span','theme-preview');
   input.type='radio';input.name=name;input.value=theme.id;input.dataset.arcadeTheme='';input.checked=theme.id===api.get();
   input.addEventListener('change',()=>{if(!input.checked)return;const saved=api.set(theme.id);document.querySelectorAll('[data-settings-status]').forEach(el=>el.textContent=saved?theme.name+' theme saved on this browser.':'This browser could not save your theme.');});
@@ -59,6 +66,8 @@ function themePicker(){
  row.append(copy,picker);return row;
 }
 addEventListener('arcade-theme-changed',event=>document.querySelectorAll('input[data-arcade-theme]').forEach(input=>{input.checked=input.value===event.detail;}));
+// Buying (or losing access to) a theme refreshes any open theme picker.
+addEventListener('arcade-themes-owned',()=>{for(const old of document.querySelectorAll('.setting-theme')){const fresh=themePicker();if(fresh)old.replaceWith(fresh);}});
 function quickSettings(){const dialog=q('#quick-settings');dialog.replaceChildren(dialogHeader('ARCADE SETTINGS','Make yourself comfortable.','quick-settings-title',dialog),settingsForm());dialog.showModal();applySettings();}
 q('#player-settings').addEventListener('click',quickSettings);
 
@@ -90,10 +99,18 @@ function renderUpdates(){
 function renderStats(){
  syncAchievements();renderStatsDashboard({root:q('#arcade-hub'),catalog:catalog(),stats,storage:localStorage,favorites:favoriteIds(),onDetails:details});
 }
+function renderProfileView(){syncAchievements();renderProfile({root:q('#arcade-hub'),catalog:catalog(),favorites:favoriteIds(),onDetails:details});}
+function renderShopView(){renderShop({root:q('#arcade-hub')});}
+// Profile and Shop follow the account (sign in, rewards, purchases).
+let lastAccount='';
+account.subscribe(state=>{const key=state.status+'|'+JSON.stringify(state.profile);if(key===lastAccount)return;lastAccount=key;if(view==='profile'&&!q('#profile-username:focus'))renderProfileView();if(view==='shop')renderShopView();});
 function renderSettings(){const root=q('#arcade-hub');root.replaceChildren(pageHeader('FEEL RIGHT AT HOME','Your arcade. Your settings.','One set of controls for the whole arcade, saved on this browser.'),settingsForm());applySettings();}
 function show(next){
- view=['updates','quests','stats','settings','requests','teasers','playtest'].includes(next)?next:null;q('#library').classList.toggle('hub-mode',!!view);q('#arcade-hub').hidden=!view;q('#arcade-hub').classList.toggle('stats-dashboard',view==='stats');document.querySelectorAll('[data-hub-nav]').forEach(a=>{a.classList.toggle('nav-active',a.dataset.hubNav===view);if(a.dataset.hubNav===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- if(!view){if(!q('#library').classList.contains('junkyard-mode')&&!q('#library').classList.contains('secret-mode'))q('.breadcrumb b').textContent='LIBRARY';return;}q('#library-nav').classList.remove('nav-active');q('#favorites-nav').classList.remove('nav-active');q('.breadcrumb b').textContent={updates:'WHAT’S NEW',quests:'QUESTS',stats:'YOUR STATS',settings:'SETTINGS',requests:'REQUESTS',teasers:'NEWS',playtest:'PLAYTEST'}[view];if(view==='playtest'){q('#arcade-hub').replaceChildren();if(window.arcadePlaytest){q('#arcade-hub').append(window.arcadePlaytest.page);window.arcadePlaytest.open();}}else if(view==='teasers'){q('#arcade-hub').replaceChildren();if(window.arcadeTeasers){q('#arcade-hub').append(window.arcadeTeasers.page);window.arcadeTeasers.open();}}else if(view==='requests'){q('#arcade-hub').replaceChildren();if(window.arcadeRequests){q('#arcade-hub').append(window.arcadeRequests.page);window.arcadeRequests.open();}}else ({updates:renderUpdates,quests:renderQuestsView,stats:renderStats,settings:renderSettings})[view]();
+ view=['profile','shop','updates','quests','stats','settings','requests','teasers','playtest'].includes(next)?next:null;
+ if(view!=='shop')window.arcadeThemes?.endPreview();
+ q('#arcade-hub').classList.remove('profile-page','shop-page');
+ if(view==='profile'&&document.documentElement.hasAttribute('data-profile-new')){delete document.documentElement.dataset.profileNew;try{localStorage.setItem('rhetts-arcade-profile-new-v1','seen');}catch{}}q('#library').classList.toggle('hub-mode',!!view);q('#arcade-hub').hidden=!view;q('#arcade-hub').classList.toggle('stats-dashboard',view==='stats');document.querySelectorAll('[data-hub-nav]').forEach(a=>{a.classList.toggle('nav-active',a.dataset.hubNav===view);if(a.dataset.hubNav===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+ if(!view){if(!q('#library').classList.contains('junkyard-mode')&&!q('#library').classList.contains('secret-mode'))q('.breadcrumb b').textContent='LIBRARY';return;}q('#library-nav').classList.remove('nav-active');q('#favorites-nav').classList.remove('nav-active');q('.breadcrumb b').textContent={profile:'PROFILE',shop:'SHOP',updates:'WHAT’S NEW',quests:'QUESTS',stats:'YOUR STATS',settings:'SETTINGS',requests:'REQUESTS',teasers:'NEWS',playtest:'PLAYTEST'}[view];if(view==='playtest'){q('#arcade-hub').replaceChildren();if(window.arcadePlaytest){q('#arcade-hub').append(window.arcadePlaytest.page);window.arcadePlaytest.open();}}else if(view==='teasers'){q('#arcade-hub').replaceChildren();if(window.arcadeTeasers){q('#arcade-hub').append(window.arcadeTeasers.page);window.arcadeTeasers.open();}}else if(view==='requests'){q('#arcade-hub').replaceChildren();if(window.arcadeRequests){q('#arcade-hub').append(window.arcadeRequests.page);window.arcadeRequests.open();}}else ({profile:renderProfileView,shop:renderShopView,updates:renderUpdates,quests:renderQuestsView,stats:renderStats,settings:renderSettings})[view]();
 }
 document.addEventListener('click',e=>{const a=e.target.closest('[data-hub-nav]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return;e.preventDefault();history.pushState({},'',a.href);stopGame();window.arcadeShowSecret?.(false);window.arcadeShowJunkyard?.(false);show(a.dataset.hubNav);scrollTo(0,0);});
 function libraryReady(){syncAchievements();syncQuests();const params=new URL(location.href).searchParams;if(view)show(view);else if(params.has('view')&&!params.has('play'))show(params.get('view'));const id=params.get('play');if(id&&!active&&q('#game-frame').hasAttribute('src')){const game=catalog().find(g=>g.id===id);if(game)start(game,q('#game-frame').contentDocument?.readyState==='complete');}}

@@ -11,7 +11,7 @@ export function decorateGameFile(relative,source){
  if(gamePage){
   let scripts='';
   if(!source.includes('src="/arcade-settings-bridge.js'))scripts+='<script src="/arcade-settings-bridge.js?v='+revision()+'"></script>';
-  if(!source.includes('src="/presence.js'))scripts+='<script src="/presence.js?v=2" data-game="'+gamePage[1]+'" defer></script>';
+  if(!source.includes('src="/presence.js'))scripts+='<script src="/presence.js?v=3" data-game="'+gamePage[1]+'" defer></script>';
   return source.replace(/<head\b[^>]*>/i,match=>match+scripts);
  }
  if(name==='games/rustbound-2/game.js'){

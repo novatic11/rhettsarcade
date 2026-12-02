@@ -30,23 +30,67 @@
   let lastUpdate = 0;
   let pageActive = true;
 
+  const PFPS = ['researcher', 'captain-duck', 'boss-square', 'astronaut', 'cabinet'];
+  const node = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+  function avatar(player) {
+    const box = node('span', 'online-avatar');
+    if (PFPS.includes(player.avatar)) {
+      const img = node('img');
+      img.src = '/pfps/' + player.avatar + '.svg';
+      img.alt = '';
+      box.append(img);
+    } else {
+      box.textContent = (player.username || '?').charAt(0).toUpperCase();
+      box.classList.add('online-initial');
+    }
+    return box;
+  }
+  function row(face, name, doing, playing, extra) {
+    const item = node('li', 'online-row' + (playing ? ' online-playing' : ''));
+    const copy = node('span', 'online-copy');
+    const who = node('strong', 'online-name');
+    who.append(name);
+    if (extra) who.append(extra);
+    copy.append(who, node('span', 'online-doing', doing));
+    item.append(face, copy);
+    return item;
+  }
   function render(data) {
     if (!counter) return;
     counter.textContent = data.online.toLocaleString() + ' online';
-    list.replaceChildren(...data.games.map(entry => {
-      const item = document.createElement('li');
-      const title = document.createElement('span');
-      const players = document.createElement('strong');
-      title.textContent = entry.title;
-      players.textContent = entry.players.toLocaleString() + (entry.players === 1 ? ' player' : ' players');
-      item.append(title, players);
-      return item;
-    }));
-    note.textContent = data.games.length ? '' : 'No games have active players.';
+    // Older servers only send per-game counts.
+    if (!Array.isArray(data.players)) {
+      list.replaceChildren(...data.games.map(entry => row(node('span', 'online-avatar online-guest', '★'), entry.title,
+        entry.players.toLocaleString() + (entry.players === 1 ? ' player' : ' players'), true)));
+      note.textContent = data.games.length ? '' : 'No games have active players.';
+      return;
+    }
+    const rows = data.players.map(player => {
+      const level = node('span', 'online-level', 'Lv ' + player.level);
+      const name = document.createDocumentFragment();
+      name.append(player.username);
+      if (player.you) name.append(node('span', 'online-you', ' (you)'));
+      return row(avatar(player), name, player.game ? 'Playing ' + player.game : 'Browsing the arcade', !!player.game, level);
+    });
+    for (const group of data.guests || []) {
+      const label = group.players === 1 ? 'Guest' : group.players.toLocaleString() + ' guests';
+      rows.push(row(node('span', 'online-avatar online-guest', '?'), label,
+        group.game ? 'Playing ' + group.game : 'Browsing the arcade', !!group.game));
+    }
+    list.replaceChildren(...rows);
+    note.textContent = rows.length ? '' : 'Nobody else is here right now.';
   }
+  window.arcadePresenceRender = render;
 
   function report(sessionId, extra) {
-    return JSON.stringify({ version: 2, session: sessionId, visitor, ...extra });
+    let key = null;
+    try { key = localStorage.getItem('rhetts-arcade-presence-key'); } catch {}
+    return JSON.stringify({ version: 2, session: sessionId, visitor, ...(key && /^[a-f0-9]{32}$/.test(key) ? { key } : {}), ...extra });
   }
 
   function leave(sessionId) {
@@ -163,6 +207,8 @@
     document.addEventListener(event, recordActivity, { passive: true });
   }
   window.addEventListener('online', refresh);
+  // Signing in or out changes the name this browser shows under.
+  window.addEventListener('arcade-presence-identity', () => refresh());
   setInterval(refresh, interval);
   refresh();
 })();

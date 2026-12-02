@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Captain Duck: a yellow duck in a shiny blue helmet by a pond">
+  <defs>
+    <linearGradient id="d-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ab8ff"/><stop offset="1" stop-color="#d4f0ff"/></linearGradient>
+    <linearGradient id="d-pond" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc4ef"/><stop offset="1" stop-color="#1f7ad0"/></linearGradient>
+    <radialGradient id="d-body" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3a8"/><stop offset=".65" stop-color="#ffd84a"/><stop offset="1" stop-color="#e0a020"/></radialGradient>
+    <linearGradient id="d-helm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset=".55" stop-color="#2a7ad0"/><stop offset="1" stop-color="#174f96"/></linearGradient>
+    <linearGradient id="d-beak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffab4a"/><stop offset="1" stop-color="#e2701c"/></linearGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#d-sky)"/>
+  <circle cx="132" cy="28" r="14" fill="#fff6c8" opacity=".9"/>
+  <path d="M0 118c30-8 50 4 80-2s50-8 80 0v44H0z" fill="url(#d-pond)"/>
+  <ellipse cx="26" cy="132" rx="18" ry="6" fill="#3fae5a"/><path d="M26 132l10-4" stroke="#2a8a44" stroke-width="2"/>
+  <ellipse cx="136" cy="140" rx="16" ry="5" fill="#3fae5a"/>
+  <path d="M40 150c8 3 16 3 24 0M98 152c8 3 16 3 24 0" stroke="#bfeaff" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- body -->
+  <ellipse cx="80" cy="124" rx="44" ry="26" fill="url(#d-body)"/>
+  <path d="M52 118c10 8 26 10 40 4" fill="none" stroke="#e0a020" stroke-width="3" stroke-linecap="round"/>
+  <!-- head -->
+  <circle cx="80" cy="78" r="34" fill="url(#d-body)"/>
+  <!-- helmet -->
+  <path d="M44 74c0-24 16-40 36-40s36 16 36 40c-8-6-20-9-36-9s-28 3-36 9z" fill="url(#d-helm)"/>
+  <path d="M42 74c10-7 22-10 38-10s28 3 38 10l-2 6c-10-6-22-8-36-8s-26 2-36 8z" fill="#123f7a"/>
+  <path d="M56 46c6-6 14-8 22-8" stroke="#d6eeff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>
+  <rect x="73" y="38" width="14" height="18" rx="3" fill="#ffd84a" stroke="#123f7a" stroke-width="2"/>
+  <path d="M80 42l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="#e2701c"/>
+  <!-- eyes -->
+  <ellipse cx="68" cy="86" rx="7" ry="8" fill="#fff"/><ellipse cx="92" cy="86" rx="7" ry="8" fill="#fff"/>
+  <circle cx="69.5" cy="87" r="4.2" fill="#1d1d2b"/><circle cx="90.5" cy="87" r="4.2" fill="#1d1d2b"/>
+  <circle cx="71" cy="85" r="1.5" fill="#fff"/><circle cx="92" cy="85" r="1.5" fill="#fff"/>
+  <path d="M60 78l12 3M100 78l-12 3" stroke="#7a4a10" stroke-width="3" stroke-linecap="round"/>
+  <!-- beak -->
+  <path d="M64 98c6-5 26-5 32 0-4 9-28 9-32 0z" fill="url(#d-beak)"/>
+  <path d="M66 99c8 2 20 2 28 0" stroke="#b9561a" stroke-width="1.5" fill="none"/>
+  <circle cx="56" cy="98" r="4" fill="#ff9a7a" opacity=".55"/><circle cx="104" cy="98" r="4" fill="#ff9a7a" opacity=".55"/>
+</svg>
