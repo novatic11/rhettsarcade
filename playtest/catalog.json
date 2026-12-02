@@ -8,5 +8,15 @@
     "cover": "/api/playtest/game/rustbound-2-helios/cover.svg",
     "coverAlt": "A rusty spacecraft against a planet",
     "url": "/api/playtest/game/rustbound-2-helios/index.html"
+  },
+  {
+    "id": "the-undercroft-2",
+    "title": "The Undercroft II",
+    "genre": "Action",
+    "description": "Grapple and flick through a stained-glass crypt while your weapons fire on their own. Pick your path through branching doors, build weapons and relics, and beat five wardens on the way down.",
+    "controls": "Click lanterns to grapple · Drag to flick · Esc to pause",
+    "cover": "/api/playtest/game/the-undercroft-2/cover.svg",
+    "coverAlt": "A hooded pilgrim hangs from a golden chain in front of a huge stained-glass rose window",
+    "url": "/api/playtest/game/the-undercroft-2/index.html"
   }
 ]
