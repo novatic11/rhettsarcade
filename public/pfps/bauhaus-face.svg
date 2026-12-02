@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Bauhaus Face: a face built from bold circles, squares and triangles in primary colors">
+  <rect width="160" height="160" fill="#f1e9d8"/>
+  <rect x="0" y="0" width="80" height="80" fill="#1d4e9e"/>
+  <path d="M80 0a80 80 0 0 1 80 80H80z" fill="#e3b505"/>
+  <rect x="80" y="80" width="80" height="80" fill="#1b1b1b"/>
+  <path d="M0 160V80a80 80 0 0 1 80 80z" fill="#d1352b"/>
+  <circle cx="80" cy="80" r="46" fill="#f1e9d8"/>
+  <circle cx="62" cy="70" r="11" fill="#1b1b1b"/><circle cx="62" cy="70" r="4" fill="#f1e9d8"/>
+  <rect x="88" y="60" width="20" height="20" fill="#d1352b"/>
+  <path d="M80 72l10 26H70z" fill="#e3b505"/>
+  <path d="M58 106a22 22 0 0 0 44 0z" fill="#1d4e9e"/>
+  <path d="M40 40h24" stroke="#f1e9d8" stroke-width="5"/><circle cx="132" cy="132" r="8" fill="#e3b505"/>
+  <path d="M120 22l18 18" stroke="#1b1b1b" stroke-width="5"/>
+</svg>

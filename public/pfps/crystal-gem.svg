@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Crystal Gem: a glossy faceted emerald glinting on dark velvet">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".45" r=".7"><stop stop-color="#3b2a5e"/><stop offset="1" stop-color="#0d0a1a"/></radialGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b5ffe1"/><stop offset="1" stop-color="#2bd39a"/></linearGradient>
+    <linearGradient id="b" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#1fb383"/><stop offset="1" stop-color="#0a6b4d"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5ef0b8"/><stop offset="1" stop-color="#0d8a60"/></linearGradient>
+    <radialGradient id="shine" cx=".5" cy=".5" r=".5"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#bg)"/>
+  <ellipse cx="80" cy="134" rx="46" ry="8" fill="#000" opacity=".45"/>
+  <path d="M46 52h68l22 22-56 62-56-62z" fill="#0f7a55"/>
+  <path d="M46 52l12 22h44l12-22z" fill="url(#a)"/>
+  <path d="M24 74l22-22 12 22z" fill="url(#c)"/><path d="M136 74l-22-22-12 22z" fill="url(#b)"/>
+  <path d="M24 74h34l22 62z" fill="#2bd39a"/><path d="M58 74h44l-22 62z" fill="url(#c)"/><path d="M102 74h34l-56 62z" fill="url(#b)"/>
+  <path d="M58 74l22-22 22 22z" fill="#d8fff0" opacity=".7"/>
+  <path d="M46 52h68l22 22-56 62-56-62z" fill="none" stroke="#e8fff6" stroke-width="1.2" opacity=".6"/>
+  <path d="M58 74l22 62M102 74l-22 62M24 74h112" stroke="#e8fff6" stroke-width=".8" opacity=".45"/>
+  <circle cx="64" cy="62" r="12" fill="url(#shine)" opacity=".8"/>
+  <path d="M118 28l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff"/><path d="M36 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#d8fff0"/><path d="M128 104l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#d8fff0"/>
+</svg>

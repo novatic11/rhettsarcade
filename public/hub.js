@@ -1,6 +1,6 @@
 import {renderStatsDashboard} from './stats-dashboard.js';
 import {renderQuests,questsLeft} from './quests.js';
-import {checkQuests,rebaselineQuests,questsFor,questGames} from './quests-model.js';
+import {checkQuests,rebaselineQuests,questsFor,questGames,checkWeekly,rebaselineWeekly,weeklyRows,weeklyFor,ARCADE_WEEKLY} from './quests-model.js';
 import {account} from './account.js';
 import {renderProfile,renderShop} from './profile.js';
 import {STATS_KEY,SETTINGS_KEY,validStats,validSettings,addSession,timeLabel,readJSON,gameRecord,achievementList,publicUpdateFeed} from './arcade-model.js';
@@ -15,13 +15,15 @@ function syncAchievements(){
 }
 // Names for reward toasts and the profile's reward history.
 window.arcadeAchievementTitle=id=>achievementList(localStorage,stats,catalog(),favoriteIds()).find(a=>a.id===id)?.title||null;
-window.arcadeQuestText=id=>{for(const g of questGames(catalog()))for(const q of questsFor(g))if(q.id===id)return q.text;return null;};
+window.arcadeQuestText=id=>{for(const q of ARCADE_WEEKLY)if(q.id===id)return q.text;for(const g of questGames(catalog()))for(const q of [...questsFor(g),...weeklyFor(g)])if(q.id===id)return q.text;return null;};
 function flush(){const now=performance.now(),dt=Math.min(15,Math.max(0,(now-tickAt)/1000));tickAt=now;if(active&&ready&&visible&&dt>0)storeStats(addSession(readJSON(localStorage,STATS_KEY),active.id,dt));syncQuests();}
 // Daily quests: mark finished ones, announce them, and keep the sidebar badge current.
 let questToastTimer;
 function syncQuests(){
- if(!catalog().length)return;let fresh=[];try{fresh=checkQuests(localStorage,catalog());}catch{return;}
- const left=questsLeft(localStorage,catalog()),badge=q('#quest-count');if(badge){badge.textContent=String(left);badge.hidden=!left;}
+ if(!catalog().length)return;let fresh=[],weekly=[];try{fresh=checkQuests(localStorage,catalog());weekly=checkWeekly(localStorage,catalog());}catch{return;}
+ let weekLeft=0;try{weekLeft=weeklyRows(localStorage,catalog()).rows.filter(w=>!w.done).length;}catch{}
+ const left=questsLeft(localStorage,catalog())+weekLeft,badge=q('#quest-count');
+ if(weekly.length&&!fresh.length)fresh=weekly.map(w=>({...w,text:'Weekly — '+w.text}));else fresh=[...fresh,...weekly];if(badge){badge.textContent=String(left);badge.hidden=!left;}
  if(fresh.length){account.syncRewards();const t=q('#toast');t.textContent=(fresh.length>1?fresh.length+' quests complete!':'Quest complete: '+fresh[0].text)+(left?'':' · All of today’s quests are done!');t.classList.add('show');clearTimeout(questToastTimer);questToastTimer=setTimeout(()=>t.classList.remove('show'),4500);if(view==='quests')renderQuestsView();}
 }
 function renderQuestsView(){renderQuests({root:q('#arcade-hub'),catalog:catalog(),storage:localStorage,onDetails:details});}
@@ -117,7 +119,7 @@ function libraryReady(){syncAchievements();syncQuests();const params=new URL(loc
 window.arcadeHub={show,details,start,stop,flush};
 addEventListener('arcade-library-ready',libraryReady);
 addEventListener('arcade-favorites-changed',()=>{for(const button of document.querySelectorAll('[data-favorite-id]')){const selected=favoriteIds().includes(button.dataset.favoriteId);button.textContent=selected?'♥':'♡';button.setAttribute('aria-pressed',String(selected));}syncAchievements();if(view==='stats')renderStats();});
-addEventListener('arcade-saves-restored',()=>{stats=validStats(readJSON(localStorage,STATS_KEY));try{if(catalog().length)rebaselineQuests(localStorage,catalog());}catch{}syncQuests();syncAchievements();window.arcadeRenderJunkyard?.();if(view)show(view);});
+addEventListener('arcade-saves-restored',()=>{stats=validStats(readJSON(localStorage,STATS_KEY));try{if(catalog().length){rebaselineQuests(localStorage,catalog());rebaselineWeekly(localStorage,catalog());}}catch{}syncQuests();syncAchievements();window.arcadeRenderJunkyard?.();if(view)show(view);});
 addEventListener('storage',e=>{if(e.key===SETTINGS_KEY){settings=validSettings(readJSON(localStorage,SETTINGS_KEY));applySettings();}if(e.key===STATS_KEY&&view==='stats')renderStats();if(e.key!==SETTINGS_KEY)syncQuests();});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applySettings);applySettings();libraryReady();
 Promise.all(['game-info.json','game-previews.json','updates.json'].map(file=>fetch(file).then(r=>{if(!r.ok)throw Error(file);return r.json();}))).then(([a,b,c])=>{info=a;previews=b;updates=Array.isArray(c)?c:[];if(view)show(view);}).catch(()=>{if(view==='updates')renderUpdates();});

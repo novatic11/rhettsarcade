@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Cinder Lander from Rustbound: a gold-foiled lander touching down on crimson plains">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1a1030"/><stop offset=".7" stop-color="#5a2a3a"/><stop offset="1" stop-color="#b2522f"/></linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b2522f"/><stop offset="1" stop-color="#5a2418"/></linearGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1b0"/><stop offset=".35" stop-color="#e2b23a"/><stop offset=".6" stop-color="#b07a16"/><stop offset="1" stop-color="#f4d27a"/></linearGradient>
+    <radialGradient id="dust" cx=".5" cy=".5" r=".5"><stop stop-color="#f6c7a0" stop-opacity=".8"/><stop offset="1" stop-color="#f6c7a0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#sky)"/>
+  <circle cx="128" cy="30" r="13" fill="#9cc4e8"/><circle cx="124" cy="27" r="3" fill="#7aa6cf"/><circle cx="132" cy="34" r="2" fill="#7aa6cf"/>
+  <g fill="#fff" opacity=".8"><circle cx="20" cy="20" r="1"/><circle cx="60" cy="12" r=".8"/><circle cx="96" cy="26" r=".9"/><circle cx="40" cy="44" r=".7"/></g>
+  <path d="M14 46h22M25 40v12M20 46l-3-3M30 46l3 3" stroke="#d9d4ea" stroke-width="2" opacity=".7"/>
+  <path d="M0 120c30-8 50 4 80-2s50-8 80 2v40H0z" fill="url(#ground)"/>
+  <path d="M0 128c20-4 40 2 60 0M100 134c20-4 40-2 60 2" stroke="#6e2a1a" stroke-width="2" fill="none" opacity=".6"/>
+  <ellipse cx="80" cy="126" rx="50" ry="10" fill="url(#dust)"/>
+  <path d="M56 98l-14 26M104 98l14 26M68 102l-6 22M92 102l6 22" stroke="#cfc3b0" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M36 124h14M110 124h14M56 124h12M92 124h12" stroke="#cfc3b0" stroke-width="4" stroke-linecap="round"/>
+  <path d="M50 74h60l6 26H44z" fill="url(#foil)" stroke="#5a3a12" stroke-width="2"/>
+  <path d="M56 80l10 14M74 78l6 16M92 80l8 14" stroke="#fff6c8" stroke-width="1.2" opacity=".6"/>
+  <path d="M60 44h40l8 30H52z" fill="#e8e4dc" stroke="#4a3a2e" stroke-width="2"/>
+  <path d="M68 52h24v12H68z" fill="#2b3a5a" stroke="#4a3a2e" stroke-width="2"/><path d="M70 54l8 8" stroke="#9cc4e8" stroke-width="2" opacity=".7"/>
+  <path d="M80 44V30M74 34h12" stroke="#cfc3b0" stroke-width="2.5"/><circle cx="80" cy="28" r="3" fill="#e03a2a"/>
+  <path d="M72 100l-4 8h24l-4-8z" fill="#4a4a52"/><path d="M74 108c2 6 4 8 6 10 2-2 4-4 6-10" fill="#ffd27a" opacity=".85"/>
+</svg>

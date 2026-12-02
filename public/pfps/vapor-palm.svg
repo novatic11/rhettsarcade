@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Vaporwave Palm: a palm tree against a striped sunset over a neon grid">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2b1055"/><stop offset=".55" stop-color="#d53a9d"/><stop offset="1" stop-color="#ff9a8b"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe66b"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient>
+    <clipPath id="sunclip"><circle cx="80" cy="84" r="40"/></clipPath>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1a0638"/><stop offset="1" stop-color="#3a0d63"/></linearGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#sky)"/>
+  <g clip-path="url(#sunclip)"><rect x="40" y="44" width="80" height="80" fill="url(#sun)"/><g fill="#d53a9d"><rect x="40" y="90" width="80" height="3"/><rect x="40" y="99" width="80" height="4"/><rect x="40" y="108" width="80" height="5"/><rect x="40" y="117" width="80" height="6"/></g></g>
+  <rect y="110" width="160" height="50" fill="url(#floor)"/>
+  <g stroke="#ff4fd8" stroke-width="1.2" opacity=".85">
+    <path d="M0 110h160M0 116h160M0 124h160M0 135h160M0 150h160"/>
+    <path d="M80 110v50M80 110L40 160M80 110L0 160M80 110l40 50M80 110l80 50M80 110L-40 160M80 110l120 50"/>
+  </g>
+  <g fill="#14072b">
+    <path d="M116 160c-2-30 0-56 8-80l4 1c-6 24-8 50-6 79z"/>
+    <path d="M126 80c-10-10-24-12-34-6 12-2 22 2 30 10zM126 80c-4-14-14-22-26-22 10 4 18 12 22 24zM126 80c6-12 18-18 30-16-10 2-20 8-26 18zM126 80c12-4 24 0 32 10-10-4-20-6-30-6zM126 80c-12 0-22 8-26 18 8-8 16-12 26-14zM126 80c2-12-2-24-10-30 4 8 6 18 6 30z"/>
+  </g>
+  <g fill="#5ef2ff" opacity=".9"><circle cx="24" cy="22" r="1.4"/><circle cx="48" cy="12" r="1"/><circle cx="136" cy="18" r="1.2"/><circle cx="100" cy="30" r=".9"/></g>
+  </svg>

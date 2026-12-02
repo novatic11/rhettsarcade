@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="The Boss from Square Off 2: a coral mech square with shoulder cannons in a comic halftone burst">
+  <defs>
+    <pattern id="half" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#ffd23f"/><circle cx="4" cy="4" r="2.2" fill="#ffb11a"/></pattern>
+  </defs>
+  <rect width="160" height="160" fill="url(#half)"/>
+  <path d="M80 80L0 20V0h34zM80 80L120 0h40v22zM80 80l80 40v40h-26zM80 80L36 160H0v-38z" fill="#fff4c9" opacity=".7"/>
+  <rect x="20" y="38" width="30" height="20" rx="4" fill="#34507d" stroke="#1b1a2e" stroke-width="4"/><rect x="2" y="42" width="20" height="12" rx="2" fill="#23395b" stroke="#1b1a2e" stroke-width="3"/>
+  <rect x="110" y="38" width="30" height="20" rx="4" fill="#34507d" stroke="#1b1a2e" stroke-width="4"/><rect x="138" y="42" width="20" height="12" rx="2" fill="#23395b" stroke="#1b1a2e" stroke-width="3"/>
+  <rect x="38" y="46" width="92" height="92" rx="14" fill="#b3123f"/>
+  <rect x="32" y="40" width="92" height="92" rx="14" fill="#ff2f63" stroke="#1b1a2e" stroke-width="5"/>
+  <rect x="32" y="40" width="92" height="20" rx="10" fill="#ff7a5c" stroke="#1b1a2e" stroke-width="4"/>
+  <rect x="42" y="66" width="72" height="34" rx="8" fill="#fff4c9" stroke="#1b1a2e" stroke-width="4"/>
+  <path d="M50 74l18 8M106 74l-18 8" stroke="#1b1a2e" stroke-width="5" stroke-linecap="round"/>
+  <rect x="56" y="82" width="10" height="9" fill="#1b1a2e"/><rect x="90" y="82" width="10" height="9" fill="#1b1a2e"/>
+  <path d="M54 112h48v10H54z" fill="#1b1a2e"/><path d="M62 112v10M70 112v10M78 112v10M86 112v10M94 112v10" stroke="#ff7a5c" stroke-width="2"/>
+  <circle cx="44" cy="50" r="3" fill="#1b1a2e"/><circle cx="112" cy="50" r="3" fill="#1b1a2e"/>
+  <path d="M8 120l10 6M6 134h12M148 120l-10 6M150 134h-12" stroke="#1b1a2e" stroke-width="3" stroke-linecap="round"/>
+</svg>

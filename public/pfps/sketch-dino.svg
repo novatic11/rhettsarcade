@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Sketchbook Dino: a pencil sketch of a friendly long-necked dinosaur on lined notebook paper">
+  <defs>
+    <pattern id="lines" width="160" height="12" patternUnits="userSpaceOnUse"><path d="M0 11.5h160" stroke="#a9c6e8" stroke-width=".8"/></pattern>
+    <filter id="pencil"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="2" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1.25" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0v4" stroke="#444" stroke-width=".9"/></pattern>
+  </defs>
+  <rect width="160" height="160" fill="#fdfcf6"/><rect width="160" height="160" fill="url(#lines)"/>
+  <path d="M24 0v160" stroke="#e8908a" stroke-width="1.2"/>
+  <path d="M52 104c-6-16 6-30 30-30 22 0 36 10 38 26z" fill="url(#hatch)" opacity=".4"/>
+  <g filter="url(#pencil)" fill="none" stroke="#2f2f2f" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 106c-4-22 12-36 38-36 26 0 42 14 42 32 0 4-2 6-6 6H52c-4 0-6-0-6-2z" stroke-width="2.6"/>
+    <path d="M47 105c-3-21 12-34 37-34 25 0 40 13 41 31" stroke-width="1" opacity=".55"/>
+    <path d="M62 76c-6-14-8-30-4-42 2-8 10-12 18-10 8 2 10 10 6 16" stroke-width="2.6"/>
+    <path d="M70 72c-4-12-4-26 0-34" stroke-width="2.2"/>
+    <path d="M58 28c-6-2-12 2-12 6 0 4 6 6 12 6" stroke-width="2.4"/>
+    <circle cx="66" cy="31" r="1.8" fill="#2f2f2f"/>
+    <path d="M48 36c3 2 6 2 8 0" stroke-width="1.8"/>
+    <path d="M124 100c10 0 18-4 24-12" stroke-width="2.6"/>
+    <path d="M56 108v18h10v-16M74 110v16h10v-16M98 110v16h10v-16M114 108v18h10v-18" stroke-width="2.4"/>
+    <path d="M72 84c4-4 10-4 14 0M96 84c4-4 10-4 14 0" stroke-width="1.6" opacity=".8"/>
+  </g>
+  <g filter="url(#pencil)" fill="none" stroke="#3b3b3b" stroke-width="1.4"><path d="M124 24l3 7 7 2-6 4 2 7-6-4-6 4 2-7-6-4 7-2z"/><path d="M40 132c20 4 60 4 96 0"/></g>
+  <text x="96" y="58" font-family="'Segoe Print','Comic Sans MS',cursive" font-size="11" fill="#555">hi!</text>
+</svg>

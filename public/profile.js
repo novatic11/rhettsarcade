@@ -1,6 +1,6 @@
 // Profile and Shop pages.
 import {account,avatarNode} from './account.js';
-import {levelInfo,xpForLevel,SHOP,TIERS,QUEST_REWARD,DAILY_BONUS,pfpSrc} from './rewards-model.js';
+import {levelInfo,xpForLevel,SHOP,TIERS,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,PFP_SETS,pfpSrc} from './rewards-model.js';
 import {statsOverview} from './stats-dashboard-model.js';
 import {questRows} from './quests-model.js';
 import {STATS_KEY,readJSON,timeLabel} from './arcade-model.js';
@@ -69,6 +69,7 @@ function renderNamePicker(root){
 
 function rewardLabel(id){
  if(id.startsWith('bonus:'))return ['All three daily quests',''];
+ if(id.startsWith('w:')){const [,,...rest]=id.split(':');return ['Weekly · '+(window.arcadeQuestText?.(rest.join(':'))||'Weekly quest'),''];}
  if(id.startsWith('q:')){const [,,...rest]=id.split(':');return ['Quest · '+(window.arcadeQuestText?.(rest.join(':'))||'Daily quest'),''];}
  return ['Achievement · '+(window.arcadeAchievementTitle?.(id.slice(2))||id.slice(2)),''];
 }
@@ -89,6 +90,7 @@ function renderReady(root,p,catalog,favorites,onDetails){
   ['Tokens',n(p.tokens),n(p.earned)+' earned in total'],
   ['Achievements',data.unlocked.length+' / '+data.achievements.length,p.achievements+' paid out to your profile'],
   ['Quests completed',n(p.quests),p.bonuses+(p.bonuses===1?' day':' days')+' with all three done'],
+  ['Weekly quests',n(p.weeklies||0),'+'+WEEKLY_REWARD.xp+' XP and +'+WEEKLY_REWARD.tokens+' Tokens each'],
   ['Daily streak',quests.streak+(quests.streak===1?' day':' days'),'Finish all three quests each day'],
   ['Time in games',timeLabel(data.total),'Counted while a game is open'],
   ['Games played',data.played.length+' / '+data.entries.length,data.main.played+' library · '+data.archives.played+' Archives'],
@@ -114,7 +116,7 @@ function renderReady(root,p,catalog,favorites,onDetails){
   pick.onclick=async()=>{if(p.avatar===id)return;pick.disabled=true;try{await account.equip(id);}catch(e){window.dispatchEvent(new CustomEvent('arcade-save-notice',{detail:e.message}));pick.disabled=false;}};
   picGrid.append(pick);
  }
- pics.append(picGrid);if(owned.length<6)pics.append(hubLink('shop','Get more in the Shop ↗','details-link'));
+ pics.append(picGrid);if(owned.length<=SHOP.filter(i=>i.kind==='pfp').length)pics.append(hubLink('shop','Get more in the Shop ↗','details-link'));
  // Recent rewards
  const recent=el('section','profile-panel'),list=el('ul','profile-recent');
  recent.append(el('h2','','Recent rewards'));
@@ -126,7 +128,7 @@ function renderReady(root,p,catalog,favorites,onDetails){
  // How to earn
  const earn=el('section','profile-panel profile-earn');earn.append(el('h2','','How to earn XP and Tokens'));
  const table=el('div','profile-earn-grid');
- for(const [what,xp,tokens,link]of [['Daily quest',QUEST_REWARD.xp,QUEST_REWARD.tokens,'quests'],['All three quests in a day (bonus)',DAILY_BONUS.xp,DAILY_BONUS.tokens,'quests'],...Object.values(TIERS).map(t=>[t.name+' achievement',t.xp,t.tokens,'stats'])]){
+ for(const [what,xp,tokens,link]of [['Daily quest',QUEST_REWARD.xp,QUEST_REWARD.tokens,'quests'],['All three quests in a day (bonus)',DAILY_BONUS.xp,DAILY_BONUS.tokens,'quests'],['Weekly quest',WEEKLY_REWARD.xp,WEEKLY_REWARD.tokens,'quests'],...Object.values(TIERS).map(t=>[t.name+' achievement',t.xp,t.tokens,'stats'])]){
   const row=el('div','profile-earn-row');row.append(el('span','',what),el('strong','','+'+xp+' XP'),el('strong','profile-earn-tokens','+'+tokens+' ◆'),hubLink(link,link==='quests'?'Quests':'Achievements','details-link'));table.append(row);
  }
  const levels=el('p','profile-panel-note','Level 2 takes '+xpForLevel(1)+' XP. Each level after that takes 25 XP more than the last, so level '+(info.level+1)+' needs '+n(info.need)+' XP.');
@@ -135,7 +137,7 @@ function renderReady(root,p,catalog,favorites,onDetails){
 }
 
 // ---------- Shop ----------
-let confirming=null,shopMessage='';
+let confirming=null,shopMessage='',pfpFilter='all';
 export function renderShop({root}){
  const s=account.state,p=s.profile,themes=window.arcadeThemes;root.replaceChildren();root.classList.add('shop-page');
  const head=el('header','hub-heading shop-heading'),copy=el('div');
@@ -183,11 +185,26 @@ export function renderShop({root}){
   card.append(preview,el('span','shop-ref','Inspired by '+item.ref),el('h3','',item.name),el('p','shop-note',item.note),actions(item));themeGrid.append(card);
  }
  themeSection.append(themeGrid);root.append(themeSection);
- const pfpSection=el('section','shop-section'),pfpGrid=el('div','shop-grid shop-pfps');
- pfpSection.append(el('h2','','Profile pictures'),el('p','shop-section-note','Show off in the online list. More are on the way.'));
- for(const item of SHOP.filter(i=>i.kind==='pfp')){
-  const card=el('article','shop-card'+(p?.items.includes(item.id)?' shop-owned-card':'')),img=el('img','shop-pfp');img.src=pfpSrc(item.pfp);img.alt=item.name+' profile picture';img.width=160;img.height=160;
-  card.append(img,el('h3','',item.name),el('p','shop-note',item.note),actions(item));pfpGrid.append(card);
+ // Profile pictures, grouped into sets with a filter row.
+ const pfps=SHOP.filter(i=>i.kind==='pfp'),pfpSection=el('section','shop-section shop-pfp-section');
+ pfpSection.append(el('h2','','Profile pictures'),el('p','shop-section-note',pfps.length+' pictures to show off in the online list.'));
+ const filters=el('div','shop-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Show profile pictures');
+ const counts={all:pfps.length,owned:pfps.filter(i=>p?.items.includes(i.id)).length};for(const set of PFP_SETS)counts[set.id]=pfps.filter(i=>i.set===set.id).length;
+ for(const [id,label]of [['all','All'],...PFP_SETS.map(set=>[set.id,set.name]),...(p?[['owned','Owned']]:[])]){
+  const b=button(label+' '+counts[id],'shop-filter',()=>{pfpFilter=id;rerender();});b.setAttribute('aria-pressed',String(pfpFilter===id));filters.append(b);
  }
- pfpSection.append(pfpGrid);root.append(pfpSection);
+ pfpSection.append(filters);
+ const card=item=>{
+  const box=el('article','shop-card'+(p?.items.includes(item.id)?' shop-owned-card':'')),img=el('img','shop-pfp');img.src=pfpSrc(item.pfp);img.alt=item.name+' profile picture';img.width=160;img.height=160;img.loading='lazy';
+  box.append(img);if(item.style||item.game)box.append(el('span','shop-ref',item.style||'From '+item.game));
+  box.append(el('h3','',item.name),el('p','shop-note',item.note),actions(item));return box;
+ };
+ const groups=pfpFilter==='all'?PFP_SETS.map(set=>[set,pfps.filter(i=>i.set===set.id)]):pfpFilter==='owned'?[[null,pfps.filter(i=>p?.items.includes(i.id))]]:[[PFP_SETS.find(s=>s.id===pfpFilter),pfps.filter(i=>i.set===pfpFilter)]];
+ for(const [set,items]of groups){
+  if(set&&pfpFilter==='all'){const head=el('header','shop-set-head');head.append(el('h3','',set.name),el('span','',set.note));pfpSection.append(head);}
+  const grid=el('div','shop-grid shop-pfps');for(const item of items)grid.append(card(item));
+  if(!items.length)grid.append(el('p','shop-note','You don’t own any profile pictures yet.'));
+  pfpSection.append(grid);
+ }
+ root.append(pfpSection);
 }

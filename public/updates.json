@@ -1,5 +1,19 @@
 [
   {
+    "id": "weekly-quests-and-35-pfps",
+    "gameId": null,
+    "date": "2026-12-02T00:44:38.989Z",
+    "title": "Weekly quests and 35 new profile pictures",
+    "summary": "Two harder weekly quests with big rewards, plus 35 new profile pictures in the Shop.",
+    "changes": [
+      "Weekly quests: two bigger challenges every week, worth +300 XP and +150 Tokens each. New ones arrive every Monday at midnight Central Time.",
+      "Art Styles: 25 new profile pictures, each in its own style, from pixel art and stained glass to claymation, film noir and a tarot card.",
+      "Arcade Heroes: 10 profile pictures from Square Off 2, Rustbound and Backrooms: For Science.",
+      "The Shop groups profile pictures into Originals, Art Styles and Arcade Heroes, with an Owned filter.",
+      "The sidebar is more compact, so every tab fits on a laptop screen without scrolling."
+    ]
+  },
+  {
     "id": "profiles-and-shop",
     "gameId": null,
     "date": "2026-12-02T00:24:12.246Z",

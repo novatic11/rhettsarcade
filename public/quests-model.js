@@ -130,3 +130,100 @@ export function rebaselineQuests(storage,catalog,now=Date.now()){
  for(const entry of state.quests){const def=defs.get(entry.id);if(def&&!entry.done)entry.base=def.metric(storage);}
  save(storage,state);
 }
+
+// ---------- Weekly quests ----------
+// Two harder quests each week (Monday to Sunday, Central Time) with bigger rewards.
+export const WEEKLY_KEY='rhetts-arcade-weekly-v1',WEEKLY_PER_WEEK=2;
+/** The quest week, named by its Monday (YYYY-MM-DD) in Central Time. */
+export function weekKey(now=Date.now()){
+ const [y,m,d]=questDay(now).split('-').map(Number),date=new Date(Date.UTC(y,m-1,d)),back=(date.getUTCDay()+6)%7;
+ return new Date(Date.UTC(y,m-1,d-back)).toISOString().slice(0,10);
+}
+/** Timestamp of the next Monday midnight in Central Time. */
+export function nextWeeklyReset(now=Date.now()){
+ const week=weekKey(now);let t=now;
+ for(let i=0;i<8;i++){t=nextQuestReset(t);if(weekKey(t)!==week)return t;}
+ return t;
+}
+const totalSeconds=storage=>Object.values(obj(obj(readJSON(storage,STATS_KEY)).games)).reduce((s,g)=>s+num(obj(g).seconds),0);
+const totalLaunches=storage=>Object.values(obj(obj(readJSON(storage,STATS_KEY)).games)).reduce((s,g)=>s+num(obj(g).launches),0);
+const WEEKLY_SPECIFIC={
+ 'square-off-2':[
+  ['wins','Win 3 runs on Square Off 2',field('square-off-2-save-v1','records','standardWins'),3,'wins'],
+  ['bosses','Beat 15 bosses in Square Off 2',field('square-off-2-save-v1','records','bossesBeaten'),15,'bosses'],
+  ['modules','Break 12 weapon modules in Square Off 2',field('square-off-2-save-v1','records','modulesBroken'),12,'modules']],
+ 'car-spleef':[['wins','Win 5 races in Car Spleef',field('car-spleef-stats-v1','wins'),5,'wins']],
+ 'car-spleef-3d':[['wins','Win 5 races in Car Spleef 3D',field('rhettsArcade.carSpleef3d','wins'),5,'wins']],
+ 'ducks-vs-dogs':[['wins','Win 5 battles in Ducks vs Dogs',field('ducks-vs-dogs-save-v1','wins'),5,'wins']],
+ 'ducks-vs-dogs-2':[['clear','Clear 10 levels in Ducks vs. Dogs 2',sum('ducks-vs-dogs-2-save-v1','cleared','clears'),10,'levels']],
+ 'pocket-heist':[['rounds','Attempt 15 jobs in Pocket Heist',field('pocket-heist-prototype-v1','plays'),15,'jobs']],
+ 'ricochet-club':[['tables','Play 15 tables in Ricochet Club',field('ricochet-club-prototype-v1','plays'),15,'tables']],
+ 'parcel-panic':[['routes','Play 15 routes in Parcel Panic',field('parcel-panic-prototype-v1','plays'),15,'routes']],
+ 'odd-hours':[['shifts','Work 8 night shifts in Odd Hours',field('odd-hours-prototype-v1','plays'),8,'shifts']],
+ 'deep-signal':[['dives','Start 8 dives in Deep Signal',field('deep-signal-prototype-v1','plays'),8,'dives']],
+ 'cargo-swing':[['jobs','Play 15 jobs in Cargo Swing',field('cargo-swing-prototype-v1','plays'),15,'jobs']],
+ 'neon-slip':[['runs','Finish 15 runs in Neon Slip',field('neon-slip-collection-v1','runs'),15,'runs']],
+ 'meridian-space-program':[['science','Earn 400 science in Meridian Space Program',field('meridian_space_program_v1','totalScience'),400,'science']],
+ 'arcade-tycoon':[['days','Run your arcade for 10 days in Arcade Tycoon',field('arcade-tycoon-prototype-v1','day'),10,'days']]
+};
+/** Arcade-wide weekly quests that work across every game. */
+export const ARCADE_WEEKLY=[
+ {id:'weekly:arcade:hours',gameId:null,text:'Spend 2 hours playing games this week',metric:totalSeconds,goal:7200,unit:'seconds'},
+ {id:'weekly:arcade:launches',gameId:null,text:'Launch games 20 times this week',metric:totalLaunches,goal:20,unit:'launches'},
+ {id:'weekly:arcade:dailies',gameId:null,text:'Finish 10 daily quests this week',metric:field(QUESTS_KEY,'total'),goal:10,unit:'quests'}
+];
+/** Every weekly quest a game can offer. Ids are stable: weekly:gameId:kind. */
+export function weeklyFor(game){
+ const rows=(WEEKLY_SPECIFIC[game.id]||[]).map(([kind,text,metric,goal,unit])=>({id:'weekly:'+game.id+':'+kind,gameId:game.id,text,metric,goal,unit}));
+ rows.push({id:'weekly:'+game.id+':play45',gameId:game.id,text:'Play '+game.title+' for 45 minutes this week',metric:playSeconds(game.id),goal:2700,unit:'seconds'});
+ return rows;
+}
+/** All weekly quest ids for a catalog (the server uses this to check claims). */
+export function weeklyIds(games){return [...ARCADE_WEEKLY.map(q=>q.id),...games.flatMap(g=>weeklyFor(g).map(q=>q.id))];}
+/** The same two weekly quests for everyone: one in a game, one more in a game or across the arcade. */
+export function dealWeekly(week,catalog){
+ const random=rng('weekly:'+week),pool=questGames(catalog),picks=[];
+ const take=list=>list[Math.floor(random()*list.length)];
+ if(pool.length){const game=pool.splice(Math.floor(random()*pool.length),1)[0],options=weeklyFor(game),specific=options.filter(q=>!q.id.endsWith(':play45'));picks.push(take(specific.length&&random()<.7?specific:options));}
+ if(random()<.5||!pool.length)picks.push(take(ARCADE_WEEKLY));
+ else{const game=pool[Math.floor(random()*pool.length)];picks.push(take(weeklyFor(game)));}
+ return picks.slice(0,WEEKLY_PER_WEEK);
+}
+function weeklyLookup(catalog){const map=new Map(ARCADE_WEEKLY.map(q=>[q.id,{...q,game:null}]));for(const g of questGames(catalog))for(const q of weeklyFor(g))map.set(q.id,{...q,game:g});return map;}
+function validWeekly(raw){const s=obj(raw);return {v:1,week:typeof s.week==='string'?s.week:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,WEEKLY_PER_WEEK).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total))};}
+function saveWeekly(storage,state){try{storage.setItem(WEEKLY_KEY,JSON.stringify(state));}catch{}return state;}
+/** Loads this week's quests, dealing a fresh pair (with baselines) when the week changes. */
+export function ensureWeekly(storage,catalog,now=Date.now()){
+ const week=weekKey(now),state=validWeekly(readJSON(storage,WEEKLY_KEY));
+ if(state.week===week&&state.quests.length)return state;
+ const dealt=dealWeekly(week,catalog);if(!dealt.length)return state;
+ state.week=week;state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
+ return saveWeekly(storage,state);
+}
+export function weeklyRows(storage,catalog,now=Date.now()){
+ const state=ensureWeekly(storage,catalog,now),defs=weeklyLookup(catalog);let changed=false;
+ const rows=state.quests.map(entry=>{
+  const def=defs.get(entry.id);if(!def)return null;
+  const value=def.metric(storage);if(value<entry.base){entry.base=value;changed=true;}
+  const done=!!entry.done,current=done?def.goal:Math.min(def.goal,value-entry.base);
+  return {...def,current,done,doneAt:entry.done,progress:done?1:current/def.goal};
+ }).filter(Boolean);
+ if(changed)saveWeekly(storage,state);
+ return {week:state.week,rows,total:state.total,resetAt:nextWeeklyReset(now)};
+}
+/** Marks finished weekly quests complete. Returns the ones completed by this call. */
+export function checkWeekly(storage,catalog,now=Date.now()){
+ const state=ensureWeekly(storage,catalog,now),defs=weeklyLookup(catalog),fresh=[];
+ for(const entry of state.quests){
+  const def=defs.get(entry.id);if(!def||entry.done)continue;
+  const value=def.metric(storage);if(value<entry.base)entry.base=value;
+  if(value-entry.base>=def.goal){entry.done=now;state.total++;fresh.push(def);}
+ }
+ if(fresh.length)saveWeekly(storage,state);
+ return fresh;
+}
+export function rebaselineWeekly(storage,catalog,now=Date.now()){
+ const state=ensureWeekly(storage,catalog,now),defs=weeklyLookup(catalog);
+ for(const entry of state.quests){const def=defs.get(entry.id);if(def&&!entry.done)entry.base=def.metric(storage);}
+ saveWeekly(storage,state);
+}

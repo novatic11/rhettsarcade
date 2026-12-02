@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Low-Poly Wolf: a faceted wolf head under a low-poly moon">
+  <path d="M0 0h160v160H0z" fill="#1c1f3d"/>
+  <path d="M0 0l60 0-30 40z" fill="#22264a"/><path d="M60 0h60l-40 30z" fill="#262b52"/><path d="M120 0h40v40z" fill="#20244a"/>
+  <path d="M0 0l30 40L0 90z" fill="#1a1d3a"/><path d="M160 40v60l-30-30z" fill="#232850"/><path d="M0 90l30 30-30 40z" fill="#202448"/><path d="M160 100v60l-30-20z" fill="#1b1e3c"/>
+  <path d="M118 14l14 6 4 14-8 10-14-2-6-12z" fill="#e6e8f2"/><path d="M118 14l6 14-10 4z" fill="#ffffff"/><path d="M124 28l12 6-8 10z" fill="#c6c9da"/>
+  <g>
+    <path d="M40 22l-6 40 26-12z" fill="#5d6b7d"/><path d="M44 32l12 18-14 6z" fill="#8a6f60"/>
+    <path d="M120 22l6 40-26-12z" fill="#4a5668"/><path d="M116 32l-12 18 14 6z" fill="#735b4f"/>
+    <path d="M60 50l20-6v18z" fill="#9aa7b8"/><path d="M100 50l-20-6v18z" fill="#8593a6"/>
+    <path d="M60 50l20 12-18 10z" fill="#7e8ca0"/><path d="M100 50l-20 12 18 10z" fill="#6b798e"/>
+    <path d="M34 62l26-12 2 22z" fill="#6b7a8f"/><path d="M126 62l-26-12-2 22z" fill="#58667b"/>
+    <path d="M34 62l28 10-26 16z" fill="#57667b"/><path d="M126 62l-28 10 26 16z" fill="#465469"/>
+    <path d="M62 72l18-10v30z" fill="#b8c3d1"/><path d="M98 72l-18-10v30z" fill="#a3afbf"/>
+    <path d="M62 72l18 20-16-10z" fill="#3c4757"/><path d="M98 72l-18 20 16-10z" fill="#323c4b"/>
+    <path d="M36 88l26-16 2 10z" fill="#8896a8"/><path d="M124 88l-26-16-2 10z" fill="#76849a"/>
+    <path d="M36 88l28-6-18 30z" fill="#dfe5ec"/><path d="M124 88l-28-6 18 30z" fill="#c9d1db"/>
+    <path d="M64 82l16 10-14 16z" fill="#c7d0db"/><path d="M96 82l-16 10 14 16z" fill="#b3bdca"/>
+    <path d="M46 112l18-30 2 26z" fill="#eef2f6"/><path d="M114 112l-18-30-2 26z" fill="#dce2ea"/>
+    <path d="M46 112l20-4-8 20z" fill="#aeb9c6"/><path d="M114 112l-20-4 8 20z" fill="#99a5b4"/>
+    <path d="M58 128l8-20 14 30z" fill="#d5dce4"/><path d="M102 128l-8-20-14 30z" fill="#c2cad5"/>
+    <path d="M66 108l14-16v20z" fill="#9fabba"/><path d="M94 108l-14-16v20z" fill="#8c99a9"/>
+    <path d="M66 108l14 4v26z" fill="#f4f6f8"/><path d="M94 108l-14 4v26z" fill="#e3e8ee"/>
+    <path d="M72 104h16l-8 10z" fill="#1d2430"/>
+    <path d="M62 79l10-3-2 6z" fill="#f2c14e"/><path d="M98 79l-10-3 2 6z" fill="#f2c14e"/>
+  </g>
+</svg>

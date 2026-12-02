@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Origami Crane: a folded paper crane with crisp creases over a soft sunrise">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff1e6"/><stop offset="1" stop-color="#f9c9b6"/></linearGradient>
+  <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#e9b8a6" stroke-width=".4" opacity=".6"/></pattern></defs>
+  <rect width="160" height="160" fill="url(#sky)"/>
+  <circle cx="80" cy="112" r="44" fill="#fcd9c4"/>
+  <path d="M0 128h160v32H0z" fill="#f3b29d"/><path d="M0 128h160v32H0z" fill="url(#paper)"/>
+  <ellipse cx="80" cy="132" rx="38" ry="5" fill="#d98a74" opacity=".45"/>
+  <g stroke="#8a1c2b" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M80 104L34 30l40 62z" fill="#ef5b6b"/>
+    <path d="M80 104L74 92 34 30z" fill="#c8303f"/>
+    <path d="M80 104l46-74-40 62z" fill="#f47c88"/>
+    <path d="M80 104l6-12 40-62z" fill="#d6404f"/>
+    <path d="M56 98h48l-24 26z" fill="#b82535"/>
+    <path d="M56 98l24 6-24 0z" fill="#e04556"/><path d="M104 98l-24 6 24 0z" fill="#a51e2e"/>
+    <path d="M56 98L24 62l8 1 30 33z" fill="#e85665"/>
+    <path d="M24 62l-8 6 12-2z" fill="#9b1b2a"/>
+    <path d="M104 98l26-40 4 3-26 37z" fill="#f0606d"/>
+  </g>
+  <path d="M34 30l46 74M126 30L80 104" stroke="#fff" stroke-width=".9" opacity=".55"/>
+  <g fill="#f3b29d" opacity=".8"><circle cx="28" cy="112" r="2"/><circle cx="134" cy="106" r="1.6"/></g>
+</svg>

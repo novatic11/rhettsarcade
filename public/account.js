@@ -2,7 +2,7 @@
 // Rewards are claimed from what this browser has earned (unlocked achievements and finished
 // quests); the server decides what each is worth and pays each one out only once.
 import {STATS_KEY,readJSON} from './arcade-model.js';
-import {QUESTS_KEY,questDay} from './quests-model.js';
+import {QUESTS_KEY,WEEKLY_KEY,questDay,weekKey} from './quests-model.js';
 import {levelInfo,pfpSrc,SHOP_THEMES,rewardId} from './rewards-model.js';
 
 const LINK='arcade-save-link-v1',PRESENCE_KEY='rhetts-arcade-presence-key',CLAIMS_KEY='rhetts-arcade-quest-claims-v1';
@@ -65,17 +65,21 @@ window.arcadeAccount=account;
 function questClaims(){
  let list=[];try{list=JSON.parse(localStorage.getItem(CLAIMS_KEY)||'[]');}catch{}
  if(!Array.isArray(list))list=[];
+ const weekly=readJSON(localStorage,WEEKLY_KEY);
+ if(weekly&&typeof weekly.week==='string'&&Array.isArray(weekly.quests))
+  for(const q of weekly.quests)if(q&&q.done&&typeof q.id==='string'&&!list.some(c=>c.week===weekly.week&&c.id===q.id))list.push({week:weekly.week,id:q.id});
  const quests=readJSON(localStorage,QUESTS_KEY);
  if(quests&&typeof quests.day==='string'&&Array.isArray(quests.quests))
   for(const q of quests.quests)if(q&&q.done&&typeof q.id==='string'&&!list.some(c=>c.day===quests.day&&c.id===q.id))list.push({day:quests.day,id:q.id});
- const keep=new Set([questDay(),questDay(Date.now()-86400000)]);
- list=list.filter(c=>c&&keep.has(c.day)&&typeof c.id==='string').slice(-12);
+ const keep=new Set([questDay(),questDay(Date.now()-86400000)]),weeks=new Set([weekKey(),weekKey(Date.now()-7*86400000)]);
+ list=list.filter(c=>c&&typeof c.id==='string'&&(c.week?weeks.has(c.week):keep.has(c.day))).slice(-16);
  try{localStorage.setItem(CLAIMS_KEY,JSON.stringify(list));}catch{}
  return list;
 }
 function titleFor(id){
  if(id.startsWith('bonus:'))return 'all of today’s quests';
  if(id.startsWith('q:'))return 'a daily quest';
+ if(id.startsWith('w:'))return 'a weekly quest';
  const achievement=window.arcadeAchievementTitle?.(id.slice(2));return achievement?'“'+achievement+'”':'an achievement';
 }
 function announce(granted,before,after){
@@ -90,12 +94,14 @@ async function syncRewards(){
  const have=new Set(state.profile.rewards);
  const unlocked=Object.keys(readJSON(localStorage,STATS_KEY)?.unlocked||{});
  const achievements=unlocked.filter(id=>!have.has(rewardId.achievement(id))&&!tried.has('a:'+id));
- const quests=questClaims().filter(q=>!have.has(rewardId.quest(q.day,q.id))&&!tried.has(q.day+':'+q.id));
- if(!achievements.length&&!quests.length)return;
+ const claims=questClaims();
+ const quests=claims.filter(q=>q.day&&!have.has(rewardId.quest(q.day,q.id))&&!tried.has(q.day+':'+q.id));
+ const weekly=claims.filter(q=>q.week&&!have.has(rewardId.weekly(q.week,q.id))&&!tried.has('w:'+q.week+':'+q.id));
+ if(!achievements.length&&!quests.length&&!weekly.length)return;
  busy=true;
  try{
-  const before=state.profile.xp,{granted,profile}=await api('rewards',{achievements,quests});
-  for(const id of achievements)tried.add('a:'+id);for(const q of quests)tried.add(q.day+':'+q.id);
+  const before=state.profile.xp,{granted,profile}=await api('rewards',{achievements,quests,weekly});
+  for(const id of achievements)tried.add('a:'+id);for(const q of quests)tried.add(q.day+':'+q.id);for(const q of weekly)tried.add('w:'+q.week+':'+q.id);
   setProfile(profile);announce(granted,before,profile.xp);
  }catch(e){retryAt=Date.now()+30000;if(e.status===401)signOut('reconnect','Your save password needs reconnecting on this browser.');}
  finally{busy=false;}

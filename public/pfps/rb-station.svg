@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Orbital Station from Rustbound: a modular space station with solar wings above a rust planet">
+  <defs>
+    <radialGradient id="space" cx=".5" cy=".3" r=".9"><stop stop-color="#1d2440"/><stop offset="1" stop-color="#05060f"/></radialGradient>
+    <radialGradient id="planet" cx=".4" cy=".2" r=".9"><stop stop-color="#e0763f"/><stop offset=".6" stop-color="#b2522f"/><stop offset="1" stop-color="#3a140c"/></radialGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3a64b0"/><stop offset="1" stop-color="#1a2f60"/></linearGradient>
+    <linearGradient id="mod" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f6e7d0"/><stop offset="1" stop-color="#b9a48a"/></linearGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#space)"/>
+  <g fill="#fff" opacity=".8"><circle cx="14" cy="18" r="1"/><circle cx="52" cy="10" r=".8"/><circle cx="140" cy="22" r="1.1"/><circle cx="120" cy="8" r=".7"/><circle cx="30" cy="60" r=".7"/><circle cx="150" cy="64" r=".8"/></g>
+  <circle cx="80" cy="210" r="110" fill="url(#planet)"/>
+  <path d="M-20 124c40-10 70-12 100-10s70 6 100 14" stroke="#f6c7a0" stroke-width="2" fill="none" opacity=".35"/>
+  <g transform="rotate(-12 80 66)">
+    <path d="M20 66h120" stroke="#cfc3b0" stroke-width="3"/>
+    <g fill="url(#panel)" stroke="#9cc4e8" stroke-width="1"><rect x="14" y="36" width="24" height="26"/><rect x="14" y="70" width="24" height="26"/><rect x="122" y="36" width="24" height="26"/><rect x="122" y="70" width="24" height="26"/></g>
+    <g stroke="#9cc4e8" stroke-width=".6" opacity=".6"><path d="M14 44h24M14 52h24M26 36v26M14 78h24M14 86h24M26 70v26M122 44h24M122 52h24M134 36v26M122 78h24M122 86h24M134 70v26"/></g>
+    <path d="M26 62v8M134 62v8" stroke="#cfc3b0" stroke-width="2"/>
+    <rect x="52" y="56" width="22" height="20" rx="4" fill="url(#mod)" stroke="#583b2e" stroke-width="2"/>
+    <rect x="86" y="56" width="22" height="20" rx="4" fill="url(#mod)" stroke="#583b2e" stroke-width="2"/>
+    <circle cx="80" cy="66" r="12" fill="url(#mod)" stroke="#583b2e" stroke-width="2"/>
+    <circle cx="80" cy="66" r="5" fill="#2b3a5a"/><circle cx="78" cy="64" r="1.6" fill="#9cc4e8"/>
+    <rect x="74" y="40" width="12" height="14" rx="3" fill="#e2b23a" stroke="#583b2e" stroke-width="1.8"/>
+    <path d="M80 40v-8" stroke="#cfc3b0" stroke-width="1.6"/><circle cx="80" cy="30" r="2" fill="#e03a2a"/>
+    <path d="M58 62h10M58 70h10M92 62h10M92 70h10" stroke="#583b2e" stroke-width="1" opacity=".6"/>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Partygoer from Backrooms: For Science: a smooth yellow smiley-faced entity with a party hat and balloons">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c84a6a"/><stop offset="1" stop-color="#7a2440"/></linearGradient>
+    <pattern id="confetti" width="40" height="40" patternUnits="userSpaceOnUse"><rect x="4" y="6" width="4" height="2" fill="#ffd23f" transform="rotate(30 6 7)"/><rect x="24" y="20" width="4" height="2" fill="#5ef2ff" transform="rotate(-20 26 21)"/><rect x="14" y="32" width="4" height="2" fill="#9be36a"/><circle cx="34" cy="8" r="1.4" fill="#fff"/></pattern>
+    <radialGradient id="skin" cx=".38" cy=".3" r=".8"><stop stop-color="#fff59a"/><stop offset=".6" stop-color="#f2d31b"/><stop offset="1" stop-color="#b89a06"/></radialGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#wall)"/>
+  <rect width="160" height="160" fill="url(#confetti)"/>
+  <path d="M0 136h160v24H0z" fill="#5a1a30"/>
+  <path d="M20 70c-8-14 2-30 14-26 10 4 8 20-2 28zM140 56c8-14-2-30-14-26-10 4-8 20 2 28z" fill="#3ad6ff"/><path d="M26 72l4 40M134 58l-6 54" stroke="#f4ead5" stroke-width="1.2"/>
+  <path d="M120 40c-6-12 2-24 12-22 8 2 8 16 0 24z" fill="#ff7a5c"/><path d="M126 42l-4 30" stroke="#f4ead5" stroke-width="1.2"/>
+  <path d="M42 160c2-30 16-50 38-50s36 20 38 50z" fill="url(#skin)"/>
+  <path d="M56 136c6 4 16 6 24 6s18-2 24-6" stroke="#b89a06" stroke-width="2" fill="none" opacity=".6"/>
+  <circle cx="80" cy="76" r="38" fill="url(#skin)"/>
+  <ellipse cx="66" cy="70" rx="5" ry="8" fill="#141414"/><ellipse cx="94" cy="70" rx="5" ry="8" fill="#141414"/>
+  <path d="M56 86c6 14 16 20 24 20s18-6 24-20" stroke="#141414" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M80 4l18 36H62z" fill="#5ef2ff" stroke="#1b1a2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M70 24h20M66 32h28" stroke="#ff3fb4" stroke-width="3"/>
+  <circle cx="80" cy="4" r="4" fill="#ffd23f"/>
+  <text x="80" y="150" font-family="'Courier New',monospace" font-size="9" fill="#ffd6e2" text-anchor="middle">LEVEL FUN =)</text>
+</svg>

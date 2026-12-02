@@ -30,7 +30,6 @@
   let lastUpdate = 0;
   let pageActive = true;
 
-  const PFPS = ['researcher', 'captain-duck', 'boss-square', 'astronaut', 'cabinet'];
   const node = (tag, cls, text) => {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -39,7 +38,7 @@
   };
   function avatar(player) {
     const box = node('span', 'online-avatar');
-    if (PFPS.includes(player.avatar)) {
+    if (typeof player.avatar === 'string' && /^[a-z0-9-]{2,40}$/.test(player.avatar) && player.avatar !== 'default') {
       const img = node('img');
       img.src = '/pfps/' + player.avatar + '.svg';
       img.alt = '';

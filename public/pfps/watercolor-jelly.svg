@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Watercolor Jelly: a soft watercolor jellyfish drifting through blue wash">
+  <defs>
+    <filter id="wash" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="12"/><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="edge" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="6"/><feGaussianBlur stdDeviation=".8"/></filter>
+    <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .12 0"/></filter>
+  </defs>
+  <rect width="160" height="160" fill="#fbf8f1"/>
+  <g filter="url(#wash)" opacity=".75">
+    <path d="M-10 20c40 10 70-6 110 4s50 0 70 6v60c-30 10-60-6-100 6S0 100-10 96z" fill="#9ed0ea"/>
+    <path d="M-10 100c30-8 70 8 100 0s50-6 80 4v70H-10z" fill="#6fb2d9"/>
+  </g>
+  <g filter="url(#wash)" opacity=".85">
+    <path d="M40 66c0-24 18-40 40-40s40 16 40 40c-10 6-26 8-40 8s-30-2-40-8z" fill="#e48bc4"/>
+    <path d="M52 58c2-14 14-24 28-24s24 8 28 20c-10 4-20 6-28 6s-20-0-28-2z" fill="#f4b8dc"/>
+  </g>
+  <g filter="url(#edge)" fill="none" stroke-linecap="round">
+    <path d="M40 66c10 6 26 8 40 8s30-2 40-8" stroke="#b44d93" stroke-width="2.5" opacity=".7"/>
+    <path d="M50 74c-4 16 6 28 0 44s4 26 0 34" stroke="#c76aa8" stroke-width="2.5" opacity=".6"/>
+    <path d="M66 76c4 18-6 26 0 42s-2 22 2 30" stroke="#d98bbf" stroke-width="3" opacity=".6"/>
+    <path d="M82 76c-2 16 6 30 0 46s4 20 0 30" stroke="#b44d93" stroke-width="2.5" opacity=".6"/>
+    <path d="M98 76c6 14-4 26 2 40s-2 24 2 32" stroke="#d98bbf" stroke-width="3" opacity=".6"/>
+    <path d="M112 72c2 16 8 24 2 38" stroke="#c76aa8" stroke-width="2" opacity=".5"/>
+  </g>
+  <g fill="#fff" opacity=".7"><circle cx="64" cy="46" r="4"/><circle cx="58" cy="54" r="2"/></g>
+  <g fill="#8ac5e4" opacity=".5"><circle cx="28" cy="40" r="3"/><circle cx="132" cy="120" r="4"/><circle cx="122" cy="34" r="2.4"/></g>
+  <rect width="160" height="160" filter="url(#paper)"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Rover from Rustbound: a six-wheeled rover with a camera mast exploring a rust-red world">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f6e7d0"/><stop offset="1" stop-color="#e9b48a"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5d7b7"/><stop offset="1" stop-color="#c9a07a"/></linearGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#sky)"/>
+  <circle cx="34" cy="34" r="14" fill="#fff4dc"/>
+  <path d="M0 86l24-14 18 8 26-20 22 16 20-10 24 14 26-8v30H0z" fill="#c8704a"/>
+  <path d="M0 112c40-8 80-6 160 0v48H0z" fill="#b2522f"/>
+  <path d="M0 128c30-4 60 0 90-4s50 0 70 4v32H0z" fill="#8a3a22"/>
+  <g fill="#6e2a1a" opacity=".6"><ellipse cx="24" cy="142" rx="10" ry="3"/><ellipse cx="136" cy="134" rx="8" ry="2.4"/></g>
+  <path d="M10 124c4-2 8-2 12 0" stroke="#e9b48a" stroke-width="2" fill="none"/>
+  <path d="M100 60V40" stroke="#583b2e" stroke-width="3.5"/><rect x="92" y="30" width="20" height="12" rx="3" fill="#583b2e"/><circle cx="106" cy="36" r="3.5" fill="#9cc4e8" stroke="#2b1a10" stroke-width="1.5"/>
+  <path d="M44 70h-12l-4-6" stroke="#583b2e" stroke-width="2.5" fill="none"/><path d="M22 58l12 6-4 4z" fill="#2b3a5a"/>
+  <rect x="38" y="68" width="80" height="12" rx="3" fill="#2b3a5a"/>
+  <path d="M42 70h72" stroke="#5a7ab0" stroke-width="1.2"/><path d="M50 68v12M62 68v12M74 68v12M86 68v12M98 68v12M110 68v12" stroke="#1a2440" stroke-width=".8"/>
+  <path d="M34 80h92l-6 18H40z" fill="url(#body)" stroke="#583b2e" stroke-width="2.5"/>
+  <rect x="96" y="84" width="16" height="8" rx="2" fill="#e03a2a"/><text x="48" y="92" font-family="Arial,sans-serif" font-size="7" font-weight="700" fill="#583b2e">RB-1</text>
+  <path d="M40 98l-6 16M80 98v16M120 98l6 16M56 98l-4 16M104 98l4 16" stroke="#583b2e" stroke-width="2.5"/>
+  <g fill="#3a2a22" stroke="#1b120c" stroke-width="2"><circle cx="34" cy="116" r="10"/><circle cx="80" cy="116" r="10"/><circle cx="126" cy="116" r="10"/></g>
+  <g fill="#a88b6e"><circle cx="34" cy="116" r="4"/><circle cx="80" cy="116" r="4"/><circle cx="126" cy="116" r="4"/></g>
+  <path d="M24 116h20M70 116h20M116 116h20" stroke="#1b120c" stroke-width="1.2" opacity=".6"/>
+  <path d="M140 120c6-2 12 2 16 0M138 128c6 0 10 4 16 2" stroke="#e9b48a" stroke-width="2" fill="none" opacity=".8"/>
+</svg>

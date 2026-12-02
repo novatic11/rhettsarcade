@@ -6,8 +6,8 @@ import {handleVault} from '../lib/save-vault.mjs';
 import {handleProfile,profileCatalogs} from '../lib/profiles.mjs';
 import {handlePresence} from '../lib/presence.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
-import {levelInfo,xpForLevel,usernameProblem,achievementReward,QUEST_REWARD,DAILY_BONUS,SHOP} from '../public/rewards-model.js';
-import {questDay} from '../public/quests-model.js';
+import {levelInfo,xpForLevel,usernameProblem,achievementReward,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,SHOP} from '../public/rewards-model.js';
+import {questDay,weekKey} from '../public/quests-model.js';
 
 const read=file=>JSON.parse(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
 const main=read('public/games.json'),archives=read('public/junkyard-games.json'),playtest=read('playtest/catalog.json');
@@ -37,7 +37,7 @@ test('usernames are checked for length, characters and manners',()=>{
  assert.match(usernameProblem('sh1thead'),/friendlier/);assert.equal(usernameProblem('ClassicGamer'),'');assert.equal(usernameProblem('Bassist'),'');
 });
 test('every shop item and catalog reward is defined',()=>{
- assert.equal(SHOP.filter(i=>i.kind==='theme').length,6);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,5);
+ assert.equal(SHOP.filter(i=>i.kind==='theme').length,6);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,40);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
  assert.ok(SHOP.some(i=>i.name==='Liminal'));
  for(const item of SHOP.filter(i=>i.kind==='pfp'))assert.ok(fs.existsSync(new URL('../public/pfps/'+item.pfp+'.svg',import.meta.url)),item.pfp);
  assert.ok(catalogs.achievements.has('first-launch'));assert.ok(catalogs.achievements.size>60);assert.ok(catalogs.quests.size>20);
@@ -70,8 +70,16 @@ test('profiles: usernames, rewards once, quest limits, shop and avatars',async()
  const quests=await profile('rewards',{quests:[...ids.map(id=>({day:today,id})),{day:'2020-01-01',id:ids[0]}]},a.cookie);
  assert.deepEqual(quests.data.granted.map(g=>g.id).sort(),[...ids.slice(0,3).map(id=>'q:'+today+':'+id),'bonus:'+today].sort());
  assert.equal(quests.data.profile.quests,3);assert.equal(quests.data.profile.bonuses,1);
- const total=tokens+3*QUEST_REWARD.tokens+DAILY_BONUS.tokens;assert.equal(quests.data.profile.tokens,total);
+ assert.equal(quests.data.profile.tokens,tokens+3*QUEST_REWARD.tokens+DAILY_BONUS.tokens);
  assert.equal((await profile('rewards',{quests:[{day:today,id:ids[4]}]},a.cookie)).data.granted.length,0);
+ // Weekly quests: this week or last, two per week, big rewards.
+ const week=weekKey(),wids=[...catalogs.weekly].slice(0,4);
+ const weekly=await profile('rewards',{weekly:[...wids.map(id=>({week,id})),{week:'2020-01-06',id:wids[0]},{week,id:'weekly:nope:x'}]},a.cookie);
+ assert.deepEqual(weekly.data.granted.map(g=>g.id).sort(),wids.slice(0,2).map(id=>'w:'+week+':'+id).sort());
+ assert.equal(weekly.data.profile.weeklies,2);assert.equal(weekly.data.granted[0].xp,WEEKLY_REWARD.xp);
+ assert.ok(weekly.data.profile.rewards.includes('w:'+week+':'+wids[0]));
+ const afterWeekly=quests.data.profile.tokens+2*WEEKLY_REWARD.tokens;assert.equal(weekly.data.profile.tokens,afterWeekly);
+ const total=afterWeekly;
  // Shop: you can't buy what you can't afford, and buying twice doesn't charge twice.
  const cheap=SHOP.find(i=>i.price<=total),dear=SHOP.find(i=>i.price>total);
  const poor=await profile('buy',{item:dear.id},a.cookie);assert.equal(poor.status,402);assert.match(poor.data.message,/more Tokens/);

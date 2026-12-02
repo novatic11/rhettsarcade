@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Stained Glass Owl: a jewel-toned owl in a leaded church window">
+  <defs>
+    <radialGradient id="lit" cx=".4" cy=".3" r=".9"><stop stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient>
+  </defs>
+  <rect width="160" height="160" fill="#2a2420"/>
+  <g stroke="#1b1714" stroke-width="3.2" stroke-linejoin="round">
+    <path d="M0 0h80L40 40z" fill="#2b5fa8"/><path d="M80 0h80L120 40z" fill="#2b5fa8"/>
+    <path d="M0 0l40 40L0 80z" fill="#1f8a7a"/><path d="M160 0l-40 40 40 40z" fill="#1f8a7a"/>
+    <path d="M0 80l20 40L0 160z" fill="#7a2f8f"/><path d="M160 80l-20 40 20 40z" fill="#7a2f8f"/>
+    <path d="M0 160l40-24 40 24z" fill="#2b5fa8"/><path d="M160 160l-40-24-40 24z" fill="#2b5fa8"/>
+    <path d="M80 0L40 40l40 10 40-10z" fill="#3f86d4"/>
+    <!-- owl body -->
+    <path d="M44 56c0-18 16-24 36-24s36 6 36 24l-6 62c-8 14-18 20-30 20s-22-6-30-20z" fill="#b5651d"/>
+    <path d="M44 56l-14-20 24 10zM116 56l14-20-24 10z" fill="#8c4a14"/>
+    <path d="M54 92c8 8 18 10 26 10s18-2 26-10l-4 30c-6 10-14 14-22 14s-16-4-22-14z" fill="#e8b04a"/>
+    <path d="M62 104l8 8 10-8 10 8 8-8M64 120l8 6 8-6 8 6 8-6" fill="none"/>
+    <circle cx="62" cy="70" r="16" fill="#f2d35b"/><circle cx="98" cy="70" r="16" fill="#f2d35b"/>
+    <circle cx="62" cy="70" r="7" fill="#c2271f"/><circle cx="98" cy="70" r="7" fill="#c2271f"/>
+    <path d="M74 84l6 12 6-12z" fill="#e8b04a"/>
+    <path d="M44 120l-8 20h88l-8-20" fill="#3c8a3a"/>
+  </g>
+  <rect width="160" height="160" fill="url(#lit)"/>
+  <circle cx="62" cy="70" r="2.2" fill="#fff" opacity=".8"/><circle cx="98" cy="70" r="2.2" fill="#fff" opacity=".8"/>
+  <rect x="2" y="2" width="156" height="156" fill="none" stroke="#6b5a48" stroke-width="4"/>
+</svg>
