@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": "rustbound-2-helios",
+    "title": "Rustbound 2: Helios",
+    "genre": "Space",
+    "description": "Fly a rocket across the Helios system: launch, orbit, land on new worlds, explore on foot and by rover, and build outposts.",
+    "controls": "WASD · Mouse · Shift · Space · M for map",
+    "cover": "/api/playtest/game/rustbound-2-helios/cover.svg",
+    "coverAlt": "A rusty spacecraft against a planet",
+    "url": "/api/playtest/game/rustbound-2-helios/index.html"
+  }
+]
