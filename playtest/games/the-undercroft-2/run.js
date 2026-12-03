@@ -192,7 +192,10 @@ function checkClear() {
   const chestX = node.type === 'boss' ? 640 : lastX;
   // Every third room also leaves a premium chest, opened with scraps, as in the first Undercroft.
   const premium = kind === 'normal' && G.depth() % 3 === 0, premX = chestX > 640 ? chestX - 190 : chestX + 190;
-  setTimeout(() => { if (G.room && G.cleared) { G.chests.push(makeChest(kind, chestX)); if (premium) G.chests.push(makeChest('premium', premX)); sfx('chest', { x: chestX }); spawnDoors(chestX); if (premium) toast(`Chamber cleared. A premium chest waits too: ¤ ${G.chests.at(-1).cost} to open.`); } }, 650);
+  // The last room before each warden also brings a small merchant selling premium goods at low prices.
+  const preBoss = node.type === 'combat' && node.floor === 4, taken = [chestX, ...(premium ? [premX] : [])];
+  const shopX = [230, 450, 640, 830, 1050].reduce((best, x) => Math.min(...taken.map(t => Math.abs(t - x))) > Math.min(...taken.map(t => Math.abs(t - best))) ? x : best, 230);
+  setTimeout(() => { if (G.room && G.cleared) { G.chests.push(makeChest(kind, chestX)); if (premium) G.chests.push(makeChest('premium', premX)); if (preBoss) G.props.push({ kind: 'merchant', small: true, x: shopX, ready: true, used: false, label: 'Click to trade', shop: null, event: null }); sfx('chest', { x: chestX }); spawnDoors(chestX); if (premium) toast(`Chamber cleared. A premium chest waits too: ¤ ${G.chests.at(-1).cost} to open.`); if (preBoss) toast('A peddler has set up before the warden’s door. Premium goods, cheap.'); } }, 650);
   if (node.type === 'boss') { run.bosses++; const heal = Math.round(run.maxHp * .3); run.hp = Math.min(run.maxHp, run.hp + heal); setTimeout(() => toast(`The warden falls. You recover ${heal} health.`), 900); }
   G.saveMeta();
 }
@@ -293,9 +296,23 @@ function rewardPanel(kind, offers, opts = {}) {
 
 // ------------------------------------------------------------ Merchants, shrines, braziers, events
 function price(o) { const D = G.depth(), d = 1 - G.run.s.discount; if (o.kind === 'weapon') return Math.round([45, 75, 120, 190][UC.WEAPON[o.id].tier] * (1 + .035 * D) * d); if (o.kind === 'relic') return Math.round([60, 110, 190][UC.RELIC[o.id].rarity] * (1 + .035 * D) * d); if (o.kind === 'heal') return Math.round((32 + 2 * D) * d); return 30; }
+function smallShopPanel(prop) {
+  const run = G.run;
+  if (!prop.shop) prop.shop = [...chestOffers('premium').slice(0, 3), { kind: 'heal', amount: Math.round(run.maxHp * .25) }].map(o => ({ ...o, price: Math.max(15, Math.round(price(o) * (o.kind === 'heal' ? .6 : .4))) }));
+  const items = prop.shop;
+  openPanel('shop', `<div class="panel-eyebrow">A PEDDLER BEFORE THE WARDEN</div><h2>“Premium goods. Cheap, for you.”</h2><p class="panel-sub">You have <b class="gold">¤ ${Math.floor(run.scraps)}</b></p><div class="cards shop">${items.map((o, i) => cardHtml(o, i, o.price)).join('')}</div><div class="panel-actions"><button class="btn" data-act="leave">Leave</button></div>`, el => {
+    el.querySelectorAll('.card').forEach(c => c.onclick = () => {
+      const o = items[+c.dataset.i]; if (o.sold) return;
+      if (run.scraps < o.price) { sfx('deny'); toast(`You need ${o.price} scraps.`); return; }
+      run.scraps -= o.price; o.sold = true; sfx('buy'); closePanel(); grant(o, () => { updateHud(true); smallShopPanel(prop); });
+    });
+    el.querySelector('[data-act=leave]').onclick = () => { closePanel(); sfx('click'); };
+  });
+}
 function shopPanel(prop) {
   const run = G.run;
   if (prop.rerollCost === undefined) prop.rerollCost = 20;
+  if (prop.small) return smallShopPanel(prop);
   if (!prop.shop) { const R = G.R(), ex = []; const w1 = offerWeapon(R, { minTier: 1 }); ex.push(w1.id); const w2 = offerWeapon(R, { exclude: ex }); const r1 = offerRelic(R, 0); const r2 = offerRelic(R, 1, r1.id ? [r1.id] : []); prop.shop = [w1, w2, r1, r2, { kind: 'heal', amount: Math.round(run.maxHp * .4) }].map(o => ({ ...o, price: price(o) })); }
   const items = prop.shop;
   openPanel('shop', `<div class="panel-eyebrow">THE WANDERING MERCHANT</div><h2>“Scraps for salvation.”</h2><p class="panel-sub">You have <b class="gold">¤ ${Math.floor(run.scraps)}</b></p><div class="cards shop">${items.map((o, i) => cardHtml(o, i, o.price)).join('')}</div><div class="panel-actions"><button class="btn ghost" data-act="reroll">↻ New stock · ¤ ${prop.rerollCost}</button><button class="btn" data-act="leave">Leave</button></div>`, el => {
