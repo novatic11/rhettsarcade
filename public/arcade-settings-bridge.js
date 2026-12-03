@@ -1,7 +1,7 @@
 /* Installed before game scripts by the arcade build. Game-owned settings stay untouched. */
 (()=>{
  if(window.arcadeSettings)return;
- const KEY='rhetts-arcade-settings-v1',read=()=>{let raw;try{raw=JSON.parse(localStorage.getItem(KEY)||'null');}catch{}return {volume:Number.isFinite(raw?.volume)?Math.max(0,Math.min(1,raw.volume)):1,motion:['system','reduced','full'].includes(raw?.motion)?raw.motion:'system',profile:raw?.profile==='chromebook'?'chromebook':'standard'};};
+ const KEY='rhetts-arcade-settings-v1',read=()=>{let raw;try{raw=JSON.parse(localStorage.getItem(KEY)||'null');}catch{}return {volume:Number.isFinite(raw?.volume)?Math.max(0,Math.min(1,raw.volume)):1,motion:['system','reduced','full'].includes(raw?.motion)?raw.motion:'system',profile:raw?.profile==='chromebook'||raw?.profile!=='standard'&&(n=>!!n&&(n.connection?.saveData||n.deviceMemory>0&&n.deviceMemory<=4||n.hardwareConcurrency>0&&n.hardwareConcurrency<=2))(typeof navigator==='object'?navigator:null)?'chromebook':'standard'};};
  const settings=window.arcadeSettings=read(),nativeMatch=window.matchMedia.bind(window),systemMotion=nativeMatch('(prefers-reduced-motion: reduce)'),reduce=()=>settings.motion==='reduced'||settings.motion==='system'&&systemMotion.matches;
  const style=document.createElement('style');style.textContent='html[data-arcade-motion="reduced"] *,html[data-arcade-motion="reduced"] *:before,html[data-arcade-motion="reduced"] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}';document.head.append(style);
  const originalDPR=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),initialDPR=window.devicePixelRatio||1;

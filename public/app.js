@@ -47,7 +47,7 @@ function syncFeatured(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFeatured();});
 window.addEventListener('pageshow',syncFeatured);
-setInterval(()=>{if(!document.hidden)updateChoiceClock();},1000);
+setInterval(()=>{if(!document.hidden&&!$('#library').hidden)updateChoiceClock();},1000);
 let storageWorks=true;
 try { const saved=JSON.parse(localStorage.getItem('rhetts-arcade')||'{}');favorites=new Set(Array.isArray(saved.favorites)?saved.favorites:[]);lastPlayed=saved.lastPlayed||null; } catch { storageWorks=false; }
 function save(){try{localStorage.setItem('rhetts-arcade',JSON.stringify({favorites:[...favorites],lastPlayed}));}catch{storageWorks=false;toast('This browser can’t save favorites right now.');}}
@@ -121,8 +121,9 @@ function upcomingReleaseCard(game){
 }
 window.addEventListener('arcade-releases-changed',async()=>{await releaseLoading;await refreshReleases();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&baseGames.length)refreshReleases();});
-setInterval(()=>{if(!document.hidden&&baseGames.length)refreshReleases();},45000);
-setInterval(updateReleaseCountdowns,1000);
+const launcherIdle=()=>document.hidden||$('#library').hidden;
+setInterval(()=>{if(!launcherIdle()&&baseGames.length)refreshReleases();},45000);
+setInterval(()=>{if(!launcherIdle())updateReleaseCountdowns();},1000);
 function allCatalog(){return [...games,...junkyardGames];}
 function matchesLibrary(game){
   const category=filter==='All'||(filter==='Favorites'?favorites.has(game.id):filter==='Mobile Friendly'?game.mobileFriendly===true:game.genre===filter);

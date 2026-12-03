@@ -85,3 +85,6 @@
     else if(state==='show')localStorage.setItem(NEW_KEY,'seen');
   }catch{}
 })();
+
+// Apply the performance profile before first paint (hub.js keeps it current afterwards).
+(()=>{try{const s=JSON.parse(localStorage.getItem('rhetts-arcade-settings-v1')||'null'),n=navigator;if(s?.profile==='chromebook'||s?.profile!=='standard'&&(n.connection?.saveData||n.deviceMemory>0&&n.deviceMemory<=4||n.hardwareConcurrency>0&&n.hardwareConcurrency<=2))document.documentElement.dataset.profile='chromebook';}catch{}})();

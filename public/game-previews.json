@@ -1,82 +1,82 @@
 {
   "square-off": {
-    "src": "previews/square-off.png",
+    "src": "previews/square-off.webp",
     "alt": "Square Off gameplay: the player and boss exchanging fire in the arena."
   },
   "rustbound": {
-    "src": "previews/rustbound.png",
+    "src": "previews/rustbound.webp",
     "alt": "Rustbound starting colony and building shop on Cinder."
   },
   "rustbound-2": {
-    "src": "previews/rustbound-2.png",
+    "src": "previews/rustbound-2.webp",
     "alt": "Rustbound Legacy gameplay: an astronaut, lander, rover, and base on Cinder."
   },
   "neon-slip": {
-    "src": "previews/neon-slip.png",
+    "src": "previews/neon-slip.webp",
     "alt": "Neon Slip gameplay with a neon flight console, glowing debris, spark pickups, and a flowing engine trail."
   },
   "stellar-forge": {
-    "src": "previews/stellar-forge.png",
+    "src": "previews/stellar-forge.webp",
     "alt": "Stellar Forge entry scene: a blue planet against the stars."
   },
   "the-undercroft": {
-    "src": "previews/the-undercroft.png",
+    "src": "previews/the-undercroft.webp",
     "alt": "The Undercroft gameplay: grapple points and armed enemies in a stone chamber."
   },
   "car-spleef": {
-    "src": "previews/car-spleef.png",
+    "src": "previews/car-spleef.webp",
     "alt": "Car Spleef arena at the start of a race, with four cars and symmetrical tiles."
   },
   "arcade-tycoon": {
-    "src": "previews/arcade-tycoon.png",
+    "src": "previews/arcade-tycoon.webp",
     "alt": "Arcade Tycoon gameplay: a newly placed cabinet in the starter arcade."
   },
   "ducks-vs-dogs": {
-    "src": "previews/ducks-vs-dogs.png",
+    "src": "previews/ducks-vs-dogs.webp",
     "alt": "Ducks vs Dogs gameplay: a duck defender guarding the pond lanes."
   },
   "deep-signal": {
-    "src": "previews/deep-signal.png",
+    "src": "previews/deep-signal.webp",
     "alt": "Deep Signal gameplay: a submarine, salvage, and sea creatures below the surface."
   },
   "cargo-swing": {
-    "src": "previews/cargo-swing.png",
+    "src": "previews/cargo-swing.webp",
     "alt": "Cargo Swing gameplay: the crane holding cargo above a ship at Bluewater Port."
   },
   "pocket-heist": {
-    "src": "previews/pocket-heist.png",
+    "src": "previews/pocket-heist.webp",
     "alt": "Pocket Heist gameplay: a thief, patrolling guards, and loot in the Blue Galleries."
   },
   "the-rooms-between": {
-    "src": "previews/the-rooms-between.png",
+    "src": "previews/the-rooms-between.webp",
     "alt": "The Rooms Between title menu over its first-person fluorescent hallways."
   },
   "switchyard": {
-    "src": "previews/switchyard.png",
+    "src": "previews/switchyard.webp",
     "alt": "Switchyard gameplay: branching rails and four lettered stations in Meadow."
   },
   "stardust-foundry": {
-    "src": "previews/stardust-foundry.png",
+    "src": "previews/stardust-foundry.webp",
     "alt": "Stardust Foundry entry screen with its harvesting core and production shop."
   },
   "frontier": {
-    "src": "previews/frontier.png",
+    "src": "previews/frontier.webp",
     "alt": "Frontier gameplay: the colony hex map, resources, and construction menu."
   },
   "squircle-siege": {
-    "src": "previews/squircle-siege.png",
+    "src": "previews/squircle-siege.webp",
     "alt": "Squircle Siege title menu showing its defenders and Clover Crossing."
   },
   "afterimage": {
-    "src": "previews/afterimage.png",
+    "src": "previews/afterimage.webp",
     "alt": "Afterimage gameplay: a puzzle chamber with a pressure switch and echo door."
   },
   "midnight-kitchen": {
-    "src": "previews/midnight-kitchen.png",
+    "src": "previews/midnight-kitchen.webp",
     "alt": "Midnight Kitchen gameplay: the chef, cooking stations, and first order."
   },
   "laserline": {
-    "src": "previews/laserline.png",
+    "src": "previews/laserline.webp",
     "alt": "Laserline gameplay: mirrors and a light beam in the first circuit."
   },
   "bridgewright": {
@@ -88,7 +88,7 @@
     "alt": "Cloudkeeper cover art: a rain cloud waters a tiny floating hillside garden with a little shed."
   },
   "ricochet-club": {
-    "src": "previews/ricochet-club.png",
+    "src": "previews/ricochet-club.webp",
     "alt": "Ricochet Club refreshed gameplay with its current controls and interface."
   },
   "starball": {
@@ -96,31 +96,31 @@
     "alt": "Starball cover art: a silver ball streaks past ringed-planet bumpers on a cosmic pinball table."
   },
   "parcel-panic": {
-    "src": "previews/parcel-panic.png",
+    "src": "previews/parcel-panic.webp",
     "alt": "Parcel Panic refreshed gameplay with its current controls and interface."
   },
   "odd-hours": {
-    "src": "previews/odd-hours.png",
+    "src": "previews/odd-hours.webp",
     "alt": "Odd Hours refreshed gameplay with its current controls and interface."
   },
   "car-spleef-3d": {
-    "src": "previews/car-spleef-3d.png",
+    "src": "previews/car-spleef-3d.webp",
     "alt": "Car Spleef 3D gameplay: a blue car and three rivals on a floating, crumbling 3D arena."
   },
   "crazy-sort": {
-    "src": "previews/crazy-sort.png",
+    "src": "previews/crazy-sort.webp",
     "alt": "Crazy Sort gameplay: colorful cartoon bombs and matching sorting pens."
   },
   "slide-between": {
-    "src": "previews/slide-between.png",
+    "src": "previews/slide-between.webp",
     "alt": "Slide Between gameplay: a winding slide suspended among floating doors and clouds."
   },
   "meridian-space-program": {
-    "src": "previews/meridian-space-program.png",
+    "src": "previews/meridian-space-program.webp",
     "alt": "Meridian Space Program gameplay: the space center with rocket assembly, research and mission buildings."
   },
   "ducks-vs-dogs-2": {
-    "src": "previews/ducks-vs-dogs-2.png",
+    "src": "previews/ducks-vs-dogs-2.webp",
     "alt": "Ducks vs. Dogs 2 gameplay: cartoony 3D ducks defend five green lanes beside a pond against a pack of dogs."
   },
   "square-off-2": {

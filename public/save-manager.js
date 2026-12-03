@@ -1,7 +1,7 @@
 import {collectSaves,summarizeSaves,encodeSaveCode,decodeSaveCode,restoreSnapshot,undoRestore} from './save-code.js';
 import {createSaveQueue} from './save-queue.js';
 import {installSaveWiper} from './save-wiper-ui.js';
-const $=s=>document.querySelector(s),dialog=$('#save-dialog'),field=$('#save-password'),message=$('#save-message'),LINK='arcade-save-link-v1';
+const $=s=>document.querySelector(s),q=$,dialog=$('#save-dialog'),field=$('#save-password'),message=$('#save-message'),LINK='arcade-save-link-v1';
 let mode='claim',review=null,busy=false,ready=false,conflict=false,fromProfile=false;
 const readLink=()=>{try{return JSON.parse(localStorage.getItem(LINK));}catch{return null;}};
 let link=readLink();
@@ -27,10 +27,19 @@ function linkChanged(){window.dispatchEvent(new Event('arcade-link-changed'));}
 function remember(row,hash){const before=readLink()?.id;link={id:row.id,revision:row.revision,hash};localStorage.setItem(LINK,JSON.stringify(link));if(before!==row.id)linkChanged();}
 function linkedFromProfile(message){if(!fromProfile)return;fromProfile=false;dialog.close();window.dispatchEvent(new CustomEvent('arcade-save-notice',{detail:message}));}
 function blocked(e){ready=false;if(e.status===409){conflict=true;connection('Saves changed on another device. Choose which progress to keep.',true);}else connection(e.message||'Offline — progress stays here until it reconnects.',true);}
+async function loadCloud(row,decoded,hash){
+  if(q('#game-frame')?.hasAttribute('src'))pauseGames();
+  await restoreSnapshot(localStorage,decoded.entries,b=>backupStore('put',b));remember(row,hash);
+  window.dispatchEvent(new Event('arcade-saves-restored'));channel?.postMessage('restored');
+  window.dispatchEvent(new CustomEvent('arcade-save-notice',{detail:'Your cloud saves are loaded.'}));
+}
 async function reconnect(){
   if(busy||conflict)return;link=readLink();if(!link){ready=false;connection('Create a password to link the saves already on this device.');return;}
   try{const row=await api('session');if(row.id!==link.id)throw Object.assign(Error('Enter your save password to reconnect.'),{status:401});
-    if(row.revision!==link.revision){const decoded=await decodeSaveCode(row.payload),hash=await fingerprint(decoded.entries);if(hash===await fingerprint(collectSaves(localStorage)))remember(row,hash);else throw Object.assign(Error('Saves changed on another device.'),{status:409});}
+    if(row.revision!==link.revision){const decoded=await decodeSaveCode(row.payload),hash=await fingerprint(decoded.entries),local=await fingerprint(collectSaves(localStorage));if(hash===local)remember(row,hash);
+      // Newer cloud saves and no unsynced progress here: load them straight away.
+      else if(link.hash&&local===link.hash)await loadCloud(row,decoded,hash);
+      else throw Object.assign(Error('Saves changed on another device.'),{status:409});}
     ready=true;connection('Linked. Progress saves online automatically.');
   }catch(e){blocked(e);}
 }
@@ -95,4 +104,4 @@ $('#save-disconnect').addEventListener('click',async()=>{if(busy||sync.pending)r
 installSaveWiper({document,storage:localStorage,getCatalog:()=>window.arcadeCatalog?.()||[],getLinkId:()=>readLink()?.id||null,isBusy:()=>busy,finishSave:()=>sync(true),setSyncBusy:value=>{busy=value;},withLock:locked,pauseGames,keepBackup:backup=>backupStore('put',backup,'last-wipe'),changed:()=>{window.dispatchEvent(new Event('arcade-saves-restored'));channel?.postMessage('restored');},publish:async()=>{
  try{link=readLink();if(!link)throw Error('Your save connection changed.');const entries=collectSaves(localStorage),hash=await fingerprint(entries),row=await api('sync',{id:link.id,revision:link.revision,payload:await encodeSaveCode(entries)});remember(row,hash);ready=true;conflict=false;connection('Selected game wiped. Your linked password save is up to date.');}catch(error){blocked(error);throw error;}
 },saveFailure:cleared=>conflict?(cleared?'Online saves changed on another device. Use Choose progress in Your saves to resolve the conflict.':'Online saves changed on another device. Use Choose progress first; nothing was cleared.'):(cleared?'The password save has not confirmed the change yet. Online saving will retry; check Your saves for its status.':'Your linked password save could not be reached. Reconnect in Your saves and try again. Nothing was cleared.')});
-window.addEventListener('storage',e=>{if(e.key===LINK){const before=link?.id;ready=false;link=readLink();if(before!==link?.id)linkChanged();}else setTimeout(()=>sync(),800);});window.addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});setInterval(()=>{if(!dialog.open)sync();},5000);reconnect();
+window.addEventListener('storage',e=>{if(e.key===LINK){const before=link?.id;ready=false;link=readLink();if(before!==link?.id)linkChanged();}else setTimeout(()=>sync(),800);});window.addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});setInterval(()=>{if(!dialog.open)sync();},document.documentElement.dataset.profile==='chromebook'?15000:5000);reconnect();

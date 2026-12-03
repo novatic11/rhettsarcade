@@ -712,6 +712,14 @@ html[data-motion=reduced] :is(.game-card,.primary,.theme-option,.favorite,.play-
 html[data-profile=chromebook] *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-profile=chromebook] .game-card:hover .card-art img{transform:none}
 html[data-profile=chromebook] .feature-background{animation:none}
+/* Low power: no animation, shadows, masks or full-screen theme layers; skip painting off-screen cards. */
+html[data-profile=chromebook] *,html[data-profile=chromebook] *::before,html[data-profile=chromebook] *::after{animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important;scroll-behavior:auto!important}
+html[data-profile=chromebook] :is(.feature-background,.card-art img){-webkit-mask-image:none!important;mask-image:none!important}
+html[data-profile=chromebook] body::before,html[data-profile=chromebook] body::after{display:none!important}
+html[data-profile=chromebook] :is(.game-card,.update-entry,.shop-card,.quest-card){content-visibility:auto;contain-intrinsic-size:auto 320px}
+html[data-profile=chromebook] :is(.game-card,.primary,.theme-option,.favorite,.play-link):is(:hover,:focus-within,:active){transform:none!important}
+/* While a game runs, the launcher's full-screen theme layers would composite over it every frame. */
+html:has(#library[hidden]) body::before,html:has(#library[hidden]) body::after{display:none!important}
 
 /* ==========================================================================
    Responsive
