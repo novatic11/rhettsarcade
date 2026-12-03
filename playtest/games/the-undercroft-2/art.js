@@ -334,7 +334,7 @@ function drawBoss(ctx, b, t) {
 
 // ------------------------------------------------------------ Props
 function drawChest(ctx, c, t) {
-  const x = c.x, y = c.y + (c.drop || 0), kind = c.kind, base = kind === 'boss' ? '#ffcf5a' : kind === 'elite' ? '#d8a8ff' : kind === 'treasure' ? '#ffd27a' : '#c89060';
+  const x = c.x, y = c.y + (c.drop || 0), kind = c.kind, base = kind === 'boss' ? '#ffcf5a' : kind === 'elite' || kind === 'premium' ? '#d8a8ff' : kind === 'treasure' ? '#ffd27a' : '#c89060';
   if (!c.opened) drawGlow(ctx, x, y - 10, 70 + Math.sin(t * 3) * 8, base, .45);
   const w = kind === 'boss' ? 64 : 50, h = kind === 'boss' ? 38 : 30;
   gem(ctx, x, y - h / 2, [[x - w / 2, y], [x - w / 2, y - h * .6], [x + w / 2, y - h * .6], [x + w / 2, y]], shade(base, .7), { lw: 3 });

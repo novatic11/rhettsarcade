@@ -186,7 +186,7 @@ function drawWorld(dt) {
   // Additive layer above the dark: bullets, sparks, glows stay readable.
   for (const b of G.pb) drawPB(b, t);
   for (const b of G.eb) drawEB(b, t);
-  for (const c of G.chests) if (!c.opened) A.drawGlow(ctx, c.x, c.y - 18, 80 + Math.sin(t * 3) * 8, c.kind === 'elite' || c.kind === 'rival' ? '#d8a8ff' : '#ffd27a', .5);
+  for (const c of G.chests) if (!c.opened) A.drawGlow(ctx, c.x, c.y - 18, 80 + Math.sin(t * 3) * 8, c.kind === 'elite' || c.kind === 'rival' || c.kind === 'premium' ? '#d8a8ff' : '#ffd27a', .5);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const q of G.particles) { const a = clamp(q.life / q.max, 0, 1); if (q.glow) A.drawGlow(ctx, q.x, q.y, q.r * 2.5, q.color, a); else { ctx.globalAlpha = a; ctx.fillStyle = q.color; ctx.fillRect(q.x - q.r / 2, q.y - q.r / 2, q.r, q.r); ctx.globalAlpha = 1; } }
   for (const r of G.rings) { ctx.strokeStyle = A.alpha(r.color, clamp(r.life / r.maxLife, 0, 1)); ctx.lineWidth = r.w * (r.life / r.maxLife) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke(); }

@@ -141,8 +141,8 @@ function renderHowto() {
     <article><h3>➶ Flick</h3><p>Drag anywhere and release to launch in that direction. A longer drag is a stronger flick. Flicking from the ground or a lantern is free. Flicks in midair use a charge, and charges refill when you land or grab a lantern.</p></article>
     <article><h3>⌖ Auto-fire</h3><p>Every weapon you carry aims at the nearest enemy and fires on its own. Your job is positioning: stay close enough to hit and far enough to dodge.</p></article>
     <article><h3>⚠ Read the warnings</h3><p>Red rings, lines, columns and circles show where an attack is about to land. Leave them before they fill in. Letting a shot pass very close is a <b>graze</b>, which gives you scraps.</p></article>
-    <article><h3>⚔ Choose your path</h3><p>After each room, doors show where they lead: Battle, Elite, Treasury, Merchant, Shrine, Unknown, or the Brazier before the warden. Each act has 4 rooms and a warden.</p></article>
-    <article><h3>⛁ Build your arsenal</h3><p>Chests offer weapons and relics. Picking a weapon you already have upgrades it (up to level V). Relics stack and combine. Shrines give strong blessings that come with a curse.</p></article>
+    <article><h3>⚔ Room by room</h3><p>Every room is full of enemies. Clear it and a chest drops; every third room also leaves a premium chest you can open with scraps. Then take the door down. Each act has 4 rooms and a warden.</p></article>
+    <article><h3>⛁ Build your arsenal</h3><p>Chests offer weapons and relics. Picking a weapon you already have upgrades it (up to level V). Relics stack and combine.</p></article>
     <article><h3>✦ Embers</h3><p>Every run earns embers, even when you lose. Spend them in the Reliquary on permanent upgrades and new pilgrims.</p></article>
     <article><h3>☀ The Undermost</h3><p>Beat the Kiln Saint at the bottom of Act IV to win. Then you can keep descending into harder and harder loops.</p></article>
     <article><h3>⌨ Keys</h3><p><kbd>Esc</kbd> or <kbd>P</kbd> pauses. <kbd>M</kbd> mutes. During a run, type <kbd>admin</kbd> to open the playtest tools.</p></article>

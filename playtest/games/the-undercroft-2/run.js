@@ -92,7 +92,7 @@ function spawnFight(room, R, opts = {}) {
 }
 
 // ------------------------------------------------------------ Entering rooms
-function resetWorld() { Object.assign(G, { enemies: [], pb: [], eb: [], hazards: [], pickups: [], particles: [], shards: [], rings: [], bolts: [], texts: [], chests: [], doors: [], props: [], cleared: false, roomTime: 0, bossIntro: 0, hitstop: 0, slow: 0, shake: 0, chestNag: false }); }
+function resetWorld() { Object.assign(G, { enemies: [], pb: [], eb: [], hazards: [], pickups: [], particles: [], shards: [], rings: [], bolts: [], texts: [], chests: [], doors: [], props: [], cleared: false, roomTime: 0, bossIntro: 0, hitstop: 0, slow: 0, shake: 0, chestNag: false, rivalFight: false, ambushFight: false }); }
 function enterNode(node, opts = {}) {
   const run = G.run, prevAct = run.node?.act, prevType = run.node?.type;
   run.node = node; UC.Core.computeStats(); if (node.type !== 'entry') tutorialStep = 0;
@@ -107,6 +107,9 @@ function enterNode(node, opts = {}) {
     const id = UC.BIOME_BOSS[room.biome], b = G.makeBoss(id); G.bossIntro = 2.6; b.intro = true;
     song = id === 'saint' ? 'finale' : 'boss';
     setTimeout(() => { if (G.room === room) { sfx('roar'); UC.FX.addShake(12); } }, 600);
+  } else if (type === 'rival') {
+    G.rivalFight = true; const b = G.makeBoss('rival'); b.intro = true; G.bossIntro = 1.6; song = 'rival';
+    setTimeout(() => { if (G.room === room) bossTitle(b); }, 900);
   } else {
     G.cleared = true; song = type === 'entry' ? 'calm' : (type === 'mystery' ? biome.music : 'calm'); intensity = .3;
     if (type === 'treasure') G.chests.push(makeChest('treasure', 640));
@@ -114,7 +117,7 @@ function enterNode(node, opts = {}) {
     else { const ek = type === 'mystery' ? eventProp(R) : type, kind = ek.split(':')[0]; G.props.push({ kind, x: 640, ready: true, used: false, label: propLabel(kind), shop: null, event: type === 'mystery' ? ek : null }); }
     spawnDoors();
   }
-  if (type === 'boss' || type === 'combat' || type === 'elite') run.rooms++;
+  if (type === 'boss' || type === 'combat' || type === 'elite' || type === 'rival') run.rooms++;
   G.audio.play(song); G.audio.setIntensity(intensity);
   // Titles.
   const actStart = node.floor === 1 && (prevType === 'entry' || prevAct !== node.act || opts.resume);
@@ -128,7 +131,8 @@ function enterNode(node, opts = {}) {
 }
 function eventProp(R) { const run = G.run, pool = UC.EVENTS.filter(e => e !== 'rival' || (run.node.act >= 2 && !run.metRival)), ev = R.pick(pool); return { rival: 'pilgrim', gambler: 'idol', ambush: 'vault', statue: 'statue', pilgrim: 'pilgrim', armory: 'armory' }[ev] + ':' + ev; }
 function propLabel(kind) { const k = kind.split(':')[0]; return { merchant: 'Click to trade', shrine: 'Click to pray', campfire: 'Click to rest', idol: 'Click the idol', vault: 'Click the reliquary', statue: 'Click the statue', pilgrim: 'Click the stranger', armory: 'Click the armory' }[k] || 'Click to interact'; }
-function makeChest(kind, x) { return { kind, x, y: FLOOR, opened: false, ready: true, drop: -260, vy: 0, label: kind === 'boss' ? 'Claim the warden’s reliquary' : kind === 'elite' || kind === 'rival' ? 'Open the gilded chest' : 'Click to open' }; }
+function premiumCost() { return Math.round((70 + G.depth() * 9) * (1 - (G.run.s.discount || 0))); }
+function makeChest(kind, x) { const c = { kind, x, y: FLOOR, opened: false, ready: true, drop: -260, vy: 0, label: kind === 'boss' ? 'Claim the warden’s reliquary' : kind === 'elite' || kind === 'rival' ? 'Open the gilded chest' : 'Click to open' }; if (kind === 'premium') { c.cost = premiumCost(); c.label = `Premium chest · ¤ ${c.cost}`; } return c; }
 
 // ------------------------------------------------------------ Doors
 function doorOptions() {
@@ -136,23 +140,21 @@ function doorOptions() {
   if (node.type === 'entry') return [{ type: 'combat', label: 'Descend' }];
   if (node.type === 'boss') return node.act === 4 ? [{ type: 'descend', label: 'Ascend to the light', victory: true }] : [{ type: 'descend', label: 'Act ' + UC.roman(node.act + 1) }];
   if (node.floor === 4) return [{ type: 'boss', label: 'The Warden' }];
-  if (node.floor === 3) return R.shuffle(['campfire', R.pick(['merchant', 'elite', 'combat', 'shrine', 'mystery'])]).map(type => ({ type }));
-  const weights = { combat: 34, elite: node.act > 1 || node.floor > 1 ? 14 : 0, treasure: 8, merchant: node.act > 1 || node.floor > 1 ? 13 : 4, shrine: 10, mystery: 14 };
-  const n = R.chance(.5) ? 3 : 2, out = [];
-  while (out.length < n) { const keys = Object.keys(weights).filter(k => weights[k] > 0 && !out.includes(k)); out.push(R.weighted(keys, k => weights[k])); }
-  if (!out.some(t => ['combat', 'elite', 'mystery'].includes(t))) out[0] = 'combat';
-  return out.map(type => ({ type }));
+  // Like the first Undercroft: one way down, every room a fight. The Blue Rival waits once, midway through Act III.
+  if (node.act === 3 && node.floor === 2 && !run.metRival) return [{ type: 'rival', label: 'The Blue Rival' }];
+  return [{ type: 'combat', label: 'Descend' }];
 }
 function spawnDoors(avoidX) {
-  const opts = doorOptions(), avoid = avoidX ?? (G.props[0]?.x ?? G.chests[0]?.x ?? -999);
-  const cands = [210, 370, 530, 750, 910, 1070].filter(x => Math.abs(x - avoid) > 130);
+  const opts = doorOptions(), avoids = [avoidX, ...G.props.map(p => p.x), ...G.chests.map(c => c.x)].filter(x => x !== undefined && x !== null);
+  const cands = [210, 370, 530, 750, 910, 1070].filter(x => avoids.every(a => Math.abs(x - a) > 130));
+  if (!cands.length) cands.push(1070);
   const n = opts.length, xs = n === 1 ? [cands[cands.length - 1]] : Array.from({ length: n }, (_, i) => cands[Math.round(i * (cands.length - 1) / (n - 1))]);
   G.doors = opts.map((o, i) => ({ ...o, x: xs[i], rise: 0, delay: i * .15 }));
   sfx('door');
 }
 function chooseDoor(d) {
   if (transitioning) return;
-  const unopened = G.chests.find(c => !c.opened);
+  const unopened = G.chests.find(c => !c.opened && c.kind !== 'premium');
   if (unopened && !G.chestNag) { G.chestNag = true; toast('Your chest is still closed. Click the door again to leave it behind.'); sfx('deny'); return; }
   sfx('descend');
   const run = G.run, cur = run.node;
@@ -187,7 +189,9 @@ function checkClear() {
   if (G.rivalFight) { kind = 'rival'; G.rivalFight = false; run.metRival = true; G.audio.play(UC.BIOMES[G.room.biome].music); }
   if (G.ambushFight) { kind = 'elite'; G.ambushFight = false; }
   const chestX = node.type === 'boss' ? 640 : lastX;
-  setTimeout(() => { if (G.room && G.cleared) { G.chests.push(makeChest(kind, chestX)); sfx('chest', { x: chestX }); spawnDoors(chestX); } }, 650);
+  // Every third room also leaves a premium chest, opened with scraps, as in the first Undercroft.
+  const premium = kind === 'normal' && G.depth() % 3 === 0, premX = chestX > 640 ? chestX - 190 : chestX + 190;
+  setTimeout(() => { if (G.room && G.cleared) { G.chests.push(makeChest(kind, chestX)); if (premium) G.chests.push(makeChest('premium', premX)); sfx('chest', { x: chestX }); spawnDoors(chestX); if (premium) toast(`Chamber cleared. A premium chest waits too: ¤ ${G.chests.at(-1).cost} to open.`); } }, 650);
   if (node.type === 'boss') { run.bosses++; const heal = Math.round(run.maxHp * .3); run.hp = Math.min(run.maxHp, run.hp + heal); setTimeout(() => toast(`The warden falls. You recover ${heal} health.`), 900); }
   G.saveMeta();
 }
@@ -216,7 +220,8 @@ function chestOffers(kind) {
   const R = G.R(), ex = [];
   const rel = (min) => { const o = offerRelic(R, min, ex); if (o.id) ex.push(o.id); return o; };
   const wep = (o) => { const w = offerWeapon(R, { ...o, exclude: ex }); ex.push(w.id); return w; };
-  if (kind === 'normal') return [wep(), rel(0), R.chance(.5) ? wep() : rel(0)];
+  if (kind === 'normal') { const run = G.run; return [wep(), rel(0), run.hp < run.maxHp * .5 ? { kind: 'heal', amount: Math.round(run.maxHp * .3) } : R.chance(.5) ? wep() : rel(0)]; }
+  if (kind === 'premium') return [rel(1), wep({ minTier: 2, maxTier: 3 }), rel(1), R.chance(.5) ? rel(0) : wep({ minTier: 1 })];
   if (kind === 'treasure') return [wep(), rel(0), rel(0)];
   if (kind === 'elite') return [rel(1), rel(1), R.chance(.5) ? rel(0) : wep({ minTier: 1 })];
   if (kind === 'boss') return [rel(2), wep({ minTier: 2, maxTier: 3 }), rel(1)];
@@ -270,15 +275,16 @@ function grant(o, done) {
 }
 function openChest(c) {
   if (c.opened || G.panel) return;
+  if (c.kind === 'premium') { if (G.run.scraps < c.cost) { sfx('deny'); toast(`The premium chest needs ${c.cost} scraps. You have ${Math.floor(G.run.scraps)}.`); return; } G.run.scraps -= c.cost; }
   c.opened = true; sfx('chest', { x: c.x }); UC.FX.emit(c.x, c.y - 20, '#ffe8a0', 24, 220, { glow: true });
   if (c.kind === 'treasure') { const amt = Math.round((20 + G.depth() * 3) * G.run.s.scrap); G.run.scraps += amt; UC.FX.floatText(c.x, c.y - 70, '+' + amt + ' scraps', '#ffd27a', 15); }
-  rewardPanel(c.kind, chestOffers(c.kind));
+  rewardPanel(c.kind, chestOffers(c.kind), c.kind === 'premium' ? { picks: 2, noSkip: true } : {});
 }
 function rewardPanel(kind, offers, opts = {}) {
-  const run = G.run, titles = { normal: ['A SMALL FIND', 'Choose one.'], treasure: ['THE TREASURY', 'Choose one.'], elite: ['A GILDED RELIQUARY', 'Choose one relic.'], boss: ['THE WARDEN’S HOARD', 'Choose one.'], legend: ['THE ALTAR ANSWERS', 'Choose a legendary relic.'], rival: ['THE RIVAL’S CACHE', 'A gift from an old friend.'], gift: ['A GIFT', 'Choose one.'] }[kind] || ['A FIND', 'Choose one.'];
-  const canReroll = run.rerolls > 0 && kind !== 'rival';
+  const run = G.run, picks = opts.picks || 1, titles = { premium: ['PREMIUM CACHE', picks > 1 ? 'Choose two.' : 'Choose one more.'], normal: ['A SMALL FIND', 'Choose one.'], treasure: ['THE TREASURY', 'Choose one.'], elite: ['A GILDED RELIQUARY', 'Choose one relic.'], boss: ['THE WARDEN’S HOARD', 'Choose one.'], legend: ['THE ALTAR ANSWERS', 'Choose a legendary relic.'], rival: ['THE RIVAL’S CACHE', 'A gift from an old friend.'], gift: ['A GIFT', 'Choose one.'] }[kind] || ['A FIND', 'Choose one.'];
+  const canReroll = run.rerolls > 0 && kind !== 'rival' && !opts.noReroll;
   openPanel('reward', `<div class="panel-eyebrow">${titles[0]}</div><h2>${titles[1]}</h2><div class="cards">${offers.map((o, i) => cardHtml(o, i)).join('')}</div><div class="panel-actions">${canReroll ? `<button class="btn ghost" data-act="reroll">↻ Reroll (${run.rerolls})</button>` : ''}${kind !== 'rival' && !opts.noSkip ? `<button class="btn ghost" data-act="skip">Skip · +20 scraps</button>` : ''}</div>`, el => {
-    el.querySelectorAll('.card').forEach(c => c.onclick = () => { const o = offers[+c.dataset.i]; closePanel(); grant(o, () => { updateHud(true); opts.after?.(); }); });
+    el.querySelectorAll('.card').forEach(c => c.onclick = () => { const i = +c.dataset.i, o = offers[i]; closePanel(); grant(o, () => { updateHud(true); if (picks > 1) rewardPanel(kind, offers.filter((_, j) => j !== i), { ...opts, picks: picks - 1, noReroll: true }); else opts.after?.(); }); });
     const rr = el.querySelector('[data-act=reroll]'); if (rr) rr.onclick = () => { run.rerolls--; sfx('click'); closePanel(); rewardPanel(kind, chestOffers(kind), opts); };
     const sk = el.querySelector('[data-act=skip]'); if (sk) sk.onclick = () => { run.scraps += 20; sfx('buy'); closePanel(); opts.after?.(); };
   });

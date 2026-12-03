@@ -188,6 +188,7 @@ UC.ROOM_TYPES = {
   shrine: { name: 'Shrine', glyph: '✟', color: '#c8b0ff', desc: 'A blessing that has a price.' },
   campfire: { name: 'Brazier', glyph: '♨', color: '#ffb070', desc: 'Rest or upgrade a weapon.' },
   mystery: { name: 'Unknown', glyph: '?', color: '#b0d8ff', desc: 'Anything could be behind this door.' },
+  rival: { name: 'Duel', glyph: '⚔', color: '#7fb8ff', desc: 'The Blue Rival waits.' },
   boss: { name: 'Warden', glyph: '☠', color: '#ff5a4a', desc: 'The warden of this act.' },
   descend: { name: 'Descend', glyph: '▼', color: '#ffd27a', desc: 'Go down to the next act.' }
 };
@@ -217,8 +218,8 @@ UC.TIPS = [
   'Flick charges come back when you land or grab a lantern.',
   'Weapons aim and fire by themselves. Your job is to keep moving.',
   'Picking up a weapon you already have upgrades it.',
-  'Elite rooms are harder, but they always give a relic.',
-  'Every act ends with a warden. The Brazier room before it lets you rest or upgrade.',
+  'Every third room leaves a premium chest. Save your scraps to open it.',
+  'Every act has four rooms and ends with a warden.',
   'Embers from every run can be spent in the Reliquary on the main menu.',
   'Red lines and circles are warnings. Get out of them before they fill in.',
   'Censers and blades that circle you also block enemy shots.'
