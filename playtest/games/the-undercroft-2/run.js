@@ -60,8 +60,9 @@ function genRoom(node) {
 }
 function spawnFight(room, R, opts = {}) {
   const run = G.run, node = room.node, D = G.depth(), biome = room.biome, act = node.act;
-  let count = clamp(3 + Math.floor(D * .33), 3, 9) + (run.s.extraEnemies || 0), hpMult = 1, elites = 0;
+  let count = clamp(4 + Math.floor(D * .45), 4, 12) + (run.s.extraEnemies || 0), hpMult = 1, elites = 0;
   if (node.type === 'elite' || opts.elite) { elites = D >= 8 ? 2 : 1; count = Math.max(2, count - 2); }
+  else if (D >= 3 && R.chance(Math.min(.6, .15 + D * .03))) { elites = D >= 12 ? 2 : 1; count = Math.max(3, count - 1); }
   if (room.mod === 'swarm') { count = Math.round(count * 1.6); hpMult = .55; }
   const maxDepth = act === 1 ? Math.max(1, node.floor) : node.floor + 2 + act;
   const pool = Object.entries(UC.ENEMIES).filter(([, d]) => d.biomes.includes(biome) && d.depth <= maxDepth).map(([k]) => k);

@@ -49,9 +49,11 @@ function rr() { const run = G.run; const f = UC.mulberry(run.rngState); const v 
 G.rr = rr; G.R = () => UC.R(rr);
 G.depth = () => { const run = G.run, n = run.node; return Math.max(1, (n.act - 1) * 5 + Math.max(1, n.floor)) + run.loop * 20; };
 G.biome = () => G.run.node.type === 'entry' ? 'narthex' : G.run.biomes[(G.run.node.act - 1) % 4];
-G.hpScale = () => { const d = G.depth(); return (1 + .15 * (d - 1)) * Math.pow(1.25, G.run.loop); };
-G.dmgScale = () => { const d = G.depth(); return (1 + .045 * (d - 1)) * Math.pow(1.1, G.run.loop); };
-G.speedScale = () => Math.min(1.35, 1 + .013 * (G.depth() - 1));
+// Enemies are tougher, hit harder, move faster and attack more often than they used to.
+G.hpScale = () => { const d = G.depth(); return 1.4 * (1 + .2 * (d - 1)) * Math.pow(1.3, G.run.loop); };
+G.dmgScale = () => { const d = G.depth(); return 1.35 * (1 + .06 * (d - 1)) * Math.pow(1.12, G.run.loop); };
+G.speedScale = () => Math.min(1.5, 1.12 + .02 * (G.depth() - 1));
+G.aggro = () => Math.max(.55, .8 - .01 * (G.depth() - 1));
 
 // ------------------------------------------------------------ Weapons
 function wstats(w) {
@@ -201,7 +203,7 @@ function killEnemy(e) {
   if (!e.minion) {
     const base = (e.isBoss ? 60 : e.elite ? 16 : 4 + Math.floor(G.depth() * .7)) * s.scrap * (G.room?.mod === 'gilded' ? 2 : 1), coins = Math.min(e.isBoss ? 18 : 6, Math.max(2, Math.round(base / 4)));
     for (let i = 0; i < coins; i++) G.pickups.push({ kind: 'scrap', x: e.x, y: e.y, vx: rand(-180, 180), vy: rand(-380, -160), value: base / coins, age: 0, rot: rand(0, TAU) });
-    if (Math.random() < (e.elite ? .4 : .07)) G.pickups.push({ kind: 'heart', x: e.x, y: e.y, vx: rand(-60, 60), vy: -300, value: 8 + G.depth() * .3, age: 0, rot: 0 });
+    if (Math.random() < (e.elite ? .3 : .05)) G.pickups.push({ kind: 'heart', x: e.x, y: e.y, vx: rand(-60, 60), vy: -300, value: 8 + G.depth() * .3, age: 0, rot: 0 });
   }
   if (s.killHeal) run.hp = Math.min(run.maxHp, run.hp + s.killHeal);
   // On-death behaviours.
@@ -216,7 +218,7 @@ function hurtPlayer(dmg, opts = {}) {
   if (!run || run.over || p.invuln > 0 || G.god || G.panel || UC.Run.isTransitioning()) return false;
   if (G.room.wardReady) { G.room.wardReady = false; p.invuln = .8; sfx('ward'); G.rings.push({ x: p.x, y: p.y, r: 10, max: 70, life: .35, maxLife: .35, color: '#9fe8ff', w: 5 }); floatText(p.x, p.y - 30, 'WARDED', '#9fe8ff', 14); return false; }
   const amount = Math.max(1, Math.round(dmg * (1 - s.armor) * s.dmgTaken));
-  run.hp -= amount; p.invuln = 1; G.hurtFlash = .45; addShake(10); hitstop(.07); sfx('hurt'); emit(p.x, p.y, '#ff6a6a', 16, 220);
+  run.hp -= amount; p.invuln = .85; G.hurtFlash = .45; addShake(10); hitstop(.07); sfx('hurt'); emit(p.x, p.y, '#ff6a6a', 16, 220);
   floatText(p.x, p.y - 30, '-' + amount, '#ff6a6a', 18);
   if (s.thorns) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; G.pb.push({ x: p.x, y: p.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, r: 4, dmg: 20 * s.dmg, pierce: 1, bounce: 0, explode: 0, chain: 0, homing: 0, leech: 0, life: .7, color: '#ffb0c0', hit: new Set(), wid: 'thorn' }); }
   if (s.hourglass && !G.room.hourglassUsed && run.hp > 0 && run.hp < run.maxHp * .3) { G.room.hourglassUsed = true; G.slow = 3; G.slowScale = .5; floatText(p.x, p.y - 50, 'TIME SLOWS', '#ffe7a0', 16); sfx('revive'); }
@@ -270,7 +272,7 @@ function updateEnemy(e, dt) {
   const ready = G.roomTime > 1.1 && !G.bossIntro;
   const step = dt * slowF * haste;
   const startTele = () => { e.tele = .001; if (['lance', 'beam', 'dive'].includes(a.p)) e.aim = aimAt(e, .05); sfx('tele', { x: e.x, high: a.p === 'beam' || a.p === 'lance' }); };
-  const teleTick = fire => { e.tele += step / (a.warn || .8); if (e.tele >= 1) { e.tele = 0; fire(); e.cd = (a.cd || 3) * rand(.85, 1.15) / haste; e.aim = null; } };
+  const teleTick = fire => { e.tele += step / (a.warn || .8); if (e.tele >= 1) { e.tele = 0; fire(); e.cd = (a.cd || 3) * G.aggro() * rand(.85, 1.15) / haste; e.aim = null; } };
   if (ai === 'walker' || ai === 'golem' || ai === 'shield') {
     const gy = (e.platform && !e.platform.gone ? e.platform.y : FLOOR) - e.r; e.y = gy;
     if (e.platform?.gone) e.platform = null;
@@ -306,7 +308,7 @@ function updateEnemy(e, dt) {
     if (e.tele <= 0) { e.x += (e.hx + Math.sin(e.t * 1.3) * 40 - e.x) * Math.min(1, dt * 1.2 * slowF); e.y += (e.hy + Math.cos(e.t * 1.7) * 26 - e.y) * Math.min(1, dt * 1.2 * slowF); e.face = Math.sign(p.x - e.x) || 1; }
     if (e.tele > 0) teleTick(() => { e.dive = .75; e.aim = e.aim ?? aimAt(e); sfx('lunge', { x: e.x }); e.tele = 0; });
     else { e.cd -= step; if (ready && e.cd <= 0) startTele(); }
-    if (e.dive > 0) e.cd = (a.cd || 3) * rand(.85, 1.15) / haste;
+    if (e.dive > 0) e.cd = (a.cd || 3) * G.aggro() * rand(.85, 1.15) / haste;
     return;
   }
   // Flyers, turrets, blinkers, mortars, lasers, healers.
@@ -373,7 +375,7 @@ function activateHazard(h) {
 
 // ------------------------------------------------------------ Wardens
 function makeBoss(id) {
-  const def = UC.BOSSES[id], act = G.run.node.act, scale = (1 + .22 * (act - 1)) * Math.pow(1.6, G.run.loop) * (id === 'rival' ? (1 + .12 * G.depth()) : 1);
+  const def = UC.BOSSES[id], act = G.run.node.act, scale = 1.35 * (1 + .25 * (act - 1)) * Math.pow(1.6, G.run.loop) * (id === 'rival' ? (1 + .12 * G.depth()) : 1);
   const b = { id: ++EID, kind: id, isBoss: true, bossId: id, name: def.name, def: { pal: ['#ffffff'], name: def.name }, x: 640, y: 220, r: def.r, max: def.hp * scale, hp: def.hp * scale, vx: 0, vy: 0, face: -1, t: 0, phase: 1, cur: null, rest: 1.6, last: null, flash: 0, burn: 0, burnDps: 0, poison: 0, poisonDps: 0, slow: 0, spawn: 0, tele: 0, exposed: 0, shieldHp: 0, intro: true };
   if (id === 'bishop') { b.side = 1; b.x = 1060; b.y = FLOOR - 110; }
   if (id === 'astrolabe') { b.x = 640; b.y = 300; }
