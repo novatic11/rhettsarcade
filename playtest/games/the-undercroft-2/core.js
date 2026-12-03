@@ -50,10 +50,10 @@ G.rr = rr; G.R = () => UC.R(rr);
 G.depth = () => { const run = G.run, n = run.node; return Math.max(1, (n.act - 1) * 5 + Math.max(1, n.floor)) + run.loop * 20; };
 G.biome = () => G.run.node.type === 'entry' ? 'narthex' : G.run.biomes[(G.run.node.act - 1) % 4];
 // Enemies are tougher, hit harder, move faster and attack more often than they used to.
-G.hpScale = () => { const d = G.depth(); return 1.4 * (1 + .2 * (d - 1)) * Math.pow(1.3, G.run.loop); };
-G.dmgScale = () => { const d = G.depth(); return 1.35 * (1 + .06 * (d - 1)) * Math.pow(1.12, G.run.loop); };
+G.hpScale = () => { const d = G.depth(); return 1.6 * (1 + .24 * (d - 1)) * Math.pow(1.3, G.run.loop); };
+G.dmgScale = () => { const d = G.depth(); return 1.5 * (1 + .07 * (d - 1)) * Math.pow(1.12, G.run.loop); };
 G.speedScale = () => Math.min(1.5, 1.12 + .02 * (G.depth() - 1));
-G.aggro = () => Math.max(.55, .8 - .01 * (G.depth() - 1));
+G.aggro = () => Math.max(.5, .72 - .012 * (G.depth() - 1));
 
 // ------------------------------------------------------------ Weapons
 function wstats(w) {
@@ -375,7 +375,7 @@ function activateHazard(h) {
 
 // ------------------------------------------------------------ Wardens
 function makeBoss(id) {
-  const def = UC.BOSSES[id], act = G.run.node.act, scale = 1.35 * (1 + .25 * (act - 1)) * Math.pow(1.6, G.run.loop) * (id === 'rival' ? (1 + .12 * G.depth()) : 1);
+  const def = UC.BOSSES[id], act = G.run.node.act, scale = (1.6 + .2 * (act - 1)) * (1 + .28 * (act - 1)) * Math.pow(1.6, G.run.loop) * (id === 'rival' ? (1 + .12 * G.depth()) : 1);
   const b = { id: ++EID, kind: id, isBoss: true, bossId: id, name: def.name, def: { pal: ['#ffffff'], name: def.name }, x: 640, y: 220, r: def.r, max: def.hp * scale, hp: def.hp * scale, vx: 0, vy: 0, face: -1, t: 0, phase: 1, cur: null, rest: 1.6, last: null, flash: 0, burn: 0, burnDps: 0, poison: 0, poisonDps: 0, slow: 0, spawn: 0, tele: 0, exposed: 0, shieldHp: 0, intro: true };
   if (id === 'bishop') { b.side = 1; b.x = 1060; b.y = FLOOR - 110; }
   if (id === 'astrolabe') { b.x = 640; b.y = 300; }

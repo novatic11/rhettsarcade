@@ -53,12 +53,11 @@ UC.WEAPONS = [
   { id: 'tesla', name: 'Tesla Coil', glyph: 'ϟ', tier: 2, dmg: 32, rate: 2.1, speed: 960, mode: 'single', chain: 3, color: '#bfe6ff', desc: 'Lightning jumps between up to four enemies.' },
   { id: 'wasp', name: 'Wasp Hive', glyph: '⁂', tier: 2, dmg: 12, rate: 2.3, speed: 440, mode: 'spread', count: 4, spread: .5, homing: 1, color: '#f2dc7c', desc: 'Four homing wasps chase down targets.' },
   { id: 'halo', name: 'Halo Nova', glyph: '◎', tier: 2, dmg: 40, rate: .95, mode: 'nova', radius: 160, color: '#fff2c0', desc: 'Pulses a ring of light around you.' },
-  { id: 'void', name: 'Void Lance', glyph: '⟡', tier: 3, dmg: 145, rate: 1.1, speed: 1450, mode: 'single', pierce: 99, slow: 1, color: '#c9a9ff', desc: 'A tear in the dark that freezes what it passes through.' },
+  { id: 'void', name: 'Void Lance', glyph: '⟡', tier: 3, dmg: 130, rate: .8, speed: 1450, mode: 'single', pierce: 99, slow: 1, color: '#c9a9ff', desc: 'A tear in the dark that freezes what it passes through.' },
   { id: 'sun', name: 'Sun Censer', glyph: '☀', tier: 3, dmg: 100, rate: 1.4, speed: 620, mode: 'single', explode: 150, burn: 1, color: '#ffe39a', desc: 'Bottled daylight that explodes and burns.' },
-  { id: 'blossom', name: 'Death Blossom', glyph: '✥', tier: 3, dmg: 25, rate: 2.4, speed: 740, mode: 'spread', count: 9, spread: .11, color: '#ffadc2', desc: 'Nine petals in a wide fan.' },
+  { id: 'blossom', name: 'Death Blossom', glyph: '✥', tier: 3, dmg: 19, rate: 1.6, speed: 740, mode: 'spread', count: 9, spread: .11, color: '#ffadc2', desc: 'Nine petals in a wide fan.' },
   { id: 'storm', name: 'Stormcaller', glyph: '↯', tier: 3, dmg: 60, rate: 2.6, speed: 1120, mode: 'single', chain: 5, color: '#cdeeff', desc: 'Lightning that jumps to six enemies.' },
   { id: 'choir', name: 'Choir Blades', glyph: '⚔', tier: 3, dmg: 32, rate: 1.6, mode: 'orbit', count: 4, radius: 88, color: '#fff0c8', desc: 'Four singing blades orbit you and block enemy shots.' },
-  { id: 'rite', name: 'The Last Rite', glyph: '✝', tier: 3, dmg: 40, rate: 3.6, speed: 1040, mode: 'burst', count: 4, pierce: 9, color: '#fff4d6', desc: 'Four rounds per burst. Each one pierces.' }
 ];
 UC.WEAPON = Object.fromEntries(UC.WEAPONS.map(w => [w.id, w]));
 UC.AFFIXES = {

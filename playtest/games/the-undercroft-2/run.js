@@ -60,7 +60,7 @@ function genRoom(node) {
 }
 function spawnFight(room, R, opts = {}) {
   const run = G.run, node = room.node, D = G.depth(), biome = room.biome, act = node.act;
-  let count = clamp(4 + Math.floor(D * .45), 4, 12) + (run.s.extraEnemies || 0), hpMult = 1, elites = 0;
+  let count = clamp(5 + Math.floor(D * .5), 5, 14) + (run.s.extraEnemies || 0), hpMult = 1, elites = 0;
   if (node.type === 'elite' || opts.elite) { elites = D >= 8 ? 2 : 1; count = Math.max(2, count - 2); }
   else if (D >= 3 && R.chance(Math.min(.6, .15 + D * .03))) { elites = D >= 12 ? 2 : 1; count = Math.max(3, count - 1); }
   if (room.mod === 'swarm') { count = Math.round(count * 1.6); hpMult = .55; }
@@ -439,6 +439,8 @@ function startRun(charId, daily) {
 }
 function continueRun() {
   const data = G.loadRun(); if (!data) return false;
+  // Drop weapons that no longer exist (The Last Rite was removed).
+  data.weapons = (data.weapons || []).filter(w => UC.WEAPON[w.id]); if (!data.weapons.length) data.weapons.push({ id: 'pellet', lvl: 1, affix: null });
   G.run = data; G.run.over = false; UC.Core.computeStats(); G.mode = 'run'; G.paused = false; tutorialStep = 0;
   UC.UI.hideMenus(); $('hud').classList.add('show'); $('hud-boss').classList.remove('show');
   transition(() => enterNode(data.node, { resume: true })); return true;
@@ -576,6 +578,8 @@ function frame(now) {
   UC.Render.frame(dt);
   requestAnimationFrame(frame);
 }
+// Hooks for automated balance testing.
+UC.Sim = { chestOffers, grant, offerWeapon, offerRelic, doorOptions, premiumCost, price, makeChest };
 UC.Run = { enter: enterNode, startRun, continueRun, pause, checkClear, bossKilled, playerDied, toast, isTransitioning: () => transitioning, updateHud, closePanel, tutorial: () => tutorialStep };
 requestAnimationFrame(frame);
 })();
