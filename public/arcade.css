@@ -921,14 +921,6 @@ html:has(#library[hidden]) body::before,html:has(#library[hidden]) body::after{d
 .quest-cover-arcade{display:grid;place-items:center;min-height:130px;background:radial-gradient(circle at 50% 40%,#ffe58a,#f4b51f 45%,#b9770a);color:#7a4b00;font-size:56px;text-shadow:0 2px 0 #fff6}
 
 /* Shop: profile picture sets */
-.shop-filters{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 18px}
-.shop-filter{min-height:34px;padding:6px 14px;border:var(--border-w) solid var(--chip-line);border-radius:var(--radius-pill);background:var(--chip-bg);color:var(--chip-text);font:600 13px/1.2 var(--font-body)}
-.shop-filter:hover{background:var(--chip-hover-bg);color:var(--text)}
-.shop-filter[aria-pressed=true]{background:var(--chip-active-bg);border-color:var(--chip-active-line);color:var(--chip-active-text)}
-.shop-set-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:22px 0 12px}
-.shop-set-head:first-of-type{margin-top:4px}
-.shop-set-head h3{font-size:calc(var(--ds) * 20px)}
-.shop-set-head span{font-size:13px;color:var(--text-muted)}
 .shop-pfps{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .shop-pfps .shop-pfp{width:104px;height:104px}
 .shop-pfps .shop-card h3{font-size:calc(var(--ds) * 16px)}
@@ -946,6 +938,9 @@ html[data-profile-new] .profile-nav{background:#e01b2f1f;border-color:#e01b2f66}
 .profile-mark{overflow:hidden;padding:0}
 .profile-mark-avatar{width:100%;height:100%;font-size:15px}
 .token-coin{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;background:linear-gradient(180deg,#ffe58a,#f4b51f);color:#7a4b00;font-size:.75em;line-height:1;box-shadow:inset 0 -2px 0 #c98a0b}
+.shop-head-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+.shop-clock{white-space:nowrap}
+@media (max-width:900px){.shop-head-side{align-items:flex-start}}
 .token-pill{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:var(--border-w) solid color-mix(in srgb,#f4b51f 55%,var(--line));border-radius:var(--radius-pill);background:color-mix(in srgb,#f4b51f 14%,var(--surface-bg));color:var(--heading);font-size:14px;white-space:nowrap}
 .token-pill strong{font-size:18px;font-variant-numeric:tabular-nums}
 .reward-chip{display:inline-flex;align-items:center;width:fit-content;padding:2px 9px;border:1px solid color-mix(in srgb,#f4b51f 50%,var(--line));border-radius:var(--radius-pill);background:color-mix(in srgb,#f4b51f 12%,transparent);color:var(--text-muted);font:700 11px/1.5 var(--font-body);letter-spacing:.02em;white-space:nowrap}

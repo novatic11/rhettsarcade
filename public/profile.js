@@ -1,6 +1,6 @@
 // Profile and Shop pages.
 import {account,avatarNode} from './account.js';
-import {levelInfo,xpForLevel,SHOP,TIERS,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,PFP_SETS,pfpSrc} from './rewards-model.js';
+import {levelInfo,xpForLevel,SHOP,TIERS,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,pfpSrc,shopItem,dailyStock,nextRestock} from './rewards-model.js';
 import {statsOverview} from './stats-dashboard-model.js';
 import {questRows} from './quests-model.js';
 import {STATS_KEY,readJSON,timeLabel} from './arcade-model.js';
@@ -137,12 +137,16 @@ function renderReady(root,p,catalog,favorites,onDetails){
 }
 
 // ---------- Shop ----------
-let confirming=null,shopMessage='',pfpFilter='all';
+let confirming=null,shopMessage='',restockTimer=null;
+function restockLabel(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m':s+'s';}
 export function renderShop({root}){
- const s=account.state,p=s.profile,themes=window.arcadeThemes;root.replaceChildren();root.classList.add('shop-page');
+ clearInterval(restockTimer);
+ const s=account.state,p=s.profile,themes=window.arcadeThemes,stock=dailyStock(),restockAt=nextRestock();root.replaceChildren();root.classList.add('shop-page');
  const head=el('header','hub-heading shop-heading'),copy=el('div');
- copy.append(el('p','eyebrow','SPEND YOUR TOKENS'),el('h1','','Shop'),el('p','hub-description','Earn Tokens from quests and achievements, then pick up new themes and profile pictures. More arriving soon.'));
- head.append(copy);if(p)head.append(tokenPill(p.tokens));root.append(head);
+ copy.append(el('p','eyebrow','SPEND YOUR TOKENS'),el('h1','','Shop'),el('p','hub-description','Today’s stock: three themes and ten profile pictures. Everything changes at midnight Central Time, and nothing stays on the shelf two days in a row.'));
+ const clock=el('div','quest-clock shop-clock'),count=el('strong','quest-countdown');clock.append(el('span','','Restocks in'),count);
+ const side=el('div','shop-head-side');if(p)side.append(tokenPill(p.tokens));side.append(clock);head.append(copy,side);root.append(head);
+ const tick=()=>{if(!count.isConnected){clearInterval(restockTimer);return;}const left=restockAt-Date.now();if(left<=0){clearInterval(restockTimer);confirming=null;rerender();return;}count.textContent=restockLabel(left);};
  if(!p){const note=el('div','shop-signin');note.append(el('strong','',s.status==='nameless'?'Choose your username to start shopping.':'Make a profile to earn Tokens.'),el('span','','You can still look around and preview themes.'),hubLink('profile','Go to Profile','primary'));root.append(note);}
  const status=el('p','shop-status',shopMessage);status.setAttribute('role','status');status.setAttribute('aria-live','polite');root.append(status);shopMessage='';
  const previewing=themes?.previewing();
@@ -177,34 +181,24 @@ export function renderShop({root}){
   return box;
  }
  const themeSection=el('section','shop-section'),themeGrid=el('div','shop-grid shop-themes');
- themeSection.append(el('h2','','Themes'),el('p','shop-section-note','Each one is a whole new look for the launcher, inspired by something you might remember.'));
- for(const item of SHOP.filter(i=>i.kind==='theme')){
+ themeSection.append(el('h2','','Today’s themes'),el('p','shop-section-note','Each one is a whole new look for the launcher, inspired by something you might remember. Themes you own are always in Settings.'));
+ for(const item of stock.themes.map(shopItem).filter(Boolean)){
   const card=el('article','shop-card'+(p?.items.includes(item.id)?' shop-owned-card':'')),preview=el('span','theme-preview');
   preview.dataset.theme=item.theme;preview.setAttribute('aria-hidden','true');
   preview.innerHTML='<span class="tp-side"><i></i><i></i><i></i><i></i></span><span class="tp-main"><span class="tp-bar"></span><span class="tp-body"><span class="tp-hero"><b></b><em></em></span><span class="tp-cards"><i></i><i></i><i></i></span></span></span>';
   card.append(preview,el('span','shop-ref','Inspired by '+item.ref),el('h3','',item.name),el('p','shop-note',item.note),actions(item));themeGrid.append(card);
  }
  themeSection.append(themeGrid);root.append(themeSection);
- // Profile pictures, grouped into sets with a filter row.
- const pfps=SHOP.filter(i=>i.kind==='pfp'),pfpSection=el('section','shop-section shop-pfp-section');
- pfpSection.append(el('h2','','Profile pictures'),el('p','shop-section-note',pfps.length+' pictures to show off in the online list.'));
- const filters=el('div','shop-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Show profile pictures');
- const counts={all:pfps.length,owned:pfps.filter(i=>p?.items.includes(i.id)).length};for(const set of PFP_SETS)counts[set.id]=pfps.filter(i=>i.set===set.id).length;
- for(const [id,label]of [['all','All'],...PFP_SETS.map(set=>[set.id,set.name]),...(p?[['owned','Owned']]:[])]){
-  const b=button(label+' '+counts[id],'shop-filter',()=>{pfpFilter=id;rerender();});b.setAttribute('aria-pressed',String(pfpFilter===id));filters.append(b);
- }
- pfpSection.append(filters);
- const card=item=>{
+ // Today's profile pictures.
+ const pfpSection=el('section','shop-section shop-pfp-section');
+ pfpSection.append(el('h2','','Today’s profile pictures'),el('p','shop-section-note','Ten pictures to show off in the online list. Pictures you own are always on your Profile.'));
+ const grid=el('div','shop-grid shop-pfps');
+ for(const item of stock.pfps.map(shopItem).filter(Boolean)){
   const box=el('article','shop-card'+(p?.items.includes(item.id)?' shop-owned-card':'')),img=el('img','shop-pfp');img.src=pfpSrc(item.pfp);img.alt=item.name+' profile picture';img.width=160;img.height=160;img.loading='lazy';
   box.append(img);if(item.style||item.game)box.append(el('span','shop-ref',item.style||'From '+item.game));
-  box.append(el('h3','',item.name),el('p','shop-note',item.note),actions(item));return box;
- };
- const groups=pfpFilter==='all'?PFP_SETS.map(set=>[set,pfps.filter(i=>i.set===set.id)]):pfpFilter==='owned'?[[null,pfps.filter(i=>p?.items.includes(i.id))]]:[[PFP_SETS.find(s=>s.id===pfpFilter),pfps.filter(i=>i.set===pfpFilter)]];
- for(const [set,items]of groups){
-  if(set&&pfpFilter==='all'){const head=el('header','shop-set-head');head.append(el('h3','',set.name),el('span','',set.note));pfpSection.append(head);}
-  const grid=el('div','shop-grid shop-pfps');for(const item of items)grid.append(card(item));
-  if(!items.length)grid.append(el('p','shop-note','You don’t own any profile pictures yet.'));
-  pfpSection.append(grid);
+  box.append(el('h3','',item.name),el('p','shop-note',item.note),actions(item));grid.append(box);
  }
+ pfpSection.append(grid);
  root.append(pfpSection);
+ tick();restockTimer=setInterval(tick,1000);
 }

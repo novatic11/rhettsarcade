@@ -16,14 +16,25 @@
     {id:'gameboy',name:'Game Boy',note:'Four shades of green on a dot-matrix screen, in a grey plastic shell.',color:'#9bbc0f',shop:true},
     {id:'wii',name:'Wii Menu',note:'Rounded channels, soft grey stripes and that bright cyan glow.',color:'#eef0f2',shop:true},
     {id:'geocities',name:'GeoCities',note:'Starfield wallpaper, Comic Sans and rainbow dividers. Under construction!',color:'#000010',shop:true},
-    {id:'skeuo',name:'Skeuomorphism',note:'A wooden shelf, a felt banner, stitched leather and glossy buttons.',color:'#8a5a2b',shop:true}
+    {id:'skeuo',name:'Skeuomorphism',note:'A wooden shelf, a felt banner, stitched leather and glossy buttons.',color:'#8a5a2b',shop:true},
+    {id:'terminal',name:'Terminal',note:'Green phosphor on black, scanlines and a blinking cursor.',color:'#020a04',shop:true},
+    {id:'aqua',name:'Aqua',note:'Pinstripes, brushed metal and buttons that look like blue candy.',color:'#e8ecf1',shop:true},
+    {id:'vaporwave',name:'Vaporwave',note:'A pink sunset, a neon grid and a marble bust somewhere nearby.',color:'#2a0a4a',shop:true},
+    {id:'notebook',name:'Notebook',note:'Ruled paper, a red margin, blue pen and a sticky note or two.',color:'#fbfaf3',shop:true},
+    {id:'blueprint',name:'Blueprint',note:'White linework on a blue grid. Every card drawn to scale.',color:'#1a4a8a',shop:true},
+    {id:'newspaper',name:'Newspaper',note:'Bold headlines, thin column rules and ink on newsprint.',color:'#f3efe4',shop:true}
   ];
   const FONTS={
     retro:'family=Press+Start+2P&family=VT323',
     liminal:'family=VT323&family=Courier+Prime:wght@400;700',
     gameboy:'family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700',
     wii:'family=M+PLUS+Rounded+1c:wght@400;500;700;800',
-    geocities:'family=Comic+Neue:wght@400;700'
+    geocities:'family=Comic+Neue:wght@400;700',
+    terminal:'family=VT323&family=IBM+Plex+Mono:wght@400;600',
+    vaporwave:'family=Audiowide&family=Space+Grotesk:wght@400;500;700',
+    notebook:'family=Patrick+Hand&family=Caveat:wght@600;700',
+    blueprint:'family=Architects+Daughter&family=Space+Mono:wght@400;700',
+    newspaper:'family=Playfair+Display:wght@700;900&family=Libre+Baskerville:wght@400;700&family=UnifrakturMaguntia'
   };
   let owned=new Set();
   try{const list=JSON.parse(localStorage.getItem(OWNED_KEY)||'[]');if(Array.isArray(list))owned=new Set(list.filter(id=>typeof id==='string'));}catch{}

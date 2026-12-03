@@ -6,7 +6,7 @@ import {handleVault} from '../lib/save-vault.mjs';
 import {handleProfile,profileCatalogs} from '../lib/profiles.mjs';
 import {handlePresence} from '../lib/presence.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
-import {levelInfo,xpForLevel,usernameProblem,achievementReward,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,SHOP} from '../public/rewards-model.js';
+import {levelInfo,xpForLevel,usernameProblem,achievementReward,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,SHOP,dailyStock,shopDay,nextRestock,inStock} from '../public/rewards-model.js';
 import {questDay,weekKey} from '../public/quests-model.js';
 
 const read=file=>JSON.parse(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
@@ -37,7 +37,7 @@ test('usernames are checked for length, characters and manners',()=>{
  assert.match(usernameProblem('sh1thead'),/friendlier/);assert.equal(usernameProblem('ClassicGamer'),'');assert.equal(usernameProblem('Bassist'),'');
 });
 test('every shop item and catalog reward is defined',()=>{
- assert.equal(SHOP.filter(i=>i.kind==='theme').length,6);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,40);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
+ assert.equal(SHOP.filter(i=>i.kind==='theme').length,12);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,40);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
  assert.ok(SHOP.some(i=>i.name==='Liminal'));
  for(const item of SHOP.filter(i=>i.kind==='pfp'))assert.ok(fs.existsSync(new URL('../public/pfps/'+item.pfp+'.svg',import.meta.url)),item.pfp);
  assert.ok(catalogs.achievements.has('first-launch'));assert.ok(catalogs.achievements.size>60);assert.ok(catalogs.quests.size>20);
@@ -81,15 +81,18 @@ test('profiles: usernames, rewards once, quest limits, shop and avatars',async()
  const afterWeekly=quests.data.profile.tokens+2*WEEKLY_REWARD.tokens;assert.equal(weekly.data.profile.tokens,afterWeekly);
  const total=afterWeekly;
  // Shop: you can't buy what you can't afford, and buying twice doesn't charge twice.
- const cheap=SHOP.find(i=>i.price<=total),dear=SHOP.find(i=>i.price>total);
- const poor=await profile('buy',{item:dear.id},a.cookie);assert.equal(poor.status,402);assert.match(poor.data.message,/more Tokens/);
- assert.equal((await profile('avatar',{avatar:'cabinet'},a.cookie)).status,403);
- const buys=await Promise.all([profile('buy',{item:'pfp:cabinet'},a.cookie),profile('buy',{item:'pfp:cabinet'},a.cookie)]);
+ // Only today's stock can be bought.
+ const stock=dailyStock(),onSale=[...stock.themes,...stock.pfps].map(id=>SHOP.find(i=>i.id===id));
+ const cheap=onSale.filter(i=>i.kind==='pfp').sort((x,y)=>x.price-y.price)[0];
+ const offShelf=SHOP.find(i=>!inStock(i.id));assert.equal((await profile('buy',{item:offShelf.id},a.cookie)).status,410);
+ const pricey=SHOP.find(i=>i.price>total);if(pricey&&inStock(pricey.id)){const poor=await profile('buy',{item:pricey.id},a.cookie);assert.equal(poor.status,402);assert.match(poor.data.message,/more Tokens/);}
+ assert.ok(cheap.price<=total);const pic=cheap.pfp;
+ assert.equal((await profile('avatar',{avatar:pic},a.cookie)).status,403);
+ const buys=await Promise.all([profile('buy',{item:cheap.id},a.cookie),profile('buy',{item:cheap.id},a.cookie)]);
  assert.deepEqual(buys.map(r=>r.status).sort(),[200,409]);
- const after=(await profile('me',null,a.cookie)).data.profile;assert.equal(after.tokens,total-SHOP.find(i=>i.id==='pfp:cabinet').price);assert.deepEqual(after.items,['pfp:cabinet']);
- assert.equal((await profile('avatar',{avatar:'cabinet'},a.cookie)).data.profile.avatar,'cabinet');
+ const after=(await profile('me',null,a.cookie)).data.profile;assert.equal(after.tokens,total-cheap.price);assert.deepEqual(after.items,[cheap.id]);
+ assert.equal((await profile('avatar',{avatar:pic},a.cookie)).data.profile.avatar,pic);
  assert.equal((await profile('buy',{item:'theme:nope'},a.cookie)).status,404);
- assert.ok(cheap);
  // Other origins can't use the profile API.
  const r=await handleProfile(new Request(origin+'/api/saves/profile/me',{headers:{origin:'https://evil.example',cookie:a.cookie}}),env,catalogs);assert.equal(r.status,403);
  DB.sql.close();
@@ -119,4 +122,24 @@ test('presence lists named players with their game and groups guests',async()=>{
  const guest=await send({session:library,visitor,game:null});
  assert.equal(guest.players.length,0);
  DB.sql.close();
+});
+
+test('the shop restocks daily: three themes and ten pictures, the same for everyone, never two days in a row',()=>{
+ let prev=null;
+ for(let i=0;i<500;i++){
+  const day=new Date(Date.UTC(2026,11,1+i)).toISOString().slice(0,10),s=dailyStock(day);
+  assert.equal(s.day,day);assert.equal(s.themes.length,3);assert.equal(s.pfps.length,10);
+  assert.equal(new Set(s.themes).size,3);assert.equal(new Set(s.pfps).size,10);
+  for(const id of s.themes)assert.equal(SHOP.find(x=>x.id===id).kind,'theme');
+  for(const id of s.pfps)assert.equal(SHOP.find(x=>x.id===id).kind,'pfp');
+  if(prev)for(const id of [...s.themes,...s.pfps])assert(!prev.themes.includes(id)&&!prev.pfps.includes(id),day+' repeats '+id);
+  prev=s;
+ }
+ // Asking for days out of order gives the same answer.
+ const later=JSON.stringify(dailyStock('2027-02-14'));dailyStock('2026-12-03');assert.equal(JSON.stringify(dailyStock('2027-02-14')),later);
+ // Restock at midnight Central Time.
+ assert.equal(shopDay(Date.parse('2026-12-03T05:59:59Z')),'2026-12-02');assert.equal(nextRestock(Date.parse('2026-12-02T20:00:00Z')),Date.parse('2026-12-03T06:00:00Z'));
+ // Every shop theme has its look in the stylesheet and is registered in themes.js.
+ const css=fs.readFileSync(new URL('../public/themes-shop.css',import.meta.url),'utf8'),js=fs.readFileSync(new URL('../public/themes.js',import.meta.url),'utf8');
+ for(const item of SHOP.filter(i=>i.kind==='theme')){assert.ok(css.includes('[data-theme='+item.theme+']{'),item.theme);assert.ok(js.includes("{id:'"+item.theme+"'"),item.theme);}
 });

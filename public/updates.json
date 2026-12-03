@@ -1,5 +1,18 @@
 [
   {
+    "id": "daily-shop-six-themes",
+    "gameId": null,
+    "date": "2026-12-03T01:59:12.702Z",
+    "title": "A daily Shop and six new themes",
+    "summary": "The Shop now restocks every day with three themes and ten profile pictures, and there are six new themes to find.",
+    "changes": [
+      "Daily Shop: three themes and ten profile pictures are on sale each day. It restocks at midnight Central Time, the same for everyone.",
+      "Nothing stays on the shelf two days in a row, so if you see something you like, grab it.",
+      "Six new themes: Terminal, Aqua, Vaporwave, Notebook, Blueprint and Newspaper.",
+      "Profile pictures are no longer split into categories. Everything you own stays in Settings and on your Profile."
+    ]
+  },
+  {
     "id": "new-quests-five-a-day",
     "gameId": null,
     "date": "2026-12-03T01:49:33.050Z",
