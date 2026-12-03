@@ -1,8 +1,10 @@
-// Daily quests: three quests in three different games, reset at midnight Central Time.
+// Daily quests: five quests in five different games, reset at midnight Central Time.
 // Progress is measured from save counters that only go up, snapshotted when the day's quests are dealt.
-import {STATS_KEY,readJSON} from './arcade-model.js';
+import {STATS_KEY,readJSON,forgeSave} from './arcade-model.js';
 
-export const QUESTS_KEY='rhetts-arcade-quests-v1',QUEST_ZONE='America/Chicago',QUESTS_PER_DAY=3;
+export const QUESTS_KEY='rhetts-arcade-quests-v1',QUEST_ZONE='America/Chicago',QUESTS_PER_DAY=5;
+// Bump when the quest lists change so saved quests from an older list are dealt again.
+const QUEST_SET=2;
 const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:QUEST_ZONE,year:'numeric',month:'2-digit',day:'2-digit'});
 const num=v=>{const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.min(1e12,n)):0;};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
@@ -18,70 +20,104 @@ export function nextQuestReset(now=Date.now()){
 function previousDay(day){const [y,m,d]=day.split('-').map(Number);return new Date(Date.UTC(y,m-1,d-1)).toISOString().slice(0,10);}
 
 // --- Metrics: each reads a counter from a game's own save. ---
-const field=(key,...path)=>storage=>{let v=readJSON(storage,key);for(const p of path)v=obj(v)[p];return num(v);};
-const sum=(key,listKey,itemKey)=>storage=>Object.values(obj(obj(readJSON(storage,key))[listKey])).reduce((s,row)=>s+num(obj(row)[itemKey]),0);
-const playSeconds=id=>storage=>num(obj(obj(obj(readJSON(storage,STATS_KEY)).games)[id]).seconds);
+const at=(key,...path)=>storage=>{let v=readJSON(storage,key);for(const p of path)v=obj(v)[p];return v;};
+const field=(key,...path)=>storage=>num(at(key,...path)(storage));
+const entries=(key,...path)=>storage=>{const v=at(key,...path)(storage);return Array.isArray(v)?v:Object.values(obj(v));};
+/** Sum of every number in an object or list (stars per level, best score per mode). */
+const total=(key,...path)=>storage=>entries(key,...path)(storage).reduce((s,v)=>s+num(v),0);
+/** How many entries pass a test. Lists count unique values, so a duplicate never counts twice. */
+const count=(key,path,test=v=>v!==null&&v!==undefined&&v!==false&&v!==0)=>storage=>{const v=at(key,...path)(storage),rows=(Array.isArray(v)?[...new Set(v)]:Object.values(obj(v)));return rows.filter(test).length;};
+const sum=(key,listKey,itemKey)=>storage=>entries(key,listKey)(storage).reduce((s,row)=>s+num(obj(row)[itemKey]),0);
+const MERIDIAN='meridian_space_program_v1',SO2='square-off-2-save-v1',CS3D='rhettsArcade.carSpleef3d',DVD='ducks-vs-dogs-save-v1',DVD2='ducks-vs-dogs-2-save-v1';
+const meridianTech=storage=>Object.entries(obj(at(MERIDIAN,'tech')(storage))).filter(([id,v])=>id!=='start'&&v===true).length;
+const MEDAL_POINTS={BRONZE:1,SILVER:2,GOLD:3};
+const duckMedals=storage=>entries(DVD,'campaignMedals')(storage).reduce((s,v)=>s+(MEDAL_POINTS[v]||0),0);
+const forgeAchievements=storage=>{const ac=obj(forgeSave(storage)).ac;return Array.isArray(ac)?new Set(ac.filter(x=>typeof x==='string'&&x)).size:0;};
+const winningTimes=count('sb.best',[],v=>Number.isFinite(v)&&v>0);
 
-// Game-specific quests. Every main-library game also gets play-time quests below.
+// Daily quests: short goals that ask for something new, not just time spent.
+// Rows are [kind, text, metric, goal, unit]. A game with no rows here never gets a daily quest.
 const SPECIFIC={
  'square-off-2':[
-  ['win','Win a run on Square Off 2',field('square-off-2-save-v1','records','standardWins'),1,'win'],
-  ['bosses','Beat 3 bosses in Square Off 2',field('square-off-2-save-v1','records','bossesBeaten'),3,'bosses'],
-  ['modules','Break 2 weapon modules in Square Off 2',field('square-off-2-save-v1','records','modulesBroken'),2,'modules'],
-  ['runs','Start 2 runs in Square Off 2',field('square-off-2-save-v1','records','runs'),2,'runs']],
+  ['win','Win a standard run in Square Off 2',field(SO2,'records','standardWins'),1,'wins'],
+  ['bosses','Take down 4 bosses in Square Off 2',field(SO2,'records','bossesBeaten'),4,'bosses'],
+  ['modules','Shoot 3 weapon modules off bosses in Square Off 2',field(SO2,'records','modulesBroken'),3,'modules'],
+  ['chars','Play a run as a character you’ve never used in Square Off 2',count(SO2,['records','charsUsed']),1,'characters'],
+  ['feats','Earn a feat you don’t have yet in Square Off 2',count(SO2,['records','feats']),1,'feats'],
+  ['challenge','Win a challenge run in Square Off 2',field(SO2,'records','challengeWins'),1,'wins']],
  'car-spleef':[
-  ['win','Win a race in Car Spleef',field('car-spleef-stats-v1','wins'),1,'win'],
-  ['races','Finish 3 races in Car Spleef',field('car-spleef-stats-v1','races'),3,'races']],
+  ['win','Be the last car standing in Car Spleef',field('car-spleef-stats-v1','wins'),1,'wins'],
+  ['wins','Win 3 races in Car Spleef',field('car-spleef-stats-v1','wins'),3,'wins']],
  'car-spleef-3d':[
-  ['win','Win a race in Car Spleef 3D',field('rhettsArcade.carSpleef3d','wins'),1,'win'],
-  ['races','Play 3 races in Car Spleef 3D',field('rhettsArcade.carSpleef3d','played'),3,'races']],
- 'ducks-vs-dogs':[
-  ['win','Win a battle in Ducks vs Dogs',field('ducks-vs-dogs-save-v1','wins'),1,'win']],
- 'ducks-vs-dogs-2':[
-  ['clear','Clear 2 levels in Ducks vs. Dogs 2',sum('ducks-vs-dogs-2-save-v1','cleared','clears'),2,'levels']],
- 'pocket-heist':[
-  ['rounds','Attempt 3 jobs in Pocket Heist',field('pocket-heist-prototype-v1','plays'),3,'jobs']],
- 'ricochet-club':[
-  ['tables','Play 3 tables in Ricochet Club',field('ricochet-club-prototype-v1','plays'),3,'tables']],
- 'parcel-panic':[
-  ['routes','Play 3 routes in Parcel Panic',field('parcel-panic-prototype-v1','plays'),3,'routes']],
- 'odd-hours':[
-  ['shifts','Work 2 night shifts in Odd Hours',field('odd-hours-prototype-v1','plays'),2,'shifts']],
- 'deep-signal':[
-  ['dives','Start 2 dives in Deep Signal',field('deep-signal-prototype-v1','plays'),2,'dives']],
- 'cargo-swing':[
-  ['jobs','Play 3 jobs in Cargo Swing',field('cargo-swing-prototype-v1','plays'),3,'jobs']],
- 'neon-slip':[
-  ['runs','Finish 3 runs in Neon Slip',field('neon-slip-collection-v1','runs'),3,'runs']],
+  ['arena','Win on an arena you’ve never won on in Car Spleef 3D',count(CS3D,['mapWins'],v=>num(v)>0),1,'arenas'],
+  ['wins','Win 2 races in Car Spleef 3D',field(CS3D,'wins'),2,'wins']],
+ 'crazy-sort':[
+  ['best','Beat one of your best scores in Crazy Sort',total('crazysort.v1','best'),1,'points']],
  'meridian-space-program':[
-  ['science','Earn 50 science in Meridian Space Program',field('meridian_space_program_v1','totalScience'),50,'science']],
+  ['science','Bring home 75 science in Meridian Space Program',field(MERIDIAN,'totalScience'),75,'science'],
+  ['tech','Research a new technology in Meridian Space Program',meridianTech,1,'technologies'],
+  ['launches','Launch 3 rockets in Meridian Space Program',field(MERIDIAN,'stats','launches'),3,'launches'],
+  ['recover','Bring a vessel home safely in Meridian Space Program',field(MERIDIAN,'stats','recovered'),1,'vessels'],
+  ['mission','Complete a mission in Meridian Space Program',count(MERIDIAN,['missions','done']),1,'missions']],
+ 'the-undercroft':[
+  ['embers','Carry 10 embers out of The Undercroft',field('undercroft-save','embers'),10,'embers']],
+ 'ducks-vs-dogs':[
+  ['wins','Win 2 battles in Ducks vs Dogs',field(DVD,'wins'),2,'wins'],
+  ['medal','Earn or upgrade a campaign medal in Ducks vs Dogs',duckMedals,1,'medal points']],
+ 'ducks-vs-dogs-2':[
+  ['clear','Clear 3 levels in Ducks vs. Dogs 2',sum(DVD2,'cleared','clears'),3,'levels'],
+  ['newlevel','Beat a level you’ve never cleared in Ducks vs. Dogs 2',count(DVD2,['cleared'],r=>num(obj(r).clears)>0),1,'levels'],
+  ['duck','Add a new duck to your flock in Ducks vs. Dogs 2',count(DVD2,['owned'],x=>typeof x==='string'&&x.length>0),1,'ducks']],
+ 'pocket-heist':[
+  ['job','Crack a job you’ve never cleared in Pocket Heist',field('pocket-heist-prototype-v1','cleared'),1,'jobs'],
+  ['medals','Earn 2 more medal stars in Pocket Heist',total('pocket-heist-prototype-v1','medals'),2,'stars']],
+ 'cargo-swing':[
+  ['level','Clear a new level in Cargo Swing',field('cargo-swing-prototype-v1','cleared'),1,'levels'],
+  ['medals','Earn 2 more medal stars in Cargo Swing',total('cargo-swing-prototype-v1','medals'),2,'stars']],
+ 'ricochet-club':[
+  ['table','Clear a table you’ve never beaten in Ricochet Club',field('ricochet-club-prototype-v1','level'),1,'tables'],
+  ['stars','Earn 4 more stars in Ricochet Club',total('ricochet-club-prototype-v1','stars'),4,'stars']],
+ 'parcel-panic':[
+  ['route','Deliver a route you’ve never finished in Parcel Panic',field('parcel-panic-prototype-v1','level'),1,'routes'],
+  ['stars','Earn 3 more route stars in Parcel Panic',total('parcel-panic-prototype-v1','stars'),3,'stars']],
+ 'odd-hours':[
+  ['night','Survive a night you haven’t survived yet in Odd Hours',count('odd-hours-prototype-v1',['nights']),1,'nights']],
+ 'neon-slip':[
+  ['skin','Unlock a new skin from the Neon Slip shop',count('neon-slip-collection-v1',['owned']),1,'skins']],
  'arcade-tycoon':[
-  ['days','Run your arcade for 2 days in Arcade Tycoon',field('arcade-tycoon-prototype-v1','day'),2,'days']]
+  ['earn','Earn 25,000 in Arcade Tycoon',field('arcade-tycoon-prototype-v1','totalEarned'),25000,'earned'],
+  ['days','Keep your arcade open 3 more days in Arcade Tycoon',field('arcade-tycoon-prototype-v1','day'),3,'days']],
+ 'rustbound':[
+  ['build','Build 3 new buildings in Rustbound',storage=>entries('rustbound-save-v1','buildings')(storage).length,3,'buildings']],
+ 'stellar-forge':[
+  ['achieve','Earn a new achievement in Stellar Forge',forgeAchievements,1,'achievements']],
+ 'slide-between':[
+  ['course','Set a winning time on a new course in Slide Between',winningTimes,1,'courses']],
+ 'backrooms-for-science':[
+  ['achieve','Unlock a new achievement in Backrooms: For Science',count('l0ns_ach',[]),1,'achievements'],
+  ['entity','Encounter an entity you’ve never met in Backrooms: For Science',count('l0ns_met',[]),1,'entities']]
 };
-const PLAY_TIME=[[5,'Play {t} for 5 minutes'],[10,'Spend 10 minutes in {t}']];
 
-/** Every quest a game can offer. Ids are stable: gameId:kind. */
+/** Every daily quest a game can offer. Ids are stable: gameId:kind. */
 export function questsFor(game){
- const rows=(SPECIFIC[game.id]||[]).map(([kind,text,metric,goal,unit])=>({id:game.id+':'+kind,gameId:game.id,text,metric,goal,unit}));
- for(const [minutes,text]of PLAY_TIME)rows.push({id:game.id+':play'+minutes,gameId:game.id,text:text.replace('{t}',game.title),metric:playSeconds(game.id),goal:minutes*60,unit:'seconds'});
- return rows;
+ return (SPECIFIC[game.id]||[]).map(([kind,text,metric,goal,unit])=>({id:game.id+':'+kind,gameId:game.id,text,metric,goal,unit}));
 }
 export function questGames(catalog){return catalog.filter(g=>g&&!g.archived&&!g.upcoming&&g.url&&g.status!=='coming-soon').sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
 
 function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return (h>>>0)/4294967296;};}
-/** The same three quests for everyone on a given day. Game-specific quests are favored over play-time ones. */
+/** The same five quests for everyone on a given day, each in a different game. */
 export function dealQuests(day,catalog){
- const random=rng('quests:'+day),pool=questGames(catalog),picks=[];
+ const random=rng('quests2:'+day),pool=questGames(catalog).filter(g=>questsFor(g).length),picks=[];
  while(pool.length&&picks.length<QUESTS_PER_DAY){
-  const game=pool.splice(Math.floor(random()*pool.length),1)[0],options=questsFor(game),specific=options.filter(q=>!q.id.includes(':play'));
-  const from=specific.length&&random()<.75?specific:options;picks.push(from[Math.floor(random()*from.length)]);
+  const options=questsFor(pool.splice(Math.floor(random()*pool.length),1)[0]);
+  picks.push(options[Math.floor(random()*options.length)]);
  }
  return picks;
 }
 
 function validState(raw){
  const s=obj(raw);
- return {v:1,day:typeof s.day==='string'?s.day:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,QUESTS_PER_DAY).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total)),streak:Math.floor(num(s.streak)),lastFull:typeof s.lastFull==='string'?s.lastFull:''};
+ return {v:1,set:num(s.set),day:typeof s.day==='string'?s.day:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,QUESTS_PER_DAY).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total)),streak:Math.floor(num(s.streak)),lastFull:typeof s.lastFull==='string'?s.lastFull:''};
 }
 function save(storage,state){try{storage.setItem(QUESTS_KEY,JSON.stringify(state));}catch{}return state;}
 function lookup(catalog){const map=new Map();for(const g of questGames(catalog))for(const q of questsFor(g))map.set(q.id,{...q,game:g});return map;}
@@ -89,9 +125,9 @@ function lookup(catalog){const map=new Map();for(const g of questGames(catalog))
 /** Loads today's quests, dealing a fresh set (with baselines) when the Central Time day changes. */
 export function ensureQuests(storage,catalog,now=Date.now()){
  const day=questDay(now),state=validState(readJSON(storage,QUESTS_KEY));
- if(state.day===day&&state.quests.length)return state;
+ if(state.day===day&&state.set===QUEST_SET&&state.quests.length)return state;
  const dealt=dealQuests(day,catalog);if(!dealt.length)return state;
- state.day=day;state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
+ state.set=QUEST_SET;state.day=day;state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
  return save(storage,state);
 }
 
@@ -145,59 +181,99 @@ export function nextWeeklyReset(now=Date.now()){
  for(let i=0;i<8;i++){t=nextQuestReset(t);if(weekKey(t)!==week)return t;}
  return t;
 }
-const totalSeconds=storage=>Object.values(obj(obj(readJSON(storage,STATS_KEY)).games)).reduce((s,g)=>s+num(obj(g).seconds),0);
-const totalLaunches=storage=>Object.values(obj(obj(readJSON(storage,STATS_KEY)).games)).reduce((s,g)=>s+num(obj(g).launches),0);
+const gamesTried=storage=>Object.values(obj(obj(readJSON(storage,STATS_KEY)).games)).filter(g=>num(obj(g).launches)>0).length;
+const achievementsUnlocked=storage=>Object.keys(obj(obj(readJSON(storage,STATS_KEY)).unlocked)).length;
+// Weekly quests: bigger goals and personal records. A game with no rows here only appears in daily quests.
 const WEEKLY_SPECIFIC={
+ 'square-off':[
+  ['record','Survive more boss rounds than ever before in Square Off',field('square-off-best'),1,'rounds']],
  'square-off-2':[
-  ['wins','Win 3 runs on Square Off 2',field('square-off-2-save-v1','records','standardWins'),3,'wins'],
-  ['bosses','Beat 15 bosses in Square Off 2',field('square-off-2-save-v1','records','bossesBeaten'),15,'bosses'],
-  ['modules','Break 12 weapon modules in Square Off 2',field('square-off-2-save-v1','records','modulesBroken'),12,'modules']],
- 'car-spleef':[['wins','Win 5 races in Car Spleef',field('car-spleef-stats-v1','wins'),5,'wins']],
- 'car-spleef-3d':[['wins','Win 5 races in Car Spleef 3D',field('rhettsArcade.carSpleef3d','wins'),5,'wins']],
- 'ducks-vs-dogs':[['wins','Win 5 battles in Ducks vs Dogs',field('ducks-vs-dogs-save-v1','wins'),5,'wins']],
- 'ducks-vs-dogs-2':[['clear','Clear 10 levels in Ducks vs. Dogs 2',sum('ducks-vs-dogs-2-save-v1','cleared','clears'),10,'levels']],
- 'pocket-heist':[['rounds','Attempt 15 jobs in Pocket Heist',field('pocket-heist-prototype-v1','plays'),15,'jobs']],
- 'ricochet-club':[['tables','Play 15 tables in Ricochet Club',field('ricochet-club-prototype-v1','plays'),15,'tables']],
- 'parcel-panic':[['routes','Play 15 routes in Parcel Panic',field('parcel-panic-prototype-v1','plays'),15,'routes']],
- 'odd-hours':[['shifts','Work 8 night shifts in Odd Hours',field('odd-hours-prototype-v1','plays'),8,'shifts']],
- 'deep-signal':[['dives','Start 8 dives in Deep Signal',field('deep-signal-prototype-v1','plays'),8,'dives']],
- 'cargo-swing':[['jobs','Play 15 jobs in Cargo Swing',field('cargo-swing-prototype-v1','plays'),15,'jobs']],
- 'neon-slip':[['runs','Finish 15 runs in Neon Slip',field('neon-slip-collection-v1','runs'),15,'runs']],
- 'meridian-space-program':[['science','Earn 400 science in Meridian Space Program',field('meridian_space_program_v1','totalScience'),400,'science']],
- 'arcade-tycoon':[['days','Run your arcade for 10 days in Arcade Tycoon',field('arcade-tycoon-prototype-v1','day'),10,'days']]
+  ['win','Win 3 standard runs in Square Off 2',field(SO2,'records','standardWins'),3,'wins'],
+  ['bosses','Take down 20 bosses in Square Off 2',field(SO2,'records','bossesBeaten'),20,'bosses'],
+  ['modules','Shoot 15 weapon modules off bosses in Square Off 2',field(SO2,'records','modulesBroken'),15,'modules'],
+  ['chars','Play runs as 3 characters you’ve never used in Square Off 2',count(SO2,['records','charsUsed']),3,'characters'],
+  ['endless','Beat your Endless record in Square Off 2',field(SO2,'records','endlessBest'),1,'rounds']],
+ 'car-spleef':[['wins','Win 10 races in Car Spleef',field('car-spleef-stats-v1','wins'),10,'wins']],
+ 'car-spleef-3d':[
+  ['arena','Win on 4 arenas you’ve never won on in Car Spleef 3D',count(CS3D,['mapWins'],v=>num(v)>0),4,'arenas'],
+  ['wins','Win 10 races in Car Spleef 3D',field(CS3D,'wins'),10,'wins']],
+ 'crazy-sort':[['best','Raise your Crazy Sort best scores by 40 bombs in total',total('crazysort.v1','best'),40,'bombs']],
+ 'meridian-space-program':[
+  ['science','Bring home 600 science in Meridian Space Program',field(MERIDIAN,'totalScience'),600,'science'],
+  ['tech','Research 4 new technologies in Meridian Space Program',meridianTech,4,'technologies'],
+  ['mission','Complete 4 missions in Meridian Space Program',count(MERIDIAN,['missions','done']),4,'missions'],
+  ['eva','Take 3 spacewalks in Meridian Space Program',sum(MERIDIAN,'crew','evas'),3,'spacewalks']],
+ 'the-undercroft':[
+  ['embers','Carry 60 embers out of The Undercroft',field('undercroft-save','embers'),60,'embers'],
+  ['record','Reach a deeper room than ever in The Undercroft',field('undercroft-save','best'),1,'rooms']],
+ 'ducks-vs-dogs':[
+  ['medal','Earn 6 medal points in the Ducks vs Dogs campaign',duckMedals,6,'medal points'],
+  ['endless','Beat your Endless record in Ducks vs Dogs',field(DVD,'bestEndless'),1,'waves']],
+ 'ducks-vs-dogs-2':[
+  ['clear','Clear 12 levels in Ducks vs. Dogs 2',sum(DVD2,'cleared','clears'),12,'levels'],
+  ['newlevel','Beat 4 levels you’ve never cleared in Ducks vs. Dogs 2',count(DVD2,['cleared'],r=>num(obj(r).clears)>0),4,'levels'],
+  ['duck','Add 3 new ducks to your flock in Ducks vs. Dogs 2',count(DVD2,['owned'],x=>typeof x==='string'&&x.length>0),3,'ducks']],
+ 'pocket-heist':[
+  ['job','Crack 5 new jobs in Pocket Heist',field('pocket-heist-prototype-v1','cleared'),5,'jobs'],
+  ['record','Set a new best score in Pocket Heist',field('pocket-heist-prototype-v1','best'),1,'points']],
+ 'cargo-swing':[
+  ['level','Clear 5 new levels in Cargo Swing',field('cargo-swing-prototype-v1','cleared'),5,'levels'],
+  ['record','Stack more cargo than ever before in Cargo Swing',field('cargo-swing-prototype-v1','bestCargo'),1,'cargo']],
+ 'deep-signal':[
+  ['depth','Dive deeper than ever before in Deep Signal',field('deep-signal-prototype-v1','bestDepth'),1,'sectors'],
+  ['record','Set a new high score in Deep Signal',field('deep-signal-prototype-v1','best'),1,'points']],
+ 'ricochet-club':[
+  ['table','Clear 5 new tables in Ricochet Club',field('ricochet-club-prototype-v1','level'),5,'tables'],
+  ['stars','Earn 15 more stars in Ricochet Club',total('ricochet-club-prototype-v1','stars'),15,'stars']],
+ 'parcel-panic':[
+  ['route','Deliver 4 new routes in Parcel Panic',field('parcel-panic-prototype-v1','level'),4,'routes'],
+  ['record','Set a new best score in Parcel Panic',field('parcel-panic-prototype-v1','best'),1,'points']],
+ 'odd-hours':[
+  ['night','Survive 3 new nights in Odd Hours',count('odd-hours-prototype-v1',['nights']),3,'nights'],
+  ['record','Set a new best score in Odd Hours',field('odd-hours-prototype-v1','best'),1,'points']],
+ 'neon-slip':[
+  ['skin','Unlock 4 new skins from the Neon Slip shop',count('neon-slip-collection-v1',['owned']),4,'skins'],
+  ['record','Set a new best score in Neon Slip',field('neon-slip-best'),1,'points']],
+ 'arcade-tycoon':[
+  ['earn','Earn 250,000 in Arcade Tycoon',field('arcade-tycoon-prototype-v1','totalEarned'),250000,'earned'],
+  ['location','Open a new location in Arcade Tycoon',field('arcade-tycoon-prototype-v1','level'),1,'locations']],
+ 'rustbound':[['build','Build 12 new buildings in Rustbound',storage=>entries('rustbound-save-v1','buildings')(storage).length,12,'buildings']],
+ 'stellar-forge':[['achieve','Earn 4 new achievements in Stellar Forge',forgeAchievements,4,'achievements']],
+ 'slide-between':[['course','Set winning times on 3 new courses in Slide Between',winningTimes,3,'courses']],
+ 'backrooms-for-science':[
+  ['achieve','Unlock 4 new achievements in Backrooms: For Science',count('l0ns_ach',[]),4,'achievements'],
+  ['endless','Go further than ever in Backrooms Endless mode',total('l0ns_endlessBest'),1,'floors']]
 };
 /** Arcade-wide weekly quests that work across every game. */
 export const ARCADE_WEEKLY=[
- {id:'weekly:arcade:hours',gameId:null,text:'Spend 2 hours playing games this week',metric:totalSeconds,goal:7200,unit:'seconds'},
- {id:'weekly:arcade:launches',gameId:null,text:'Launch games 20 times this week',metric:totalLaunches,goal:20,unit:'launches'},
- {id:'weekly:arcade:dailies',gameId:null,text:'Finish 10 daily quests this week',metric:field(QUESTS_KEY,'total'),goal:10,unit:'quests'}
+ {id:'weekly:arcade:dailies',gameId:null,text:'Finish 20 daily quests this week',metric:field(QUESTS_KEY,'total'),goal:20,unit:'quests'},
+ {id:'weekly:arcade:achievements',gameId:null,text:'Unlock 3 arcade achievements this week',metric:achievementsUnlocked,goal:3,unit:'achievements'},
+ {id:'weekly:arcade:explore',gameId:null,text:'Try 2 games you’ve never played before',metric:gamesTried,goal:2,unit:'games'}
 ];
 /** Every weekly quest a game can offer. Ids are stable: weekly:gameId:kind. */
 export function weeklyFor(game){
- const rows=(WEEKLY_SPECIFIC[game.id]||[]).map(([kind,text,metric,goal,unit])=>({id:'weekly:'+game.id+':'+kind,gameId:game.id,text,metric,goal,unit}));
- rows.push({id:'weekly:'+game.id+':play45',gameId:game.id,text:'Play '+game.title+' for 45 minutes this week',metric:playSeconds(game.id),goal:2700,unit:'seconds'});
- return rows;
+ return (WEEKLY_SPECIFIC[game.id]||[]).map(([kind,text,metric,goal,unit])=>({id:'weekly:'+game.id+':'+kind,gameId:game.id,text,metric,goal,unit}));
 }
 /** All weekly quest ids for a catalog (the server uses this to check claims). */
 export function weeklyIds(games){return [...ARCADE_WEEKLY.map(q=>q.id),...games.flatMap(g=>weeklyFor(g).map(q=>q.id))];}
-/** The same two weekly quests for everyone: one in a game, one more in a game or across the arcade. */
+/** The same two weekly quests for everyone: one in a game, one more across the arcade or in another game. */
 export function dealWeekly(week,catalog){
- const random=rng('weekly:'+week),pool=questGames(catalog),picks=[];
+ const random=rng('weekly2:'+week),pool=questGames(catalog).filter(g=>weeklyFor(g).length),picks=[];
  const take=list=>list[Math.floor(random()*list.length)];
- if(pool.length){const game=pool.splice(Math.floor(random()*pool.length),1)[0],options=weeklyFor(game),specific=options.filter(q=>!q.id.endsWith(':play45'));picks.push(take(specific.length&&random()<.7?specific:options));}
- if(random()<.5||!pool.length)picks.push(take(ARCADE_WEEKLY));
- else{const game=pool[Math.floor(random()*pool.length)];picks.push(take(weeklyFor(game)));}
+ if(pool.length)picks.push(take(weeklyFor(pool.splice(Math.floor(random()*pool.length),1)[0])));
+ if(random()<.4||!pool.length)picks.push(take(ARCADE_WEEKLY));
+ else picks.push(take(weeklyFor(pool[Math.floor(random()*pool.length)])));
  return picks.slice(0,WEEKLY_PER_WEEK);
 }
 function weeklyLookup(catalog){const map=new Map(ARCADE_WEEKLY.map(q=>[q.id,{...q,game:null}]));for(const g of questGames(catalog))for(const q of weeklyFor(g))map.set(q.id,{...q,game:g});return map;}
-function validWeekly(raw){const s=obj(raw);return {v:1,week:typeof s.week==='string'?s.week:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,WEEKLY_PER_WEEK).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total))};}
+function validWeekly(raw){const s=obj(raw);return {v:1,set:num(s.set),week:typeof s.week==='string'?s.week:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,WEEKLY_PER_WEEK).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total))};}
 function saveWeekly(storage,state){try{storage.setItem(WEEKLY_KEY,JSON.stringify(state));}catch{}return state;}
 /** Loads this week's quests, dealing a fresh pair (with baselines) when the week changes. */
 export function ensureWeekly(storage,catalog,now=Date.now()){
  const week=weekKey(now),state=validWeekly(readJSON(storage,WEEKLY_KEY));
- if(state.week===week&&state.quests.length)return state;
+ if(state.week===week&&state.set===QUEST_SET&&state.quests.length)return state;
  const dealt=dealWeekly(week,catalog);if(!dealt.length)return state;
- state.week=week;state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
+ state.set=QUEST_SET;state.week=week;state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
  return saveWeekly(storage,state);
 }
 export function weeklyRows(storage,catalog,now=Date.now()){

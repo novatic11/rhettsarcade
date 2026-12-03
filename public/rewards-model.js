@@ -22,9 +22,9 @@ export const TIERS={
 export function achievementTier(id){return GOLD.has(id)?'gold':SILVER.has(id)?'silver':'bronze';}
 export function achievementReward(id){const tier=achievementTier(id);return {tier,...TIERS[tier]};}
 export const QUEST_REWARD={xp:60,tokens:20};
-/** Bonus for finishing all three of a day's quests. */
+/** Bonus for finishing all five of a day's quests. */
 export const DAILY_BONUS={xp:60,tokens:30};
-export const QUESTS_PER_DAY_REWARDED=3;
+export const QUESTS_PER_DAY_REWARDED=5;
 /** Weekly quests are harder, so each one pays much more. */
 export const WEEKLY_REWARD={xp:300,tokens:150};
 export const WEEKLY_PER_WEEK_REWARDED=2;

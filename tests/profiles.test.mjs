@@ -65,13 +65,13 @@ test('profiles: usernames, rewards once, quest limits, shop and avatars',async()
  assert.equal(first.data.profile.xp,xp);assert.equal(first.data.profile.tokens,tokens);
  const again=await Promise.all([profile('rewards',{achievements:['first-launch','five-hours']},a.cookie),profile('rewards',{achievements:['first-launch']},a.cookie)]);
  assert.deepEqual(again.map(r=>r.data.granted.length),[0,0]);assert.equal(again[0].data.profile.xp,xp);
- // Quests: today or yesterday only, three per day, then the daily bonus.
- const today=questDay(),ids=[...catalogs.quests].slice(0,5);
+ // Quests: today or yesterday only, five per day, then the daily bonus.
+ const today=questDay(),ids=[...catalogs.quests].slice(0,7);
  const quests=await profile('rewards',{quests:[...ids.map(id=>({day:today,id})),{day:'2020-01-01',id:ids[0]}]},a.cookie);
- assert.deepEqual(quests.data.granted.map(g=>g.id).sort(),[...ids.slice(0,3).map(id=>'q:'+today+':'+id),'bonus:'+today].sort());
- assert.equal(quests.data.profile.quests,3);assert.equal(quests.data.profile.bonuses,1);
- assert.equal(quests.data.profile.tokens,tokens+3*QUEST_REWARD.tokens+DAILY_BONUS.tokens);
- assert.equal((await profile('rewards',{quests:[{day:today,id:ids[4]}]},a.cookie)).data.granted.length,0);
+ assert.deepEqual(quests.data.granted.map(g=>g.id).sort(),[...ids.slice(0,5).map(id=>'q:'+today+':'+id),'bonus:'+today].sort());
+ assert.equal(quests.data.profile.quests,5);assert.equal(quests.data.profile.bonuses,1);
+ assert.equal(quests.data.profile.tokens,tokens+5*QUEST_REWARD.tokens+DAILY_BONUS.tokens);
+ assert.equal((await profile('rewards',{quests:[{day:today,id:ids[6]}]},a.cookie)).data.granted.length,0);
  // Weekly quests: this week or last, two per week, big rewards.
  const week=weekKey(),wids=[...catalogs.weekly].slice(0,4);
  const weekly=await profile('rewards',{weekly:[...wids.map(id=>({week,id})),{week:'2020-01-06',id:wids[0]},{week,id:'weekly:nope:x'}]},a.cookie);

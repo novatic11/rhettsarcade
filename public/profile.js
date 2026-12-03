@@ -68,7 +68,7 @@ function renderNamePicker(root){
 }
 
 function rewardLabel(id){
- if(id.startsWith('bonus:'))return ['All three daily quests',''];
+ if(id.startsWith('bonus:'))return ['All five daily quests',''];
  if(id.startsWith('w:')){const [,,...rest]=id.split(':');return ['Weekly · '+(window.arcadeQuestText?.(rest.join(':'))||'Weekly quest'),''];}
  if(id.startsWith('q:')){const [,,...rest]=id.split(':');return ['Quest · '+(window.arcadeQuestText?.(rest.join(':'))||'Daily quest'),''];}
  return ['Achievement · '+(window.arcadeAchievementTitle?.(id.slice(2))||id.slice(2)),''];
@@ -89,9 +89,9 @@ function renderReady(root,p,catalog,favorites,onDetails){
   ['Total XP',n(p.xp),'Level '+info.level+' · next at '+n(p.xp+info.left)],
   ['Tokens',n(p.tokens),n(p.earned)+' earned in total'],
   ['Achievements',data.unlocked.length+' / '+data.achievements.length,p.achievements+' paid out to your profile'],
-  ['Quests completed',n(p.quests),p.bonuses+(p.bonuses===1?' day':' days')+' with all three done'],
+  ['Quests completed',n(p.quests),p.bonuses+(p.bonuses===1?' day':' days')+' with all five done'],
   ['Weekly quests',n(p.weeklies||0),'+'+WEEKLY_REWARD.xp+' XP and +'+WEEKLY_REWARD.tokens+' Tokens each'],
-  ['Daily streak',quests.streak+(quests.streak===1?' day':' days'),'Finish all three quests each day'],
+  ['Daily streak',quests.streak+(quests.streak===1?' day':' days'),'Finish all five quests each day'],
   ['Time in games',timeLabel(data.total),'Counted while a game is open'],
   ['Games played',data.played.length+' / '+data.entries.length,data.main.played+' library · '+data.archives.played+' Archives'],
   ['Game launches',n(data.launches),'Across every game'],
@@ -128,7 +128,7 @@ function renderReady(root,p,catalog,favorites,onDetails){
  // How to earn
  const earn=el('section','profile-panel profile-earn');earn.append(el('h2','','How to earn XP and Tokens'));
  const table=el('div','profile-earn-grid');
- for(const [what,xp,tokens,link]of [['Daily quest',QUEST_REWARD.xp,QUEST_REWARD.tokens,'quests'],['All three quests in a day (bonus)',DAILY_BONUS.xp,DAILY_BONUS.tokens,'quests'],['Weekly quest',WEEKLY_REWARD.xp,WEEKLY_REWARD.tokens,'quests'],...Object.values(TIERS).map(t=>[t.name+' achievement',t.xp,t.tokens,'stats'])]){
+ for(const [what,xp,tokens,link]of [['Daily quest',QUEST_REWARD.xp,QUEST_REWARD.tokens,'quests'],['All five quests in a day (bonus)',DAILY_BONUS.xp,DAILY_BONUS.tokens,'quests'],['Weekly quest',WEEKLY_REWARD.xp,WEEKLY_REWARD.tokens,'quests'],...Object.values(TIERS).map(t=>[t.name+' achievement',t.xp,t.tokens,'stats'])]){
   const row=el('div','profile-earn-row');row.append(el('span','',what),el('strong','','+'+xp+' XP'),el('strong','profile-earn-tokens','+'+tokens+' ◆'),hubLink(link,link==='quests'?'Quests':'Achievements','details-link'));table.append(row);
  }
  const levels=el('p','profile-panel-note','Level 2 takes '+xpForLevel(1)+' XP. Each level after that takes 25 XP more than the last, so level '+(info.level+1)+' needs '+n(info.need)+' XP.');

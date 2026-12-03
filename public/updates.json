@@ -1,5 +1,17 @@
 [
   {
+    "id": "new-quests-five-a-day",
+    "gameId": null,
+    "date": "2026-12-03T01:49:33.050Z",
+    "title": "All-new quests, five a day",
+    "summary": "Every daily and weekly quest has been replaced with new goals, and you now get five daily quests instead of three.",
+    "changes": [
+      "Five daily quests every day, each in a different game. Finish all five for the daily bonus.",
+      "No more “play for 5 minutes” quests. New quests ask you to clear new levels, earn stars and medals, unlock skins and ducks, research technologies and more.",
+      "Weekly quests now include personal records, like beating your best score or diving deeper than ever, plus arcade-wide goals such as trying games you’ve never played."
+    ]
+  },
+  {
     "id": "weekly-quests-and-35-pfps",
     "gameId": null,
     "date": "2026-12-02T00:44:38.989Z",

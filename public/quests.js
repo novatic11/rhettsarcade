@@ -14,7 +14,7 @@ export function renderQuests({root,catalog,storage,onDetails}){
  const data=questRows(storage,catalog),done=data.rows.filter(q=>q.done).length;
  root.replaceChildren();
  const heading=el('header','hub-heading quest-heading'),copy=el('div');
- copy.append(el('p','eyebrow','DAILY QUESTS'),el('h1','','Today’s quests'),el('p','hub-description','Three things to do in three games. New quests arrive every day at midnight Central Time.'));
+ copy.append(el('p','eyebrow','DAILY QUESTS'),el('h1','','Today’s quests'),el('p','hub-description','Five things to do in five different games. New quests arrive every day at midnight Central Time.'));
  const clock=el('div','quest-clock'),label=el('span','','New quests in'),count=el('strong','quest-countdown');clock.append(label,count);heading.append(copy,clock);root.append(heading);
 
  const summary=el('div','quest-summary');
@@ -33,8 +33,8 @@ export function renderQuests({root,catalog,storage,onDetails}){
  });
  if(!data.rows.length)list.append(el('li','hub-empty','No quests today. Check back after the library loads.'));
  root.append(list);
- const bonus=el('p','quest-bonus');bonus.append(el('strong','','Daily bonus: '),document.createTextNode('finish all three for an extra +'+DAILY_BONUS.xp+' XP and +'+DAILY_BONUS.tokens+' Tokens. '),Object.assign(el('a','','Rewards go to your profile.'),{href:'?view=profile'}));bonus.querySelector('a').dataset.hubNav='profile';root.append(bonus);
- root.append(el('p','quest-note',done===data.rows.length&&data.rows.length?'All done for today. Nice work — come back tomorrow for three more.':'Progress updates as you play. Quests count what you do after they’re dealt, so earlier records don’t count.'));
+ const bonus=el('p','quest-bonus');bonus.append(el('strong','','Daily bonus: '),document.createTextNode('finish all five for an extra +'+DAILY_BONUS.xp+' XP and +'+DAILY_BONUS.tokens+' Tokens. '),Object.assign(el('a','','Rewards go to your profile.'),{href:'?view=profile'}));bonus.querySelector('a').dataset.hubNav='profile';root.append(bonus);
+ root.append(el('p','quest-note',done===data.rows.length&&data.rows.length?'All done for today. Nice work — come back tomorrow for five more.':'Progress updates as you play. Quests count what you do after they’re dealt, so earlier records don’t count.'));
 
  // Weekly quests: two harder quests with bigger rewards, new every Monday.
  let week={rows:[],resetAt:Infinity};try{week=weeklyRows(storage,catalog);}catch{}
