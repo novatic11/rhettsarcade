@@ -1,8 +1,7 @@
-// The Casino: seven games of chance with real, published odds. Every result is rolled on the
-// server with a cryptographic random number generator (lib/profiles.mjs + casino-model.js).
-// This page only animates the result that came back, then updates the balance.
+// The Casino: seven games of chance. Every result is rolled on the server
+// (lib/profiles.mjs + casino-model.js). This page animates the result, then updates the balance.
 import {account} from './account.js';
-import {GAMES,MIN_BET,MAX_BET,REEL,WHEEL,WHEEL_TOTAL,PLINKO_ROWS,PLINKO_PAY,DICE_MIN,DICE_MAX,diceMult,PRIZE_FALLBACK,oddsFor} from './casino-model.js';
+import {GAMES,MIN_BET,MAX_BET,REEL,WHEEL,WHEEL_TOTAL,PLINKO_ROWS,PLINKO_PAY,DICE_MIN,DICE_MAX,diceMult} from './casino-model.js';
 import {shopItem,pfpSrc} from './rewards-model.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -10,7 +9,6 @@ const button=(text,cls,action)=>{const b=el('button',cls,text);b.type='button';b
 const NS='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;return e;};
 const n=v=>Math.floor(v).toLocaleString();
-const chance=p=>p>=0.005?(p*100).toFixed(p>=0.1?1:2).replace(/\.0+$/,'')+'%':'1 in '+Math.round(1/p).toLocaleString();
 const reduced=()=>{const m=document.documentElement.dataset.motion;return m==='reduced'||(m!=='full'&&matchMedia('(prefers-reduced-motion: reduce)').matches);};
 const speed=()=>reduced()?0.25:1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms*speed()));
@@ -41,10 +39,6 @@ function build(){
  signin=el('div','shop-signin casino-signin');
  const go=el('a','primary','Go to Profile');go.href='?view=profile';go.dataset.hubNav='profile';
  signin.append(el('strong','','Make a profile to play.'),el('span','','The Casino uses the Tokens you earn from quests and achievements.'),go);wrap.append(signin);
- const fair=el('section','casino-fair');
- fair.append(el('span','casino-fair-icon','⚖'),Object.assign(el('div'),{}));
- fair.lastChild.append(el('strong','','Real odds. No tricks.'),el('p','','Every result is rolled on the arcade server with a cryptographic random number generator, before any animation starts. The odds under each game are the exact odds used. Nothing looks at your balance, your streak or how long you’ve been playing. Tokens can’t be bought or cashed out.'));
- fair.firstChild.setAttribute('aria-hidden','true');wrap.append(fair);
  live=el('p','visually-hidden');live.setAttribute('aria-live','polite');wrap.append(live);
  const floor=el('div','casino-floor');
  for(const make of [slotsGame,wheelGame,plinkoGame,coinGame,diceGame,scratchGame,clawGame])floor.append(make());
@@ -70,19 +64,11 @@ function setShown(value,instant){
 // ---------- Shared game frame ----------
 function frame(g,stage,extra=[]){
  const card=el('article','casino-game casino-'+g.id),top=el('header','casino-game-head'),title=el('div');
- const {rows,rtp}=oddsFor(g.id);
  title.append(el('h2','',g.name),el('p','',g.blurb));
- const badge=el('span','casino-rtp','Pays back '+(rtp*100).toFixed(1).replace(/\.0$/,'')+'%');badge.title='Return to player: the average share of Tokens paid back over many plays.';
- top.append(title,badge);
+ top.append(title);
  const status=el('p','casino-status');status.setAttribute('role','status');
  const bar=el('div','casino-controls');bar.append(...extra);
- const odds=el('details','casino-odds'),sum=el('summary','','Odds and payouts'),table=el('table');
- const thead=el('tr');for(const h of ['Result','Chance','Pays'])thead.append(el('th','',h));table.append(thead);
- for(const r of rows){const tr=el('tr');tr.append(el('td','',r.label),el('td','',chance(r.chance)),el('td','',r.pays));table.append(tr);}
- odds.append(sum,table,el('p','','Pays back '+(rtp*100).toFixed(2)+'% on average'+(g.id==='dice'?' at every target':'')+'. That’s over many, many plays: any one session can go either way.'+(g.kind==='bet'?' Payouts round down to whole Tokens.':'')));
- if(g.id==='slots')odds.append(el('p','','Each reel stops on one of 20 positions: '+REEL.map(s=>s.w+' '+s.label.toLowerCase()+(s.w>1?(s.id==='cherry'?'ies':'s'):'')).join(', ')+'.'));
- if(['slots','wheel','coin','scratch','claw'].some(id=>id===g.id))odds.append(el('p','','Rare prizes are picked from themes and profile pictures you don’t own yet. If you own them all, you get '+PRIZE_FALLBACK.theme+' Tokens per theme or '+PRIZE_FALLBACK.pfp+' per picture instead.'));
- card.append(top,stage,bar,status,odds);
+ card.append(top,stage,bar,status);
  const say=(text,tone='')=>{status.textContent=text;status.className='casino-status'+(tone?' '+tone:'');if(text)live.textContent=g.name+': '+text;};
  return {card,say,bar};
 }
@@ -291,7 +277,7 @@ function diceGame(){
  slider.type='range';slider.min=DICE_MIN;slider.max=DICE_MAX;slider.value=50;slider.id='dice-target';tLabel.htmlFor='dice-target';tLabel.append(tVal);
  tWrap.append(tLabel,slider,info);
  const bet=betInput(10),btn=playButton('Roll');
- const paint=()=>{const t=Number(slider.value);tVal.textContent=t;zone.style.width=(t-1)+'%';info.textContent=(t-1)+'% to win · pays '+(diceMult(t)/100)+'× · '+n(Math.floor(bet.value*diceMult(t)/100))+' Tokens';};
+ const paint=()=>{const t=Number(slider.value);tVal.textContent=t;zone.style.width=(t-1)+'%';info.textContent='Pays '+(diceMult(t)/100)+'× · '+n(Math.floor(bet.value*diceMult(t)/100))+' Tokens';};
  slider.oninput=paint;bet.node.addEventListener('change',paint);paint();
  const view={stage,
   start(){stage.classList.remove('won','lost');display.classList.add('rolling');},

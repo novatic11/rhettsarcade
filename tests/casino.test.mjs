@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {handleVault} from '../lib/save-vault.mjs';
 import {handleProfile,profileCatalogs,secureInt} from '../lib/profiles.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
-import {GAMES,play,oddsFor,playProblem,WHEEL,WHEEL_TOTAL,PRIZE_FALLBACK,SCRATCH_SYMBOLS} from '../public/casino-model.js';
+import {GAMES,play,playProblem,WHEEL,WHEEL_TOTAL,PRIZE_FALLBACK,SCRATCH_SYMBOLS} from '../public/casino-model.js';
 import {SHOP} from '../public/rewards-model.js';
 
 const read=file=>JSON.parse(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
@@ -20,18 +20,11 @@ const origin='https://arcade.example';
 /** A scripted random source: returns the queued numbers in order, then zeros. */
 const scripted=list=>n=>{const v=list.length?list.shift():0;assert.ok(v<n,'scripted '+v+' must be under '+n);return v;};
 
-test('every game publishes honest odds that add up and keep a small house edge',()=>{
+test('the house keeps its edge: coin wins 1 in 5, every other game pays back about 85%',()=>{
  assert.equal(WHEEL_TOTAL,1000);
- for(const g of GAMES){
-  const {rows,rtp}=oddsFor(g.id);
-  assert.ok(rows.length>=3,g.id);assert.ok(rtp>0.94&&rtp<0.99,g.id+' rtp '+rtp);
-  if(!['dice','slots'].includes(g.id))assert.ok(Math.abs(rows.reduce((n,r)=>n+r.chance,0)-1)<1e-9,g.id+' chances sum to 1');
- }
-});
-test('simulated returns match the published odds',()=>{
  const int=n=>Math.floor(Math.random()*n);
- for(const g of GAMES){let cost=0,paid=0;for(let i=0;i<200000;i++){const r=play(g.id,{bet:100,choice:'tails',target:50},int);cost+=r.cost;paid+=r.payout;}
-  assert.ok(Math.abs(paid/cost-oddsFor(g.id).rtp)<0.03,g.id+' '+paid/cost);}
+ for(const g of GAMES){let cost=0,paid=0;for(let i=0;i<300000;i++){const r=play(g.id,{bet:100,choice:'tails',target:50},int);cost+=r.cost;paid+=r.payout;}
+  const rtp=paid/cost;if(g.id==='coin')assert.ok(Math.abs(rtp-0.39)<0.01,'coin '+rtp);else assert.ok(rtp>0.80&&rtp<0.89,g.id+' '+rtp);}
 });
 test('secure rolls are uniform whole numbers',()=>{
  const seen=new Array(6).fill(0);for(let i=0;i<60000;i++){const v=secureInt(6);assert.ok(Number.isInteger(v)&&v>=0&&v<6);seen[v]++;}
@@ -61,12 +54,12 @@ test('the server rolls results, pays out, refuses broke players and hands out ra
  DB.sql.prepare(`INSERT INTO arcade_profile_rewards (vault_id,reward_id,kind,day,xp,tokens,created_at) SELECT vault_id,'a:test','achievement',NULL,0,1000,0 FROM arcade_profiles`).run();
  DB.sql.prepare(`UPDATE arcade_profiles SET tokens=1000`).run();
  // Slots: three diamonds (position 19 of 20 on each reel) pays 250×.
- queue.push(18,18,18);
+ queue.push(18,18,18,99);
  let r=await call('casino',{game:'slots',bet:2},cookie);assert.equal(r.status,400);
  r=await call('casino',{game:'slots',bet:2*2+1},cookie);assert.equal(r.status,200);
  assert.deepEqual(r.data.result.detail.reels,['diamond','diamond','diamond']);assert.equal(r.data.result.payout,5*250);assert.equal(r.data.profile.tokens,1000-5+1250);
  // Losing coin flip.
- queue.push(1);r=await call('casino',{game:'coin',bet:100,choice:'tails'},cookie);
+ queue.push(1,50);r=await call('casino',{game:'coin',bet:100,choice:'tails'},cookie);
  assert.equal(r.data.result.detail.side,'heads');assert.equal(r.data.result.payout,0);assert.equal(r.data.profile.tokens,2145);
  // The mystery wedge gives 3 profile pictures the player doesn't own.
  const before=WHEEL.slice(0,WHEEL.findIndex(w=>w.pay==='pfp3')).reduce((n,w)=>n+w.w,0);

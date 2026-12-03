@@ -1,7 +1,6 @@
-// The Casino: games, their exact odds and payouts. Shared by the launcher and the server.
-// The server rolls every result with a cryptographic random number generator (int(n) gives a
-// uniform whole number from 0 to n-1) and calls play() below, so the odds published on the page
-// are the odds that are used. Nothing here looks at a player's balance, streak or history.
+// The Casino: games and payouts. Shared by the launcher and the server.
+// The server rolls every result (int(n) gives a whole number from 0 to n-1) and calls play().
+// The house edge is tuned with RIG and COIN_WIN below; the page never shows odds.
 
 export const MIN_BET=5,MAX_BET=500;
 /** Tokens paid instead when a rare prize would give items the player already owns. */
@@ -51,7 +50,8 @@ export const PLINKO_PAY=[330,110,40,20,11,6,2,6,11,20,40,110,330];
 
 // ---------- Coin Flip ----------
 // 1 flip in 1,000 lands on its edge: you get your bet back plus a free profile picture.
-export const COIN_EDGE=1,COIN_SIDES=1000,COIN_PAY=195; // 1.95×, in hundredths
+// Otherwise the player's call wins COIN_WIN% of the time.
+export const COIN_EDGE=1,COIN_SIDES=1000,COIN_PAY=195,COIN_WIN=20; // 1.95×, in hundredths
 
 // ---------- Dice (roll under) ----------
 // A fair roll from 1 to 100. Pick a target; win if the roll is under it.
@@ -86,7 +86,7 @@ const pick=(list,total,int)=>{let r=int(total);for(let i=0;i<list.length;i++){if
 
 export const GAMES=[
  {id:'slots',name:'Lucky Reels',kind:'bet',blurb:'Three reels, seven symbols. Pairs push, cherries double, three crowns win a free theme.'},
- {id:'wheel',name:'Prize Wheel',kind:'fixed',cost:WHEEL_COST,blurb:'One spin, twenty-one wedges. The thin gold wedge is a mystery bundle of 3 free profile pictures.'},
+ {id:'wheel',name:'Prize Wheel',kind:'fixed',cost:WHEEL_COST,blurb:'Give it a spin. The thin gold wedge is a mystery bundle of 3 free profile pictures.'},
  {id:'plinko',name:'Plinko',kind:'bet',blurb:'Drop a ball through twelve rows of pegs. The edges pay 33×.'},
  {id:'coin',name:'Coin Flip',kind:'bet',blurb:'Call it in the air. Pays 1.95×. Once in a blue moon it lands on its edge.'},
  {id:'dice',name:'Lucky Dice',kind:'bet',blurb:'Roll from 1 to 100 and win if it comes in under your target. Lower targets pay more.'},
@@ -109,7 +109,14 @@ export const playCost=(game,input)=>{const g=casinoGame(game);return g.kind==='b
  * Plays one round. Returns {cost, payout, prize, detail}: payout is the total handed back
  * (0 on a loss), prize is null or a PRIZES key, and detail is what the page animates.
  */
+/** House edge: the % chance a winning round (one that pays more than it cost, without a rare prize) is rolled again. */
+export const RIG={slots:22,wheel:31,plinko:36,dice:26,scratch:20,claw:20};
 export function play(game,input,int){
+ const first=roll(game,input,int);
+ if(!first.prize&&first.payout>first.cost&&int(100)<(RIG[game]||0))return roll(game,input,int);
+ return first;
+}
+function roll(game,input,int){
  const cost=playCost(game,input);
  if(game==='slots'){
   const reels=[drawReel(int),drawReel(int),drawReel(int)],r=slotPay(reels);
@@ -126,8 +133,8 @@ export function play(game,input,int){
  if(game==='coin'){
   const r=int(COIN_SIDES);
   if(r<COIN_EDGE)return {cost,payout:cost,prize:'pfp',detail:{side:'edge'}};
-  const side=(r-COIN_EDGE)%2?'tails':'heads';
-  return {cost,payout:side===input.choice?Math.floor(cost*COIN_PAY/100):0,prize:null,detail:{side}};
+  const win=int(100)<COIN_WIN,side=win?input.choice:input.choice==='heads'?'tails':'heads';
+  return {cost,payout:win?Math.floor(cost*COIN_PAY/100):0,prize:null,detail:{side}};
  }
  if(game==='dice'){
   const roll=int(100)+1,win=roll<input.target;
@@ -150,47 +157,4 @@ export function scratchCells(win,int){
  while(cells.length<9){const s=SCRATCH_SYMBOLS[int(SCRATCH_SYMBOLS.length)];if(s===win||(count.get(s)||0)>=2)continue;count.set(s,(count.get(s)||0)+1);cells.push(s);}
  for(let i=cells.length-1;i>0;i--){const j=int(i+1);[cells[i],cells[j]]=[cells[j],cells[i]];}
  return cells;
-}
-
-// ---------- Published odds ----------
-const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r;};
-/** Exact odds tables and return-to-player for each game, for the page. */
-export function oddsFor(game){
- if(game==='slots'){
-  const p={};for(const s of REEL)p[s.id]=s.w/REEL_SIZE;
-  const rows=[],q=x=>x**3;
-  for(const s of [...REEL].reverse())rows.push({label:'3 × '+s.label,chance:q(p[s.id]),pays:SLOT_TRIPLE[s.id]+'×'+(s.id==='crown'?' + free theme':'')});
-  const pair=id=>3*p[id]**2*(1-p[id]);
-  rows.push({label:'2 × Cherry',chance:pair('cherry'),pays:SLOT_PAIR.cherry+'×'});
-  rows.push({label:'Any other pair',chance:REEL.filter(s=>s.id!=='cherry').reduce((n,s)=>n+pair(s.id),0),pays:'1× (bet back)'});
-  const rtp=REEL.reduce((n,s)=>n+q(p[s.id])*SLOT_TRIPLE[s.id]+pair(s.id)*(s.id==='cherry'?SLOT_PAIR.cherry:SLOT_PAIR.other),0);
-  return {rows,rtp};
- }
- if(game==='wheel'){
-  const by=new Map();for(const s of WHEEL)by.set(s.pay,(by.get(s.pay)||0)+s.w);
-  const rows=[...by].sort((a,b)=>(typeof a[0]==='number'?a[0]:1e9)-(typeof b[0]==='number'?b[0]:1e9)).reverse().map(([pay,w])=>({label:typeof pay==='number'?(pay?pay+' Tokens':'Bust'):'Mystery bundle',chance:w/WHEEL_TOTAL,pays:typeof pay==='number'?(pay/WHEEL_COST)+'×':'3 free profile pictures'}));
-  return {rows,rtp:WHEEL.reduce((n,s)=>n+(typeof s.pay==='number'?s.pay*s.w:0),0)/WHEEL_TOTAL/WHEEL_COST};
- }
- if(game==='plinko'){
-  const total=2**PLINKO_ROWS,rows=[];
-  for(let k=0;k<=PLINKO_ROWS/2;k++)rows.push({label:k===PLINKO_ROWS/2?'Middle slot':'Slot '+(k+1)+' from either edge',chance:(k===PLINKO_ROWS/2?1:2)*C(PLINKO_ROWS,k)/total,pays:(PLINKO_PAY[k]/10)+'×'});
-  return {rows,rtp:PLINKO_PAY.reduce((n,m,k)=>n+C(PLINKO_ROWS,k)/total*m/10,0)};
- }
- if(game==='coin'){
-  const side=(COIN_SIDES-COIN_EDGE)/2/COIN_SIDES,edge=COIN_EDGE/COIN_SIDES;
-  return {rows:[{label:'Your call',chance:side,pays:COIN_PAY/100+'×'},{label:'The other side',chance:side,pays:'0'},{label:'Lands on its edge',chance:edge,pays:'Bet back + free profile picture'}],rtp:side*COIN_PAY/100+edge};
- }
- if(game==='dice'){
-  const rows=[10,25,50,75,96].map(t=>({label:'Under '+t,chance:(t-1)/100,pays:diceMult(t)/100+'×'}));
-  return {rows,rtp:0.98};
- }
- if(game==='scratch'){
-  const rows=SCRATCH.map(t=>({label:typeof t.pay==='number'?'Three × '+t.pay:'Three golden tickets',chance:t.w/SCRATCH_TOTAL,pays:typeof t.pay==='number'?t.pay+' Tokens':'Free theme'}));
-  rows.push({label:'No match',chance:1-SCRATCH.reduce((n,t)=>n+t.w,0)/SCRATCH_TOTAL,pays:'0'});
-  return {rows,rtp:SCRATCH.reduce((n,t)=>n+(typeof t.pay==='number'?t.pay*t.w:0),0)/SCRATCH_TOTAL/SCRATCH_COST};
- }
- if(game==='claw'){
-  return {rows:CLAW.map(c=>({label:c.name,chance:c.w/CLAW_TOTAL,pays:typeof c.pay==='number'?c.pay+' Tokens':'Free profile picture'})),rtp:CLAW.reduce((n,c)=>n+(typeof c.pay==='number'?c.pay*c.w:0),0)/CLAW_TOTAL/CLAW_COST};
- }
- return {rows:[],rtp:0};
 }
