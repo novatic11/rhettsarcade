@@ -55,6 +55,8 @@ export const account={
  async checkName(username){return (await api('check-name',{username})).available;},
  async createName(username){const {profile}=await api('create',{username});tried.clear();setProfile(profile);syncRewards();return profile;},
  async buy(item){const {profile}=await api('buy',{item});setProfile(profile);return profile;},
+ /** Plays one Casino round. The balance only updates when commit() is called (after the animation). */
+ async casino(game,input){const {result,profile}=await api('casino',{game,...input});return {result,profile,commit:()=>setProfile(profile)};},
  async equip(avatar){const {profile}=await api('avatar',{avatar});setProfile(profile);return profile;},
  syncRewards:()=>syncRewards()
 };

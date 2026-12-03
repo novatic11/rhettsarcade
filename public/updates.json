@@ -1,5 +1,18 @@
 [
   {
+    "id": "casino-opens",
+    "gameId": null,
+    "date": "2026-12-03T03:27:00.166Z",
+    "title": "The Casino is open",
+    "summary": "A new Casino tab under the Shop: seven games of chance where you can spend Tokens for a shot at winning more, plus rare free themes and profile pictures.",
+    "changes": [
+      "Seven games: Lucky Reels slots, the Prize Wheel, Plinko, Coin Flip, Lucky Dice, Scratch Cards and a Claw Machine.",
+      "Real odds: every result is rolled on the server with a cryptographic random number generator, and each game lists its exact odds and how much it pays back on average.",
+      "Rare prizes you can only get by luck: three crowns on the reels or three golden tickets win a free theme, the wheel’s gold wedge gives 3 free profile pictures, and a coin on its edge or the claw’s golden capsule gives a free profile picture.",
+      "Casino plays don’t count toward Tokens earned on your Profile."
+    ]
+  },
+  {
     "id": "daily-shop-six-themes",
     "gameId": null,
     "date": "2026-12-03T01:59:12.702Z",
