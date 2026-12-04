@@ -1087,3 +1087,39 @@ html[data-profile-new] .profile-nav{background:#e01b2f1f;border-color:#e01b2f66}
   .shop-heading{flex-direction:column;align-items:flex-start}
   .shop-preview-bar{flex-direction:column;align-items:flex-start}
 }
+/* Admin tab lock and login log */
+#secret-games.admin-locked>:not(.secret-heading):not(#admin-lock){display:none!important}
+.admin-relock{flex:none}
+.admin-lock{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:420px;margin:10px auto 40px;padding:30px 26px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm);text-align:center}
+.admin-lock-icon{font-size:34px;line-height:1}
+.admin-lock h2{font-size:calc(var(--ds) * 22px)}
+.admin-lock label{font:700 12px/1 var(--font-body);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--text-muted)}
+.admin-lock-row{display:flex;gap:8px;width:100%}
+.admin-lock-row input{flex:1;min-width:0;min-height:42px;padding:8px 12px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-sm);background:var(--input-bg,var(--surface-bg));color:var(--heading);font:600 16px/1 var(--font-body)}
+.admin-lock-row input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.admin-lock-status{min-height:20px;margin:0;font-size:14px;font-weight:600;color:var(--danger,#e5484d)}
+.login-log{margin-top:30px;padding:26px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm)}
+.login-log-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.login-log-head h2{font-size:calc(var(--ds) * 24px)}
+.login-log-tools{display:flex;gap:8px}
+.login-log-tools select{min-height:38px;padding:6px 10px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-sm);background:var(--input-bg,var(--surface-bg));color:var(--text);font:600 13px/1 var(--font-body)}
+.login-log-note{margin:8px 0 16px;font-size:13px;color:var(--text-muted)}
+.login-log-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.login-log-stat{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:var(--radius);background:var(--surface-2,var(--surface-bg));border:1px solid var(--line)}
+.login-log-stat strong{font:var(--display-weight) 24px/1.1 var(--font-display);color:var(--heading);font-variant-numeric:tabular-nums}
+.login-log-stat span{font-size:12px;color:var(--text-muted)}
+.login-log-status{min-height:18px;margin:0;font-size:14px;color:var(--text-muted)}
+.login-log-day{margin:16px 0 6px;font:700 12px/1 var(--font-body);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--text-muted)}
+.login-log-entry{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.login-log-face{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--accent-soft);color:var(--accent-text);font-weight:800}
+.login-log-face img{width:100%;height:100%;object-fit:cover}
+.login-log-who{display:flex;flex-direction:column;min-width:0}
+.login-log-who strong{color:var(--heading);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-log-who small,.login-log-time small{font-size:12px;color:var(--text-muted)}
+.login-log-kind{padding:3px 9px;border-radius:var(--radius-pill);font-size:12px;font-weight:700;white-space:nowrap;background:var(--accent-soft);color:var(--accent-text)}
+.kind-login .login-log-kind{background:color-mix(in srgb,var(--success) 16%,transparent);color:var(--success)}
+.kind-new .login-log-kind{background:color-mix(in srgb,#f4b51f 22%,transparent);color:color-mix(in srgb,#b97d00 70%,var(--heading))}
+.login-log-time{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+.login-log-time strong{color:var(--heading);font-size:14px}
+.login-log-more{margin-top:14px}
+@media (max-width:640px){.login-log{padding:18px}.login-log-entry{grid-template-columns:36px minmax(0,1fr) auto}.login-log-kind{grid-column:2;justify-self:start}.login-log-time{grid-row:1;grid-column:3}}

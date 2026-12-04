@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="casino.css">
   <script src="themes.js"></script>
   <script src="app.js" defer></script><script src="secret-games.js" defer></script><script src="junkyard.js" defer></script>
-  <script src="polish.js" defer></script><script type="module" src="hub.js"></script><script type="module" src="requests.js"></script><script type="module" src="teasers.js"></script><script type="module" src="playtest.js"></script><script type="module" src="save-manager.js"></script>
+  <script src="polish.js" defer></script><script type="module" src="admin-gate.js"></script><script type="module" src="hub.js"></script><script type="module" src="requests.js"></script><script type="module" src="teasers.js"></script><script type="module" src="playtest.js"></script><script type="module" src="save-manager.js"></script>
   <script src="presence.js?v=3" defer></script>
 </head>
 <body>
@@ -76,8 +76,8 @@
       </section>
 
       <section id="secret-games" hidden aria-labelledby="secret-title">
-        <div class="secret-heading"><div><p class="eyebrow">Behind the scenes</p><h1 id="secret-title">Admin Tab.</h1><p>Publish news and manage game requests.</p></div></div>
-        <section id="request-inbox" aria-labelledby="inbox-title"><header><div><p class="eyebrow">Letters to Rhett</p><h2 id="inbox-title">Request inbox<span id="inbox-unread"></span></h2></div><button id="inbox-refresh" type="button" hidden>Refresh inbox</button></header><p id="inbox-status" role="status">Checking inbox access…</p><a id="inbox-sign-in" href="/signin-with-chatgpt?return_to=%2F%3Fworkshop%3D1%26inbox%3D1" target="_top" hidden>Sign in to your inbox</a><div id="request-inbox-list"></div><button id="inbox-more" type="button" hidden>Older requests</button></section>
+        <div class="secret-heading"><div><p class="eyebrow">Behind the scenes</p><h1 id="secret-title">Admin Tab.</h1><p>Publish news, manage game requests and see who’s signed in.</p></div></div>
+        <section id="request-inbox" aria-labelledby="inbox-title"><header><div><p class="eyebrow">Letters to Rhett</p><h2 id="inbox-title">Request inbox<span id="inbox-unread"></span></h2></div><button id="inbox-refresh" type="button" hidden>Refresh inbox</button></header><p id="inbox-status" role="status">Checking inbox access…</p><div id="request-inbox-list"></div><button id="inbox-more" type="button" hidden>Older requests</button></section>
       </section>
 
       <section class="page-heading">
