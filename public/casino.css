@@ -291,3 +291,18 @@ html[data-motion=reduced] .casino-marquee span{animation:none}
 .skee-ramp{position:absolute;left:30%;right:30%;top:57%;height:6%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#f0c48a,#b9803f);box-shadow:0 -3px 6px #0005}
 .skee-ball{position:absolute;left:50%;top:96%;width:26px;height:26px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8d2c8 55%,#8a8378);box-shadow:0 4px 6px #0007;z-index:2}
 .skee-score{position:absolute;right:14px;top:14px;min-width:54px;padding:6px 10px;border-radius:8px;background:#000;color:#ff4fa0;font:900 26px/1 ui-monospace,monospace;text-align:center;text-shadow:0 0 10px #ff4fa0;box-shadow:inset 0 0 0 2px #ff4fa055}
+
+/* Family Mode: the Prize Arcade. Bright candy colors in place of felt and neon. */
+html[data-family=on] .casino{--gold:#ffe066;--felt:#3a5bd9;--felt-2:#2a3fa8;--neon:#26d0ce;--stage-text:#fff}
+html[data-family=on] .casino-marquee span{background:linear-gradient(180deg,#ff6b9d,#c2185b);color:#fff;text-shadow:0 2px 0 #0004;box-shadow:inset 0 0 0 2px #fff6,0 3px 0 #0002;border-radius:50%}
+html[data-family=on] .casino-marquee span:nth-child(2){background:linear-gradient(180deg,#ffb347,#f57c00)}
+html[data-family=on] .casino-marquee span:nth-child(3){background:linear-gradient(180deg,#ffe066,#f9a825);color:#5d3a00;text-shadow:none}
+html[data-family=on] .casino-marquee span:nth-child(4){background:linear-gradient(180deg,#6ee7a8,#2e9d5b)}
+html[data-family=on] .casino-marquee span:nth-child(5){background:linear-gradient(180deg,#5ec8ff,#1976d2)}
+html[data-family=on] .casino-marquee span:nth-child(6){background:linear-gradient(180deg,#b388ff,#6a3fc8)}
+html[data-family=on] .casino-stage{background:radial-gradient(120% 90% at 50% 0%,#5b7cff 0%,var(--felt) 50%,var(--felt-2) 100%);box-shadow:inset 0 0 0 3px #ffffff40,inset 0 10px 30px #0003}
+html[data-family=on] .casino-game:nth-child(6n+2) .casino-stage{--felt:#16a39a;--felt-2:#0d7a73;background:radial-gradient(120% 90% at 50% 0%,#2fd3c6 0%,var(--felt) 50%,var(--felt-2) 100%)}
+html[data-family=on] .casino-game:nth-child(6n+3) .casino-stage{--felt:#d9468f;--felt-2:#a82a6b;background:radial-gradient(120% 90% at 50% 0%,#ff74b4 0%,var(--felt) 50%,var(--felt-2) 100%)}
+html[data-family=on] .casino-game:nth-child(6n+4) .casino-stage{--felt:#e8780e;--felt-2:#b85a06;background:radial-gradient(120% 90% at 50% 0%,#ffa94d 0%,var(--felt) 50%,var(--felt-2) 100%)}
+html[data-family=on] .casino-game:nth-child(6n+5) .casino-stage{--felt:#7b4fd6;--felt-2:#5a35a8;background:radial-gradient(120% 90% at 50% 0%,#a585ff 0%,var(--felt) 50%,var(--felt-2) 100%)}
+html[data-family=on] .casino-game:nth-child(6n) .casino-stage{--felt:#2e9d5b;--felt-2:#1f7543;background:radial-gradient(120% 90% at 50% 0%,#5fd38f 0%,var(--felt) 50%,var(--felt-2) 100%)}

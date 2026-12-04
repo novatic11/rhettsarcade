@@ -2,7 +2,11 @@ export const STATS_KEY='rhetts-arcade-stats-v1',SETTINGS_KEY='rhetts-arcade-sett
 const number=(n,max=1e10)=>Number.isFinite(n)?Math.max(0,Math.min(max,n)):0;
 // Weak devices (low memory, two cores or Data Saver) start on the light profile until the player picks one.
 export function lowPowerDevice(){return (n=>!!n&&(n.connection?.saveData||n.deviceMemory>0&&n.deviceMemory<=4||n.hardwareConcurrency>0&&n.hardwareConcurrency<=2))(typeof navigator==='object'?navigator:null);}
-export function validSettings(raw){return {volume:Number.isFinite(raw?.volume)?Math.max(0,Math.min(1,raw.volume)):1,motion:['system','reduced','full'].includes(raw?.motion)?raw.motion:'system',profile:raw?.profile==='chromebook'||raw?.profile!=='standard'&&lowPowerDevice()?'chromebook':'standard'};}
+/** Whether this is a Chromebook (ChromeOS puts CrOS in the user agent). */
+export function chromebookDevice(){const n=typeof navigator==='object'?navigator:null;return !!n&&(/CrOS/.test(n.userAgent||'')||n.userAgentData?.platform==='Chrome OS');}
+/** Family Mode is always on for Chromebooks and can be turned on in Settings anywhere else. */
+export const familyMode=settings=>!!settings?.family||chromebookDevice();
+export function validSettings(raw){return {family:raw?.family===true||raw?.family==='on',volume:Number.isFinite(raw?.volume)?Math.max(0,Math.min(1,raw.volume)):1,motion:['system','reduced','full'].includes(raw?.motion)?raw.motion:'system',profile:raw?.profile==='chromebook'||raw?.profile!=='standard'&&lowPowerDevice()?'chromebook':'standard'};}
 export function validStats(raw,now=Date.now()){
  const result={v:1,since:Number.isFinite(raw?.since)&&raw.since>0&&raw.since<=now?raw.since:now,games:Object.create(null),unlocked:Object.create(null)};
  for(const [id,row]of Object.entries(raw?.games||{}).slice(0,256))if(/^[a-z][a-z0-9-]{0,63}$/.test(id)&&row&&typeof row==='object')result.games[id]={seconds:number(row.seconds),launches:Math.floor(number(row.launches,1e9)),lastPlayed:number(row.lastPlayed,now)};

@@ -17,32 +17,42 @@ const tween=(ms,step,ease=t=>t)=>new Promise(done=>{const d=Math.max(1,ms*speed(
 const easeOut=t=>1-(1-t)**3,easeInOut=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 const cosmetic=n=>Math.floor(Math.random()*n); // Only for decoration. Results always come from the server.
 
+// Family Mode (Settings, and always on for Chromebooks) turns the Casino into the Prize Arcade.
+const family=()=>document.documentElement.dataset.family==='on';
+const FAMILY_NAMES={slots:'Fruit Reels',coin:'Coin Toss',dice:'Lucky Numbers',scratch:'Scratch & Match',roulette:'Color Wheel',horse:'Pony Race',rocket:'Rocket Launch'};
+const gameName=g=>family()&&FAMILY_NAMES[g.id]||g.name;
+const FAMILY_BLURBS={slots:'Three reels of fruit and friends. Pairs give your Tokens back, cherries double them, three crowns win a free theme.',coin:'Call heads or tails. Once in a blue moon it lands on its edge.',dice:'Pick a number from 1 to 100 and roll under it. Smaller numbers win more Tokens.',roulette:'Pick red or black, odd or even, then spin the color wheel. The green zero wins big.',horse:'Five ponies, one finish line. Cheer on the one you think will win.',rocket:'Pick how high to fly, then launch. If the rocket climbs past your mark, you win.'};
+const gameBlurb=g=>family()&&FAMILY_BLURBS[g.id]||g.blurb;
 let page=null,busy=false,shown=null,balanceText,signin,record,live;
 const controls=[];
 
 // ---------- Page ----------
 export function renderCasino({root}){
  if(!page)page=build();
- root.replaceChildren(page);root.classList.add('casino-page');
+ root.replaceChildren(page);root.classList.add('casino-page');root.classList.toggle('family-arcade',family());
  sync();
 }
 /** Account changed (sign in, rewards, purchases). The balance waits while a round is animating. */
 export function casinoAccountChanged(){if(page&&!busy)sync();}
+// Switching Family Mode rebuilds the page (after any round in progress finishes).
+let rebuild=false;
+function familyChanged(){if(!page)return;if(busy){rebuild=true;return;}rebuild=false;const root=page.parentNode;page=null;controls.length=0;if(root)renderCasino({root});}
+addEventListener('arcade-family-changed',familyChanged);
 
 function build(){
  const wrap=el('div','casino');
  const head=el('header','hub-heading casino-heading'),copy=el('div');
- const marquee=el('p','casino-marquee');for(const word of ['C','A','S','I','N','O'])marquee.append(el('span','',word));marquee.setAttribute('aria-hidden','true');
- copy.append(el('p','eyebrow','FEELING LUCKY?'),el('h1','','Casino'),el('p','hub-description','Spend Tokens on slots, wheels, Plinko and more for a chance to win them back with interest. Some games hide rare prizes too: free themes and profile pictures.'));
+ const marquee=el('p','casino-marquee');for(const word of family()?['P','R','I','Z','E','S']:['C','A','S','I','N','O'])marquee.append(el('span','',word));marquee.setAttribute('aria-hidden','true');
+ copy.append(el('p','eyebrow',family()?'READY, SET, PLAY!':'FEELING LUCKY?'),el('h1','',family()?'Prize Arcade':'Casino'),el('p','hub-description',family()?'Use your Tokens on wheels, reels, Plinko, a claw machine and more to win even more Tokens. Some games hide rare prizes too: free themes and profile pictures.':'Spend Tokens on slots, wheels, Plinko and more for a chance to win them back with interest. Some games hide rare prizes too: free themes and profile pictures.'));
  const side=el('div','casino-head-side'),pill=el('span','token-pill casino-balance');pill.append(el('span','token-coin','◆'),balanceText=el('strong','','—'),el('span','',' Tokens'));pill.firstChild.setAttribute('aria-hidden','true');
  record=el('span','casino-record');side.append(pill,record);head.append(marquee,copy,side);wrap.append(head);
  signin=el('div','shop-signin casino-signin');
  const go=el('a','primary','Go to Profile');go.href='?view=profile';go.dataset.hubNav='profile';
- signin.append(el('strong','','Make a profile to play.'),el('span','','The Casino uses the Tokens you earn from quests and achievements.'),go);wrap.append(signin);
+ signin.append(el('strong','','Make a profile to play.'),el('span','','The '+(family()?'Prize Arcade':'Casino')+' uses the Tokens you earn from quests and achievements.'),go);wrap.append(signin);
  live=el('p','visually-hidden');live.setAttribute('aria-live','polite');wrap.append(live);
  const floor=el('div','casino-floor');
  for(const make of [slotsGame,wheelGame,plinkoGame,coinGame,diceGame,scratchGame,clawGame,rouletteGame,horseGame,rocketGame,chestGame,skeeGame])floor.append(make());
- wrap.append(floor,reviews());
+ wrap.append(floor);if(!family())wrap.append(reviews());
  return wrap;
 }
 function sync(){
@@ -64,17 +74,17 @@ function setShown(value,instant){
 // ---------- Shared game frame ----------
 function frame(g,stage,extra=[]){
  const card=el('article','casino-game casino-'+g.id),top=el('header','casino-game-head'),title=el('div');
- title.append(el('h2','',g.name),el('p','',g.blurb));
+ title.append(el('h2','',gameName(g)),el('p','',gameBlurb(g)));
  top.append(title);
  const status=el('p','casino-status');status.setAttribute('role','status');
  const bar=el('div','casino-controls');bar.append(...extra);
  card.append(top,stage,bar,status);
- const say=(text,tone='')=>{status.textContent=text;status.className='casino-status'+(tone?' '+tone:'');if(text)live.textContent=g.name+': '+text;};
+ const say=(text,tone='')=>{status.textContent=text;status.className='casino-status'+(tone?' '+tone:'');if(text)live.textContent=gameName(g)+': '+text;};
  return {card,say,bar};
 }
 function betInput(start=10){
- const wrap=el('div','casino-bet'),label=el('label','','Bet'),box=el('div','casino-bet-box'),input=el('input');
- input.type='number';input.min=MIN_BET;input.max=MAX_BET;input.step=1;input.value=start;input.inputMode='numeric';input.setAttribute('aria-label','Bet in Tokens');
+ const wrap=el('div','casino-bet'),label=el('label','',family()?'Play':'Bet'),box=el('div','casino-bet-box'),input=el('input');
+ input.type='number';input.min=MIN_BET;input.max=MAX_BET;input.step=1;input.value=start;input.inputMode='numeric';input.setAttribute('aria-label',(family()?'Play':'Bet')+' in Tokens');
  const id='bet-'+Math.random().toString(36).slice(2);input.id=id;label.htmlFor=id;
  const clamp=v=>Math.max(MIN_BET,Math.min(MAX_BET,Math.floor(Number(v)||MIN_BET)));
  const set=v=>{input.value=clamp(v);wrap.dispatchEvent(new Event('change'));};
@@ -101,9 +111,9 @@ async function round(g,input,view){
  view.start?.();
  let res;
  try{res=await account.casino(g.id,input);}
- catch(e){await view.abort?.();busy=false;view.say(e.message,'lose');setShown(account.state.profile?.tokens??null);account.refresh();for(const c of controls)c();return;}
+ catch(e){await view.abort?.();busy=false;if(rebuild)return familyChanged();view.say(e.message,'lose');setShown(account.state.profile?.tokens??null);account.refresh();for(const c of controls)c();return;}
  try{await view.land(res.result);}catch(e){console.error(e);}
- busy=false;res.commit();sync();
+ busy=false;res.commit();sync();if(rebuild)return familyChanged();
  const r=res.result,gain=r.payout-r.cost;
  let text=r.payout===0?'No luck this time.':gain>0?'You won '+n(r.payout)+' Tokens! (+'+n(gain)+')':gain===0?'Even: you got your '+n(r.cost)+' back.':'You got '+n(r.payout)+' back.';
  if(r.prize)text=prizeLine(r)+(r.payout?' Plus '+n(r.payout)+' Tokens.':'');
@@ -132,7 +142,7 @@ const reelSym=()=>{let r=cosmetic(20);for(const s of REEL){if(r<s.w)return s.id;
 const symNode=id=>{const s=el('span','slot-sym sym-'+id,SYM[id]);s.dataset.sym=id;return s;};
 function slotsGame(){
  const g=GAMES.find(x=>x.id==='slots'),stage=el('div','casino-stage slots-stage');
- const machine=el('div','slots-machine'),sign=el('div','slots-sign','LUCKY REELS'),bulbs=el('div','slots-bulbs');for(let i=0;i<14;i++)bulbs.append(el('i'));
+ const machine=el('div','slots-machine'),sign=el('div','slots-sign',family()?'FRUIT REELS':'LUCKY REELS'),bulbs=el('div','slots-bulbs');for(let i=0;i<14;i++)bulbs.append(el('i'));
  const glass=el('div','slots-glass'),reels=[];
  for(let i=0;i<3;i++){const win=el('div','slot-reel'),strip=el('div','slot-strip');for(let k=0;k<3;k++)strip.append(symNode(reelSym()));win.append(strip);glass.append(win);reels.push({win,strip,loop:null});}
  glass.append(el('div','slots-payline'));
