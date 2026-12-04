@@ -1,5 +1,19 @@
 [
   {
+    "id": "casino-five-more",
+    "gameId": null,
+    "date": "2026-12-04T02:44:17.830Z",
+    "title": "Five new Casino games",
+    "summary": "The Casino now has twelve games: Roulette, Horse Race, Rocket, Treasure Chests and Skee-Ball join the floor.",
+    "changes": [
+      "Roulette: bet on red, black, odd, even or the green zero, then watch the ball drop.",
+      "Horse Race: back one of five horses and cheer them to the finish line.",
+      "Rocket: set your cash-out and launch. Get out before it blows!",
+      "Treasure Chests: pick one of three chests on the sea floor. One of them might hold a crown jewel worth a free theme.",
+      "Skee-Ball: roll for the 100 hole, and keep an eye out for the secret hole with a free profile picture inside."
+    ]
+  },
+  {
     "id": "casino-opens",
     "gameId": null,
     "date": "2026-12-03T03:27:00.166Z",

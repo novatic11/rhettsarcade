@@ -20,10 +20,11 @@ const origin='https://arcade.example';
 /** A scripted random source: returns the queued numbers in order, then zeros. */
 const scripted=list=>n=>{const v=list.length?list.shift():0;assert.ok(v<n,'scripted '+v+' must be under '+n);return v;};
 
+const INPUTS={coin:{choice:'tails'},dice:{target:50},roulette:{choice:'red'},horse:{choice:0},rocket:{target:200},chests:{choice:0}};
 test('the house keeps its edge: coin wins 1 in 5, every other game pays back about 85%',()=>{
  assert.equal(WHEEL_TOTAL,1000);
  const int=n=>Math.floor(Math.random()*n);
- for(const g of GAMES){let cost=0,paid=0;for(let i=0;i<300000;i++){const r=play(g.id,{bet:100,choice:'tails',target:50},int);cost+=r.cost;paid+=r.payout;}
+ for(const g of GAMES){let cost=0,paid=0;for(let i=0;i<300000;i++){const r=play(g.id,{bet:100,...INPUTS[g.id]},int);cost+=r.cost;paid+=r.payout;}
   const rtp=paid/cost;if(g.id==='coin')assert.ok(Math.abs(rtp-0.39)<0.01,'coin '+rtp);else assert.ok(rtp>0.80&&rtp<0.89,g.id+' '+rtp);}
 });
 test('secure rolls are uniform whole numbers',()=>{
@@ -39,7 +40,8 @@ test('scratch cards only ever show the prize they won',()=>{
 test('bad bets are refused',()=>{
  assert.match(playProblem('slots',{bet:4}),/between/);assert.match(playProblem('slots',{bet:501}),/between/);assert.match(playProblem('slots',{bet:5.5}),/between/);
  assert.match(playProblem('coin',{bet:10,choice:'side'}),/heads/);assert.match(playProblem('dice',{bet:10,target:99}),/target/);
- assert.match(playProblem('roulette',{}),/Casino/);assert.equal(playProblem('wheel',{}),'');
+ assert.match(playProblem('baccarat',{}),/Casino/);assert.match(playProblem('roulette',{bet:10,choice:'blue'}),/bet/);assert.match(playProblem('horse',{bet:10,choice:5}),/horse/);
+ assert.match(playProblem('rocket',{bet:10,target:105}),/Cash out/);assert.match(playProblem('chests',{choice:3}),/chest/);assert.equal(playProblem('skee',{}),'');assert.equal(playProblem('wheel',{}),'');
 });
 
 test('the server rolls results, pays out, refuses broke players and hands out rare prizes',async()=>{

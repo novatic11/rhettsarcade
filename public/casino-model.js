@@ -82,6 +82,39 @@ export const CLAW=[
 ];
 export const CLAW_TOTAL=CLAW.reduce((n,s)=>n+s.w,0);
 
+// ---------- Roulette ----------
+// A single-zero wheel. Even-money bets pay 2×; zero pays 36×.
+export const ROULETTE_ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+export const ROULETTE_RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+export const ROULETTE_BETS={red:{name:'Red',pay:2},black:{name:'Black',pay:2},even:{name:'Even',pay:2},odd:{name:'Odd',pay:2},zero:{name:'Zero',pay:36}};
+export function rouletteWins(bet,num){
+ if(bet==='zero')return num===0;if(num===0)return false;
+ return bet==='red'?ROULETTE_RED.has(num):bet==='black'?!ROULETTE_RED.has(num):bet==='even'?num%2===0:num%2===1;
+}
+
+// ---------- Horse Race ----------
+export const HORSES=[{name:'Thunder',color:'#e23b3b'},{name:'Biscuit',color:'#ee8320'},{name:'Comet',color:'#22a565'},{name:'Duchess',color:'#3b6fd6'},{name:'Pickles',color:'#8656ef'}];
+export const HORSE_PAY=48; // 4.8×, in tenths
+
+// ---------- Rocket ----------
+// Pick a cash-out multiplier before launch. The rocket climbs until it blows up.
+export const ROCKET_MIN=110,ROCKET_MAX=5000; // hundredths: 1.10× to 50×
+
+// ---------- Treasure Chests ----------
+export const CHEST_COST=40;
+export const CHEST=[
+ {pay:'theme',w:4},{pay:400,w:60},{pay:160,w:500},{pay:80,w:1800},{pay:40,w:2400},{pay:20,w:2600},{pay:0,w:2636}
+];
+export const CHEST_TOTAL=CHEST.reduce((n,c)=>n+c.w,0);
+
+// ---------- Skee-Ball ----------
+export const SKEE_COST=20;
+export const SKEE=[
+ {hole:'gutter',pay:0,w:2500},{hole:10,pay:10,w:2600},{hole:20,pay:20,w:2000},{hole:30,pay:30,w:1500},
+ {hole:40,pay:40,w:800},{hole:50,pay:50,w:400},{hole:100,pay:100,w:190},{hole:'secret',pay:'pfp',w:10}
+];
+export const SKEE_TOTAL=SKEE.reduce((n,c)=>n+c.w,0);
+
 const pick=(list,total,int)=>{let r=int(total);for(let i=0;i<list.length;i++){if(r<list[i].w)return i;r-=list[i].w;}return list.length-1;};
 
 export const GAMES=[
@@ -91,7 +124,12 @@ export const GAMES=[
  {id:'coin',name:'Coin Flip',kind:'bet',blurb:'Call it in the air. Pays 1.95×. Once in a blue moon it lands on its edge.'},
  {id:'dice',name:'Lucky Dice',kind:'bet',blurb:'Roll from 1 to 100 and win if it comes in under your target. Lower targets pay more.'},
  {id:'scratch',name:'Scratch Card',kind:'fixed',cost:SCRATCH_COST,blurb:'Scratch nine squares. Match three to win. Three golden tickets win a free theme.'},
- {id:'claw',name:'Claw Machine',kind:'fixed',cost:CLAW_COST,blurb:'Drop the claw and hope it holds. The golden capsule holds a free profile picture.'}
+ {id:'claw',name:'Claw Machine',kind:'fixed',cost:CLAW_COST,blurb:'Drop the claw and hope it holds. The golden capsule holds a free profile picture.'},
+ {id:'roulette',name:'Roulette',kind:'bet',blurb:'Red or black, odd or even pays 2×. Land on the green zero for 36×.'},
+ {id:'horse',name:'Horse Race',kind:'bet',blurb:'Five horses, one finish line. Back the winner for 4.8×.'},
+ {id:'rocket',name:'Rocket',kind:'bet',blurb:'Set your cash-out, then launch. If the rocket climbs past it before it blows, you win.'},
+ {id:'chests',name:'Treasure Chests',kind:'fixed',cost:CHEST_COST,blurb:'Pick one of three chests. Somewhere at the bottom of the sea is a crown jewel worth a free theme.'},
+ {id:'skee',name:'Skee-Ball',kind:'fixed',cost:SKEE_COST,blurb:'Roll for the 100 hole. Legend says there’s a secret hole with a free profile picture inside.'}
 ];
 export const casinoGame=id=>GAMES.find(g=>g.id===id)||null;
 
@@ -100,6 +138,10 @@ export function playProblem(game,input={}){
  const g=casinoGame(game);if(!g)return 'That game isn’t in the Casino.';
  if(g.kind==='bet'){const bet=input.bet;if(!Number.isInteger(bet)||bet<MIN_BET||bet>MAX_BET)return 'Bet between '+MIN_BET+' and '+MAX_BET+' Tokens.';}
  if(game==='coin'&&input.choice!=='heads'&&input.choice!=='tails')return 'Call heads or tails.';
+ if(game==='roulette'&&!ROULETTE_BETS[input.choice])return 'Pick a bet.';
+ if(game==='horse'&&!(Number.isInteger(input.choice)&&input.choice>=0&&input.choice<HORSES.length))return 'Pick a horse.';
+ if(game==='rocket'&&(!Number.isInteger(input.target)||input.target<ROCKET_MIN||input.target>ROCKET_MAX))return 'Cash out between 1.10× and 50×.';
+ if(game==='chests'&&!(Number.isInteger(input.choice)&&input.choice>=0&&input.choice<3))return 'Pick a chest.';
  if(game==='dice'&&(!Number.isInteger(input.target)||input.target<DICE_MIN||input.target>DICE_MAX))return 'Pick a target from '+DICE_MIN+' to '+DICE_MAX+'.';
  return '';
 }
@@ -110,7 +152,7 @@ export const playCost=(game,input)=>{const g=casinoGame(game);return g.kind==='b
  * (0 on a loss), prize is null or a PRIZES key, and detail is what the page animates.
  */
 /** House edge: the % chance a winning round (one that pays more than it cost, without a rare prize) is rolled again. */
-export const RIG={slots:22,wheel:31,plinko:36,dice:26,scratch:20,claw:20};
+export const RIG={slots:22,wheel:31,plinko:36,dice:26,scratch:20,claw:20,roulette:24,horse:14,rocket:24,chests:36,skee:20};
 export function play(game,input,int){
  const first=roll(game,input,int);
  if(!first.prize&&first.payout>first.cost&&int(100)<(RIG[game]||0))return roll(game,input,int);
@@ -148,6 +190,28 @@ function roll(game,input,int){
  if(game==='claw'){
   const index=pick(CLAW,CLAW_TOTAL,int),c=CLAW[index];
   return {cost,payout:typeof c.pay==='number'?c.pay:0,prize:typeof c.pay==='number'?null:c.pay,detail:{grab:c.id,from:int(5)}};
+ }
+ if(game==='roulette'){
+  const num=int(37),win=rouletteWins(input.choice,num);
+  return {cost,payout:win?cost*ROULETTE_BETS[input.choice].pay:0,prize:null,detail:{num}};
+ }
+ if(game==='horse'){
+  const order=[...HORSES.keys()];for(let i=order.length-1;i>0;i--){const j=int(i+1);[order[i],order[j]]=[order[j],order[i]];}
+  return {cost,payout:order[0]===input.choice?Math.floor(cost*HORSE_PAY/10):0,prize:null,detail:{order}};
+ }
+ if(game==='rocket'){
+  // P(crash >= x) = 0.97 / x, in hundredths, never below 1.00×.
+  const u=int(1000000),crash=Math.max(100,Math.floor(97000000/(1000000-u)));
+  return {cost,payout:crash>=input.target?Math.floor(cost*input.target/100):0,prize:null,detail:{crash:Math.min(crash,100000),target:input.target}};
+ }
+ if(game==='chests'){
+  const i=pick(CHEST,CHEST_TOTAL,int),got=CHEST[i].pay,plain=CHEST.filter(c=>c.pay!=='theme'),plainTotal=plain.reduce((n,c)=>n+c.w,0);
+  const contents=[0,1,2].map(k=>k===input.choice?got:plain[pick(plain,plainTotal,int)].pay);
+  return {cost,payout:typeof got==='number'?got:0,prize:got==='theme'?'theme':null,detail:{pick:input.choice,contents}};
+ }
+ if(game==='skee'){
+  const c=SKEE[pick(SKEE,SKEE_TOTAL,int)];
+  return {cost,payout:typeof c.pay==='number'?c.pay:0,prize:typeof c.pay==='number'?null:c.pay,detail:{hole:c.hole}};
  }
  throw Error('Unknown game');
 }
