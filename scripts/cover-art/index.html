@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cover art studio</title>
+<style>
+  body { margin: 0; background: #111; color: #ccc; font: 13px system-ui, sans-serif; }
+  canvas { display: block; width: 100%; max-width: 1280px; height: auto; margin: 0 auto; }
+  #log { padding: 8px 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="800"></canvas>
+<div id="log"></div>
+<script src="lib.js"></script>
+<script src="art/action.js"></script>
+<script src="art/space.js"></script>
+<script src="art/world.js"></script>
+<script src="art/puzzle.js"></script>
+<script src="art/dark.js"></script>
+<script src="art/playtest.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const log = document.getElementById('log');
+function render(id) {
+  const c = canvas.getContext('2d');
+  c.reset();
+  if (!ART[id]) throw new Error('No painter for ' + id);
+  ART[id](c, rng(id));
+}
+async function renderSave(ids = Object.keys(ART)) {
+  const results = [];
+  for (const id of ids) {
+    const t = performance.now();
+    try {
+      render(id);
+      const res = await fetch('/save?id=' + id, { method: 'POST', body: canvas.toDataURL('image/png') });
+      results.push(id + ' ' + (res.ok ? 'saved' : 'FAILED ' + res.status) + ' ' + Math.round(performance.now() - t) + 'ms');
+    } catch (e) {
+      results.push(id + ' ERROR ' + e.message);
+    }
+    log.textContent = results.join('\n');
+    await new Promise(r => setTimeout(r, 0));
+  }
+  return results;
+}
+const params = new URLSearchParams(location.search);
+if (params.get('id')) { try { render(params.get('id')); } catch (e) { log.textContent = e.stack; } }
+log.textContent += '\nPainters: ' + Object.keys(ART).join(', ');
+</script>
+</body>
+</html>

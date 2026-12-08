@@ -5,8 +5,8 @@
     "genre": "Space",
     "description": "Fly a rocket across the Helios system: launch, orbit, land on new worlds, explore on foot and by rover, and build outposts.",
     "controls": "WASD · Mouse · Shift · Space · M for map",
-    "cover": "/api/playtest/game/rustbound-2-helios/cover.svg",
-    "coverAlt": "A rusty spacecraft against a planet",
+    "cover": "/api/playtest/game/rustbound-2-helios/cover.webp",
+    "coverAlt": "A patched rusty rocket fires its engine beside a blazing star, heading for a planet with outpost lights on its night side.",
     "url": "/api/playtest/game/rustbound-2-helios/index.html"
   },
   {
@@ -15,8 +15,8 @@
     "genre": "Action",
     "description": "Grapple and flick through a stained-glass crypt while your weapons fire on their own. Clear room after room of enemies, open a chest after each one, build weapons and relics, and beat the wardens on the way down.",
     "controls": "Click lanterns to grapple · Drag to flick · Esc to pause",
-    "cover": "/api/playtest/game/the-undercroft-2/cover.svg",
-    "coverAlt": "A hooded pilgrim hangs from a golden chain in front of a huge stained-glass rose window",
+    "cover": "/api/playtest/game/the-undercroft-2/cover.webp",
+    "coverAlt": "A hooded pilgrim swings on a golden chain before a huge stained-glass rose window as orbiting blades strike wraiths and a horned warden looms.",
     "url": "/api/playtest/game/the-undercroft-2/index.html"
   }
 ]
