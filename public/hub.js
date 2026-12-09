@@ -40,6 +40,9 @@ function applySettings(){
  // Family Mode renames the Casino to the Prize Arcade and gives it a friendlier look.
  const family=familyMode(settings),wasFamily=document.documentElement.dataset.family==='on';document.documentElement.dataset.family=family?'on':'off';
  document.querySelectorAll('.casino-nav-label').forEach(el=>el.textContent=family?'Prize Arcade':'Casino');
+ // Family Mode's address is ?view=prize-arcade; both addresses open the same page.
+ document.querySelectorAll('a[data-hub-nav=casino]').forEach(a=>a.setAttribute('href',family?'?view=prize-arcade':'?view=casino'));
+ syncCasinoAddress();
  if(view==='casino')q('.breadcrumb b').textContent=family?'PRIZE ARCADE':'CASINO';
  if(family!==wasFamily)dispatchEvent(new Event('arcade-family-changed'));
  document.querySelectorAll('[data-arcade-setting]').forEach(el=>{const key=el.dataset.arcadeSetting;if(key==='family'){el.value=family?'on':'off';el.disabled=chromebookDevice();return;}el.value=key==='volume'?String(Math.round(settings.volume*100)):settings[key];});
@@ -114,10 +117,12 @@ function renderCasinoView(){renderCasino({root:q('#arcade-hub')});}
 let lastAccount='';
 account.subscribe(state=>{const key=state.status+'|'+JSON.stringify(state.profile);if(key===lastAccount)return;lastAccount=key;if(view==='profile'&&!q('#profile-username:focus'))renderProfileView();if(view==='shop')renderShopView();if(view==='casino')casinoAccountChanged();});
 function renderSettings(){const root=q('#arcade-hub');root.replaceChildren(pageHeader('FEEL RIGHT AT HOME','Your arcade. Your settings.','One set of controls for the whole arcade, saved on this browser.'),settingsForm());applySettings();}
+function syncCasinoAddress(){if(view!=='casino')return;const u=new URL(location.href),want=document.documentElement.dataset.family==='on'?'prize-arcade':'casino';if(u.searchParams.get('view')!==want){u.searchParams.set('view',want);history.replaceState(history.state,'',u);}}
 function show(next){
+ if(next==='prize-arcade')next='casino';
  view=['profile','shop','casino','updates','quests','stats','settings','requests','teasers','playtest'].includes(next)?next:null;
  if(view!=='shop')window.arcadeThemes?.endPreview();
- q('#arcade-hub').classList.remove('profile-page','shop-page','casino-page');
+ q('#arcade-hub').classList.remove('profile-page','shop-page','casino-page');syncCasinoAddress();
  if(view==='profile'&&document.documentElement.hasAttribute('data-profile-new')){delete document.documentElement.dataset.profileNew;try{localStorage.setItem('rhetts-arcade-profile-new-v1','seen');}catch{}}q('#library').classList.toggle('hub-mode',!!view);q('#arcade-hub').hidden=!view;q('#arcade-hub').classList.toggle('stats-dashboard',view==='stats');document.querySelectorAll('[data-hub-nav]').forEach(a=>{a.classList.toggle('nav-active',a.dataset.hubNav===view);if(a.dataset.hubNav===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  if(!view){if(!q('#library').classList.contains('junkyard-mode')&&!q('#library').classList.contains('secret-mode'))q('.breadcrumb b').textContent='LIBRARY';return;}q('#library-nav').classList.remove('nav-active');q('#favorites-nav').classList.remove('nav-active');q('.breadcrumb b').textContent={profile:'PROFILE',shop:'SHOP',casino:document.documentElement.dataset.family==='on'?'PRIZE ARCADE':'CASINO',updates:'WHAT’S NEW',quests:'QUESTS',stats:'YOUR STATS',settings:'SETTINGS',requests:'REQUESTS',teasers:'NEWS',playtest:'PLAYTEST'}[view];if(view==='playtest'){q('#arcade-hub').replaceChildren();if(window.arcadePlaytest){q('#arcade-hub').append(window.arcadePlaytest.page);window.arcadePlaytest.open();}}else if(view==='teasers'){q('#arcade-hub').replaceChildren();if(window.arcadeTeasers){q('#arcade-hub').append(window.arcadeTeasers.page);window.arcadeTeasers.open();}}else if(view==='requests'){q('#arcade-hub').replaceChildren();if(window.arcadeRequests){q('#arcade-hub').append(window.arcadeRequests.page);window.arcadeRequests.open();}}else ({profile:renderProfileView,shop:renderShopView,casino:renderCasinoView,updates:renderUpdates,quests:renderQuestsView,stats:renderStats,settings:renderSettings})[view]();
 }
