@@ -54,3 +54,8 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# Blender model work: keep sources (scripts, rigs.json), not large outputs
+/blender/craft/*.npy
+/blender/craft/__pycache__/
+/blender/models/

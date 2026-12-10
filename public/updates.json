@@ -1,5 +1,19 @@
 [
   {
+    "id": "backrooms-partygoer-model",
+    "gameId": "backrooms-for-science",
+    "date": "2026-12-10T04:59:33.184Z",
+    "title": "Backrooms: For Science: the Partygoer, hand-made",
+    "summary": "The Partygoer is the first entity rebuilt as a detailed model, sculpted by hand in Blender.",
+    "changes": [
+      "Leathery yellow skin, an amber chitin plate on its chest, and its =) carved into the face, still bleeding.",
+      "Long eel-like arms that end in round lamprey mouths ringed with hooked teeth.",
+      "Real legs, knees and bare feet with toes, so it walks like something that used to be a person.",
+      "Its red balloon hangs on a string tied around its wrist and swings with the arm.",
+      "More entities will get the same treatment, one at a time."
+    ]
+  },
+  {
     "id": "casino-five-more",
     "gameId": null,
     "date": "2026-12-04T02:44:17.830Z",

@@ -2217,6 +2217,7 @@ const MD = {};
     }
     norm(p, h = 0.002) { const f = (x, y, z) => this.field(x, y, z); return V(f(p.x + h, p.y, p.z) - f(p.x - h, p.y, p.z), f(p.x, p.y + h, p.z) - f(p.x, p.y - h, p.z), f(p.x, p.y, p.z + h) - f(p.x, p.y, p.z - h)).normalize(); }
     build(key) {
+      if (key && GLB[key]) return this.buildGLB(key, GLB[key]);
       let geo = key && GEO[key];
       if (!geo) { geo = this.mesh(); if (key) { GEO[key] = geo; FRESH.add(key); } }
       const M = this.mat;
@@ -2225,6 +2226,31 @@ const MD = {};
       const sm = new THREE.SkinnedMesh(geo, mat); sm.castShadow = !M.t; sm.frustumCulled = false;
       this.root.add(sm); this.root.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(this.list.slice()));
       const u = this.root.userData; if (this.faceAt) { u.face0 = this.faceAt.clone(); u.faceK = this.faceK || 1; } u.unified = sm; u.uniMat = mat; u.emK = mat.userData.emK;
+      const P = {}; ['hips', 'torso', 'head', 'armL', 'armR', 'legL', 'legR'].forEach((n) => { if (this.B[n]) P[n] = this.B[n]; }); u.parts = P; u.B = this.B;
+      return this.root;
+    }
+    // the same rig, skinned with a detailed Blender model (models/<key>.glb) instead of the sculpt
+    buildGLB(key, gd) {
+      // the model may move a pivot (e.g. the jaw hinge to just in front of the ears); children keep their place
+      if (gd.pivots) for (const [n, p] of Object.entries(gd.pivots)) {
+        const b = this.B[n]; if (!b || !b.parent || !b.userData.w) continue; const w = V(p[0], p[1], p[2]), d = w.clone().sub(b.userData.w), pw = b.parent.userData.w || V(0, 0, 0);
+        b.userData.w = w; b.position.set(w.x - pw.x, w.y - pw.y, w.z - pw.z); b.children.forEach((c) => { if (c.userData.w) c.position.sub(d); });
+      }
+      const list = this.list, ix = gd.joints.map((n) => { const i = list.indexOf(n === 'root' ? this.root : this.B[n]); return i < 0 ? 0 : i; });
+      const sig = ix.join(','); let geo = gd.geo[sig];
+      if (!geo) {
+        const n = gd.pos.length / 3, si = new Uint16Array(n * 4); for (let a = 0; a < n * 4; a++) si[a] = ix[gd.ji[a]] || 0;
+        geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(gd.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(gd.nrm, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(gd.uv, 2));
+        geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(gd.jw, 4));
+        geo.setIndex(new THREE.BufferAttribute(gd.idx, 1)); geo.computeBoundingBox(); geo.computeBoundingSphere(); gd.geo[sig] = geo;
+      }
+      const M = this.mat;
+      const mat = glbHook(new THREE.MeshStandardMaterial({ map: gd.map, normalMap: gd.nmap, normalScale: new THREE.Vector2(1, -1), roughnessMap: gd.mr, metalnessMap: gd.mr, roughness: 1, metalness: 1,
+        emissiveMap: gd.em, emissive: gd.em ? 0xffffff : 0x000000, skinning: true, transparent: !!M.t, opacity: M.o != null ? M.o : 1, depthWrite: !M.t, side: M.t ? THREE.DoubleSide : THREE.FrontSide }));
+      const sm = new THREE.SkinnedMesh(geo, mat); sm.castShadow = !M.t; sm.frustumCulled = false;
+      this.root.add(sm); this.root.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(list.slice()));
+      const u = this.root.userData; if (this.faceAt) { u.face0 = this.faceAt.clone(); u.faceK = this.faceK || 1; } u.unified = sm; u.uniMat = mat; u.emK = mat.userData.emK; u.glb = true;
       const P = {}; ['hips', 'torso', 'head', 'armL', 'armR', 'legL', 'legR'].forEach((n) => { if (this.B[n]) P[n] = this.B[n]; }); u.parts = P; u.B = this.B;
       return this.root;
     }
@@ -3839,6 +3865,52 @@ const MD = {};
     g.userData.parts.head = B2.body; return g;
   };
 
+  /* ---------------------------------------------------- Blender models (models/<key>.glb)
+     Detailed models hand-built in Blender (blender/craft in the source) replace an entity's sculpted skin.
+     The builder above still makes the bone rig, so every pose, walk and attack keeps working: the
+     GLB is skinned to the same bone names and carries baked colour, normal, roughness and glow maps.
+     models/manifest.json lists the models and their versions. Without a GLB (or if it fails to
+     load) the entity is sculpted as before. */
+  const GLB = {}, GLB_TRY = {}; let GLB_MAN = null;
+  const glbMan = () => GLB_MAN || (GLB_MAN = fetch('models/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+  function glbParse(buf) {
+    const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB');
+    let off = 12, J = null, bin = null;
+    while (off < buf.byteLength) { const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true); if (type === 0x4e4f534a) J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off + 8, len))); else if (type === 0x004e4942) bin = buf.slice(off + 8, off + 8 + len); off += 8 + len; }
+    const CT = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+    const acc = (i) => { const a = J.accessors[i], bv = J.bufferViews[a.bufferView]; return new CT[a.componentType](bin, (bv.byteOffset || 0) + (a.byteOffset || 0), a.count * NC[a.type]); };
+    const prim = J.meshes[0].primitives[0], at = prim.attributes, md = J.materials[prim.material], pb = md.pbrMetallicRoughness || {};
+    const img = async (ti) => {
+      if (!ti) return null; const t = J.textures[ti.index], src = t.source != null ? t.source : ((t.extensions || {}).EXT_texture_webp || {}).source;
+      const im = J.images[src], bv = J.bufferViews[im.bufferView];
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType }), { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const tex = new THREE.Texture(bmp); tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true; return tex;
+    };
+    return Promise.all([img(pb.baseColorTexture), img(pb.metallicRoughnessTexture), img(md.normalTexture), img(md.emissiveTexture)]).then(([map, mr, nmap, em]) => {
+      if (map) map.encoding = THREE.sRGBEncoding; if (em) em.encoding = THREE.sRGBEncoding;
+      const pv = J.nodes.find((n) => n.extras && n.extras.pivots);
+      return { pos: acc(at.POSITION), nrm: acc(at.NORMAL), uv: acc(at.TEXCOORD_0), ji: acc(at.JOINTS_0), jw: acc(at.WEIGHTS_0), idx: acc(prim.indices), joints: J.skins[0].joints.map((j) => J.nodes[j].name),
+        pivots: pv ? JSON.parse(pv.extras.pivots) : null, map, mr, nmap, em, geo: {} };
+    });
+  }
+  // glow multiplier (userData.emK) and a faint rim so entities still read in the dark, as on the sculpts
+  function glbHook(mat) {
+    mat.userData.emK = { value: 1 };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uEmK = mat.userData.emK;
+      sh.fragmentShader = 'uniform float uEmK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uEmK;\n{ vec3 vv = normalize(vViewPosition); float fr = 1.0 - clamp(dot(normal, vv), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * fr * fr * fr * 0.07; }');
+    };
+    return mat;
+  }
+  // load the Blender models for these keys (the ones the manifest lists); never rejects
+  MD.fetchGLB = async (keys) => {
+    const man = (await glbMan()).models || {};
+    await Promise.all(keys.filter((k) => man[k] && !GLB[k]).map((k) => GLB_TRY[k] || (GLB_TRY[k] = fetch('models/' + k + '.glb?v=' + man[k].v)
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(glbParse).then((d) => { GLB[k] = d; })
+      .catch((e) => console.warn('model ' + k + ' unavailable, sculpting it instead:', e)))));
+  };
+  MD.hasGLB = (k) => !!GLB[k];
+
   /* ---------------------------------------------------- geometry cache (IndexedDB)
      Sculpting is expensive, so finished meshes are stored in the browser and reused
      on later launches. The key is a hash of this whole module, so any change to a
@@ -3855,6 +3927,7 @@ const MD = {};
   };
   // load just these cached geometries (missing ones get sculpted on demand by MD.build)
   MD.fetch = async (keys) => {
+    await MD.fetchGLB(keys);
     if (!db) return 0; let n = 0;
     for (const k of keys) {
       if (GEO[k]) continue; const rec = await idb('readonly', (st) => st.get(k)); if (!rec || !rec.position) continue;
@@ -3868,7 +3941,7 @@ const MD = {};
     if (!db) return; const keys = [...FRESH]; FRESH.clear();
     for (const k of keys) { const g = GEO[k]; if (!g) continue; const rec = { index32: g.index.array instanceof Uint32Array, index: g.index.array.buffer.slice(0) }; ATTRS.forEach(([name]) => { const a = g.getAttribute(name); if (a) rec[name] = a.array.buffer.slice(0); }); await idb('readwrite', (st) => st.put(rec, k)); }
   };
-  MD.cached = (id) => !!GEO[id] || id === 'bacteria';
+  MD.cached = (id) => !!GEO[id] || !!GLB[id] || id === 'bacteria';
 
   MD.build = (id) => { const g = B[id](); g.userData.id = id; return g; };
   MD.ids = Object.keys(B).filter((k) => k !== 'miniMoth');
