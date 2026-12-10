@@ -1,0 +1,48 @@
+{
+ "source": "Poly Haven (polyhaven.com), CC0",
+ "themes": {
+  "l0": [
+   "WetFloorSign_01",
+   "metal_office_desk",
+   "SchoolChair_01",
+   "cardboard_box_01",
+   "plastic_monobloc_chair_01",
+   "korean_fire_extinguisher_01"
+  ],
+  "l1": [
+   "wooden_crate_01",
+   "plastic_crate_02",
+   "Barrel_01",
+   "metal_jerrycan"
+  ],
+  "fun": [
+   "boombox",
+   "bar_chair_round_01",
+   "plastic_monobloc_chair_01",
+   "cardboard_box_01"
+  ],
+  "l2": [
+   "barrel_03",
+   "propane_tank",
+   "metal_toolbox",
+   "Barrel_01"
+  ]
+ },
+ "kb": {
+  "WetFloorSign_01": 71,
+  "metal_office_desk": 312,
+  "SchoolChair_01": 201,
+  "cardboard_box_01": 464,
+  "plastic_monobloc_chair_01": 243,
+  "korean_fire_extinguisher_01": 502,
+  "wooden_crate_01": 291,
+  "plastic_crate_02": 303,
+  "Barrel_01": 200,
+  "metal_jerrycan": 597,
+  "boombox": 511,
+  "bar_chair_round_01": 1103,
+  "barrel_03": 142,
+  "propane_tank": 265,
+  "metal_toolbox": 564
+ }
+}

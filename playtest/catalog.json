@@ -26,11 +26,11 @@
     "baseGame": "backrooms-for-science",
     "title": "Backrooms: For Science 2.0",
     "genre": "Horror",
-    "description": "The next big update for Backrooms: For Science. Work hasn’t started yet, so this branch is the same as the current version.",
-    "branchNote": "No changes yet. Progress here is shared with the main game.",
+    "description": "The next big update for Backrooms: For Science. The expedition levels are now furnished with real props: office desks, chairs and wet floor signs on Level 0, crates and barrels in the warehouse, and more.",
+    "branchNote": "New in this branch: Poly Haven props (CC0). Has its own save: your main progress is copied in the first time, and nothing here changes your real save.",
     "controls": "WASD · Mouse · E to interact",
     "cover": "/covers/backrooms-for-science.webp",
     "coverAlt": "A first-person view down an endless yellow office hallway, holding a scanner that flashes a warning.",
-    "url": "/games/backrooms-for-science/"
+    "url": "/branches/backrooms-for-science-2/"
   }
 ]
