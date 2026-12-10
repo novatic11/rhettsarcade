@@ -25,6 +25,9 @@
     {id:'newspaper',name:'Newspaper',note:'Bold headlines, thin column rules and ink on newsprint.',color:'#f3efe4',shop:true}
   ];
   const FONTS={
+    blue:'family=Bricolage+Grotesque:opsz,wght@12..96,500..800',
+    dark:'family=Bricolage+Grotesque:opsz,wght@12..96,500..800',
+    purple:'family=Bricolage+Grotesque:opsz,wght@12..96,500..800',
     retro:'family=Press+Start+2P&family=VT323',
     liminal:'family=VT323&family=Courier+Prime:wght@400;700',
     gameboy:'family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700',

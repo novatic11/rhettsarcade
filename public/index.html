@@ -2,12 +2,15 @@
 <html lang="en" data-theme="blue">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0a1020">
-  <meta name="description" content="Your games. One home. Browse Rhett’s Arcade and jump into your next adventure.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#060a17">
+  <meta name="description" content="Your games. One home. Play, earn XP and Tokens, finish daily quests and bring your saves anywhere at Rhett’s Arcade.">
   <title>Rhett’s Arcade — Your game library</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%235b9dff'/%3E%3Cpath d='M20 24V13' stroke='%2306122b' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='11' r='4.5' fill='%2306122b'/%3E%3Crect x='8' y='24' width='24' height='9' rx='3' fill='%2306122b'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235c8dff'/%3E%3Cstop offset='1' stop-color='%23a87cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='11' fill='url(%23g)'/%3E%3Cpath d='M20 24V13' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='11' r='4.5' fill='%23fff'/%3E%3Crect x='8' y='24' width='24' height='9' rx='3' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="arcade.css">
+  <link rel="stylesheet" href="experience.css">
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="themes-shop.css">
   <link rel="stylesheet" href="casino.css">
@@ -15,60 +18,78 @@
   <script src="app.js" defer></script><script src="secret-games.js" defer></script><script src="junkyard.js" defer></script>
   <script src="polish.js" defer></script><script type="module" src="admin-gate.js"></script><script type="module" src="hub.js"></script><script type="module" src="requests.js"></script><script type="module" src="teasers.js"></script><script type="module" src="playtest.js"></script><script type="module" src="save-manager.js"></script>
   <script src="presence.js?v=3" defer></script>
+  <script type="module" src="experience.js"></script><script type="module" src="tour.js"></script>
 </head>
 <body>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <a class="skip-link" href="#collection">Skip to games</a>
 <div id="library">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Arcade menu">
     <div class="arcade-brand-area">
       <a class="brand" href="./" aria-label="Rhett’s Arcade home">
         <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 19.5V10.5"/><circle class="fill" cx="16" cy="8.5" r="4"/><rect x="5" y="19.5" width="22" height="8" rx="2.5"/><circle class="fill" cx="22" cy="23.5" r="1.5"/></svg></span>
         <span class="brand-name">Rhett’s Arcade<small>Your games. One home.</small></span>
       </a>
+      <button type="button" class="drawer-close" aria-label="Close menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="arcade-presence">
         <button type="button" id="online-toggle" aria-expanded="false" aria-controls="online-games"><span class="online-dot" aria-hidden="true"></span><span id="online-count">Checking who’s online…</span><span aria-hidden="true">▾</span></button>
         <section id="online-games" class="online-panel" aria-labelledby="online-games-title" hidden><h2 id="online-games-title">Who’s online</h2><ul id="online-game-list"></ul><p id="online-note" role="status">Checking active games…</p></section>
       </div>
     </div>
     <div class="sidebar-scroll">
+      <span class="nav-glider" aria-hidden="true"></span>
       <p class="sidebar-label">Play</p>
-      <nav aria-label="Main navigation">
-        <a href="#collection" id="library-nav" class="nav-active"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg> Game library</a>
+      <nav aria-label="Play" class="play-nav">
+        <a href="#collection" id="library-nav" class="nav-active"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg> Home</a>
         <button id="favorites-nav" type="button"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/></svg> Favorites <span id="favorite-count" class="nav-count">0</span></button>
-        <a class="sidebar-saves" href="#saves"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11.5L20 7.5V20H5z"/><path d="M8 4v5h7.5V4M8 20v-6h9v6"/></svg> Your saves</a>
+        <a href="?junkyard=1" id="junkyard-nav" class="junkyard-link"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="5" rx="1.2"/><path d="M5 9v10.5h14V9M10 13h4"/></svg> Archives </a>
+        <a href="?view=playtest" data-hub-nav="playtest"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6M10 3.5V9l-5.2 8.8A2.2 2.2 0 0 0 6.7 21h10.6a2.2 2.2 0 0 0 1.9-3.2L14 9V3.5"/><path d="M7.4 15h9.2"/></svg> Playtest</a>
       </nav>
-      <p class="sidebar-label">Your arcade</p>
-      <nav class="hub-nav" aria-label="Your arcade">
-        <a href="?view=profile" data-hub-nav="profile" class="profile-nav"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg> Profile <span class="profile-new" aria-label="new">NEW</span></a>
+      <p class="sidebar-label">Rewards</p>
+      <nav aria-label="Rewards" class="hub-nav rewards-nav">
+        <a href="?view=quests" data-hub-nav="quests"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="m9 9 1.5 1.5L13.5 7.5M9 15l1.5 1.5 3-3M15.5 9.5H16M15.5 15.5H16"/></svg> Quests <span id="quest-count" class="nav-count" hidden aria-label="quests left"></span></a>
         <a href="?view=shop" data-hub-nav="shop"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h16l-1.2 10.5H5.2z"/><path d="M8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5"/></svg> Shop</a>
         <a href="?view=casino" data-hub-nav="casino" class="casino-nav"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/></svg> <span class="casino-nav-label">Casino</span></a>
-        <a href="?view=updates" data-hub-nav="updates"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg> What’s New</a>
-        <a href="?view=quests" data-hub-nav="quests"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="m9 9 1.5 1.5L13.5 7.5M9 15l1.5 1.5 3-3M15.5 9.5H16M15.5 15.5H16"/></svg> Quests <span id="quest-count" class="nav-count" hidden aria-label="quests left"></span></a>
-        <a href="?view=teasers" data-hub-nav="teasers"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12.5v14H6.5A2.5 2.5 0 0 1 4 16.5z"/><path d="M16.5 9H20v7.5a2.5 2.5 0 0 1-2.5 2.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3.5"/></svg> News</a>
-        <a href="?view=playtest" data-hub-nav="playtest"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6M10 3.5V9l-5.2 8.8A2.2 2.2 0 0 0 6.7 21h10.6a2.2 2.2 0 0 0 1.9-3.2L14 9V3.5"/><path d="M7.4 15h9.2"/></svg> Playtest</a>
+      </nav>
+      <p class="sidebar-label">You</p>
+      <nav aria-label="You" class="hub-nav you-nav">
+        <a href="?view=profile" data-hub-nav="profile" class="profile-nav"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg> Profile <span class="profile-new" aria-label="new">NEW</span></a>
         <a href="?view=stats" data-hub-nav="stats"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16"/><rect x="5.5" y="11" width="3.2" height="6.5" rx="1"/><rect x="10.4" y="6.5" width="3.2" height="11" rx="1"/><rect x="15.3" y="3.5" width="3.2" height="14" rx="1"/></svg> Your stats</a>
+        <a class="sidebar-saves" href="#saves"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11.5L20 7.5V20H5z"/><path d="M8 4v5h7.5V4M8 20v-6h9v6"/></svg> Your saves</a>
         <a href="?view=settings" data-hub-nav="settings"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg> Settings</a>
+      </nav>
+      <p class="sidebar-label">Community</p>
+      <nav aria-label="Community" class="hub-nav community-nav">
+        <a href="?view=updates" data-hub-nav="updates"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg> What’s New</a>
+        <a href="?view=teasers" data-hub-nav="teasers"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12.5v14H6.5A2.5 2.5 0 0 1 4 16.5z"/><path d="M16.5 9H20v7.5a2.5 2.5 0 0 1-2.5 2.5"/><path d="M7.5 9h5.5M7.5 12.5h5.5M7.5 16h3.5"/></svg> News</a>
         <a id="request-open" href="?view=requests" data-hub-nav="requests"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg> Request <span id="request-notifications" class="request-notification-count" hidden aria-live="polite"></span></a>
       </nav>
       <div class="sidebar-admin-archives">
         <button id="secret-entry" class="secret-entry" aria-label="Open Admin Tab" type="button"></button>
-        <a href="?junkyard=1" id="junkyard-nav" class="junkyard-link"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="5" rx="1.2"/><path d="M5 9v10.5h14V9M10 13h4"/></svg> Archives <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
       </div>
     </div>
-    <div class="sidebar-bottom"><span class="status-dot" aria-hidden="true"></span><span>Your arcade<small>Link your progress below.</small></span></div>
+    <a class="sidebar-bottom player-card" href="?view=profile" data-hub-nav="profile"><span class="status-dot" aria-hidden="true"></span><span>Your arcade<small>Make a profile to earn XP.</small></span></a>
   </aside>
+  <div class="drawer-scrim" aria-hidden="true"></div>
 
   <div class="main-shell">
     <header class="topbar">
+      <button type="button" class="nav-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+      <a class="topbar-brand" href="./" aria-label="Rhett’s Arcade home"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 19.5V10.5"/><circle class="fill" cx="16" cy="8.5" r="4"/><rect x="5" y="19.5" width="22" height="8" rx="2.5"/><circle class="fill" cx="22" cy="23.5" r="1.5"/></svg></span><span>Rhett’s Arcade</span></a>
       <div class="breadcrumb"><i aria-hidden="true"></i> Your arcade <span aria-hidden="true">/</span> <b>LIBRARY</b></div>
       <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Search your games" aria-label="Search games"><kbd class="search-shortcut" aria-hidden="true">/</kbd><button id="clear-search" type="button" aria-label="Clear search" hidden>×</button></label>
-      <a class="profile-mark" href="?view=profile" data-hub-nav="profile" aria-label="Your profile">R</a>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-button palette-open" aria-label="Jump anywhere (Ctrl+K)" title="Jump anywhere (Ctrl+K)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg><span>Jump to</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <a class="token-chip" href="?view=shop" data-hub-nav="shop" hidden aria-label="Your Tokens"><span class="token-coin" aria-hidden="true">◆</span><b data-token-count>0</b></a>
+        <button type="button" class="topbar-button tour-open" data-start-tour aria-label="Take the tour" title="Take the tour"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.2 8.8-1.9 4.5-4.5 1.9 1.9-4.5z"/></svg></button>
+        <a class="profile-mark" href="?view=profile" data-hub-nav="profile" aria-label="Your profile">R</a>
+      </div>
     </header>
 
     <main>
       <section id="arcade-hub" hidden aria-live="polite"></section>
 
-      <section id="junkyard" hidden aria-labelledby="junkyard-title">
+<section id="junkyard" hidden aria-labelledby="junkyard-title">
         <div class="secret-heading"><div><p class="eyebrow">Old favorites. Odd ends.</p><h1 id="junkyard-title">Archives.</h1><p>A home for the games set aside. Still here when you want another go.</p></div></div>
         <div class="browse-options"><label>Sort <select data-game-sort aria-label="Sort games"><option value="default">Library order</option><option value="title">A to Z</option><option value="updated">Latest updated</option></select></label><button type="button" data-compact aria-pressed="false" title="Switch between roomy and compact cards"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> <span>Compact</span></button></div>
         <div id="junkyard-grid" class="game-grid"></div>
@@ -80,12 +101,12 @@
         <section id="request-inbox" aria-labelledby="inbox-title"><header><div><p class="eyebrow">Letters to Rhett</p><h2 id="inbox-title">Request inbox<span id="inbox-unread"></span></h2></div><button id="inbox-refresh" type="button" hidden>Refresh inbox</button></header><p id="inbox-status" role="status">Checking inbox access…</p><div id="request-inbox-list"></div><button id="inbox-more" type="button" hidden>Older requests</button></section>
       </section>
 
-      <section class="page-heading">
-        <div><p class="eyebrow">Pick a world. Make it yours.</p><h1>Find your next favorite.</h1><p>A growing collection of worlds made to get lost in.</p></div>
+      <section class="page-heading home-heading">
+        <div><p class="eyebrow" id="home-greeting">Pick a world. Make it yours.</p><h1 id="home-title">Find your next favorite.</h1><p id="home-sub">A growing collection of worlds made to get lost in.</p></div>
         <button id="random" class="random" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 4-3 6-6s4-6 6-6h3m-3-3 3 3-3 3"/></svg> Surprise me</button>
       </section>
 
-      <div class="choice-header"><h2 class="choice-heading">Rhett’s Choice <span aria-hidden="true">✦</span></h2></div>
+      <div class="choice-header"><h2 class="choice-heading">Rhett’s Choice <span aria-hidden="true">✦</span></h2><span class="choice-next" id="choice-next" aria-live="off"></span></div>
       <section class="featured" aria-labelledby="featured-title">
         <img class="feature-background" src="covers/square-off.webp" alt="An angry spiked orange square boss trades fire with a small teal square in a neon arena, with ability cards floating overhead." fetchpriority="high">
         <div class="feature-shade"></div>
@@ -99,7 +120,32 @@
         <div class="choice-progress" aria-hidden="true"><span></span></div>
       </section>
 
-      <a id="continue-game" class="continue-game launch" hidden><img id="continue-cover" alt=""><span><small>JUMP BACK IN</small><strong id="continue-title"></strong></span><span class="continue-action"><span>Play again</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
+      <section class="today" aria-labelledby="today-title">
+        <div class="section-head"><div><p class="eyebrow">Fresh every day</p><h2 id="today-title">Today in the arcade</h2></div><div class="today-side"><span class="today-date" id="today-date"></span><button type="button" class="online-pill" data-open-online><span class="online-dot" aria-hidden="true"></span><span data-today="online">Checking who’s here…</span></button></div></div>
+        <div class="today-grid">
+          <a id="continue-game" class="continue-game launch today-tile tile-continue" hidden><img id="continue-cover" alt=""><span class="tile-copy"><small>JUMP BACK IN</small><strong id="continue-title"></strong></span><span class="continue-action"><span>Play again</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
+          <a class="today-tile tile-quests" href="?view=quests" data-hub-nav="quests">
+            <span class="tile-top"><span class="tile-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M6 3.5h12v17H6z"/><path d="m9 9 1.5 1.5L13.5 7.5M9 15l1.5 1.5 3-3"/></svg></span><span class="tile-kicker">Daily quests</span><span class="tile-ring" data-today-ring aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="ring-value" cx="18" cy="18" r="15.5"/></svg></span></span>
+            <strong class="tile-value" data-today="quests">Five new goals</strong>
+            <span class="tile-note" data-today="quests-note">Finish quests in your games to earn XP and Tokens.</span>
+          </a>
+          <a class="today-tile tile-shop" href="?view=shop" data-hub-nav="shop">
+            <span class="tile-top"><span class="tile-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 9.5h16l-1.2 10.5H5.2z"/><path d="M8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="tile-kicker">Daily shop</span><span class="tile-swatches" data-today="swatches" aria-hidden="true"></span></span>
+            <strong class="tile-value" data-today="shop">Today’s stock</strong>
+            <span class="tile-note" data-today="shop-note">New themes and profile pictures every midnight.</span>
+          </a>
+          <a class="today-tile tile-casino" href="?view=casino" data-hub-nav="casino">
+            <span class="tile-top"><span class="tile-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/></svg></span><span class="tile-kicker casino-nav-label">Casino</span></span>
+            <strong class="tile-value" data-today="casino">Try your luck</strong>
+            <span class="tile-note" data-today="casino-note">Spin, flip and race for Tokens.</span>
+          </a>
+          <a class="today-tile tile-updates" href="?view=updates" data-hub-nav="updates">
+            <span class="tile-top"><span class="tile-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/></svg></span><span class="tile-kicker">Latest update</span></span>
+            <strong class="tile-value" data-today="update">What’s New</strong>
+            <span class="tile-note" data-today="update-note">New worlds, features and fixes.</span>
+          </a>
+        </div>
+      </section>
 
       <section id="collection" class="collection" aria-labelledby="collection-title">
         <div class="collection-heading">
@@ -110,22 +156,33 @@
           <div id="filters" class="filters" aria-label="Filter games"><button class="selected" data-filter="All" aria-pressed="true">All games</button><button data-filter="Mobile Friendly" aria-pressed="false">Mobile Friendly</button><button data-filter="Action" aria-pressed="false">Action</button><button data-filter="Exploration" aria-pressed="false">Exploration</button><button data-filter="Building" aria-pressed="false">Building</button><button data-filter="Strategy" aria-pressed="false">Strategy</button><button data-filter="Favorites" aria-pressed="false">Favorites</button></div>
           <div class="browse-options"><label>Sort <select data-game-sort aria-label="Sort games"><option value="default">Library order</option><option value="title">A to Z</option><option value="updated">Latest updated</option></select></label><button type="button" data-compact aria-pressed="false" title="Switch between roomy and compact cards"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> <span>Compact</span></button></div>
         </div>
-        <div id="game-grid" class="game-grid" aria-live="polite"><p class="loading">Loading your library…</p></div>
+        <div id="game-grid" class="game-grid" aria-live="polite"><p class="loading visually-hidden">Loading your library…</p><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div><div class="skeleton-card" aria-hidden="true"></div></div>
         <p id="empty" class="empty" hidden>No games match yet. Try another search or filter.</p>
         <button id="reset-browse" class="reset-browse" type="button" hidden>Clear search &amp; filters</button>
         <p id="library-error" class="empty" hidden>The library couldn’t load. <button id="retry" type="button">Try again</button></p>
       </section>
 
-      <section class="next-chapter"><span class="next-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div><h2>More worlds are on the way.</h2><p>New games join the library as we make them.</p></div><span class="next-tag">STAY CURIOUS</span></section>
+      <section class="next-chapter"><span class="next-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div><h2>More worlds are on the way.</h2><p>Try new games early in <a href="?view=playtest" data-hub-nav="playtest">Playtest</a>, or tell Rhett what to make next with a <a href="?view=requests" data-hub-nav="requests">Request</a>.</p></div><span class="next-tag">STAY CURIOUS</span></section>
 
       <section id="saves" class="save-transfer" aria-labelledby="saves-heading">
         <div class="save-emblem" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M12 6h23l7 7v29H6V6Z"/><path d="M15 6v13h18V6M14 42V28h20v14"/><path d="M27 10v5"/></svg></div>
-        <div class="save-intro"><p class="eyebrow">Your progress, everywhere</p><h2 id="saves-heading">One password. All your saves.</h2><p>Link your library and Archives saves to a unique password. Continue on another device.</p><p id="save-link-status" role="status">Checking your save connection…</p></div>
+        <div class="save-intro"><p class="eyebrow">Your progress, everywhere</p><h2 id="saves-heading">One password. All your saves.</h2><p>Link your library and Archives saves to a unique password. Continue on another device, and unlock your profile, XP and Tokens.</p><p id="save-link-status" role="status">Checking your save connection…</p></div>
         <div class="save-transfer-actions"><button id="create-saves" type="button">Create password</button><button id="load-saves" type="button">Load saves</button><button id="save-now" type="button" hidden>Save now</button><button id="save-resolve" type="button" hidden>Choose progress</button><button id="save-disconnect" type="button" hidden>Disconnect</button><button id="save-wiper" type="button">Save Wiper</button></div>
       </section>
     </main>
-    <footer><span><b>RHETT’S ARCADE</b> · A place to play.</span><span>Your save password brings your progress with you.</span></footer>
+    <footer>
+      <div class="footer-brand"><b>RHETT’S ARCADE</b><span>A place to play. Your save password brings your progress with you.</span></div>
+      <nav class="footer-links" aria-label="More"><a href="?view=updates" data-hub-nav="updates">What’s New</a><a href="?view=teasers" data-hub-nav="teasers">News</a><a href="?view=settings" data-hub-nav="settings">Settings</a><button type="button" data-start-tour>Take the tour</button></nav>
+    </footer>
   </div>
+
+  <nav class="tabbar" aria-label="Quick navigation">
+    <a href="#collection" data-tab-home class="tab-active"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>Home</span></a>
+    <a href="?view=quests" data-hub-nav="quests"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="m9 9 1.5 1.5L13.5 7.5M9 15l1.5 1.5 3-3"/></svg><span>Quests</span></a>
+    <a href="?view=shop" data-hub-nav="shop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h16l-1.2 10.5H5.2z"/><path d="M8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5"/></svg><span>Shop</span></a>
+    <a href="?view=casino" data-hub-nav="casino"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/></svg><span class="casino-nav-label">Casino</span></a>
+    <button type="button" class="tabbar-more" aria-controls="sidebar" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg><span>More</span></button>
+  </nav>
 </div>
 
 <main id="player" hidden>

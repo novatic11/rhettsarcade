@@ -124,10 +124,23 @@ function paintChrome(){
   mark.replaceChildren(p?avatarNode(p,'avatar profile-mark-avatar'):document.createTextNode('R'));
   mark.setAttribute('aria-label',p?'Your profile, '+p.username:'Your profile');
  }
+ // The sidebar player card: picture, name, level, Tokens and progress to the next level.
  if(bottom){
-  const copy=bottom.querySelector('span:last-child');
-  if(copy&&p){const info=levelInfo(p.xp);copy.replaceChildren(document.createTextNode(p.username));const small=document.createElement('small');small.textContent='Level '+info.level+' · '+p.tokens.toLocaleString()+' Tokens';copy.append(small);}
-  else if(copy){copy.replaceChildren(document.createTextNode('Your arcade'));const small=document.createElement('small');small.textContent=state.status==='nameless'?'Choose a username in Profile.':'Make a profile to earn XP.';copy.append(small);}
+  const pic=document.createElement('span'),dot=document.createElement('span'),copy=document.createElement('span'),name=document.createElement('strong'),small=document.createElement('small');
+  pic.className='pc-avatar';dot.className='status-dot';dot.setAttribute('aria-hidden','true');copy.className='pc-copy';
+  pic.append(avatarNode(p),dot);copy.append(name,small);
+  if(p){
+   const info=levelInfo(p.xp),bar=document.createElement('span'),fill=document.createElement('i'),was=bottom.querySelector('.pc-xp')?.style.getPropertyValue('--xp')||'0%',now=Math.round(info.progress*100)+'%';
+   name.textContent=p.username;small.textContent='Level '+info.level+' · '+p.tokens.toLocaleString()+' Tokens';
+   bar.className='pc-xp';bar.title=info.left.toLocaleString()+' XP to level '+(info.level+1);bar.style.setProperty('--xp',was);bar.append(fill);copy.append(bar);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.setProperty('--xp',now)));
+   bottom.setAttribute('aria-label','Your profile: '+p.username+', level '+info.level+', '+p.tokens.toLocaleString()+' Tokens');
+  }else{
+   name.textContent=state.status==='loading'?'Your arcade':'Guest player';
+   small.textContent=state.status==='nameless'?'Choose a username in Profile.':'Make a profile to earn XP.';
+   bottom.setAttribute('aria-label','Your profile');
+  }
+  bottom.replaceChildren(pic,copy);
  }
 }
 
