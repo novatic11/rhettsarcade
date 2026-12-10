@@ -871,6 +871,65 @@ select:hover{border-color:var(--wall-dim)}
 }
 @media (max-width:430px){#hud .k,#hud .sub{font-size:9.5px;letter-spacing:.1em}}
 </style>
+<style id="ui2">
+/* 2.0 polish pass: motion, depth and feedback on top of the existing look. Nothing here changes layout. */
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(212,189,92,.35);color:#fff}
+/* screens arrive instead of appearing: the content rises in, one line after another */
+@keyframes ui2rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ui2fade{from{opacity:0}to{opacity:1}}
+#pause:not([hidden]) .center>*,#credits:not([hidden]) .center>*,#creditsInfo:not([hidden]) .center>*,#epilogue:not([hidden]) .center>*{animation:ui2rise .45s cubic-bezier(.2,.7,.2,1) both}
+#pause:not([hidden]) .center>:nth-child(2),#credits:not([hidden]) .center>:nth-child(2),#creditsInfo:not([hidden]) .center>:nth-child(2),#epilogue:not([hidden]) .center>:nth-child(2){animation-delay:.05s}
+#pause:not([hidden]) .center>:nth-child(3),#credits:not([hidden]) .center>:nth-child(3),#creditsInfo:not([hidden]) .center>:nth-child(3),#epilogue:not([hidden]) .center>:nth-child(3){animation-delay:.1s}
+#pause:not([hidden]) .center>:nth-child(4),#credits:not([hidden]) .center>:nth-child(4),#creditsInfo:not([hidden]) .center>:nth-child(4),#epilogue:not([hidden]) .center>:nth-child(4){animation-delay:.15s}
+#pause:not([hidden]) .center>:nth-child(n+5),#credits:not([hidden]) .center>:nth-child(n+5),#creditsInfo:not([hidden]) .center>:nth-child(n+5),#epilogue:not([hidden]) .center>:nth-child(n+5){animation-delay:.2s}
+#achScr:not([hidden]),#gallery:not([hidden]),#loadout:not([hidden]),#shop:not([hidden]),#viewer:not([hidden]),#menu:not([hidden]){animation:ui2fade .28s ease-out both}
+/* pause: the game behind goes soft */
+#pause{-webkit-backdrop-filter:blur(7px) saturate(.75);backdrop-filter:blur(7px) saturate(.75)}
+/* death: a slow red pulse at the edges */
+@keyframes ui2pulse{0%,100%{opacity:.55}50%{opacity:1}}
+#death::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 35% 45%,transparent 50%,rgba(110,12,4,.38));animation:ui2pulse 3.2s ease-in-out infinite}
+/* buttons: a lift, a glow and a press */
+.begin{transition:background .15s,transform .15s cubic-bezier(.2,.7,.2,1),box-shadow .2s}
+.begin:hover{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),0 0 0 1px rgba(240,212,104,.35),0 8px 24px rgba(212,189,92,.22)}
+.begin:active{transform:translateY(1px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+.btn{transition:border-color .15s,color .15s,background .15s,box-shadow .2s,transform .15s}
+.btn:hover{box-shadow:inset 3px 0 0 var(--wall)}
+.begin:disabled,.btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
+/* sliders: the handle grows a little and glows when you reach for it */
+input[type=range]::-webkit-slider-thumb{transition:transform .15s,box-shadow .15s}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:focus-visible::-webkit-slider-thumb{transform:scaleY(1.15);box-shadow:0 0 10px rgba(240,212,104,.55)}
+/* achievement cards: earned ones answer the pointer */
+#achScr .a{transition:transform .18s cubic-bezier(.2,.7,.2,1),border-color .18s,background .18s,opacity .18s}
+#achScr .a.on:hover{transform:translateY(-2px);border-color:var(--wall);background:#12100a}
+#achScr .a:not(.on):hover{opacity:.75}
+#achScr .bar b{box-shadow:0 0 10px rgba(212,189,92,.5);transition:width .8s cubic-bezier(.2,.7,.2,1)}
+/* the achievement slip springs in */
+#achPop{transition:transform .5s cubic-bezier(.2,1.35,.4,1),opacity .3s}
+/* HUD panels sit on a little frosted glass so they read over bright rooms */
+#hud .panel{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#hud .prog b{transition:width .5s linear,box-shadow .3s}
+/* toast: a soft plate behind the words */
+#toast{padding:6px 18px;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)}
+/* loading: the bar glows */
+#loadBar{box-shadow:0 0 12px rgba(212,189,92,.45)}
+/* the title's bottom line steps back; the monitor shows the keys now */
+#tFoot{opacity:.75;transition:opacity .3s}
+#tFoot:hover{opacity:1}
+@media (prefers-reduced-motion: reduce){
+  #pause .center>*,#credits .center>*,#creditsInfo .center>*,#epilogue .center>*,#achScr,#gallery,#loadout,#shop,#viewer,#menu,#death::after{animation:none!important}
+  .begin,.btn,#achScr .a,#achPop{transition:none!important}
+}
+/* exploration HUD: the click-to-look prompt is a framed chip that breathes, the objective slides in, the level name settles */
+#xLock{padding:8px 16px;border:1px solid rgba(232,225,197,.35);background:rgba(10,9,5,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#xLock.on{animation:ui2breathe 2.4s ease-in-out infinite}
+@keyframes ui2breathe{0%,100%{border-color:rgba(232,225,197,.25)}50%{border-color:rgba(240,212,104,.75)}}
+#xObjBox{transition:opacity .4s,transform .45s cubic-bezier(.2,.7,.2,1);transform:translateX(-12px)}
+#xObjBox.on{transform:none}
+#xPrompt{padding:4px 12px;background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,0) 72%)}
+#hud .clock{transition:color .4s}
+@media (prefers-reduced-motion: reduce){#xLock.on{animation:none}#xObjBox{transition:none;transform:none}}
+</style>
 
 <div id="app">
   <canvas id="gl"></canvas>
@@ -6707,7 +6766,7 @@ const ST = {
 /* ------------------------------------------------------------------ RPG menu widget */
 function rpgMenu(el, items, onPick, onBack, opt = {}) {
   let idx = opt.start != null ? opt.start : Math.max(0, items.findIndex((it) => !it.disabled));
-  el.innerHTML = items.map((it, i) => `<button type="button" class="ri${it.disabled ? ' dis' : ''}" data-i="${i}"><span class="cur">►</span><span class="lb">${esc(it.label)}</span>${it.sub ? `<span class="sb">${esc(it.sub)}</span>` : ''}${it.val != null ? `<span class="vl">${esc(it.val)}</span>` : ''}</button>`).join('');
+  el.innerHTML = items.map((it, i) => `<button type="button" class="ri${it.disabled ? ' dis' : ''}" data-i="${i}"${it.prog != null ? ` data-prog="${it.prog}"` : ''}><span class="cur">►</span><span class="lb">${esc(it.label)}</span>${it.sub ? `<span class="sb">${esc(it.sub)}</span>` : ''}${it.val != null ? `<span class="vl">${esc(it.val)}</span>` : ''}${it.desc || it.d ? `<span class="ds" hidden>${esc(it.desc || it.d)}</span>` : ''}</button>`).join('');
   const btns = [...el.querySelectorAll('.ri')];
   const paint = () => { btns.forEach((b, i) => b.classList.toggle('sel', i === idx)); if (opt.onMove) opt.onMove(items[idx], idx); };
   const move = (d) => { let n = idx; for (let k = 0; k < items.length; k++) { n = (n + d + items.length) % items.length; if (!items[n].disabled) break; } if (n !== idx) { idx = n; paint(); AU.tone({ freq: 700, dur: 0.04, gain: 0.04, type: 'square' }); } };
@@ -6790,83 +6849,141 @@ const PC = {
     // pointer: hover/click on the glass
     const cvEl = document.getElementById('gl'); const rc = new THREE.Raycaster(); const nd = new THREE.Vector2();
     const rowAt = (ev) => {
-      if (G.state !== 'title' || !this.g.visible || FADE.v > 0.5) return -2;
+      if (G.state !== 'title' || !this.g.visible || FADE.v > 0.5) return -2; if (!this.booted) return -1;
       nd.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); rc.setFromCamera(nd, W.camera);
       const h = rc.intersectObject(this.screen)[0]; if (!h || !h.uv) return -1;
       const x = h.uv.x * this.SW, y = (1 - h.uv.y) * this.SH; const r = this.rows.find((q) => y >= q.y0 && y <= q.y1 && x >= q.x0 && x <= q.x1); return r ? r.i : -1;
     };
     const btns = () => [...document.querySelectorAll('#tPanel .ri')];
     cvEl.addEventListener('pointermove', (ev) => { const i = rowAt(ev); if (i === -2) return; document.body.style.cursor = i >= 0 ? 'pointer' : ''; if (i >= 0 && i !== this.hover) { const b = btns()[i]; if (b) b.dispatchEvent(new Event('mouseenter')); } this.hover = i; });
-    cvEl.addEventListener('click', (ev) => { const i = rowAt(ev); if (i < 0) return; const b = btns()[i]; if (b) b.click(); });
+    cvEl.addEventListener('click', (ev) => { if (G.state === 'title' && this.skipBoot()) return; const i = rowAt(ev); if (i < 0) return; const b = btns()[i]; if (b) b.click(); });
+    addEventListener('pointermove', (ev) => { this.mx = (ev.clientX / innerWidth) * 2 - 1; this.my = (ev.clientY / innerHeight) * 2 - 1; });
   },
-  // paint the menu (read from the hidden DOM panel) onto the screen; only when something changed
+  // ---- 2.0: the terminal, rebuilt. Two panes (the menu on the left, notes on the selected entry on the right), a selection
+  // bar that slides between rows, a BIOS boot the first time the title appears, a live clock and a soft CRT (rolling scan
+  // band, phosphor glow, a rare colour split on the logo). It animates, so it repaints about 24 times a second on the title;
+  // REDUCE FLASHING turns the flicker, band and colour split off.
+  bootAt: -99, booted: true, bootedOnce: false, selY: null, pageSig: '', pageAt: 0, lastDraw: 0, bg: null, ov: null, mx: 0, my: 0,
+  boot() { if (this.bootedOnce) return; this.bootedOnce = true; this.booted = false; this.bootAt = performance.now() / 1000; },
+  skipBoot() { if (this.booted) return false; const now = performance.now() / 1000; if (now - this.bootAt < 2.2) this.bootAt = now - 2.2; return true; },
+  layers() {
+    if (this.bg) return; const Wd = this.SW, Hd = this.SH, F = (s) => `${s}px VT323, "Lucida Console", monospace`;
+    // desktop, menu bar and key strip never change: drawn once
+    const b = (this.bg = TX.canvas(Wd, Hd)), c = b.getContext('2d'); c.textBaseline = 'middle';
+    c.fillStyle = '#0e1770'; c.fillRect(0, 0, Wd, Hd); c.fillStyle = 'rgba(70,90,220,0.2)';
+    for (let y = 44; y < Hd - 40; y += 4) for (let x = (y / 4) % 2 ? 0 : 2; x < Wd; x += 4) c.fillRect(x, y, 2, 2);
+    const bar = c.createLinearGradient(0, 0, 0, 44); bar.addColorStop(0, '#dddbd0'); bar.addColorStop(1, '#bdbbaf');
+    c.fillStyle = bar; c.fillRect(0, 0, Wd, 44); c.fillStyle = '#8f8d83'; c.fillRect(0, 43, Wd, 1);
+    c.font = F(32); c.fillStyle = '#141414'; c.fillText('  M.E.G. FIELD TERMINAL', 0, 23); c.fillStyle = '#a01f16'; c.fillText('  M', 0, 23);
+    c.fillStyle = '#141414'; c.textAlign = 'right'; c.fillText('OUTPOST 7 · SECTOR C  ', Wd, 23); c.textAlign = 'left';
+    c.fillStyle = bar; c.fillRect(0, Hd - 44, Wd, 44); c.fillStyle = '#8f8d83'; c.fillRect(0, Hd - 44, Wd, 1);
+    c.font = F(30); let kx = 22;
+    [['↑↓', 'Select'], ['Enter', 'Open'], ['←→', 'Change'], ['Esc', 'Back']].forEach(([k, d]) => { c.fillStyle = '#a01f16'; c.fillText(k, kx, Hd - 21); kx += c.measureText(k).width + 8; c.fillStyle = '#141414'; c.fillText(d, kx, Hd - 21); kx += c.measureText(d).width + 34; });
+    c.textAlign = 'right'; c.fillText('or click the screen  ', Wd, Hd - 21);
+    // tube: scanlines and darker corners, laid over everything
+    const o = (this.ov = TX.canvas(Wd, Hd)), q = o.getContext('2d');
+    q.fillStyle = 'rgba(0,0,30,0.15)'; for (let y = 0; y < Hd; y += 3) q.fillRect(0, y, Wd, 1);
+    const vg = q.createRadialGradient(Wd / 2, Hd / 2, Hd * 0.4, Wd / 2, Hd / 2, Hd * 0.92); vg.addColorStop(0, 'rgba(0,0,20,0)'); vg.addColorStop(1, 'rgba(0,0,20,0.48)'); q.fillStyle = vg; q.fillRect(0, 0, Wd, Hd);
+  },
   draw(t) {
     const P = document.getElementById('tPanel'); if (!P) return;
-    const blink = Math.floor(t * 2) % 2; const sig = P.innerHTML + '|' + blink + '|' + (q$('#tVar') ? q$('#tVar').textContent : '');
-    if (sig === this.sig) return; this.sig = sig;
-    const c = this.cx, Wd = this.SW, Hd = this.SH; const F = (s) => `${s}px VT323, "Lucida Console", monospace`;
-    // a plain 1995 DOS-style front end: menu bar, one double-ruled window with a hard drop shadow, an inverse selection bar, a key strip
-    const tv = q$('#tVar') ? q$('#tVar').textContent : '';
-    const DESK = '#101a78', WIN = '#1c2cae', INK = '#dfe3ff', DIM = '#8a96ea', OFF = '#5562c4', RULE = '#b7c0ff', SEL = '#ecd060', SELINK = '#0d1460', BAR = '#c9c7bd', BARINK = '#141414', KEY = '#9a1c14';
-    c.textBaseline = 'middle'; c.textAlign = 'left';
-    // overscan: the bezel lip covers the glass edge, so everything is drawn into an inset area
+    const now = performance.now() / 1000; if (now - this.lastDraw < 1 / 24) return; const dt = Math.min(0.1, now - this.lastDraw); this.lastDraw = now;
+    this.layers();
+    const c = this.cx, Wd = this.SW, Hd = this.SH, calm = !!(G.opts && G.opts.calm), F = (s) => `${s}px VT323, "Lucida Console", monospace`;
+    const WIN = '#1a2aa8', WIN2 = '#16249a', INK = '#e4e8ff', DIM = '#95a1ec', OFF = '#5864c8', RULE = '#b7c0ff', SEL = '#f0d468', SELINK = '#0d1460';
     const OX = 34, OY = 30, kx_ = (Wd - 2 * OX) / Wd, ky_ = (Hd - 2 * OY) / Hd;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#03051a'; c.fillRect(0, 0, Wd, Hd); c.setTransform(kx_, 0, 0, ky_, OX, OY);
-    // desktop: a fine dither so the window reads as sitting on top of something
-    c.fillStyle = DESK; c.fillRect(0, 0, Wd, Hd); c.fillStyle = 'rgba(70,90,220,0.22)';
-    for (let y = 44; y < Hd - 40; y += 4) for (let x = (y / 4) % 2 ? 0 : 2; x < Wd; x += 4) c.fillRect(x, y, 2, 2);
-    // menu bar
-    c.fillStyle = BAR; c.fillRect(0, 0, Wd, 44); c.fillStyle = BARINK; c.font = F(32);
-    c.fillText('  M.E.G. FIELD TERMINAL', 0, 23); c.fillStyle = KEY; c.fillText('  M', 0, 23);
-    c.fillStyle = BARINK; c.textAlign = 'right'; c.fillText('OUTPOST 7 · SECTOR C  ', Wd, 23); c.textAlign = 'left';
-    // window + shadow
-    const wx0 = 40, wy0 = 76, wx1 = Wd - 52, wy1 = Hd - 84;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.shadowBlur = 0; c.fillStyle = '#03051a'; c.fillRect(0, 0, Wd, Hd); c.setTransform(kx_, 0, 0, ky_, OX, OY);
+    c.textBaseline = 'middle'; c.textAlign = 'left'; this.rows = [];
+    // ---- boot: a BIOS screen, then the tube powers on (the picture opens out from a bright line)
+    if (!this.booted) { const aw = q$('#audioWarn'); if (aw && !aw.hidden) this.bootAt = now; }
+    const bt = now - this.bootAt;
+    if (!this.booted) {
+      if (bt < 2.2) {
+        c.fillStyle = '#020308'; c.fillRect(0, 0, Wd, Hd); c.font = F(30); c.fillStyle = '#b9bcc8';
+        const mem = Math.min(640, Math.floor(bt / 0.6 * 640));
+        const L = ['HALVARD SYSTEMS BIOS  v4.02', '(C) 1993 Halvard Electronics Ltd.', '', 'CPU  486DX2-66', 'MEMORY TEST  ' + mem + 'K' + (mem >= 640 ? '  OK' : ''), 'M.E.G. FIELD LINK ........ ' + (bt > 1.0 ? 'OK' : ''), 'TAPE DRIVE ............... ' + (bt > 1.3 ? 'OK' : ''), bt > 1.5 ? 'LOADING FIELD TERMINAL' + '.'.repeat(1 + (Math.floor(bt * 6) % 3)) : ''];
+        L.forEach((s, i) => { if (bt > i * 0.12) c.fillText(s, 40, 60 + i * 40); });
+        if (bt > 1.5) { const p = Math.min(1, (bt - 1.5) / 0.65); c.strokeStyle = '#b9bcc8'; c.lineWidth = 2; c.strokeRect(40.5, 420.5, 420, 26); c.fillStyle = '#b9bcc8'; c.fillRect(44, 424, 412 * p, 18); }
+        if (Math.floor(bt * 2) % 2) c.fillRect(40, 60 + L.length * 40 - 13, 14, 26);
+        c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.ov, 0, 0); this.tex.needsUpdate = true; return;
+      }
+      if (bt > 2.55) this.booted = true;
+    }
+    c.drawImage(this.bg, 0, 0);
+    // ---- window + drop shadow
+    const wide = !!P.querySelector('.rpg.wide'), wx0 = 40, wy0 = 76, wx1 = Wd - 52, wy1 = Hd - 84;
     c.fillStyle = 'rgba(0,0,10,0.72)'; c.fillRect(wx0 + 16, wy0 + 14, wx1 - wx0, wy1 - wy0);
-    c.fillStyle = WIN; c.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
-    c.strokeStyle = RULE; c.lineWidth = 3;
-    c.strokeRect(wx0 + 10.5, wy0 + 10.5, wx1 - wx0 - 21, wy1 - wy0 - 21); c.strokeRect(wx0 + 18.5, wy0 + 18.5, wx1 - wx0 - 37, wy1 - wy0 - 37);
+    const wg = c.createLinearGradient(0, wy0, 0, wy1); wg.addColorStop(0, WIN); wg.addColorStop(1, WIN2); c.fillStyle = wg; c.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
+    c.strokeStyle = RULE; c.lineWidth = 3; c.strokeRect(wx0 + 10.5, wy0 + 10.5, wx1 - wx0 - 21, wy1 - wy0 - 21); c.strokeRect(wx0 + 18.5, wy0 + 18.5, wx1 - wx0 - 37, wy1 - wy0 - 37);
     const ix0 = wx0 + 18, ix1 = wx1 - 18;
-    // page name set into the top rule
-    const ttlEl = P.querySelector('.ttl'); const ttl = ' ' + (ttlEl ? ttlEl.textContent.trim() : 'MENU') + ' ';
+    const ttlEl = P.querySelector('.ttl'), ttl = ' ' + (ttlEl ? ttlEl.textContent.trim() : 'MENU') + ' ';
     c.font = F(34); const tw = c.measureText(ttl).width; c.fillStyle = WIN; c.fillRect(Wd / 2 - 6 - tw / 2 - 6, wy0 + 2, tw + 12, 30);
     c.fillStyle = INK; c.textAlign = 'center'; c.fillText(ttl, Wd / 2 - 6, wy0 + 15); c.textAlign = 'left';
-    // header: the name, then a quiet line of facts
-    c.fillStyle = SEL; c.font = F(96); c.fillText('BACKROOMS', ix0 + 26, wy0 + 78);
-    c.fillStyle = INK; c.font = F(34); c.fillText('FOR SCIENCE', ix0 + 30, wy0 + 128);
-    c.fillStyle = DIM; c.textAlign = 'right'; c.font = F(30);
-    c.fillText('v' + GAME_VERSION, ix1 - 24, wy0 + 64); c.fillText((tv || 'LEVEL 0') + (blink ? ' _' : '  '), ix1 - 24, wy0 + 98); c.textAlign = 'left';
-    const sep = (y) => { c.fillStyle = RULE; c.fillRect(ix0, y, ix1 - ix0, 3); };
-    sep(wy0 + 158);
-    // rows
-    const items = [...P.querySelectorAll('.ri')]; this.rows = [];
-    const msgEl = P.querySelector('.msg'); const msgTxt = msgEl ? msgEl.textContent.trim().replace(/^\*\s*/, '') : '';
-    const top = wy0 + 176, bottom = wy1 - 30 - (msgTxt ? 104 : 0);
-    const rh = Math.min(66, (bottom - top) / Math.max(1, items.length)), x0 = ix0 + 14, x1 = ix1 - 14;
+    // ---- header: the logo (phosphor glow; now and then the colour guns slip), the clock and the tape
+    const lx = ix0 + 26, ly = wy0 + 76; c.font = F(96);
+    if (!calm && now % 9 < 0.14) { c.globalAlpha = 0.55; c.fillStyle = '#ff4060'; c.fillText('BACKROOMS', lx - 4, ly); c.fillStyle = '#40e0ff'; c.fillText('BACKROOMS', lx + 4, ly); c.globalAlpha = 1; }
+    c.shadowColor = 'rgba(240,212,104,0.75)'; c.shadowBlur = 18; c.fillStyle = SEL; c.fillText('BACKROOMS', lx, ly); c.shadowBlur = 0;
+    c.fillStyle = INK; c.font = F(34); c.fillText('FOR SCIENCE', lx + 4, wy0 + 126);
+    const tv = q$('#tVar') ? q$('#tVar').textContent : '', blink = Math.floor(now * 2) % 2;
+    if (!this.clock0) this.clock0 = now; const mins = 47 + Math.floor((now - this.clock0) / 60), hh = 11 + Math.floor(mins / 60), mm = mins % 60;
+    c.textAlign = 'right'; c.fillStyle = INK; c.font = F(44); c.fillText(((hh - 1) % 12 + 1) + (blink ? ':' : ' ') + String(mm).padStart(2, '0') + ' PM', ix1 - 24, wy0 + 60);
+    c.fillStyle = DIM; c.font = F(28); c.fillText('NOV 04 1995 · v' + GAME_VERSION, ix1 - 24, wy0 + 96); c.fillText((tv || 'LEVEL 0') + (blink ? ' _' : '  '), ix1 - 24, wy0 + 126); c.textAlign = 'left';
+    const sep = (x0, y, x1) => { c.fillStyle = RULE; c.fillRect(x0, y, x1 - x0, 3); };
+    sep(ix0, wy0 + 156, ix1);
+    // ---- what the page holds
+    const items = [...P.querySelectorAll('.ri')], txt = (b, s) => { const e = b && b.querySelector(s); return e ? e.textContent.trim() : ''; };
+    let si = items.findIndex((b) => b.classList.contains('sel')); if (si < 0) si = 0; const cur = items[si];
+    const msgEl = P.querySelector('.msg'), msgTxt = msgEl ? msgEl.textContent.trim().replace(/^\*\s*/, '') : '';
+    const desc = txt(cur, '.ds') || msgTxt, showMsg = msgTxt && msgTxt !== desc;
+    const sig = ttl + items.map((b) => txt(b, '.lb')).join('|'); if (sig !== this.pageSig) { this.pageSig = sig; this.pageAt = now; this.selY = null; }
+    const pageK = calm ? 1 : Math.min(1, (now - this.pageAt) / 0.2);
+    // ---- left pane: the menu
+    const split = ix0 + (ix1 - ix0) * (wide ? 0.62 : 0.55), x0 = ix0 + 14, x1 = split - 10;
+    const top = wy0 + 172, bottom = wy1 - 28 - (showMsg ? 70 : 0), rh = Math.min(74, (bottom - top) / Math.max(1, items.length));
+    const want = top + si * rh; this.selY = this.selY == null || calm ? want : this.selY + (want - this.selY) * Math.min(1, dt * 16);
+    c.globalAlpha = pageK;
+    const pulse = calm ? 1 : 0.92 + 0.08 * Math.sin(now * 4);
+    c.shadowColor = 'rgba(240,212,104,0.55)'; c.shadowBlur = 14; c.fillStyle = SEL; c.globalAlpha = pageK * pulse; c.fillRect(x0, this.selY + 3, x1 - x0, rh - 6); c.shadowBlur = 0; c.globalAlpha = pageK;
+    c.fillStyle = SELINK; c.fillRect(x0, this.selY + 3, 6, rh - 6);
     items.forEach((b, i) => {
-      const y = top + i * rh, sel = b.classList.contains('sel'), dis = b.classList.contains('dis');
-      if (sel) { c.fillStyle = SEL; c.fillRect(x0, y + 3, x1 - x0, rh - 6); }
-      const fs = Math.round(Math.min(48, rh * 0.74));
-      c.font = F(fs); c.fillStyle = sel ? SELINK : dis ? OFF : INK;
-      const lb = b.querySelector('.lb'); c.fillText((sel ? '► ' : '  ') + (lb ? lb.textContent.trim() : ''), x0 + 12, y + rh / 2 + 1);
-      const vl = b.querySelector('.vl'), sb = b.querySelector('.sb') || vl;
-      if (sb) { c.textAlign = 'right'; c.font = F(Math.round(Math.min(34, rh * 0.52))); c.fillStyle = sel ? SELINK : dis ? OFF : DIM; c.fillText(vl && sel ? '◄ ' + sb.textContent.trim() + ' ►' : sb.textContent.trim(), x1 - 14, y + rh / 2 + 1); c.textAlign = 'left'; }
+      const y = top + i * rh, on = Math.abs(this.selY - y) < rh * 0.5, dis = b.classList.contains('dis'), lb = txt(b, '.lb'), vl = txt(b, '.vl');
+      let fs = Math.round(Math.min(52, rh * 0.72)); c.font = F(fs);
+      const room = x1 - x0 - 40 - (vl ? 130 : 0); while (fs > 22 && c.measureText(lb).width > room) { fs -= 2; c.font = F(fs); }
+      c.fillStyle = on ? SELINK : dis ? OFF : INK; c.fillText((i === si ? '► ' : '  ') + lb, x0 + 14, y + rh / 2 + 1);
+      if (vl) { c.textAlign = 'right'; c.font = F(Math.round(Math.min(32, rh * 0.52))); c.fillStyle = on ? SELINK : DIM; c.fillText(i === si ? '◄ ' + vl + ' ►' : vl, x1 - 12, y + rh / 2 + 1); c.textAlign = 'left'; }
       this.rows.push({ i, y0: OY + (y + 3) * ky_, y1: OY + (y + rh - 3) * ky_, x0: OX + x0 * kx_, x1: OX + x1 * kx_ });
     });
-    // message: a ruled-off note at the bottom of the window, with the block cursor
-    if (msgTxt) {
-      const my = wy1 - 30 - 104; sep(my + 6);
-      c.font = F(32); c.fillStyle = INK; const words = msgTxt.split(/\s+/); let line = '', y = my + 40; const lines = [];
-      words.forEach((w) => { const tst = line ? line + ' ' + w : w; if (c.measureText(tst).width > x1 - x0 - 40) { lines.push(line); line = w; } else line = tst; }); if (line) lines.push(line);
-      lines.slice(0, 2).forEach((ln, k) => { c.fillText(ln, x0 + 12, y + k * 34); if (k === Math.min(lines.length, 2) - 1 && blink) c.fillRect(x0 + 18 + c.measureText(ln).width, y + k * 34 - 13, 14, 26); });
+    // ---- right pane: notes on the selected entry
+    c.fillStyle = 'rgba(183,192,255,0.5)'; c.fillRect(split + 4, top + 4, 2, bottom - top - 8);
+    const px0 = split + 26, px1 = ix1 - 18; let py = top + 22;
+    if (cur) {
+      c.font = F(44); c.fillStyle = SEL; let head = txt(cur, '.lb'); while (c.measureText(head).width > px1 - px0 && head.length > 3) head = head.slice(0, -2) + '…'; c.fillText(head, px0, py); py += 30;
+      c.fillStyle = 'rgba(240,212,104,0.6)'; c.fillRect(px0, py, Math.min(px1 - px0, 140), 2); py += 28;
+      c.font = F(33); c.fillStyle = INK; const words = (desc || ' ').split(/\s+/); let line = '', n = 0; const maxL = Math.floor((bottom - py - 70) / 35);
+      const flush = (s) => { if (n < maxL) c.fillText(s, px0, py + n * 35); n++; };
+      words.forEach((w) => { const tst = line ? line + ' ' + w : w; if (c.measureText(tst).width > px1 - px0) { flush(line); line = w; } else line = tst; }); if (line) flush(line);
+      py += Math.min(n, maxL) * 35 + 16;
+      const fact = txt(cur, '.sb') || txt(cur, '.vl'); if (fact) { c.font = F(31); c.fillStyle = DIM; c.fillText('» ' + fact, px0, Math.min(py, bottom - 40)); py += 34; }
+      const prog = cur.dataset.prog != null ? +cur.dataset.prog : null;
+      if (prog != null) { const by = Math.min(py + 6, bottom - 22), bw = px1 - px0; c.strokeStyle = RULE; c.lineWidth = 2; c.strokeRect(px0 + 0.5, by + 0.5, bw, 16); c.fillStyle = SEL; c.fillRect(px0 + 3, by + 3, (bw - 5) * U.clamp(prog, 0, 1), 11); }
     }
-    // key strip
-    c.fillStyle = BAR; c.fillRect(0, Hd - 44, Wd, 44); c.font = F(30); let kx = 22;
-    [['↑↓', 'Select'], ['Enter', 'Open'], ['←→', 'Change'], ['Esc', 'Back']].forEach(([k, d]) => { c.fillStyle = KEY; c.fillText(k, kx, Hd - 21); kx += c.measureText(k).width + 8; c.fillStyle = BARINK; c.fillText(d, kx, Hd - 21); kx += c.measureText(d).width + 34; });
-    c.textAlign = 'right'; c.fillStyle = BARINK; c.fillText('or click the screen  ', Wd, Hd - 21); c.textAlign = 'left';
-    // tube: faint scanlines and darker corners
+    // ---- a note across the bottom (hints like "← → to change"), with the block cursor
+    if (showMsg) {
+      const my = wy1 - 28 - 70; sep(ix0, my + 6, ix1); c.font = F(30); c.fillStyle = INK; let ln = msgTxt;
+      while (c.measureText(ln).width > ix1 - ix0 - 60 && ln.length > 3) ln = ln.slice(0, -2); if (ln !== msgTxt) ln += '…';
+      c.fillText(ln, ix0 + 26, my + 40); if (blink) c.fillRect(ix0 + 32 + c.measureText(ln).width, my + 27, 14, 26);
+    }
+    c.globalAlpha = 1;
+    // ---- tube
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = 'rgba(0,0,30,0.16)'; for (let y = 0; y < Hd; y += 3) c.fillRect(0, y, Wd, 1);
-    const vg = c.createRadialGradient(Wd / 2, Hd / 2, Hd * 0.42, Wd / 2, Hd / 2, Hd * 0.9); vg.addColorStop(0, 'rgba(0,0,20,0)'); vg.addColorStop(1, 'rgba(0,0,20,0.42)'); c.fillStyle = vg; c.fillRect(0, 0, Wd, Hd);
+    if (!calm) {
+      const by = ((now * 0.11) % 1.3 - 0.15) * Hd, band = c.createLinearGradient(0, by - 60, 0, by + 60); band.addColorStop(0, 'rgba(200,215,255,0)'); band.addColorStop(0.5, 'rgba(200,215,255,0.05)'); band.addColorStop(1, 'rgba(200,215,255,0)');
+      c.fillStyle = band; c.fillRect(0, by - 60, Wd, 120);
+    }
+    c.drawImage(this.ov, 0, 0);
+    if (!calm && Math.random() < 0.3) { c.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.035).toFixed(3) + ')'; c.fillRect(0, 0, Wd, Hd); }
+    // power-on: the picture opens out of a bright horizontal line
+    if (bt >= 2.2 && bt < 2.55) { const k = U.smooth((bt - 2.2) / 0.35), hgt = Hd * k; c.fillStyle = '#020308'; c.fillRect(0, 0, Wd, (Hd - hgt) / 2); c.fillRect(0, (Hd + hgt) / 2, Wd, (Hd - hgt) / 2 + 1); c.fillStyle = 'rgba(230,235,255,' + (0.8 * (1 - k)).toFixed(2) + ')'; c.fillRect(0, Hd / 2 - 3 - hgt / 2 * 0.02, Wd, 6); }
     this.tex.needsUpdate = true;
   },
 };
@@ -6903,7 +7020,7 @@ const TITLE = {
     G.mon = { up: false, amt: 0, cam: 0, stat: 0, locked: 0 }; G.seer = 0; G.blind = 0; G.rash = 0; G.paralyze = 0; G.fade = 0; G.freeze = false;
     endEntities(); XP.restoreLights();
     AU.stopAll(); this.hum = null; if (AU.ctx) { this.hum = AU.loop('hum'); this.hum.set(0.035); }
-    q$('#title').hidden = false; q$('#title').classList.add('pc'); this.pick(); this.fading = false; this.t0 = performance.now() / 1000; if (this.backTo === 'extras') this.extras(); else this.main(); FADE.to(0, 0.8);
+    q$('#title').hidden = false; q$('#title').classList.add('pc'); PC.boot(); this.pick(); this.fading = false; this.t0 = performance.now() / 1000; if (this.backTo === 'extras') this.extras(); else this.main(); FADE.to(0, 0.8);
   },
   hide() { q$('#title').hidden = true; GAL.on = false; q$('#gallery').hidden = true; if (this.hum) { this.hum.stop(); this.hum = null; } },
   panel(html) { q$('#tPanel').innerHTML = html; },
@@ -6913,12 +7030,12 @@ const TITLE = {
     const beat = ['easy', 'normal', 'hard'].filter((d) => U.store.get('beat_' + d, false));
     q$('#tFoot').innerHTML = (G.opts.calm ? '' : '<span class="pse">CONTAINS FLASHING LIGHTS · SETTINGS → REDUCE FLASHING</span><br>') + (U.store.get('beat_gm', false) ? '★ GAME MASTER DEFEATED &nbsp;·&nbsp; ' : '') + (beat.length ? 'CLEARED: ' + beat.map((d) => d.toUpperCase()).join(' · ') + ' &nbsp;·&nbsp; ' : '') + '<kbd>↑</kbd><kbd>↓</kbd> SELECT &nbsp;<kbd>ENTER</kbd> CONFIRM &nbsp;·&nbsp; v' + GAME_VERSION;
     this.menu = rpgMenu(q$('#tItems'), [
-      { label: 'NEW GAME', go: 'new' },
-      { label: 'CONTINUE', sub: s ? `${s.phase === 'boss' ? 'FINALE' : 'NIGHT ' + s.night}${s.phase === 'trip' ? ' · EXPEDITION' : ''} · ${s.diff.toUpperCase()}` : 'NO TAPE FOUND', disabled: !s, go: 'cont' },
-      { label: 'GAMEMODES', sub: 'ENDLESS · DAILY · BOSS BUILDER', go: 'modes' },
-      { label: 'EXTRAS', sub: Object.keys(ACH.got()).length + ' / ' + ACH.LIST.length + ' ★', go: 'extras' },
-      { label: 'SETTINGS', go: 'set' },
-      { label: 'CREDITS', go: 'cred' },
+      { label: 'NEW GAME', go: 'new', desc: 'Start a fresh rotation at Outpost 7. Watch the cameras, survive each night until 6 AM, and lure specimens back from the expeditions.' },
+      { label: 'CONTINUE', sub: s ? `${s.phase === 'boss' ? 'FINALE' : 'NIGHT ' + s.night}${s.phase === 'trip' ? ' · EXPEDITION' : ''} · ${s.diff.toUpperCase()}` : 'NO TAPE FOUND', disabled: !s, go: 'cont', desc: s ? 'Pick your tape back up exactly where you left it.' : 'No saved tape yet. Start a new game first.' },
+      { label: 'GAMEMODES', sub: 'ENDLESS · DAILY · BOSS BUILDER', go: 'modes', desc: 'Endless nights with a shop between rounds, the daily challenge, and the Boss Builder.' },
+      { label: 'EXTRAS', sub: Object.keys(ACH.got()).length + ' / ' + ACH.LIST.length + ' ★', go: 'extras', prog: Object.keys(ACH.got()).length / ACH.LIST.length, desc: 'The gallery, your achievements, the bestiary, custom nights, boss replays and free roam.' },
+      { label: 'SETTINGS', go: 'set', desc: 'Volume, controls, picture quality, sound cues and flashing.' },
+      { label: 'CREDITS', go: 'cred', desc: 'Who made this, and what helped.' },
     ], (it) => {
       if (it.go === 'new') { if (s) this.confirm(); else this.diffMenu(); }
       else if (it.go === 'cont') { this.menu = null; ST.continueGame(); }
@@ -6933,16 +7050,16 @@ const TITLE = {
     this.backTo = 'extras'; const met = MET.get().size, gm = U.store.get('story_gm', false), ph = U.store.get('story_ph', false); // replays unlock only by winning the fight in the main campaign
     this.panel('<div class="rpg"><div class="ttl">EXTRAS</div><div class="items" id="tItems"></div><p class="msg">* ' + (this.exMsg || 'Bonus files from the M.E.G. archive.') + '</p></div>'); this.exMsg = '';
     const items = [
-      { label: 'GALLERY', sub: '20 CAPTURES', go: () => { this.hide(); GAL.open(); } },
-      { label: 'ACHIEVEMENTS', sub: Object.keys(ACH.got()).length + ' / ' + ACH.LIST.length, go: () => { this.hide(); ACH.screen(); } },
-      { label: 'BESTIARY', sub: met + ' / ' + ENT.length + ' MODELS', go: () => VIEW.open() },
-      { label: 'CUSTOM NIGHT', sub: ENT.length + ' ENTITIES', go: () => { this.hide(); showMenu(); } },
+      { label: 'GALLERY', sub: '20 CAPTURES', desc: 'Photos you have taken of the entities, developed and filed.', go: () => { this.hide(); GAL.open(); } },
+      { label: 'ACHIEVEMENTS', sub: Object.keys(ACH.got()).length + ' / ' + ACH.LIST.length, prog: Object.keys(ACH.got()).length / ACH.LIST.length, desc: 'Every commendation in your personnel file, and how to earn the rest.', go: () => { this.hide(); ACH.screen(); } },
+      { label: 'BESTIARY', sub: met + ' / ' + ENT.length + ' MODELS', prog: met / ENT.length, desc: 'Turn every entity you have met in 3D, read its file and watch it move.', go: () => VIEW.open() },
+      { label: 'CUSTOM NIGHT', sub: ENT.length + ' ENTITIES', desc: 'Pick the entities and set each one\'s aggression, then try to make it to 6 AM.', go: () => { this.hide(); showMenu(); } },
       // a boss replay only appears once you have beaten that boss (nothing about it shows before then)
       gm && { label: 'BOSS: GAME MASTER', sub: 'REPLAY', go: () => this.boss('gm') },
       ph && { label: 'BOSS: THE PARTYHOST', sub: 'REPLAY', go: () => this.boss('ph') },
       U.store.get('beat_brx', false) && { label: 'BOSS: THE BACKROOMS ITSELF', sub: 'REPLAY · SURVIVED', go: () => { this.hide(); if (typeof BRX !== 'undefined') BRX.OFFICE.choose({ at: 0 }); } },
-      { label: 'FREE ROAM: OFFICE', sub: 'OUTPOST 7', go: () => ROAM.start() },
-      { label: 'BACK', go: () => { this.backTo = null; this.main(); } },
+      { label: 'FREE ROAM: OFFICE', sub: 'OUTPOST 7', desc: 'Walk around the security office with nothing hunting you.', go: () => ROAM.start() },
+      { label: 'BACK', desc: 'Return to the terminal.', go: () => { this.backTo = null; this.main(); } },
     ].filter(Boolean);
     this.menu = rpgMenu(q$('#tItems'), items, (it) => it.go(), () => { this.backTo = null; this.main(); }, { start: keep || 0 });
   },
@@ -6960,7 +7077,7 @@ const TITLE = {
     const D = ST.DIFF;
     this.panel('<div class="rpg wide"><div class="ttl">CHOOSE DIFFICULTY</div><div class="items" id="tItems"></div><p class="msg" id="tDesc"></p></div>');
     const desc = { easy: '* Lure 1 specimen per expedition. Entities are slow to anger. For learning the ropes.', normal: '* Lure 2 specimens per expedition. The intended way to survive Outpost 7.', hard: '* Lure 3 specimens per expedition. Aggressive from night one. Chaos by night five.' };
-    const items = ['easy', 'normal', 'hard'].map((k) => ({ label: D[k].name, sub: 'LURE ' + D[k].lures + ' · AI ' + Math.round(D[k].base) + '→' + Math.min(20, Math.round(D[k].base + D[k].inc * 4)), k })).concat([{ label: 'BACK', back: true }]);
+    const items = ['easy', 'normal', 'hard'].map((k) => ({ label: D[k].name, sub: 'LURE ' + D[k].lures + ' · AI ' + Math.round(D[k].base) + '→' + Math.min(20, Math.round(D[k].base + D[k].inc * 4)), k, desc: desc[k].replace(/^\* /, '') })).concat([{ label: 'BACK', back: true, desc: 'Return to the terminal.' }]);
     this.menu = rpgMenu(q$('#tItems'), items, (it) => { if (it.back) { this.main(); return; } this.menu = null; ST.newGame(it.k); }, () => this.main(),
       { start: 1, onMove: (it) => { const d = q$('#tDesc'); if (d) d.textContent = it.k ? desc[it.k] : '* Return to the terminal.'; } });
   },
@@ -6972,26 +7089,28 @@ const TITLE = {
       const set = (k, val) => { o[k] = val; U.store.set({ vol: 'vol', flMode: 'fl', quality: 'q', sens: 'sens', sfx: 'sfx', amb: 'amb' }[k], val); };
       const step10 = (v, d) => U.clamp(Math.round((v + d * 0.1) * 10) / 10, 0, 1);
       const items = [
-        { label: 'MASTER VOLUME', val: v[0], adj: (d) => { set('vol', U.clamp(Math.round((o.vol + d * 0.1) * 10) / 10, 0, 1)); AU.setVolume(o.vol); q$('#vol').value = o.vol; build(0); } },
-        { label: '  EFFECTS', val: v[4], adj: (d) => { set('sfx', step10(o.sfx, d)); AU.setMix(o.sfx, o.amb); AU.tone({ freq: 880, dur: 0.08, gain: 0.08, type: 'square' }); build(1); } },
-        { label: '  AMBIENCE', val: v[5], adj: (d) => { set('amb', step10(o.amb, d)); AU.setMix(o.sfx, o.amb); build(2); } },
-        { label: 'FLASHLIGHT', val: v[1], adj: () => { set('flMode', o.flMode === 'hold' ? 'toggle' : 'hold'); q$('#flMode').value = o.flMode; build(3); } },
-        { label: 'QUALITY', val: v[2], adj: () => { set('quality', o.quality === 'high' ? 'low' : 'high'); q$('#quality').value = o.quality; q$('#quality').dispatchEvent(new Event('change')); build(4); } },
-        { label: 'MOUSE SENSITIVITY', val: v[3], adj: (d) => { set('sens', U.clamp(Math.round(((o.sens || 1) + d * 0.1) * 10) / 10, 0.3, 3)); build(5); } },
-        { label: 'VISUAL SOUND CUES', val: o.cues ? 'ON' : 'OFF', adj: () => { o.cues = !o.cues; U.store.set('cues', o.cues); build(6); } },
-        { label: 'REDUCE FLASHING', val: o.calm ? 'ON' : 'OFF', adj: () => { o.calm = !o.calm; U.store.set('calm', o.calm); build(7); } },
-        { label: 'FULLSCREEN', val: document.fullscreenElement ? 'ON' : 'OFF', adj: () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.then) p.then(() => build(8), () => { this.wipeMsg = 'Fullscreen is blocked here. Try your browser\'s fullscreen key.'; build(8); }); } catch (e) { this.wipeMsg = 'Fullscreen is blocked here.'; build(8); } } },
-        { label: 'ERASE SAVE DATA', val: this.wipeArm ? 'PRESS AGAIN' : '', adj: () => { if (!this.wipeArm) { this.wipeArm = true; this.wipeMsg = 'This deletes your campaign, unlocks and errands. Press again to confirm.'; build(9); return; } try { const keep = new Set(['vol', 'fl', 'q', 'sens', 'sfx', 'amb', 'dbg', 'port']); Object.keys(localStorage).filter((k) => k.startsWith(SAVE_PREFIX) && !keep.has(k.slice(SAVE_PREFIX.length))).forEach((k) => localStorage.removeItem(k)); } catch (e) {} ERR.reset && ERR.reset(); this.wipeArm = false; this.wipeMsg = 'Save data erased.'; AU.tone({ freq: 220, dur: 0.3, gain: 0.08, type: 'square' }); build(9); } },
-        { label: 'BACK', back: true },
+        { label: 'MASTER VOLUME', desc: "Overall loudness. Threats give themselves away by sound, so keep it up if you can.", val: v[0], adj: (d) => { set('vol', U.clamp(Math.round((o.vol + d * 0.1) * 10) / 10, 0, 1)); AU.setVolume(o.vol); q$('#vol').value = o.vol; build(0); } },
+        { label: '  EFFECTS', desc: "Footsteps, knocks, doors and every other sound effect.", val: v[4], adj: (d) => { set('sfx', step10(o.sfx, d)); AU.setMix(o.sfx, o.amb); AU.tone({ freq: 880, dur: 0.08, gain: 0.08, type: 'square' }); build(1); } },
+        { label: '  AMBIENCE', desc: "The hum of the lights, the air and the rooms around you.", val: v[5], adj: (d) => { set('amb', step10(o.amb, d)); AU.setMix(o.sfx, o.amb); build(2); } },
+        { label: 'FLASHLIGHT', desc: "Hold Z to keep the light on, or press Z once to switch it on and off.", val: v[1], adj: () => { set('flMode', o.flMode === 'hold' ? 'toggle' : 'hold'); q$('#flMode').value = o.flMode; build(3); } },
+        { label: 'QUALITY', desc: "High looks best. Low runs smoother on slower computers and Chromebooks.", val: v[2], adj: () => { set('quality', o.quality === 'high' ? 'low' : 'high'); q$('#quality').value = o.quality; q$('#quality').dispatchEvent(new Event('change')); build(4); } },
+        { label: 'MOUSE SENSITIVITY', desc: "How fast the view turns when you move the mouse.", val: v[3], adj: (d) => { set('sens', U.clamp(Math.round(((o.sens || 1) + d * 0.1) * 10) / 10, 0.3, 3)); build(5); } },
+        { label: 'VISUAL SOUND CUES', desc: "Shows each threat sound as an arrow around the middle of the screen, with a label.", val: o.cues ? 'ON' : 'OFF', adj: () => { o.cues = !o.cues; U.store.set('cues', o.cues); build(6); } },
+        { label: 'REDUCE FLASHING', desc: "Tones down flickering lights, flashes and screen effects.", val: o.calm ? 'ON' : 'OFF', adj: () => { o.calm = !o.calm; U.store.set('calm', o.calm); build(7); } },
+        { label: 'FULLSCREEN', desc: "Fill the whole screen.", val: document.fullscreenElement ? 'ON' : 'OFF', adj: () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.then) p.then(() => build(8), () => { this.wipeMsg = 'Fullscreen is blocked here. Try your browser\'s fullscreen key.'; build(8); }); } catch (e) { this.wipeMsg = 'Fullscreen is blocked here.'; build(8); } } },
+        { label: 'ERASE SAVE DATA', desc: "Deletes your campaign, unlocks and errands for this version. Press twice to confirm.", val: this.wipeArm ? 'PRESS AGAIN' : '', adj: () => { if (!this.wipeArm) { this.wipeArm = true; this.wipeMsg = 'This deletes your campaign, unlocks and errands. Press again to confirm.'; build(9); return; } try { const keep = new Set(['vol', 'fl', 'q', 'sens', 'sfx', 'amb', 'dbg', 'port']); Object.keys(localStorage).filter((k) => k.startsWith(SAVE_PREFIX) && !keep.has(k.slice(SAVE_PREFIX.length))).forEach((k) => localStorage.removeItem(k)); } catch (e) {} ERR.reset && ERR.reset(); this.wipeArm = false; this.wipeMsg = 'Save data erased.'; AU.tone({ freq: 220, dur: 0.3, gain: 0.08, type: 'square' }); build(9); } },
+        { label: 'BACK', back: true, desc: 'Return to the terminal.' },
       ];
       this.menu = rpgMenu(q$('#tItems'), items, (it) => { if (it.back) { this.wipeArm = false; this.main(); } else it.adj(1); }, () => { this.wipeArm = false; this.main(); }, { start: keep || 0 });
     };
     build(0);
   },
-  key(k) { if (this.menu && FADE.v < 0.5) this.menu.key(k); },
+  key(k) { if (PC.skipBoot()) return; if (this.menu && FADE.v < 0.5) this.menu.key(k); },
   update(dt, t) {
     if (PC.g) {
-      const cam = W.camera, r = PC.rot, o = V3(0.1 + Math.sin(t * 0.23) * 0.012, 0.44 + Math.sin(t * 0.31) * 0.008, 0.8 + Math.sin(t * 0.17) * 0.01);
+      const k = G.opts && G.opts.calm ? 1 : U.smooth(Math.min(1, (performance.now() / 1000 - this.t0) / 2.8)), e = 1 - Math.pow(1 - k, 2);
+      this.px = (this.px || 0) + ((PC.mx || 0) - (this.px || 0)) * Math.min(1, dt * 3); this.py = (this.py || 0) + ((PC.my || 0) - (this.py || 0)) * Math.min(1, dt * 3);
+      const cam = W.camera, r = PC.rot, o = V3(0.1 + Math.sin(t * 0.23) * 0.012 + this.px * 0.035 + (1 - e) * 0.25, 0.44 + Math.sin(t * 0.31) * 0.008 - this.py * 0.02 + (1 - e) * 0.3, 0.66 + Math.sin(t * 0.17) * 0.01 + (1 - e) * 1.1);
       cam.position.set(PC.at.x + o.x * Math.cos(r) + o.z * Math.sin(r), o.y, PC.at.z - o.x * Math.sin(r) + o.z * Math.cos(r));
       cam.lookAt(PC.focus.x, PC.focus.y - 0.035 + Math.sin(t * 0.27) * 0.004, PC.focus.z);
       if (cam.fov !== 44) { cam.fov = 44; cam.updateProjectionMatrix(); }
