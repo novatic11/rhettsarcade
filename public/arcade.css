@@ -637,6 +637,12 @@ a.card-art::after{content:'';position:absolute;left:50%;top:50%;width:58px;heigh
 
 /* Playtest */
 .playtest-page [hidden]{display:none!important}
+.playtest-branches{margin-top:42px;padding-top:26px;border-top:var(--border-w) dashed var(--line-strong)}
+.playtest-branches-head{margin-bottom:18px}
+.playtest-branches-head h2{margin:0 0 6px;font:700 22px/1.2 var(--font-display);color:var(--heading)}
+.playtest-branches-head .hub-description{margin:0}
+.branch-card .card-meta{color:var(--accent)}
+.branch-note{margin:10px 0 0;font-size:13px;color:var(--text-muted)}
 .playtest-gate{max-width:480px;padding:26px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass)}
 .playtest-gate h2{margin:0 0 8px;font-size:20px}
 .playtest-gate>p{font-size:14px;color:var(--text-muted)}

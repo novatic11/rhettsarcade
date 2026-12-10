@@ -18,5 +18,19 @@
     "cover": "/api/playtest/game/the-undercroft-2/cover.webp",
     "coverAlt": "A hooded pilgrim swings on a golden chain before a huge stained-glass rose window as orbiting blades strike wraiths and a horned warden looms.",
     "url": "/api/playtest/game/the-undercroft-2/index.html"
+  },
+  {
+    "id": "backrooms-for-science-2",
+    "branch": true,
+    "version": "2.0",
+    "baseGame": "backrooms-for-science",
+    "title": "Backrooms: For Science 2.0",
+    "genre": "Horror",
+    "description": "The next big update for Backrooms: For Science. Work hasn’t started yet, so this branch is the same as the current version.",
+    "branchNote": "No changes yet. Progress here is shared with the main game.",
+    "controls": "WASD · Mouse · E to interact",
+    "cover": "/covers/backrooms-for-science.webp",
+    "coverAlt": "A first-person view down an endless yellow office hallway, holding a scanner that flashes a warning.",
+    "url": "/games/backrooms-for-science/"
   }
 ]
