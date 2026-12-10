@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {SUBJECTS} from './subjects.mjs';
+import {MORE_SUBJECTS} from './subjects-more.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 
@@ -128,17 +129,26 @@ const existingNames=new Set([...handMade.matchAll(/kind:'pfp',pfp:'[^']+',name:"
 const fresh=new Set();
 // Only the pack's own files are replaced; hand-drawn pictures that share a prefix (sticker-cat.svg) stay.
 const entries=[];
-SUBJECTS.forEach((s,si)=>STYLES.forEach((st,ti)=>{
- const id=`${st.id}-${s.id}`,name=`${st.label} ${s.name}`;
- if(existing.has(id)&&!fresh.has(id))throw new Error('id clash '+id);
- if(existingNames.has(name))throw new Error('name clash '+name);
- fresh.add(id);
- const i=si*3+ti,{defs,body}=st.render(s,i),note=st.note(s);
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="${name}: ${note.replace(/[<>&"]/g,'')}"><defs>${defs}</defs>${body}</svg>\n`;
- fs.writeFileSync(path.join(out,id+'.svg'),svg);
- const price=st.price+(s.group==='creature'?20:s.group==='animal'?10:0)+(si%3)*10;
- entries.push(` {id:'pfp:${id}',kind:'pfp',pfp:'${id}',name:"${name}",price:${price},note:"${note}",style:'${st.style}'},`);
-}));
+// The previous build's pictures are deleted first, so a picture dropped from the pack leaves no file behind.
+const block=model.match(/\/\* PFP-PACK \*\/([\s\S]*)\/\* PFP-PACK-END \*\//);
+for(const m of (block?block[1]:'').matchAll(/pfp:'([^']+)'/g)){const p=path.join(out,m[1]+'.svg');if(!existing.has(m[1])&&fs.existsSync(p))fs.unlinkSync(p);}
+// Each subject is drawn in three of the ten styles (the last two in two), rotating so every style is used about as often.
+// A style is skipped when its picture would clash with a hand-made one (Neon Tiger).
+const ALL=[...SUBJECTS,...MORE_SUBJECTS],TARGET=460;
+if(new Set(ALL.map(s=>s.id)).size!==ALL.length)throw new Error('duplicate subject id');
+ALL.forEach((s,si)=>{
+ const want=si<TARGET-ALL.length*2?3:2;let made=0;
+ for(let k=0;k<STYLES.length&&made<want;k++){
+  const ti=(si*3+k)%STYLES.length,st=STYLES[ti],id=`${st.id}-${s.id}`,name=`${st.label} ${s.name}`;
+  if(existing.has(id)||existingNames.has(name))continue;
+  if(fresh.has(id))throw new Error('duplicate '+id);fresh.add(id);made++;
+  const i=si*3+ti,{defs,body}=st.render(s,i),note=st.note(s);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="${name}: ${note.replace(/[<>&"]/g,'')}"><defs>${defs}</defs>${body}</svg>\n`;
+  fs.writeFileSync(path.join(out,id+'.svg'),svg);
+  const price=st.price+(s.group==='creature'?20:s.group==='animal'?10:0)+(si%3)*10;
+  entries.push(` {id:'pfp:${id}',kind:'pfp',pfp:'${id}',name:"${name}",price:${price},note:"${note.replace(/"/g,'\\"')}",style:'${st.style}'},`);
+ }
+});
 const file=path.join(root,'public/rewards-model.js'),eol=model.includes('\r\n')?'\r\n':'\n',start='/* PFP-PACK */',end='/* PFP-PACK-END */';
 const a=model.indexOf(start),b=model.indexOf(end);if(a<0||b<a)throw new Error('PFP-PACK markers missing');
 fs.writeFileSync(file,model.slice(0,a+start.length)+eol+entries.join(eol)+eol+model.slice(b));
