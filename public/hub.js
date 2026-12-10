@@ -72,7 +72,7 @@ function themePicker(){
   const option=node('label','theme-option'),input=node('input'),preview=node('span','theme-preview');
   input.type='radio';input.name=name;input.value=theme.id;input.dataset.arcadeTheme='';input.checked=theme.id===api.get();
   input.addEventListener('change',()=>{if(!input.checked)return;const saved=api.set(theme.id);document.querySelectorAll('[data-settings-status]').forEach(el=>el.textContent=saved?theme.name+' theme saved on this browser.':'This browser could not save your theme.');});
-  preview.dataset.theme=theme.id;preview.setAttribute('aria-hidden','true');
+  preview.dataset.theme=theme.id;api.ensure?.(theme.id);preview.setAttribute('aria-hidden','true');
   preview.innerHTML='<span class="tp-side"><i></i><i></i><i></i><i></i></span><span class="tp-main"><span class="tp-bar"></span><span class="tp-body"><span class="tp-hero"><b></b><em></em></span><span class="tp-cards"><i></i><i></i><i></i></span></span></span>';
   option.append(input,preview,node('span','theme-name',theme.name),node('span','theme-note',theme.note));
   picker.append(option);

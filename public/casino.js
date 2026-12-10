@@ -595,7 +595,7 @@ function showPrize(r){
  const items=r.prize.items.map(shopItem).filter(Boolean);
  if(!items.length){box.append(el('h2','','Jackpot bonus!'),el('p','','You already own every '+(r.prize.type==='theme'?'theme':'profile picture')+', so this prize paid '+n(r.prize.bonus)+' Tokens instead.'));}
  else if(items[0].kind==='theme'){
-  const t=items[0],preview=el('span','theme-preview casino-prize-theme');preview.dataset.theme=t.theme;preview.setAttribute('aria-hidden','true');
+  const t=items[0],preview=el('span','theme-preview casino-prize-theme');preview.dataset.theme=t.theme;window.arcadeThemes?.ensure?.(t.theme);preview.setAttribute('aria-hidden','true');
   preview.innerHTML='<span class="tp-side"><i></i><i></i><i></i><i></i></span><span class="tp-main"><span class="tp-bar"></span><span class="tp-body"><span class="tp-hero"><b></b><em></em></span><span class="tp-cards"><i></i><i></i><i></i></span></span></span>';
   box.append(el('h2','','Free theme: '+t.name),preview,el('p','',t.note+' It’s yours to keep, in Settings any time.'));
   const actions=el('div','casino-prize-actions');actions.append(button('Use it now','primary',()=>{window.arcadeThemes?.set(t.theme);close();}),button('Later','secondary-action',close));box.append(actions);

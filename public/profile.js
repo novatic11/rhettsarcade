@@ -143,7 +143,7 @@ export function renderShop({root}){
  clearInterval(restockTimer);
  const s=account.state,p=s.profile,themes=window.arcadeThemes,stock=dailyStock(),restockAt=nextRestock();root.replaceChildren();root.classList.add('shop-page');
  const head=el('header','hub-heading shop-heading'),copy=el('div');
- copy.append(el('p','eyebrow','SPEND YOUR TOKENS'),el('h1','','Shop'),el('p','hub-description','Today’s stock: three themes and ten profile pictures. Everything changes at midnight Central Time, and nothing stays on the shelf two days in a row.'));
+ copy.append(el('p','eyebrow','SPEND YOUR TOKENS'),el('h1','','Shop'),el('p','hub-description','Today’s stock: five themes and twenty profile pictures. Everything changes at midnight Central Time, and nothing stays on the shelf two days in a row.'));
  const clock=el('div','quest-clock shop-clock'),count=el('strong','quest-countdown');clock.append(el('span','','Restocks in'),count);
  const side=el('div','shop-head-side');if(p)side.append(tokenPill(p.tokens));side.append(clock);head.append(copy,side);root.append(head);
  const tick=()=>{if(!count.isConnected){clearInterval(restockTimer);return;}const left=restockAt-Date.now();if(left<=0){clearInterval(restockTimer);confirming=null;rerender();return;}count.textContent=restockLabel(left);};
@@ -184,7 +184,7 @@ export function renderShop({root}){
  themeSection.append(el('h2','','Today’s themes'),el('p','shop-section-note','Each one is a whole new look for the launcher, inspired by something you might remember. Themes you own are always in Settings.'));
  for(const item of stock.themes.map(shopItem).filter(Boolean)){
   const card=el('article','shop-card'+(p?.items.includes(item.id)?' shop-owned-card':'')),preview=el('span','theme-preview');
-  preview.dataset.theme=item.theme;preview.setAttribute('aria-hidden','true');
+  preview.dataset.theme=item.theme;window.arcadeThemes?.ensure?.(item.theme);preview.setAttribute('aria-hidden','true');
   preview.innerHTML='<span class="tp-side"><i></i><i></i><i></i><i></i></span><span class="tp-main"><span class="tp-bar"></span><span class="tp-body"><span class="tp-hero"><b></b><em></em></span><span class="tp-cards"><i></i><i></i><i></i></span></span></span>';
   card.append(preview,el('span','shop-ref','Inspired by '+item.ref),el('h3','',item.name),el('p','shop-note',item.note),actions(item));themeGrid.append(card);
  }

@@ -37,7 +37,8 @@ test('usernames are checked for length, characters and manners',()=>{
  assert.match(usernameProblem('sh1thead'),/friendlier/);assert.equal(usernameProblem('ClassicGamer'),'');assert.equal(usernameProblem('Bassist'),'');
 });
 test('every shop item and catalog reward is defined',()=>{
- assert.equal(SHOP.filter(i=>i.kind==='theme').length,12);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,40);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
+ // 100 themes in all (6 free + 94 in the Shop) and 500 profile pictures to buy.
+ assert.equal(SHOP.filter(i=>i.kind==='theme').length+6,100);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,500);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
  assert.ok(SHOP.some(i=>i.name==='Liminal'));
  for(const item of SHOP.filter(i=>i.kind==='pfp'))assert.ok(fs.existsSync(new URL('../public/pfps/'+item.pfp+'.svg',import.meta.url)),item.pfp);
  assert.ok(catalogs.achievements.has('first-launch'));assert.ok(catalogs.achievements.size>60);assert.ok(catalogs.quests.size>20);
@@ -124,12 +125,12 @@ test('presence lists named players with their game and groups guests',async()=>{
  DB.sql.close();
 });
 
-test('the shop restocks daily: three themes and ten pictures, the same for everyone, never two days in a row',()=>{
+test('the shop restocks daily: five themes and twenty pictures, the same for everyone, never two days in a row',()=>{
  let prev=null;
  for(let i=0;i<500;i++){
   const day=new Date(Date.UTC(2026,11,1+i)).toISOString().slice(0,10),s=dailyStock(day);
-  assert.equal(s.day,day);assert.equal(s.themes.length,3);assert.equal(s.pfps.length,10);
-  assert.equal(new Set(s.themes).size,3);assert.equal(new Set(s.pfps).size,10);
+  assert.equal(s.day,day);assert.equal(s.themes.length,5);assert.equal(s.pfps.length,20);
+  assert.equal(new Set(s.themes).size,5);assert.equal(new Set(s.pfps).size,20);
   for(const id of s.themes)assert.equal(SHOP.find(x=>x.id===id).kind,'theme');
   for(const id of s.pfps)assert.equal(SHOP.find(x=>x.id===id).kind,'pfp');
   if(prev)for(const id of [...s.themes,...s.pfps])assert(!prev.themes.includes(id)&&!prev.pfps.includes(id),day+' repeats '+id);
@@ -139,7 +140,7 @@ test('the shop restocks daily: three themes and ten pictures, the same for every
  const later=JSON.stringify(dailyStock('2027-02-14'));dailyStock('2026-12-03');assert.equal(JSON.stringify(dailyStock('2027-02-14')),later);
  // Restock at midnight Central Time.
  assert.equal(shopDay(Date.parse('2026-12-03T05:59:59Z')),'2026-12-02');assert.equal(nextRestock(Date.parse('2026-12-02T20:00:00Z')),Date.parse('2026-12-03T06:00:00Z'));
- // Every shop theme has its look in the stylesheet and is registered in themes.js.
+ // Every shop theme has its look in themes-shop.css or its own file in public/themes/ and is registered in themes.js.
  const css=fs.readFileSync(new URL('../public/themes-shop.css',import.meta.url),'utf8'),js=fs.readFileSync(new URL('../public/themes.js',import.meta.url),'utf8');
- for(const item of SHOP.filter(i=>i.kind==='theme')){assert.ok(css.includes('[data-theme='+item.theme+']{'),item.theme);assert.ok(js.includes("{id:'"+item.theme+"'"),item.theme);}
+ for(const item of SHOP.filter(i=>i.kind==='theme')){const pack=new URL('../public/themes/'+item.theme+'.css',import.meta.url);assert.ok(css.includes('[data-theme='+item.theme+']{')||fs.existsSync(pack)&&fs.readFileSync(pack,'utf8').includes('[data-theme='+item.theme+']{'),item.theme);assert.ok(js.includes("{id:'"+item.theme+"'"),item.theme);}
 });
