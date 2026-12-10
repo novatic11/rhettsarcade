@@ -11,6 +11,7 @@ export function levelInfo(xp){
  return {level,xp:total,into,need,left:need-into,progress:into/need};
 }
 
+import {gameAchievementReward} from './game-achievements.js';
 // Achievements are worth more the harder they are. Anything not listed is bronze.
 const GOLD=new Set(['full-library','ten-hours','hundred-launches','boss-fifteen','spleef-twenty-five','spleef3-all','sort-150','science-10000','flock-thirty','flock2-all','flock2-collection','beyond-collection','deep-twenty','tycoon-million','undercroft-25','parcel-2500','night-1500','switch-hundred','colony-established']);
 const SILVER=new Set(['twenty-worlds','five-hours','fifty-launches','six-genres','archive-tour','boss-five','spleef-ten','spleef3-ten','spleef3-maps','sort-75','science-1000','meridian-tech','flock-fifteen','flock-endless','flock2-half','flock2-twenty','flock2-slots','heist-fifty','cargo-25','deep-ten','tycoon-four','five-landings','forge-ten','six-circuits','pinball-1000','rustbound-build','arcade-regular','ten-worlds','night-500','parcel-500']);
@@ -19,8 +20,8 @@ export const TIERS={
  silver:{name:'Silver',xp:100,tokens:40},
  gold:{name:'Gold',xp:200,tokens:80}
 };
-export function achievementTier(id){return GOLD.has(id)?'gold':SILVER.has(id)?'silver':'bronze';}
-export function achievementReward(id){const tier=achievementTier(id);return {tier,...TIERS[tier]};}
+export function achievementTier(id){const game=gameAchievementReward(id);if(game)return game.tier;return GOLD.has(id)?'gold':SILVER.has(id)?'silver':'bronze';}
+export function achievementReward(id){const game=gameAchievementReward(id);if(game)return {...game,name:TIERS[game.tier].name};const tier=achievementTier(id);return {tier,...TIERS[tier]};}
 export const QUEST_REWARD={xp:60,tokens:20};
 /** Bonus for finishing all five of a day's quests. */
 export const DAILY_BONUS={xp:60,tokens:30};

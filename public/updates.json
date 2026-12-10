@@ -1,5 +1,31 @@
 [
   {
+    "id": "cargo-swing-refresh",
+    "gameId": "cargo-swing",
+    "date": "2026-12-10T22:36:21.505Z",
+    "title": "Cargo Swing: a fresh coat of paint",
+    "summary": "Same delicate balancing act, with a brand-new look and sound.",
+    "changes": [
+      "Five ports with their own sky: a morning pier, a bright breakwater, neon Night Freight, a rainy sunset quay and a stormy Last Boat Home.",
+      "Bold shipping containers, a yellow gantry crane, a proper cargo ship, a lighthouse, gulls and rolling waves.",
+      "Perfect drops: land a crate dead centre for a chime, sparkles and a PERFECT pop-up. Chain them for a streak.",
+      "Score pop-ups, a lean gauge, screen shake on heavy landings and a NOW ENTERING banner at each new port.",
+      "New sounds: metal clanks, splashes, a ship’s horn at every port, gulls and a brighter harbor tune."
+    ]
+  },
+  {
+    "id": "game-achievements",
+    "gameId": null,
+    "date": "2026-12-10T22:36:20.505Z",
+    "title": "Achievements for every game",
+    "summary": "Every game now has its own achievements, from first steps to true endings. Tap the trophy next to a game’s heart to see them.",
+    "changes": [
+      "Over 150 new achievements across all 33 games, like Get the True Ending in Backrooms: For Science or Survive All Seven Nights in Odd Hours.",
+      "Each one shows exactly how many Tokens and XP it pays. Small ones pay a little; the biggest pay hundreds of Tokens.",
+      "Daily and weekly quests now follow your account: finish one on any device and it counts everywhere."
+    ]
+  },
+  {
     "id": "backrooms-partygoer-model",
     "gameId": "backrooms-for-science",
     "date": "2026-12-10T04:59:33.184Z",

@@ -1215,3 +1215,47 @@ html[data-profile-new] .profile-nav{background:#e01b2f1f;border-color:#e01b2f66}
 .login-log-time strong{color:var(--heading);font-size:14px}
 .login-log-more{margin-top:14px}
 @media (max-width:640px){.login-log{padding:18px}.login-log-entry{grid-template-columns:36px minmax(0,1fr) auto}.login-log-kind{grid-column:2;justify-self:start}.login-log-time{grid-row:1;grid-column:3}}
+
+/* Trophy button beside the favorite heart, and the per-game achievements panel */
+.trophy-button{position:absolute;right:56px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 11px 0 9px;border:1px solid #ffffff40;border-radius:var(--radius-pill);background:#000000a6;color:#fff;font:700 12px/1 var(--font-body);font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;transition:transform .2s var(--ease-out),background .2s}
+.trophy-button svg{width:17px;height:17px;fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.trophy-button:hover{transform:scale(1.06);background:#000000cc}
+.trophy-button:active{transform:scale(.92)}
+.trophy-button.trophy-complete{background:linear-gradient(135deg,#f5b82e,#e08a12);border-color:#ffd877;color:#2a1700}
+.trophy-button.trophy-complete svg{stroke:#2a1700}
+.trophy-button[hidden]{display:none}
+.detail-actions .trophy-button{position:static;height:42px;border-color:var(--line-strong);background:var(--btn-bg);color:var(--btn-text);backdrop-filter:none}
+.trophy-dialog{width:min(640px,calc(100vw - 24px));max-height:min(86vh,820px);padding:0;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--dialog-bg);color:var(--text);box-shadow:0 30px 80px #0009;overflow:hidden}
+.trophy-dialog[open]{display:flex;flex-direction:column}
+.trophy-dialog::backdrop{background:#02040acc;backdrop-filter:blur(4px)}
+.trophy-head{display:grid;grid-template-columns:96px 1fr auto;gap:16px;align-items:center;padding:20px 20px 16px;border-bottom:1px solid var(--line)}
+.trophy-cover{width:96px;height:64px;object-fit:cover;border-radius:var(--radius-sm)}
+.trophy-head h2{margin:2px 0 4px;font:var(--display-weight) 24px/1.1 var(--font-display);letter-spacing:var(--display-tracking);color:var(--heading)}
+.trophy-summary{margin:0 0 8px;color:var(--text-muted);font-size:13px}
+.trophy-meter{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.trophy-meter i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--gold),#ffd877);transition:width .6s var(--ease-out)}
+.trophy-close{align-self:start}
+.trophy-list{list-style:none;margin:0;padding:10px 12px;overflow:auto;display:grid;gap:6px}
+.trophy-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.trophy-row:not(.trophy-got){opacity:.78}
+.trophy-row:not(.trophy-got) .trophy-medal{filter:grayscale(1);opacity:.55}
+.trophy-medal{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#cd7f3226}
+.trophy-medal svg{width:21px;height:21px;fill:none;stroke:#d08a4a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.trophy-silver .trophy-medal{background:#c9d4e626}.trophy-silver .trophy-medal svg{stroke:#c9d4e6}
+.trophy-gold .trophy-medal{background:#f5b82e2e}.trophy-gold .trophy-medal svg{stroke:var(--gold)}
+.trophy-got.trophy-gold{border-color:#f5b82e66}
+.trophy-copy{display:grid;gap:3px;min-width:0}
+.trophy-copy strong{color:var(--heading);font-size:15px}
+.trophy-copy>span{color:var(--text-muted);font-size:13px;line-height:1.4}
+.trophy-copy small{color:var(--text-muted);font-size:11px;font-variant-numeric:tabular-nums}
+.trophy-progress{height:4px;margin-top:4px;border-radius:9px;background:var(--line);overflow:hidden}
+.trophy-progress i{display:block;height:100%;width:var(--p);background:var(--accent)}
+.trophy-pay{display:grid;justify-items:end;gap:2px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trophy-pay b{color:var(--heading);font-size:14px}
+.trophy-pay b{color:var(--gold)}
+.trophy-pay span{color:var(--text-muted)}
+.trophy-got .trophy-pay b::before{content:'✓ ';color:#4ad07a}
+.trophy-foot{margin:0;padding:12px 20px 16px;border-top:1px solid var(--line);color:var(--text-muted);font-size:12px}
+@media (max-width:640px){.trophy-head{grid-template-columns:1fr auto}.trophy-cover{display:none}.trophy-row{grid-template-columns:32px 1fr;}.trophy-medal{width:32px;height:32px}.trophy-pay{grid-column:2;justify-items:start;grid-auto-flow:column;gap:8px}}
+.quest-sync{margin:-6px 0 18px;padding:10px 14px;border:1px dashed var(--line-strong);border-radius:var(--radius-sm);color:var(--text-muted);font-size:13px}
+.quest-sync.quest-synced{border-style:solid;border-color:#4ad07a55;color:var(--text)}

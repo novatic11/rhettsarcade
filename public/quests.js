@@ -18,8 +18,10 @@ export function renderQuests({root,catalog,storage,onDetails}){
  const clock=el('div','quest-clock'),label=el('span','','New quests in'),count=el('strong','quest-countdown');clock.append(label,count);heading.append(copy,clock);root.append(heading);
 
  const summary=el('div','quest-summary');
- for(const [name,value]of [['Done today',done+' / '+data.rows.length],['Daily streak',data.streak+(data.streak===1?' day':' days')],['Quests completed',String(data.total)]]){const tile=el('div','quest-stat');tile.append(el('span','',name),el('strong','',value));summary.append(tile);}
+ const profile=window.arcadeAccount?.state?.status==='ready'?window.arcadeAccount.state.profile:null,streak=profile?Math.max(profile.streak||0,data.streak):data.streak,finished=profile?Math.max(profile.quests||0,data.total):data.total;
+ for(const [name,value]of [['Done today',done+' / '+data.rows.length],['Daily streak',streak+(streak===1?' day':' days')],['Quests completed',String(finished)]]){const tile=el('div','quest-stat');tile.append(el('span','',name),el('strong','',value));summary.append(tile);}
  root.append(summary);
+ root.append(el('p','quest-sync'+(profile?' quest-synced':''),profile?'✓ Synced with '+profile.username+'. Quest progress follows your save password to every device.':'Quest progress is saved on this browser. Link a save password and make a profile to keep it on every device.'));
 
  const list=el('ol','quest-list');list.setAttribute('aria-label','Today’s quests');
  data.rows.forEach((q,i)=>{

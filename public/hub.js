@@ -1,6 +1,6 @@
 import {renderStatsDashboard} from './stats-dashboard.js';
 import {renderQuests,questsLeft} from './quests.js';
-import {checkQuests,rebaselineQuests,questsFor,questGames,checkWeekly,rebaselineWeekly,weeklyRows,weeklyFor,ARCADE_WEEKLY} from './quests-model.js';
+import {applyAccountQuests,checkQuests,rebaselineQuests,questsFor,questGames,checkWeekly,rebaselineWeekly,weeklyRows,weeklyFor,ARCADE_WEEKLY} from './quests-model.js';
 import {account} from './account.js';
 import {renderProfile,renderShop} from './profile.js';
 import {renderCasino,casinoAccountChanged} from './casino.js';
@@ -27,6 +27,9 @@ function syncQuests(){
  if(weekly.length&&!fresh.length)fresh=weekly.map(w=>({...w,text:'Weekly — '+w.text}));else fresh=[...fresh,...weekly];if(badge){badge.textContent=String(left);badge.hidden=!left;}
  if(fresh.length){account.syncRewards();const t=q('#toast');t.textContent=(fresh.length>1?fresh.length+' quests complete!':'Quest complete: '+fresh[0].text)+(left?'':' · All of today’s quests are done!');t.classList.add('show');clearTimeout(questToastTimer);questToastTimer=setTimeout(()=>t.classList.remove('show'),4500);if(view==='quests')renderQuestsView();}
 }
+// A signed-in profile's quest completions (from any device) count here too.
+let questAccount='';
+account.subscribe(s=>{const key=s.status+':'+(s.profile?s.profile.username+':'+s.profile.quests+':'+s.profile.streak:'');const shown=key!==questAccount;questAccount=key;if(s.status!=='ready'||!s.profile||!catalog().length){if(shown&&view==='quests')renderQuestsView();return;}let changed=false;try{changed=applyAccountQuests(localStorage,catalog(),s.profile.rewards);}catch{}if(changed)syncQuests();if((changed||shown)&&view==='quests')renderQuestsView();});
 function renderQuestsView(){renderQuests({root:q('#arcade-hub'),catalog:catalog(),storage:localStorage,onDetails:details});}
 function start(game,loaded=false){window.arcadeThemes?.endPreview();flush();active=game;ready=loaded;tickAt=performance.now();storeStats(addSession(readJSON(localStorage,STATS_KEY),game.id,0,true));}
 function stop(){flush();active=null;ready=false;syncAchievements();if(view==='stats')renderStats();}
@@ -91,7 +94,7 @@ function details(id){
  const data=info[id]||{},preview=previews[id],dialog=q('#game-details'),content=node('div','detail-content');dialog.replaceChildren(dialogHeader(game.archived?'FROM THE ARCHIVES':game.genre.toUpperCase(),game.title,'detail-title',dialog));
  const figure=node('figure','detail-preview'),image=node('img');image.src=preview?.src||game.cover;image.alt=preview?.alt||game.title+' cover art';image.width=1280;image.height=720;image.decoding='async';figure.append(image,node('figcaption','',preview?'Game preview':'Cover art'));dialog.append(figure);
  const intro=node('div','detail-intro');intro.append(node('p','detail-description',game.description));const facts=node('div','detail-facts');facts.append(node('span','',data.session?'Typical session · '+data.session:'Play at your own pace'),node('span','',game.updatedAt?'Updated '+date(game.updatedAt):'Built into your arcade'));if(game.mobileFriendly)facts.append(node('span','','Mobile Friendly · touch controls'));intro.append(facts);
- const actions=node('div','detail-actions'),play=playLink(game);play.onclick=()=>dialog.close();actions.append(play,window.favoriteButton?window.favoriteButton(game):favoriteButton(game));intro.append(actions);content.append(intro);
+ const actions=node('div','detail-actions'),play=playLink(game);play.onclick=()=>dialog.close();actions.append(play,window.favoriteButton?window.favoriteButton(game):favoriteButton(game));const trophy=window.arcadeTrophyButton?.(game);if(trophy){trophy.classList.add('trophy-wide');actions.append(trophy);}intro.append(actions);content.append(intro);
  const columns=node('div','detail-columns'),features=node('section'),controls=node('section');features.append(node('h3','','Inside the game'));const list=node('ul');for(const text of data.features||[game.description])list.append(node('li','',text));features.append(list);controls.append(node('h3','','Controls'));for(const text of data.controls||[game.controls])controls.append(node('p','',text));columns.append(features,controls);content.append(columns);
  const record=gameRecord(id,localStorage),time=stats.games[id];if(record||time){const box=node('section','detail-record');box.append(node('h3','','Your progress'));if(record)box.append(node('p','',record.label+': '+record.value+(record.extra?' · '+record.extra:'')));if(time)box.append(node('p','',timeLabel(time.seconds)+' tracked · '+time.launches+(time.launches===1?' launch':' launches')));content.append(box);}
  const recent=updates.filter(u=>u.gameId===id).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,3),notes=node('section','detail-notes');notes.append(node('h3','','Update notes'));

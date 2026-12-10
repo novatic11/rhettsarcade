@@ -72,8 +72,7 @@ const SPECIFIC={
   ['job','Crack a job you’ve never cleared in Pocket Heist',field('pocket-heist-prototype-v1','cleared'),1,'jobs'],
   ['medals','Earn 2 more medal stars in Pocket Heist',total('pocket-heist-prototype-v1','medals'),2,'stars']],
  'cargo-swing':[
-  ['level','Clear a new level in Cargo Swing',field('cargo-swing-prototype-v1','cleared'),1,'levels'],
-  ['medals','Earn 2 more medal stars in Cargo Swing',total('cargo-swing-prototype-v1','medals'),2,'stars']],
+  ['perfect','Make 3 perfect drops in Cargo Swing',field('cargo-swing-prototype-v1','perfects'),3,'drops']],
  'ricochet-club':[
   ['table','Clear a table you’ve never beaten in Ricochet Club',field('ricochet-club-prototype-v1','level'),1,'tables'],
   ['stars','Earn 4 more stars in Ricochet Club',total('ricochet-club-prototype-v1','stars'),4,'stars']],
@@ -117,9 +116,13 @@ export function dealQuests(day,catalog){
 
 function validState(raw){
  const s=obj(raw);
- return {v:1,set:num(s.set),day:typeof s.day==='string'?s.day:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,QUESTS_PER_DAY).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total)),streak:Math.floor(num(s.streak)),lastFull:typeof s.lastFull==='string'?s.lastFull:''};
+ return {v:1,set:num(s.set),day:typeof s.day==='string'?s.day:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,QUESTS_PER_DAY).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total)),streak:Math.floor(num(s.streak)),lastFull:typeof s.lastFull==='string'?s.lastFull:'',dev:typeof s.dev==='string'?s.dev:''};
 }
-function save(storage,state){try{storage.setItem(QUESTS_KEY,JSON.stringify(state));}catch{}return state;}
+// Quest state travels with the save password (save-code.js). Each copy remembers which browser dealt it,
+// so a copy restored from another device keeps its baselines instead of being reset.
+const DEVICE_KEY='rhetts-arcade-device-id';
+export function deviceId(storage){try{let id=storage.getItem(DEVICE_KEY);if(!id){id=Math.random().toString(36).slice(2,12);storage.setItem(DEVICE_KEY,id);}return id;}catch{return 'local';}}
+function save(storage,state){state.dev||=deviceId(storage);try{storage.setItem(QUESTS_KEY,JSON.stringify(state));}catch{}return state;}
 function lookup(catalog){const map=new Map();for(const g of questGames(catalog))for(const q of questsFor(g))map.set(q.id,{...q,game:g});return map;}
 
 /** Loads today's quests, dealing a fresh set (with baselines) when the Central Time day changes. */
@@ -127,7 +130,7 @@ export function ensureQuests(storage,catalog,now=Date.now()){
  const day=questDay(now),state=validState(readJSON(storage,QUESTS_KEY));
  if(state.day===day&&state.set===QUEST_SET&&state.quests.length)return state;
  const dealt=dealQuests(day,catalog);if(!dealt.length)return state;
- state.set=QUEST_SET;state.day=day;state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
+ state.set=QUEST_SET;state.day=day;state.dev=deviceId(storage);state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
  return save(storage,state);
 }
 
@@ -163,6 +166,7 @@ export function checkQuests(storage,catalog,now=Date.now()){
 /** After saves are restored from another device, unfinished quests restart from the restored counters. */
 export function rebaselineQuests(storage,catalog,now=Date.now()){
  const state=ensureQuests(storage,catalog,now),defs=lookup(catalog);
+ if(state.dev&&state.dev!==deviceId(storage)){state.dev=deviceId(storage);save(storage,state);return;}
  for(const entry of state.quests){const def=defs.get(entry.id);if(def&&!entry.done)entry.base=def.metric(storage);}
  save(storage,state);
 }
@@ -217,7 +221,7 @@ const WEEKLY_SPECIFIC={
   ['job','Crack 5 new jobs in Pocket Heist',field('pocket-heist-prototype-v1','cleared'),5,'jobs'],
   ['record','Set a new best score in Pocket Heist',field('pocket-heist-prototype-v1','best'),1,'points']],
  'cargo-swing':[
-  ['level','Clear 5 new levels in Cargo Swing',field('cargo-swing-prototype-v1','cleared'),5,'levels'],
+  ['perfect','Make 20 perfect drops in Cargo Swing',field('cargo-swing-prototype-v1','perfects'),20,'drops'],
   ['record','Stack more cargo than ever before in Cargo Swing',field('cargo-swing-prototype-v1','bestCargo'),1,'cargo']],
  'deep-signal':[
   ['depth','Dive deeper than ever before in Deep Signal',field('deep-signal-prototype-v1','bestDepth'),1,'sectors'],
@@ -266,14 +270,14 @@ export function dealWeekly(week,catalog){
  return picks.slice(0,WEEKLY_PER_WEEK);
 }
 function weeklyLookup(catalog){const map=new Map(ARCADE_WEEKLY.map(q=>[q.id,{...q,game:null}]));for(const g of questGames(catalog))for(const q of weeklyFor(g))map.set(q.id,{...q,game:g});return map;}
-function validWeekly(raw){const s=obj(raw);return {v:1,set:num(s.set),week:typeof s.week==='string'?s.week:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,WEEKLY_PER_WEEK).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total))};}
-function saveWeekly(storage,state){try{storage.setItem(WEEKLY_KEY,JSON.stringify(state));}catch{}return state;}
+function validWeekly(raw){const s=obj(raw);return {v:1,set:num(s.set),dev:typeof s.dev==='string'?s.dev:'',week:typeof s.week==='string'?s.week:'',quests:(Array.isArray(s.quests)?s.quests:[]).slice(0,WEEKLY_PER_WEEK).filter(q=>q&&typeof q.id==='string').map(q=>({id:q.id,base:num(q.base),done:num(q.done)||null})),total:Math.floor(num(s.total))};}
+function saveWeekly(storage,state){state.dev||=deviceId(storage);try{storage.setItem(WEEKLY_KEY,JSON.stringify(state));}catch{}return state;}
 /** Loads this week's quests, dealing a fresh pair (with baselines) when the week changes. */
 export function ensureWeekly(storage,catalog,now=Date.now()){
  const week=weekKey(now),state=validWeekly(readJSON(storage,WEEKLY_KEY));
  if(state.week===week&&state.set===QUEST_SET&&state.quests.length)return state;
  const dealt=dealWeekly(week,catalog);if(!dealt.length)return state;
- state.set=QUEST_SET;state.week=week;state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
+ state.set=QUEST_SET;state.week=week;state.dev=deviceId(storage);state.quests=dealt.map(q=>({id:q.id,base:q.metric(storage),done:null}));
  return saveWeekly(storage,state);
 }
 export function weeklyRows(storage,catalog,now=Date.now()){
@@ -300,6 +304,22 @@ export function checkWeekly(storage,catalog,now=Date.now()){
 }
 export function rebaselineWeekly(storage,catalog,now=Date.now()){
  const state=ensureWeekly(storage,catalog,now),defs=weeklyLookup(catalog);
+ if(state.dev&&state.dev!==deviceId(storage)){state.dev=deviceId(storage);saveWeekly(storage,state);return;}
  for(const entry of state.quests){const def=defs.get(entry.id);if(def&&!entry.done)entry.base=def.metric(storage);}
  saveWeekly(storage,state);
+}
+
+// ---------- Account ----------
+/** Marks today's and this week's quests done when the signed-in profile already collected them
+ * (on any device). Returns true when anything changed. Reward ids match rewards-model.js. */
+export function applyAccountQuests(storage,catalog,rewardIds,now=Date.now()){
+ const have=new Set(Array.isArray(rewardIds)?rewardIds:[]);let changed=false;
+ const daily=ensureQuests(storage,catalog,now);
+ for(const q of daily.quests)if(!q.done&&have.has('q:'+daily.day+':'+q.id)){q.done=now;daily.total++;changed=true;}
+ if(daily.quests.length&&daily.quests.every(q=>q.done)&&daily.lastFull!==daily.day&&changed){daily.streak=daily.lastFull===previousDay(daily.day)?daily.streak+1:1;daily.lastFull=daily.day;}
+ if(changed)save(storage,daily);
+ const weekly=ensureWeekly(storage,catalog,now);let wchanged=false;
+ for(const q of weekly.quests)if(!q.done&&have.has('w:'+weekly.week+':'+q.id)){q.done=now;weekly.total++;wchanged=true;}
+ if(wchanged)saveWeekly(storage,weekly);
+ return changed||wchanged;
 }

@@ -13,11 +13,11 @@ function image(game){const n=el('img');n.src=game.cover;n.alt='';n.loading='lazy
 function section(title,note){const n=el('section','sd-panel'),head=el('header','sd-section-head');head.append(el('h2','',title));if(note)head.append(el('p','sd-note',note));n.append(head);return n;}
 function progress(value,label){const n=el('progress','sd-progress');n.max=1;n.value=value;n.setAttribute('aria-label',label);return n;}
 function empty(title,text){const n=el('div','sd-empty');n.append(el('strong','',title),el('p','',text));return n;}
-function goalText(a){return a.unit==='seconds'?timeLabel(a.current)+' / '+timeLabel(a.target):compact(a.current)+' / '+compact(a.target)+(a.unit==='milestone'?'':' '+a.unit);}
+function goalText(a){if(a.target===1&&a.unit!=='seconds')return 'Not yet';return a.unit==='seconds'?timeLabel(a.current)+' / '+timeLabel(a.target):compact(a.current)+' / '+compact(a.target)+(a.unit==='milestone'||!a.unit?'':' '+a.unit);}
 function achievement(a,gameById){
  const n=el('article','sd-award'+(a.unlocked?' sd-earned':'')),top=el('div','sd-award-top'),badge=el('span','sd-badge',a.unlocked?'✦':'◇');badge.setAttribute('aria-hidden','true');
  top.append(badge,el('span','sd-kicker',a.gameTitle),el('span','sd-award-status',a.unlocked?'Unlocked':'To earn'));n.append(top,el('h3','',a.title),el('p','sd-award-description',a.description));
- const reward=achievementReward(a.id),chip=el('span','reward-chip reward-'+reward.tier,reward.name+' · +'+reward.xp+' XP · +'+reward.tokens+' ◆');chip.title='Earns '+reward.xp+' XP and '+reward.tokens+' Tokens for your profile';n.append(chip);
+ const reward=achievementReward(a.id),chip=el('span','reward-chip reward-'+reward.tier,'+'+reward.tokens+' Tokens · +'+reward.xp+' XP');chip.title='Earns '+reward.tokens+' Tokens and '+reward.xp+' XP for your profile';n.append(chip);
  const foot=el('div','sd-award-foot');foot.append(el('span','',a.unlocked?(a.at?'Recognized '+date(a.at):'Recognized from your save'):goalText(a)));
  if(a.gameId&&gameById.has(a.gameId))foot.append(link(gameById.get(a.gameId),'Play'));
  n.append(progress(a.progress,a.title+': '+(a.unlocked?'unlocked':goalText(a))),foot);return n;

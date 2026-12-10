@@ -131,6 +131,8 @@ function matchesLibrary(game){
 }
 window.arcadeCatalog=()=>[...games.map(g=>({...g,archived:false})),...junkyardGames.map(g=>({...g,archived:true}))];
 window.arcadeFavorites=()=>[...favorites];
+function trophyButton(game){const button=element('button','trophy-button');button.type='button';button.dataset.trophyId=game.id;button.title='Achievements';button.setAttribute('aria-label','Achievements for '+game.title);button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A3.5 3.5 0 0 0 8.5 11M16 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg><span class="trophy-count"></span>';return button;}
+window.arcadeTrophyButton=trophyButton;
 function favoriteButton(game){const button=element('button','favorite',favorites.has(game.id)?'♥':'♡');button.type='button';button.dataset.favoriteId=game.id;button.setAttribute('aria-label','Favorite '+game.title);button.setAttribute('aria-pressed',String(favorites.has(game.id)));button.addEventListener('click',()=>{if(favorites.has(game.id))favorites.delete(game.id);else favorites.add(game.id);save();render();window.arcadeRenderJunkyard?.();window.dispatchEvent(new Event('arcade-favorites-changed'));const next=document.querySelector('[data-favorite-id="'+game.id+'"]');if(!document.querySelector('dialog[open]'))next?.focus({preventScroll:true});});return button;}
 function detailButton(game){const button=element('button','details-link','Details');button.type='button';button.setAttribute('aria-label','Details for '+game.title);button.onclick=()=>window.arcadeHub?.details(game.id);return button;}
 function render(){
@@ -155,7 +157,7 @@ function render(){
     if(game.external)for(const link of [cover,titleLink,play]){link.target='_blank';link.rel='noopener';link.addEventListener('click',()=>{lastPlayed=game.id;save();});}
     body.append(meta,title,element('p','card-description',game.description),bottom);card.append(cover);
     if(game.id===latestUpdate?.id){card.classList.add('has-new-update');const newlyReleased=game.releasedAt&&Date.parse(game.releasedAt)===Date.parse(game.updatedAt);card.append(element('span','new-update',newlyReleased?'NEW GAME':'NEW UPDATE'));}
-    card.append(favorite,body);grid.append(card);
+    card.append(favorite,trophyButton(game),body);grid.append(card);
   }
   $('#result-count').textContent=String(list.length).padStart(2,'0');$('#total-games').textContent=filter==='Favorites'?allCatalog().length:games.length;$('#collection-label').textContent=filter==='Favorites'?'Your favorites':filter==='Mobile Friendly'?'Mobile friendly':'Your collection';$('#favorite-count').textContent=[...favorites].filter(id=>allCatalog().some(g=>g.id===id)).length;
   $('#empty').hidden=list.length>0;$('#empty').textContent=filter==='Favorites'&&!query?'Tap the heart on a game to keep it here.':'No games match yet. Try another search or filter.';
