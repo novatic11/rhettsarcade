@@ -1861,28 +1861,12 @@ const W = {};
       const open = s * 1.5, slab = new THREE.Group(); slab.position.set(s * 2.97, 0, -0.72); slab.rotation.y = open; g.add(slab);
       if (!T.doorWood) { T.doorWood = T.wood.clone(); T.doorWood.wrapS = T.doorWood.wrapT = THREE.RepeatWrapping; T.doorWood.repeat.set(3, 3); T.doorWood.needsUpdate = true; }
       const wm = new THREE.MeshStandardMaterial({ map: T.doorWood, color: 0xc4a47c, roughness: 0.85 });
-      // a beaten-up door: the leaf sags off its top hinge and is warped, a panel has been kicked through,
-      // a chunk is split off the bottom corner, and the edges are chipped down to raw wood
-      const lg = new THREE.Group(); lg.rotation.x = 0.045; lg.rotation.z = s * 0.018; slab.add(lg);
-      const sh = new THREE.Shape(); // the leaf outline in (z, y): bottom-far corner split off
-      sh.moveTo(0, 0.01); sh.lineTo(1.08, 0.01); sh.lineTo(1.16, 0.07); sh.lineTo(1.21, 0.04); sh.lineTo(1.3, 0.16); sh.lineTo(1.36, 0.13); sh.lineTo(1.42, 0.27); sh.lineTo(1.42, 2.15); sh.lineTo(0, 2.15); sh.lineTo(0, 0.01);
-      const jag = (cz, cy, r, n, seed) => { const p = new THREE.Path(); for (let i = 0; i <= n; i++) { const t = (i / n) * Math.PI * 2, k = r * (0.62 + 0.38 * Math.abs(Math.sin(seed * 7.3 + i * 2.17))); (i ? p.lineTo : p.moveTo).call(p, cz + Math.cos(t) * k * 0.85, cy + Math.sin(t) * k * 1.15); } return p; };
-      const H1 = [1.06, 1.52, 0.2], H2 = [0.72, 1.0, 0.055]; // kicked-in hole in the upper panel, a smaller one low down
-      sh.holes.push(jag(H1[0], H1[1], H1[2], 13, s + 1), jag(H2[0], H2[1], H2[2], 9, s + 4));
-      const lgeo = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); lgeo.translate(0, 0, -0.02); lgeo.rotateY(-Math.PI / 2);
-      const leaf = mesh(lgeo, wm, { cast: true }); lg.add(leaf);
+      const leaf = mesh(new THREE.BoxGeometry(0.04, 2.14, 1.42), wm, { cast: true }); leaf.position.set(0, 1.08, 0.72); leaf.rotation.x = 0.004; slab.add(leaf);
       const pm = new THREE.MeshStandardMaterial({ map: T.doorWood, color: 0xa88660, roughness: 0.9 });
-      [-1, 1].forEach((f) => [[1.5, 0.88], [0.56, 0.78]].forEach(([y, h]) => [0.38, 1.06].forEach((z) => { if (z > 1 && y > 1) return; const p = mesh(new THREE.BoxGeometry(0.01, h, 0.5), pm); p.position.set(f * 0.024, y, z); lg.add(p); })));
-      // the kicked-in panel: only a splintered strip of its frame is left round the hole
-      const raw = new THREE.MeshStandardMaterial({ map: T.doorWood, color: 0xd2a874, roughness: 0.95 });
-      for (let i = 0; i < 9; i++) { const t = (i / 9) * Math.PI * 2 + s, r = H1[2] * 0.95, sp = mesh(new THREE.BoxGeometry(0.012, 0.012, 0.05 + 0.05 * Math.abs(Math.sin(i * 3.1 + s))), raw); sp.position.set((i % 2 ? 1 : -1) * 0.016, H1[1] + Math.sin(t) * r * 1.1, H1[0] + Math.cos(t) * r * 0.8); sp.rotation.x = t; lg.add(sp); }
-      // chips: raw wood showing through the stain along the edges, on both faces
-      [[0.05, 1.9, 0.05], [1.37, 1.2, 0.04], [1.38, 0.62, 0.06], [0.7, 2.1, 0.045], [0.06, 0.4, 0.04], [0.95, 0.09, 0.045]].forEach(([z, y, r], i) => [-1, 1].forEach((f) => {
-        const cs = new THREE.Shape(); for (let k = 0; k <= 7; k++) { const t = (k / 7) * Math.PI * 2, q = r * (0.55 + 0.45 * Math.abs(Math.sin(i * 5.1 + k * 1.9 + f))); (k ? cs.lineTo : cs.moveTo).call(cs, Math.cos(t) * q, Math.sin(t) * q * 0.8); }
-        const ch = mesh(new THREE.ShapeGeometry(cs), raw); ch.rotation.y = f * Math.PI / 2; ch.position.set(f * 0.0205, y, z); lg.add(ch); }));
+      [-1, 1].forEach((f) => [[1.5, 0.88], [0.56, 0.78]].forEach(([y, h]) => [0.38, 1.06].forEach((z) => { const p = mesh(new THREE.BoxGeometry(0.01, h, 0.5), pm); p.position.set(f * 0.024, y, z); slab.add(p); })));
       const brass = new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 0.4, metalness: 0.3 });
-      [-1, 1].forEach((f) => { const k = mesh(new THREE.SphereGeometry(0.032, 12, 8), brass); k.position.set(f * 0.075, 1.0, 1.3); const nk = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 8), brass); nk.rotation.z = Math.PI / 2; nk.position.set(f * 0.045, 1.0, 1.3); lg.add(k, nk); });
-      [0.32, 1.82].forEach((y) => { const h = mesh(new THREE.BoxGeometry(0.05, 0.1, 0.03), M.darkSteel); h.position.set(0, y, 0.005); if (y > 1) { h.rotation.x = 0.35; h.position.z = 0.02; } lg.add(h); });
+      [-1, 1].forEach((f) => { const k = mesh(new THREE.SphereGeometry(0.032, 12, 8), brass); k.position.set(f * 0.075, 1.0, 1.3); const nk = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 8), brass); nk.rotation.z = Math.PI / 2; nk.position.set(f * 0.045, 1.0, 1.3); slab.add(k, nk); });
+      [0.32, 1.82].forEach((y) => { const h = mesh(new THREE.BoxGeometry(0.05, 0.1, 0.03), M.darkSteel); h.position.set(0, y, 0.005); slab.add(h); });
       const frameMat = new THREE.MeshStandardMaterial({ map: T.wood, color: 0x8a6a48, roughness: 0.8 });
       const p1 = mesh(new THREE.BoxGeometry(0.14, 2.2, 0.08), frameMat); p1.position.set(s * 2.86, 1.1, -0.74);
       const p2 = p1.clone(); p2.position.z = 0.74;
