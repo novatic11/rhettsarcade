@@ -26,6 +26,15 @@
    "propane_tank",
    "metal_toolbox",
    "Barrel_01"
+  ],
+  "office": [
+   "metal_office_desk",
+   "television_02",
+   "plastic_thermos",
+   "clipboard",
+   "desk_lamp_arm_01",
+   "vintage_stapler",
+   "stationery_supplies"
   ]
  },
  "kb": {
@@ -43,6 +52,12 @@
   "bar_chair_round_01": 1103,
   "barrel_03": 142,
   "propane_tank": 265,
-  "metal_toolbox": 564
+  "metal_toolbox": 564,
+  "television_02": 163,
+  "plastic_thermos": 228,
+  "clipboard": 249,
+  "desk_lamp_arm_01": 851,
+  "vintage_stapler": 276,
+  "stationery_supplies": 225
  }
 }
