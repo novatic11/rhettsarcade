@@ -16,7 +16,7 @@ export const PROPS={
  fun:['boombox','bar_chair_round_01','plastic_monobloc_chair_01','cardboard_box_01'],
  l2:['barrel_03','propane_tank','metal_toolbox','Barrel_01'],
  // Security Office 7's desk and what sits on it (not a level theme: the office build places these itself)
- office:['metal_office_desk','television_02','plastic_thermos','clipboard','desk_lamp_arm_01','vintage_stapler','stationery_supplies']
+ office:['metal_office_desk','television_02','plastic_thermos','clipboard','desk_lamp_arm_01','vintage_stapler']
 };
 
 const get=async url=>{const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r;};
