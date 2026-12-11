@@ -2553,7 +2553,7 @@ const MD = {};
       else {
         const sole = o.sole != null ? o.sole : shade(shoes, 0.6), A = (x, y, z) => an.clone().add(V(x * k, y * k, z * k)), sh2 = { b: sn2, c: shoes };
         S.sph(an, 0.03 * k, { b: sn2, c: o.sock != null ? o.sock : shoes }); S.cap(A(0, -0.045, -0.035), A(0, -0.052, 0.12), 0.04 * k, 0.037 * k, sh2);
-        if (o.plain) S.box(A(0, -0.078, 0.04), [0.041 * k, 0.01 * k, 0.115 * k], { b: sn2, c: sole, round: 0.008 * k });
+        if (o.plain || o.plainShoes) S.box(A(0, -0.078, 0.04), [0.041 * k, 0.01 * k, 0.115 * k], { b: sn2, c: sole, round: 0.008 * k });
         else {
           S.ell(A(0, -0.054, 0.118), [0.04 * k, 0.03 * k, 0.04 * k], { b: sn2, c: shade(shoes, 1.06), k: 0.006 * k, r: 0.3 }); // toe cap
           groove(S, surfRing(S, A(0, -0.05, 0.088), V(0, 0, 1), -Math.PI / 2 - 1.4, -Math.PI / 2 + 1.4, 8, 0, V(0, -1, 0), 0.06 * k), 0.0026 * k, { b: sn2, c: shade(shoes, 0.5) }); // toe-cap seam
@@ -2718,7 +2718,7 @@ const MD = {};
   // that snaps shut like jaws, long noodle-like eel arms ending in sucker mouths with hooked teeth (no fingers),
   // a carved smiley face smeared with blood, and a red balloon tied to the arm by a cord.
   function partyBody(S, col, o) {
-    const H = human(S, { h: o.h || 2.15, skin: col, thin: 1.05, headR: 1.22, head: [0.96, 1.02, 0.98], thigh: o.thigh || 1.45, legLen: o.legLen || 0.98, armLen: 0.55, noHands: true, n: 0.08, jaw: false });
+    const H = human(S, { h: o.h || 2.15, skin: col, thin: 1.05, headR: 1.22, head: [0.96, 1.02, 0.98], thigh: o.thigh || 1.45, legLen: o.legLen || 0.98, armLen: 0.55, noHands: true, n: 0.08, jaw: false, plainShoes: true });
     const k = H.k, dk = shade(col, 0.8);
     ['legL', 'legR'].forEach((n) => { const hp = H.hp[n], kn = H.kn[n], an = H.an[n], sb = n === 'legL' ? 'shinL' : 'shinR'; S.box(lerpV(hp, kn, 0.5), [0.085 * k * (o.legW || 1), 0.2 * k, 0.088 * k * (o.legW || 1)], { b: n, c: col, round: 0.035 * k, k: 0.02 }); S.box(lerpV(kn, an, 0.45), [0.074 * k * (o.legW || 1), 0.19 * k, 0.078 * k * (o.legW || 1)], { b: sb, c: col, round: 0.03 * k, k: 0.02 }); S.box(an.clone().add(V(0, -0.045 * k, 0.04 * k)), [0.06 * k, 0.038 * k, 0.11 * k], { b: sb, c: col, round: 0.025 * k, k: 0.015 }); });
     S.ell(H.tor(0, H.torsoL * 0.62, 0.05 * k), [0.15 * k, 0.17 * k, 0.07 * k], { b: 'torso', c: dk, k: 0.02 });
@@ -2736,6 +2736,8 @@ const MD = {};
     });
     [-1, 1].forEach((s) => { for (let i = 0; i < 4; i++) { const p = H.tor(s * 0.012 * k, H.torsoL * (0.47 + i * 0.065), 0.112 * k); S.cap(p, p.clone().add(V(s * 0.022 * k, -0.012 * k, 0.026 * k)), 0.0065 * k, 0.0012, { b: 'torso', c: 0x2a1a10, k: 0.002, r: 0.3 }); } }); // claw tips at the hatch seam
     S.paint(shade(col, 0.55), 'box', [H.tor(0, H.torsoL * 0.6, 0.11 * k), [0.012 * k, 0.17 * k, 0.05 * k]]); // the seam is a dark, wet line
+    [-1, 1].forEach((s) => welt(S, surfLine(S, H.tor(s * 0.016 * k, H.torsoL * 0.44, 0), H.tor(s * 0.016 * k, H.torsoL * 0.78, 0), V(0, 0, 1), 6, -0.002 * k, 0.25), 0.0055 * k, { b: 'torso', c: shade(col, 0.88), r: 0.3 })); // swollen lips either side of the hatch
+    ['legL', 'legR'].forEach((n) => { const sb = n === 'legL' ? 'shinL' : 'shinR', kn = H.kn[n]; [-1, 1].forEach((j) => groove(S, surfRing(S, kn.clone().add(V(0, j * 0.03 * k, 0)), V(0, 1, 0), -Math.PI * 0.7, Math.PI * 0.7, 8, 0, V(0, 0, -1), 0.15 * k), 0.003 * k, { b: j > 0 ? n : sb, c: shade(col, 0.6) })); }); // rubbery creases behind the knees
     return H;
   }
   function partyFace(S, H, col, frown, mask) {
@@ -2755,6 +2757,7 @@ const MD = {};
     partyFace(S, H, Y, false);
     const k = H.k, wr = H.wr.armL;
     S.bone('balloon', 'foreL', wr);
+    welt(S, arc(V(0, 0, 0), 0.034, 0.034, 0, Math.PI * 2, 16).map((p) => V(0.42 + p.x, 2.4 - 0.255, 0.15 + p.y)), 0.006, { b: 'balloon', c: BC2, k: 0.003 }); // the balloon's rolled neck
     // balloon top ~2.65 m: under the 2.7 m ceilings
     const bc = V(0.42, 2.4, 0.15); S.ell(bc, [0.2, 0.245, 0.2], { b: 'balloon', c: BC, k: 0.02 }); S.cap(bc.clone().add(V(0, -0.24, 0)), bc.clone().add(V(0, -0.29, 0)), 0.03, 0.012, { b: 'balloon', c: BC2 });
     S.chain([bc.clone().add(V(0, -0.29, 0)), V(0.46, 1.85, 0.18), V(0.38, 1.4, 0.14), wr.clone().add(V(0, -0.05 * k, 0))], 0.0035, { b: 'balloon', c: 0xe8e4d8, k: 0.006 });
@@ -3116,6 +3119,11 @@ const MD = {};
       wound(S, c, d, h, Object.assign({ len: len * k, wid: wid * k, dep: 0.008 * k }, W));
       for (let q = 0; q < 4; q++) { const p = S.surf(c, d.clone().add(V((R() - 0.5) * 0.5, (R() - 0.5) * 0.5, (R() - 0.5) * 0.5)), 0.3); if (p) S.sph(p, (0.006 + R() * 0.006) * k, { b: 'torso', c: shade(purple, 0.8), k: 0.006, late: true, r: 0.35 }); } // boiled blisters
     });
+    // stretched sinew: tendons standing out along the long forearms and the neck, knobbed wrist bones, and a bony spine ridge
+    ['armL', 'armR'].forEach((n) => { const fb = n === 'armL' ? 'foreL' : 'foreR', el = H.el[n], wr = H.wr[n], fr = limbFrame(el, wr); [-1, 1].forEach((q) => S.cap(lerpV(el, wr, 0.15).addScaledVector(fr.sd, q * 0.01 * k).addScaledVector(fr.f, 0.016 * k), lerpV(el, wr, 0.95).addScaledVector(fr.sd, q * 0.006 * k).addScaledVector(fr.f, 0.01 * k), 0.005 * k, 0.0035 * k, { b: fb, c: shade(grey, 1.08), k: 0.006 * k })); [-1, 1].forEach((q) => S.sph(wr.clone().addScaledVector(fr.sd, q * 0.017 * k), 0.008 * k, { b: fb, c: shade(grey, 1.12), k: 0.005 * k })); });
+    [-1, 1].forEach((s) => S.cap(H.hc.clone().add(V(s * 0.035 * k, -0.08 * k, 0.01 * k)), H.tor(s * 0.02 * k, T * 0.9, 0.06 * k), 0.007 * k, 0.006 * k, { b: 'torso', c: shade(grey, 1.06), k: 0.007 * k }));
+    for (let i = 0; i < 12; i++) S.ell(H.tor(0, T * (0.08 + i * 0.075), -0.1 * k), [0.012 * k, 0.009 * k, 0.012 * k], { b: 'torso', c: shade(grey, 1.1), k: 0.004 * k });
+    wear(S, surfRing(S, H.tor(0, T * 0.5, 0), H.tor(0, 1, 0).sub(H.tor(0, 0, 0)), 0, Math.PI * 2, 18, 0, V(0, 0, 1), 0.3), R, 0x2c2a2e, 0.03 * k, { p: 0.5 }); // bruised, uneven skin
     ly.flush();
     return S.build('dullers');
   };
@@ -3196,7 +3204,11 @@ const MD = {};
     burn(H.hc.clone().add(V(0.06 * k, -0.12 * k, 0.02 * k)), [0.035 * k, 0.05 * k, 0.04 * k], scar);
     [[0.06, 0.86, 0.09], [0.11, 0.8, 0.07], [0.15, 0.88, 0.04], [0.05, 0.74, 0.1], [0.12, 0.7, 0.08], [0.17, 0.79, 0.02]].forEach(([x, y, z], i) => burn(H.tor(x * k, H.torsoL * y, z * k), [0.05 * k, 0.045 * k, 0.05 * k], i % 2 ? scar2 : scar));
     S.ell(H.tor(0.1 * k, H.torsoL * 0.8, 0.075 * k), [0.06 * k, 0.05 * k, 0.012 * k], { b: 'torso', c: scar, k: 0.03, n: 0.6, r: 0.35 }); // raised scar tissue
-    S.paint(0x2a2620, 'box', [V(0, H.hipY + 0.06 * k, 0), [0.14 * k, 0.012 * k, 0.11 * k]]); // belt line
+    // worn jeans: copper rivets, curved front pockets, stitched back pockets, belt loops
+    [-1, 1].forEach((s) => { const pk = []; for (let i = 0; i <= 5; i++) { const a = (i / 5) * Math.PI * 0.5; pk.push(V(s * (0.055 + Math.sin(a) * 0.06) * k, H.hipY + (0.05 - (1 - Math.cos(a)) * 0.06) * k, 0)); } groove(S, pk.map((p) => S.surf(p, V(s * 0.3, 0, 1), 0.3)).filter(Boolean), 0.003 * k, { b: 'hips', c: 0x1a2232 }); rivets(S, [S.surf(V(s * 0.115 * k, H.hipY + 0.045 * k, 0), V(s * 0.5, 0, 1), 0.3)], 0.005 * k, { b: 'hips', c: 0xb07040, r: 0.25 });
+      const bp = S.surf(V(s * 0.06 * k, H.hipY - 0.02 * k, 0), V(s * 0.2, 0, -1), 0.3); if (bp) { const n = S.norm(bp); boxB(S, bp.clone().addScaledVector(n, 0.002 * k), new THREE.Vector3().crossVectors(n, V(0, 1, 0)), V(0, 1, 0), [0.04 * k, 0.045 * k, 0.003 * k], { b: 'hips', c: shade(jeans, 1.06), k: 0.002 * k, round: 0.003 * k }); }
+      });
+    [-1, 1].forEach((s) => [0.13, 0.03].forEach((x) => { const p = S.surf(V(s * x * k, H.hipY + 0.06 * k, 0), V(s * x * 6, 0, x > 0.1 ? 0.2 : 1), 0.3); if (p) { const n = S.norm(p); S.cap(p.clone().add(V(0, 0.017 * k, 0)).addScaledVector(n, 0.004 * k), p.clone().add(V(0, -0.017 * k, 0)).addScaledVector(n, 0.004 * k), 0.0045 * k, 0.0045 * k, { b: 'hips', c: shade(jeans, 0.92), k: 0.002 * k, late: true }); } })); // belt loops
     ['legL', 'legR'].forEach((n) => { S.paint(0xa8a49a, 'sph', [H.kn[n].clone().add(V(0, 0, 0.035 * k)), 0.045 * k], { n: 0.8, r: 0.95 }); const an = H.an[n]; for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2, p = an.clone().add(V(Math.cos(a) * 0.045 * k, 0.06 * k, Math.sin(a) * 0.045 * k)); S.cap(p, p.clone().add(V(0, -0.02 * k, 0)), 0.005 * k, 0.003 * k, { b: n === 'legL' ? 'shinL' : 'shinR', c: q % 3 ? jeans : 0x8a9aaa, k: 0.003 }); } S.paint(0x5a4a3c, 'ell', [an.clone().add(V(0, -0.06 * k, 0.04 * k)), [0.05 * k, 0.02 * k, 0.1 * k]], { n: 0.6 }); });
     return S.build('wallchild');
   };
@@ -3263,9 +3275,9 @@ const MD = {};
     teeth(S, [fp(H, 0.05 * k, -0.02 * k), fp(H, 0.055 * k, -0.028 * k), fp(H, -0.03 * k, 0.07 * k)], 0.012 * k, 0.003 * k, { b: 'head', c: 0xd8cc9a, dir: V(0, 0, 1) });
     S.chain([fp(H, 0.01 * k, -0.065 * k), fp(H, 0.012 * k, -0.11 * k, 0.005 * k), fp(H, 0.008 * k, -0.15 * k, 0.01 * k)], [0.007 * k, 0.005 * k, 0.003 * k], { b: 'head', c: 0x4a2a10, k: 0.004 });
     eyeball(S, H.hc.clone().add(V(0.07 * k, -0.04 * k, 0.07 * k)), 0.011 * k, { b: 'head', sclera: 0xe8c8b8, iris: 0x3a2a1a, veins: true, dir: V(0.6, 0, 1) });
-    for (let i = 0; i < 26; i++) { const a = i * 2.39996, y = 0.15 + (i / 26) * 0.75; const p = H.tor(Math.cos(a) * 0.13 * k, y * H.torsoL, Math.sin(a) * 0.09 * k); S.sph(p, 0.012 * k, { sub: true, c: 0x3a0a06, k: 0.006 * k, b: 'torso' }); S.paint(ooze, 'cap', [p, p.clone().add(V(0, -0.04 * k, 0)), 0.008 * k, 0.004 * k]); }
+    for (let i = 0; i < 26; i++) { const a = i * 2.39996, y = 0.15 + (i / 26) * 0.75; const p = H.tor(Math.cos(a) * 0.13 * k, y * H.torsoL, Math.sin(a) * 0.09 * k); S.sph(p, 0.016 * k, { c: shade(skin, 0.85), k: 0.004 * k, b: 'torso', late: true }); S.sph(p.clone().add(V(0, 0, 0)), 0.01 * k, { sub: true, c: 0x3a0a06, k: 0.003 * k, b: 'torso' }); S.paint(ooze, 'cap', [p, p.clone().add(V(0, -0.04 * k, 0)), 0.008 * k, 0.004 * k]); }
     for (let i = 0; i < 12; i++) S.chain([H.hc.clone().add(V(Math.sin(i * 2) * 0.06 * k, 0.1 * k, Math.cos(i * 2) * 0.05 * k - 0.03 * k)), H.hc.clone().add(V(Math.sin(i * 2) * 0.09 * k, -0.02 * k, Math.cos(i * 2) * 0.08 * k - 0.05 * k)), H.hc.clone().add(V(Math.sin(i * 2) * 0.1 * k, -0.12 * k, -0.07 * k))], [0.003 * k, 0.003 * k, 0.002 * k], { b: 'head', c: 0x1a120c, k: 0.003 });
-    S.paint(0x5a5444, 'box', [H.tor(0, H.torsoL * 0.25, 0), [0.17 * k, 0.07 * k, 0.12 * k]], { n: 0.6 }); S.paint(0x2a2418, 'box', [H.tor(0.05 * k, H.torsoL * 0.32, 0.05 * k), [0.05 * k, 0.004 * k, 0.1 * k]]);
+    { const up = H.tor(0, 1, 0).sub(H.tor(0, 0, 0)), R2 = rng(15); [0.17, 0.27].forEach((y, j) => layer(S, surfRing(S, H.tor(0, H.torsoL * y, 0), up, 0, Math.PI * 2, 14, 0, V(0, 0, 1), 0.25), 0.045 * k, 0.006 * k, { b: 'torso', c: j ? 0x5a5444 : 0x4e4a3c, k: 0.018 * k, n: 0.5, r: 0.95 })); const hem = surfRing(S, H.tor(0, H.torsoL * 0.33, 0), up, 0, Math.PI * 2, 20, 0, V(0, 0, 1), 0.25); hem.forEach((p, i) => { if (i % 2) S.cap(p, p.clone().add(V((R2() - 0.5) * 0.02 * k, (0.015 + R2() * 0.03) * k, 0)), 0.006 * k, 0.002 * k, { b: 'torso', c: 0x4e4a3c, k: 0.004 * k, r: 0.95 }); }); strap(S, surfRing(S, H.tor(0, H.torsoL * 0.12, 0), up, 0, Math.PI * 2, 20, 0.004 * k, V(0, 0, 1), 0.25), 0.01 * k, 0.003 * k, (m) => m.clone().sub(H.tor(0, m.y - H.hipY, 0)).normalize(), { b: 'torso', c: 0x2a2418, r: 0.6 }); } // a rag wrapped round the waist, tied with cord, frayed at the top edge
     { const a = H.tor(0.12 * k, H.torsoL * 0.5, 0.03 * k), el = a.clone().add(V(0.1 * k, -0.15 * k, 0.07 * k)), wr = el.clone().add(V(0.05 * k, -0.2 * k, 0.07 * k)); S.chain([a, el, wr], [0.026 * k, 0.019 * k, 0.014 * k], { b: 'torso', c: skin, k: 0.014, n: 0.5 }); S.sph(el, 0.02 * k, { b: 'torso', c: shade(skin, 1.1) }); hand(S, wr, { k: k * 0.8, b: 'torso', c: skin, d: V(0.1, -1, 0.3), sv: V(0, 0, 1), n: V(-1, 0, 0), ts: 1, len: 1.2, claw: 0.006, nz: 0.5 }); }
     [[0.08, 0.85], [-0.09, 0.8]].forEach(([x, y]) => { const p = S.surf(H.tor(x * k, H.torsoL * y, 0), V(x * 6, 0.3, 0.4), 0.3); if (p) S.paint(0x4a4234, 'ell', [p, [0.05 * k, 0.04 * k, 0.04 * k]], { n: 0.8, r: 0.9 }); });
     return S.build('wretches');
@@ -3362,8 +3374,10 @@ const MD = {};
     [1, -1].forEach((s) => { const n = s > 0 ? 'arm2L' : 'arm2R'; const a = H.tor(s * 0.13 * k, H.torsoL * 0.48, 0.0); const el = a.clone().add(V(s * 0.27, -0.05, 0.05)), wr = el.clone().add(V(s * 0.24, -0.18, 0.06)); S.bone(n, 'torso', a); S.sph(a, 0.045 * k, { b: n }); S.cap(a, el, 0.045 * k, 0.034 * k, { b: n }); S.cap(el, wr, 0.034 * k, 0.024 * k, { b: n }); hand(S, wr, { k, b: n, c: skin, d: wr.clone().sub(el), sv: V(0, 0, 1), n: V(0, -1, 0), ts: 1, len: 1.2, claw: 0.012, nz: 0.7 }); });
     for (let i = 0; i < 30; i++) S.paint(shade(skin, 1.25), 'sph', [H.tor(Math.sin(i * 2.4) * 0.14 * k, H.torsoL * ((i * 0.033) % 1), Math.cos(i * 2.4) * 0.1 * k), 0.018 * k], { n: 0.8 });
     S.paint(0x4a3a2a, 'ell', [H.tor(0, H.torsoL * 0.7, -0.06 * k), [0.15 * k, 0.12 * k, 0.06 * k]], { n: 0.9 });
+    // hard callus plates over the elbows, knees and knuckles of all four arms
+    [['armL', 'foreL', H.el.armL], ['armR', 'foreR', H.el.armR], ['legL', 'shinL', H.kn.legL.clone().add(V(0, 0, 0.03 * k))], ['legR', 'shinR', H.kn.legR.clone().add(V(0, 0, 0.03 * k))]].forEach(([a, b, p]) => { for (let j = 0; j < 3; j++) S.ell(p.clone().add(V((j - 1) * 0.012 * k, (j - 1) * 0.01 * k, 0)), [0.022 * k, 0.018 * k, 0.022 * k], { b, c: shade(skin, 0.86 + j * 0.06), k: 0.003 * k, n: 0.7, r: 0.98 }); });
     [-1, 1].forEach((s) => { const e = fp(H, s * 0.05 * k, 0.025 * k, -0.025 * k); S.sph(e, 0.045 * k, { b: 'head', c: 0xf0f0e8, e: 0x707070, ei: 1, k: 0.006 * k }); S.paint(0xd8d8d0, 'sph', [e.clone().add(V(0, 0, 0.04 * k)), 0.02 * k]); });
-    [[-0.022, -0.055, 0.6, 1], [0.022, -0.055, -0.6, 1], [-0.045, -0.04, 1.0, 0.8], [0.045, -0.04, -1.0, 0.8]].forEach(([x, y, r, l]) => { const p = fp(H, x * k, y * k, -0.005 * k); S.chain([p, p.clone().add(V(-r * 0.015 * k, -0.04 * k * l, 0.03 * k)), p.clone().add(V(r * 0.006 * k, -0.07 * k * l, 0.02 * k))], [0.012 * k, 0.007 * k, 0.002 * k], { b: 'head', c: 0x3a2e1e, k: 0.004 }); });
+    [[-0.022, -0.055, 0.6, 1], [0.022, -0.055, -0.6, 1], [-0.045, -0.04, 1.0, 0.8], [0.045, -0.04, -1.0, 0.8]].forEach(([x, y, r, l]) => { const p = fp(H, x * k, y * k, -0.005 * k); const m = p.clone().add(V(-r * 0.015 * k, -0.04 * k * l, 0.03 * k)), t = p.clone().add(V(r * 0.006 * k, -0.07 * k * l, 0.02 * k)); S.cap(p, m, 0.012 * k, 0.008 * k, { b: 'head', c: 0x3a2e1e, k: 0.004, r: 0.35, det: 0.3 }); S.sph(m, 0.0085 * k, { b: 'head', c: 0x2a2014, k: 0.002 * k, r: 0.35 }); S.cap(m, t, 0.0075 * k, 0.0015 * k, { b: 'head', c: 0x4a3a24, k: 0.002 * k, r: 0.3, det: 0.2 }); }); // jointed chitin pincers
     { const R = rng(31); for (let i = 0; i < 70; i++) { const a = R() * Math.PI * 2, p = S.surf(H.tor(0, H.torsoL * (0.05 + R() * 0.9), 0), V(Math.cos(a), (R() - 0.5) * 0.4, Math.sin(a)), 0.3); if (!p) continue; const f = skinFrame(S, p, V(R() - 0.5, 1, 0)); S.ell(p, [0.014 * k, 0.012 * k, 0.004 * k], { b: 'torso', c: R() < 0.5 ? shade(skin, 1.15) : shade(skin, 0.8), k: 0.003, rot: f.rot, n: 0.6 }); }
       for (let i = 0; i < 30; i++) { const a = R() * Math.PI, p = S.surf(H.tor(0, H.torsoL * (0.75 + R() * 0.2), 0), V(Math.cos(a), 0.6, -Math.sin(a) * 0.8 - 0.3), 0.3); if (p) S.cap(p, p.clone().add(V((R() - 0.5) * 0.02, 0.02 + R() * 0.02, -0.02)), 0.004 * k, 0.001, { b: 'torso', c: 0x4a3c2c, k: 0.002 }); } } // fur on the shoulders
     const g = S.build('camocrawlers'); const ek = g.userData.emK;
@@ -3384,7 +3398,10 @@ const MD = {};
     S.paint(glove, 'box', [fp(H, 0, -0.068 * k, -0.01 * k), [0.06 * k, 0.008 * k, 0.03 * k]]);
     const top = H.hc.clone().add(V(0, H.hr[1] * 0.9, 0)); S.ell(top, [0.11 * k, 0.012 * k, 0.11 * k], { b: 'head', c: 0x101010, k: 0.008 }); S.cap(top, top.clone().add(V(0, 0.07 * k, 0)), 0.065 * k, 0.06 * k, { b: 'head', c: 0x101010, k: 0.008 });
     S.ell(H.tor(-0.03 * k, H.torsoL * 0.92, 0.07 * k), [0.03 * k, 0.018 * k, 0.012 * k], { b: 'torso', c: 0xc8202a }); S.ell(H.tor(0.03 * k, H.torsoL * 0.92, 0.07 * k), [0.03 * k, 0.018 * k, 0.012 * k], { b: 'torso', c: 0xc8202a });
-    [-1, 1].forEach((s) => S.paint(0xe8d8a8, 'sph', [H.tor(s * 0.04 * k, H.torsoL * 0.15, 0.1 * k), 0.016 * k]));
+    [-1, 1].forEach((s) => { const p = S.surf(H.tor(s * 0.04 * k, H.torsoL * 0.15, 0), V(0, 0, 1), 0.3); if (p) buttons(S, [p], 0.016 * k, { b: 'torso', c: 0xe8d8a8, r: 0.35 }); }); // big buttons on the shorts
+    ['armL', 'armR'].forEach((n, i) => { const f = i ? 'foreR' : 'foreL', w = H.wr[n]; welt(S, arc(V(0, 0, 0), 0.046 * k, 0.046 * k, 0, Math.PI * 2, 14).map((p) => w.clone().add(V(p.x, 0.004 * k, p.y))), 0.009 * k, { b: f, c: 0xe8e2d2, k: 0.003 * k }); const back = w.clone().add(V((i ? 1 : -1) * 0.045 * k, -0.06 * k, 0)); [-1, 0, 1].forEach((q) => groove(S, [back.clone().add(V(0, 0.02 * k, q * 0.012 * k)), back.clone().add(V(0, -0.02 * k, q * 0.012 * k))], 0.0035 * k, { b: f, c: 0x3a3a3a })); }); // rolled glove cuffs and the three stitch lines
+    ['legL', 'legR'].forEach((n) => { const a = H.an[n], sb = n === 'legL' ? 'shinL' : 'shinR'; S.box(a.clone().add(V(0, -0.093 * k, 0.08 * k)), [0.07 * k, 0.012 * k, 0.13 * k], { b: sb, c: 0x1a120a, k: 0.003 * k, round: 0.01 * k, r: 0.85 }); }); // shoe soles
+    { const top = H.hc.clone().add(V(0, H.hr[1] * 0.9, 0)); S.cap(top.clone().add(V(0, 0.008 * k, 0)), top.clone().add(V(0, 0.022 * k, 0)), 0.067 * k, 0.065 * k, { b: 'head', c: 0x5a1010, k: 0.002 * k, r: 0.6 }); } // hat band
     return S.build('animations');
   };
   // Dollface (Entity 34): a 2–3 ft Raggedy-Ann-like cloth doll — fabric body, brown or dark-blonde cloth skin,
@@ -3394,7 +3411,7 @@ const MD = {};
     const H = human(S, { plain: true, h: 0.85, skin: cloth, thin: 1.7, muscle: 0.5, headR: 2.0, head: [1.0, 0.95, 0.88], noHands: true, barefoot: false, shoes: cloth, sole: cloth, n: 0.3, jaw: false, armOut: 0.25 });
     const k = H.k;
     ['armL', 'armR'].forEach((n, i) => { const f = i ? 'foreR' : 'foreL', w = H.wr[n]; S.ell(w.clone().add(V(0, -0.045 * k, 0)), [0.03 * k, 0.05 * k, 0.04 * k], { b: f, c: cloth }); [0xd8a020, 0x2a6aa8, 0xc83030, 0xe8e0d0].forEach((cc, j) => S.box(w.clone().add(V((i ? -1 : 1) * 0.02 * k, -0.07 * k - j * 0.012 * k, (j - 1.5) * 0.02 * k)), [0.006 * k, 0.012 * k, 0.01 * k], { b: f, c: cc, rot: [j, j * 2, 0], round: 0.002, k: 0.002 })); });
-    const seamLine = (a, b) => { S.paint(seam, 'cap', [a, b, 0.004 * k, 0.004 * k]); const n = 6; for (let i = 0; i <= n; i++) { const p = lerpV(a, b, i / n); S.paint(0xe8d8b0, 'sph', [p, 0.006 * k]); } };
+    const seamLine = (a, b) => { const d = V(a.x, 0, a.z).normalize().add(V(0, 0, 0.6)).normalize(), pts = surfLine(S, a.clone().addScaledVector(d, -0.06 * k), b.clone().addScaledVector(d, -0.06 * k), d, 8, 0, 0.3); groove(S, pts, 0.004 * k, { b: 'torso', c: seam }); stitches(S, pts, 0.01 * k, 0.003 * k, { c: 0xe8d8b0, r: 0.9 }); };
     seamLine(H.tor(0, 0.02 * k, 0.1 * k), H.tor(0, H.torsoL * 0.9, 0.1 * k)); ['armL', 'armR'].forEach((n) => seamLine(H.sh[n].clone().add(V(0, 0, 0.04 * k)), H.wr[n].clone().add(V(0, 0, 0.03 * k))));
     [-1, 1].forEach((s) => { const e = fp(H, s * 0.045 * k, 0.02 * k, 0.004 * k); S.ell(e, [0.03 * k, 0.03 * k, 0.012 * k], { b: 'head', c: 0x101010, k: 0.003, n: 0 }); S.paint(0x3a3a3a, 'sph', [e.clone().add(V(0, 0, 0.012 * k)), 0.022 * k]); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => S.sph(e.clone().add(V(a * 0.008 * k, b * 0.008 * k, 0.012 * k)), 0.0045 * k, { sub: true, c: 0x050505, k: 0.001, b: 'head' })); S.chain([e.clone().add(V(-0.012 * k, 0.016 * k, 0.011 * k)), e.clone().add(V(0.012 * k, -0.016 * k, 0.011 * k))], 0.002 * k, { b: 'head', c: 0x8a1a1a, k: 0.001 }); S.paint(0xd06a5a, 'sph', [fp(H, s * 0.075 * k, -0.03 * k), 0.022 * k]); });
     S.paint(0x8a1a1a, 'ell', [fp(H, 0, -0.012 * k), [0.012 * k, 0.01 * k, 0.03 * k]]);
@@ -3403,6 +3420,8 @@ const MD = {};
     for (let i = 0; i < 34; i++) { const a = (i / 34) * Math.PI * 2; if (Math.cos(a) > 0.55) { const top = H.hc.clone().add(V(Math.sin(a) * H.hr[0] * 0.8, H.hr[1] * 0.85, Math.cos(a) * H.hr[2] * 0.6)); S.chain([top, top.clone().add(V(Math.sin(a) * 0.02 * k, -0.02 * k, 0.02 * k)), top.clone().add(V(Math.sin(a) * 0.035 * k, -0.06 * k, 0.03 * k))], 0.009 * k, { b: 'head', c: 0x3a1a0e, k: 0.004 }); continue; } const ox = Math.sin(a), oz = Math.cos(a); const top = H.hc.clone().add(V(ox * H.hr[0] * 0.85, H.hr[1] * 0.55, oz * H.hr[2] * 0.85)); S.chain([top, top.clone().add(V(ox * 0.04 * k, -0.06 * k, oz * 0.04 * k)), top.clone().add(V(ox * 0.06 * k + Math.sin(i * 3) * 0.01, -0.16 * k, oz * 0.06 * k)), top.clone().add(V(ox * 0.07 * k, -0.24 * k, oz * 0.07 * k))], [0.011 * k, 0.01 * k, 0.009 * k, 0.006 * k], { b: 'head', c: i % 2 ? 0x3a1a0e : 0x4a2412, k: 0.003, n: 0.2 }); }
     { const blue = 0x3a5aa8; S.paint(blue, 'box', [H.tor(0, H.torsoL * 0.55, 0), [0.24 * k, H.torsoL * 0.5, 0.2 * k]], { n: 0.3 });
       S.cap(H.tor(0, 0.06 * k, 0), V(0, H.hipY - 0.3 * k, 0.01 * k), 0.1 * k * 1.7, 0.155 * k * 1.7, { b: 'hips', c: blue, k: 0.02, n: 0.3 });
+      { const hem = arc(V(0, 0, 0), 0.155 * k * 1.7 + 0.004 * k, 0.155 * k * 1.7 + 0.004 * k, 0, Math.PI * 2, 28).map((p) => V(p.x, H.hipY - 0.3 * k, 0.01 * k + p.y)); welt(S, hem, 0.012 * k, { b: 'hips', c: 0xf2eee4, k: 0.004 * k }); for (let i = 0; i < 28; i += 2) S.sph(hem[i].clone().add(V(0, -0.01 * k, 0)), 0.012 * k, { b: 'hips', c: 0xf2eee4, k: 0.004 * k }); } // lace hem with scallops
+      welt(S, surfRing(S, H.tor(0, H.torsoL * 0.92, 0), V(0, 1, 0), 0, Math.PI * 2, 16, 0, V(0, 0, 1), 0.2), 0.01 * k, { b: 'torso', c: 0xf2eee4, k: 0.004 * k }); // round collar
       for (let i = 0; i < 26; i++) S.paint(0xe8e0c8, 'sph', [V(Math.sin(i * 2.4) * 0.13 * k * 1.7, H.hipY - (0.02 + (i % 5) * 0.035) * k, Math.cos(i * 2.4) * 0.13 * k * 1.7), 0.008 * k]); // tiny print
       { const p = S.surf(V(0, H.hipY - 0.08 * k, 0), V(0, 0, 1), 0.4); if (p) S.paint(0xf2eee4, 'ell', [p, [0.08 * k * 1.7, 0.13 * k, 0.1 * k]], { r: 0.95 }); }
       ['legL', 'legR'].forEach((n) => { const hp = H.hp[n], an = H.an[n]; for (let j = 0; j < 7; j++) { const c = lerpV(hp, an, 0.35 + j * 0.09); S.paint(j % 2 ? 0xf2ece0 : 0xb81e22, 'box', [c, [0.08 * k * 1.7, 0.022 * k, 0.08 * k * 1.7]]); } });
@@ -3627,7 +3646,8 @@ const MD = {};
     hairCap(S, H, 0x2a1e14, { h: 0.95 });
     // where they burst out: the shirt torn open between the shoulder blades over raw, swollen skin
     const root = H.tor(0, H.torsoL * 0.76, -0.1 * k);
-    S.ell(root, [0.08 * k, 0.07 * k, 0.05 * k], { b: 'torso', c: 0xc89a90, k: 0.03, n: 0.5 }); S.paint(0x7a2020, 'ell', [root.clone().add(V(0, 0, -0.03 * k)), [0.06 * k, 0.05 * k, 0.04 * k]], { n: 0.5 });
+    S.ell(root, [0.08 * k, 0.07 * k, 0.05 * k], { b: 'torso', c: 0xc89a90, k: 0.03, n: 0.5 });
+    { const R2 = rng(62); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, p = S.surf(root.clone().add(V(0, 0, 0.06 * k)), V(Math.cos(a), Math.sin(a), -0.5), 0.3); if (p) S.cap(p, p.clone().add(V(Math.cos(a) * 0.02 * k, Math.sin(a) * 0.02 * k - 0.01 * k * R2(), -0.004 * k)), 0.006 * k, 0.002 * k, { b: 'torso', c: 0x7a7468, k: 0.003 * k, r: 0.95 }); } } // the shirt's torn, frayed edge round the wound S.paint(0x7a2020, 'ell', [root.clone().add(V(0, 0, -0.03 * k)), [0.06 * k, 0.05 * k, 0.04 * k]], { n: 0.5 });
     // four long jointed black legs: up above the shoulders, out, and down to the floor, holding the host up
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], i) => {
       const n = 'back' + i; S.bone(n, 'torso', root);
@@ -3635,6 +3655,8 @@ const MD = {};
       const mt = lerpV(mid, tip, 0.55).add(V(sx * 0.04, 0.05, 0));
       aLeg(S, [b0, cx, kn, mid, mt, tip], 0.034, 0.007, { b: n, c: blk, joint: 0x141212, hair: true });
       S.cap(tip, tip.clone().add(V(sx * 0.01, -0.03, 0)), 0.006, 0.0012, { b: n, c: 0x1a1a1a, k: 0.002 });
+      const fr = limbFrame(b0, cx); welt(S, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((j) => { const a = (j / 8) * Math.PI * 2; return b0.clone().addScaledVector(fr.f, Math.cos(a) * 0.044).addScaledVector(fr.sd, Math.sin(a) * 0.044); }), 0.008, { b: 'torso', c: 0x9a5a52, k: 0.006, r: 0.3 }); // a swollen, wet collar of skin where each leg bursts out
+      [lerpV(kn, mid, 0.5), lerpV(cx, kn, 0.5)].forEach((p, j) => { const f2 = j ? limbFrame(cx, kn) : limbFrame(kn, mid); for (let q = 0; q < 3; q++) S.cap(p.clone().addScaledVector(f2.al, (q - 1) * 0.03), p.clone().addScaledVector(f2.al, (q - 1) * 0.03 + 0.012), 0.026 - j * 0.003, 0.024 - j * 0.003, { b: n, c: 0x101010, k: 0.002, r: 0.25, det: 0.2 }); }); // segment rings on the long plates
     });
     return S.build('leggers');
   };
@@ -3651,6 +3673,8 @@ const MD = {};
     S.ell(fp(H, 0, -0.06 * k, -0.01 * k), [0.025 * k, 0.045 * k, 0.03 * k], { sub: true, c: 0x0a1a1a, k: 0.01, b: 'head', e: 0 });
     [[0.08, 0.45, 0.05, 0.25, 0.3, 0.45], [-0.1, 0.3, 0.04, -0.3, 0.4, 0.3], [0.02, 0.6, -0.08, 0.05, 0.85, -0.35]].forEach(([x, y, z, dx, dy, dz]) => { const a = H.tor(x * k, y * H.torsoL, z * k); S.cap(a, a.clone().add(V(dx * 0.4, dy * 0.4, dz * 0.4)), 0.012, 0.002, { b: 'torso', c: 0x5a4a40, e: 0, k: 0.004 }); });
     for (let i = 0; i < 5; i++) S.sph(H.tor(Math.sin(i * 2) * 0.06 * k, H.torsoL * (0.3 + i * 0.12), 0.1 * k), 0.012 * k, { b: 'torso', c: 0x6a6460, e: 0, k: 0.006 });
+    // what it carries now: a rusted shackle still locked on the left wrist, its broken chain trailing
+    { const w = H.wr.armL, d = w.clone().sub(H.el.armL).normalize(); welt(S, arc(V(0, 0, 0), 0.034 * k, 0.034 * k, 0, Math.PI * 2, 14).map((p) => w.clone().addScaledVector(d, -0.03 * k).add(V(p.x, 0, p.y))), 0.01 * k, { b: 'foreL', c: 0x4a3a2c, e: 0, k: 0.004, r: 0.45 }); rivets(S, [w.clone().addScaledVector(d, -0.03 * k).add(V(0.044 * k, 0, 0))], 0.008 * k, { b: 'foreL', c: 0x5a4a3a, e: 0 }); let p = w.clone().addScaledVector(d, -0.03 * k).add(V(0.04 * k, -0.02 * k, 0)); for (let i = 0; i < 5; i++) { const q = p.clone().add(V(0.01, -0.05, 0.012)); const ax = q.clone().sub(p); welt(S, arc(V(0, 0, 0), 0.016, 0.026, 0, Math.PI * 2, 10).map((c) => lerpV(p, q, 0.5).addScaledVector(i % 2 ? V(1, 0, 0) : V(0, 0, 1), c.x).addScaledVector(ax.clone().normalize(), c.y)), 0.0045, { b: 'foreL', c: 0x3e3226, e: 0, k: 0.002, r: 0.45 }); p = q; } }
     const g = S.build('wraiths'); g.userData.ghost = g.userData.uniMat; return g;
   };
   // Xeroxes (Entity 152): shapeshifters disguised as food, drinks, tools and appliances, with a brittle,
@@ -3713,7 +3737,7 @@ const MD = {};
   // ends of her shoes and the middle of her torso, and red strings holding her wrists, ankles and joints.
   B.gamemaster = () => {
     const S = new Sculpt({ mat: { r: 0.88 }, res: 200 }); const blue = 0x0f2c9a, yel = 0xe0a808, wood = 0x8a5228, red = 0xb00c0c, dark = 0x060608, seam = 0x05050a;
-    const H = human(S, { h: 1.76, skin: wood, shirt: blue, sleeve: blue, longSleeve: true, pants: blue, shoes: blue, sole: dark, handC: wood, headC: dark, neckC: wood, head: [1.0, 1.02, 0.92], thin: 0.94, belly: 1.06, hipW: 1.05, armOut: 0.12, elbowBend: 0.2, noNavel: true, jaw: false, n: 0.22, handThick: 0.95, cuff: yel });
+    const H = human(S, { h: 1.76, skin: wood, shirt: blue, sleeve: blue, longSleeve: true, pants: blue, shoes: blue, sole: dark, handC: wood, headC: dark, neckC: wood, head: [1.0, 1.02, 0.92], thin: 0.94, belly: 1.06, hipW: 1.05, armOut: 0.12, elbowBend: 0.2, noNavel: true, jaw: false, n: 0.22, handThick: 0.95, cuff: yel, plainShoes: true });
     const k = H.k, hc = H.hc, hr = H.hr, T = H.torsoL;
     // harlequin patchwork: yellow right half of the torso, yellow left leg + right sleeve (opposites stay blue)
     S.paint(yel, 'box', [H.tor(-0.13 * k, T * 0.5, 0), [0.13 * k, T * 0.62, 0.22 * k]]);
@@ -3722,7 +3746,7 @@ const MD = {};
     // diamonds of the opposite colour on each half, plus stitched seams
     [[0.065, 0.66, yel], [0.065, 0.36, yel], [-0.065, 0.66, blue], [-0.065, 0.36, blue]].forEach(([x, y, c]) => S.paint(c, 'box', [H.tor(x * k, T * y, 0.1 * k), [0.036 * k, 0.036 * k, 0.12 * k]], { rot: [0, 0, Math.PI / 4] }));
     S.paint(seam, 'box', [H.tor(0, T * 0.5, 0.05 * k), [0.0035 * k, T * 0.62, 0.2 * k]]);
-    for (let i = 0; i < 9; i++) S.paint(0xd8d0b8, 'box', [H.tor(0.008 * k, T * (0.1 + i * 0.1), 0.12 * k), [0.006 * k, 0.0025 * k, 0.02 * k]], { rot: [0, 0, 0.6] });
+    { const up = H.tor(0, 1, 0).sub(H.tor(0, 0, 0)), cs = surfLine(S, H.tor(0, T * 0.05, 0), H.tor(0, T * 0.88, 0), V(0, 0, 1), 10, 0, 0.25); groove(S, cs, 0.0035 * k, { b: 'torso', c: seam }); stitches(S, cs, 0.009 * k, 0.0026 * k, { b: 'torso', c: 0xd8d0b8, r: 0.8 }); const bs = surfLine(S, H.tor(0, T * 0.05, 0), H.tor(0, T * 0.88, 0), V(0, 0, -1), 10, 0, 0.25); groove(S, bs, 0.0035 * k, { b: 'torso', c: seam }); stitches(S, bs, 0.009 * k, 0.0026 * k, { b: 'torso', c: 0xd8d0b8, r: 0.8 }); } // the patchwork halves sewn together front and back
     S.paint(seam, 'box', [V(0, H.hipY * 0.5, 0), [0.003 * k, H.hipY * 0.55, 0.2 * k]]);
     // red pom-pom buttons down the middle of her torso
     for (let i = 0; i < 3; i++) S.sph(H.tor(0, T * (0.3 + i * 0.18), 0.118 * k), 0.026 * k, { b: 'torso', c: red, k: 0.006, r: 0.35, det: 0.1 });
@@ -3734,6 +3758,10 @@ const MD = {};
       // curled jester shoe tip with a red ball
       const tip = [an.clone().add(V(0, -0.06 * k, 0.1 * k)), an.clone().add(V(0, -0.055 * k, 0.18 * k)), an.clone().add(V(0, -0.02 * k, 0.24 * k)), an.clone().add(V(0, 0.03 * k, 0.245 * k)), an.clone().add(V(0, 0.055 * k, 0.215 * k))];
       S.chain(tip, [0.04 * k, 0.03 * k, 0.019 * k, 0.012 * k, 0.008 * k], { b: sn, c: li ? blue : yel, k: 0.01 }); S.sph(tip[4].clone().add(V(0, 0.012 * k, -0.01 * k)), 0.024 * k, { b: sn, c: red, k: 0.004, r: 0.35 }); });
+    // wooden ball joints at the elbows and knees, with a red string tied round each
+    [['foreL', H.el.armL], ['foreR', H.el.armR], ['shinL', H.kn.legL], ['shinR', H.kn.legR]].forEach(([b, p]) => welt(S, arc(V(0, 0, 0), 0.05 * k, 0.05 * k, 0, Math.PI * 2, 14).map((q) => p.clone().add(V(q.x, 0, q.y))), 0.0045 * k, { b, c: red, k: 0.002 * k, r: 0.5 }));
+    // wood grain down the fingers of the carved hands
+    ['foreL', 'foreR'].forEach((b, i) => { const n = i ? 'armR' : 'armL', wr = H.wr[n], d = wr.clone().sub(H.el[n]).normalize(); for (let j = 0; j < 3; j++) S.paint(shade(wood, 0.7), 'cap', [wr.clone().addScaledVector(d, 0.02 * k).add(V(0, 0, (j - 1) * 0.012 * k)), wr.clone().addScaledVector(d, 0.09 * k).add(V(0, 0, (j - 1) * 0.014 * k)), 0.0025 * k, 0.0025 * k], { r: 0.5 }); });
     // head: a dark glass screen with a bezel
     S.ell(hc.clone().add(V(0, 0, hr[2] * 0.9)), [hr[0] * 0.86, hr[1] * 0.8, 0.036 * k], { b: 'head', c: 0x020203, k: 0.01, r: 0.06, det: 0 });
     { const rim = []; for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; rim.push(hc.clone().add(V(Math.cos(a) * hr[0] * 0.88, Math.sin(a) * hr[1] * 0.82, hr[2] * 0.93))); } S.chain(rim, 0.009 * k, { b: 'head', c: 0x2a2a36, k: 0.004, r: 0.3 }); }
@@ -3813,6 +3841,7 @@ const MD = {};
       const hp = H.hp[n], kn = H.kn[n], cut = lerpV(hp, kn, i ? 0.56 : 0.47); S.cap(hp.clone().add(V(0, 0.03 * k, 0)), cut, 0.076 * k, 0.066 * k, { b: n, c: jeans, k: 0.012, n: 0.35, r: 0.9, det: 0.45 });
       for (let q = 0; q < 20; q++) { const a = (q / 20) * Math.PI * 2, p = cut.clone().add(V(Math.cos(a) * 0.064 * k, 0.004 * k, Math.sin(a) * 0.062 * k)), L = (0.008 + R() * 0.05) * k; S.cap(p, p.clone().add(V(Math.cos(a) * 0.004, -L, Math.sin(a) * 0.004)), 0.006 * k, 0.0025 * k, { b: n, c: q % 4 ? jeans : 0x8a8e96, k: 0.003, r: 0.9 }); }
     });
+    welt(S, surfRing(S, V(0, H.hipY + 0.07 * k, 0), V(0, 1, 0), 0, Math.PI * 2, 24, 0, V(0, 0, 1), 0.25), 0.011 * k, { b: 'hips', c: shade(jeans, 0.85), r: 0.9 }); groove(S, surfLine(S, V(0.012 * k, H.hipY + 0.04 * k, 0), V(0.012 * k, H.hipY - 0.07 * k, 0), V(0, 0, 1), 4, 0, 0.25), 0.003 * k, { b: 'hips', c: 0x10141e }); [-1, 1].forEach((s) => rivets(S, [S.surf(V(s * 0.115 * k, H.hipY + 0.045 * k, 0), V(s * 0.5, 0, 1), 0.3)], 0.005 * k, { b: 'hips', c: 0xa06a40 })); // waistband, fly and copper rivets
     // T-shirt with the sleeves torn off: frayed armholes
     ['armL', 'armR'].forEach((n) => { const sh = H.sh[n], ua = limbFrame(sh, H.el[n]); for (let q = 0; q < 14; q++) { const a = (q / 14) * Math.PI * 2, d = ua.f.clone().multiplyScalar(Math.cos(a)).addScaledVector(ua.sd, Math.sin(a)), p = sh.clone().addScaledVector(ua.al, 0.035 * k).addScaledVector(d, 0.046 * k); S.cap(p, p.clone().addScaledVector(ua.al, (0.01 + R() * 0.03) * k), 0.008 * k, 0.003 * k, { b: 'torso', c: shirt, k: 0.004, r: 0.9 }); } });
     // ---------- everything below is painted / cut onto the finished skin
