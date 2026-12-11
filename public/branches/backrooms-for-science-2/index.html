@@ -2579,6 +2579,35 @@ const MD = {};
   function teeth(S, pts, len, r, o) { pts.forEach((p, i) => { const l = Array.isArray(len) ? len[i % len.length] : len; S.cap(p, p.clone().add(o.dir.clone().multiplyScalar(l)), r, 0.0012, { b: o.b, c: o.c != null ? o.c : 0xeeeadc, k: 0.002, e: o.e || 0, ei: o.ei || 2, r: 0.22, det: 0.05, late: true }); }); }
   const arc = (c, rx, ry, a0, a1, n, z = 0) => { const out = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; out.push(c.clone().add(V(Math.cos(a) * rx, Math.sin(a) * ry, z))); } return out; };
 
+  // ---- construction kit: crisp, separately-made parts (seams, stitching, straps, rivets, layered patches, wear)
+  // rotation for a part whose local x runs along ax and local y toward ay
+  const rotXY = (ax, ay) => { const x = ax.clone().normalize(), y = ay.clone().addScaledVector(x, -ay.dot(x)); if (y.lengthSq() < 1e-6) y.set(0, 1, 0).addScaledVector(x, -x.y); y.normalize(); const z = new THREE.Vector3().crossVectors(x, y); const e = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); return [e.x, e.y, e.z]; };
+  // oriented box: h = half sizes along (ax, ay, ax×ay)
+  function boxB(S, c, ax, ay, h, o = {}) { return S.box(P3(c), h, Object.assign({ round: Math.min(...h) * 0.35 }, o, { rot: rotXY(ax, ay) })); }
+  // points on the skin around an axis: ring of rays from c (inside) in the plane ⟂ up, angles a0..a1
+  function surfRing(S, c, up, a0, a1, n, lift = 0, fwd = V(0, 0, 1), maxD = 0.5) { const u = up.clone().normalize(), f = fwd.clone().addScaledVector(u, -fwd.dot(u)).normalize(), sd = new THREE.Vector3().crossVectors(u, f); const out = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n, d = f.clone().multiplyScalar(Math.cos(a)).addScaledVector(sd, Math.sin(a)), p = S.surf(c, d, maxD, 0.004); if (p) out.push(p.addScaledVector(d, lift)); } return out; }
+  // points on the skin along a line a→b (rays from the line toward dir)
+  function surfLine(S, a, b, dir, n, lift = 0, maxD = 0.5) { const out = []; for (let i = 0; i <= n; i++) { const p = S.surf(lerpV(a, b, i / n), dir, maxD, 0.004); if (p) out.push(p.addScaledVector(dir.clone().normalize(), lift)); } return out; }
+  // a pressed seam groove through skin points
+  function groove(S, pts, r, o = {}) { for (let i = 0; i < pts.length - 1; i++) S.cap(pts[i], pts[i + 1], r, r, Object.assign({ sub: true, k: r * 0.6, c: 0x202020 }, o)); }
+  // raised welt / piping / hem lip through skin points
+  function welt(S, pts, r, o = {}) { for (let i = 0; i < pts.length - 1; i++) S.cap(pts[i], pts[i + 1], r, r, Object.assign({ k: r * 0.5 }, o)); }
+  // cross-stitches over a line of skin points (sutures, thread); w = half width
+  function stitches(S, pts, w, r, o = {}) {
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], t = b.clone().sub(a), m = lerpV(a, b, 0.5), n = S.norm(m), x = new THREE.Vector3().crossVectors(n, t).normalize(); const lift = n.clone().multiplyScalar(r * 0.5);
+      S.cap(m.clone().addScaledVector(x, w).add(lift), m.clone().addScaledVector(x, -w).add(lift), r, r, Object.assign({ c: 0x18120c, k: r * 0.4, r: 0.5, det: 0.2, late: true }, o)); }
+  }
+  // flat strap through points: w half width, th half thickness, nrm = outward hint
+  function strap(S, pts, w, th, nrm, o = {}) { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = a.distanceTo(b); const n = typeof nrm === 'function' ? nrm(lerpV(a, b, 0.5)) : nrm; boxB(S, lerpV(a, b, 0.5), b.clone().sub(a), new THREE.Vector3().crossVectors(n, b.clone().sub(a)), [L / 2 + th, w, th], Object.assign({ round: th * 0.8, k: th }, o)); } }
+  // domed rivets / bolt heads / buttons at points, facing the skin normal
+  function rivets(S, pts, r, o = {}) { pts.forEach((p) => { if (!p) return; const n = S.norm(p); S.ell(p.clone().addScaledVector(n, r * 0.15), [r, r, r * 0.55], Object.assign({ c: 0x6a6660, k: r * 0.3, r: 0.3, det: 0.15, late: true, rot: rotXY(new THREE.Vector3().crossVectors(n, V(0.31, 0.94, 0.13)), new THREE.Vector3().crossVectors(n, new THREE.Vector3().crossVectors(n, V(0.31, 0.94, 0.13)))) }, o)); }); }
+  // sewn-through button: dome with two thread holes
+  function buttons(S, pts, r, o = {}) { rivets(S, pts, r, Object.assign({ c: 0xd8d2c4, r: 0.25 }, o)); pts.forEach((p) => { if (!p) return; const n = S.norm(p); [-1, 1].forEach((q) => S.paint(0x14100c, 'sph', [p.clone().addScaledVector(n, r * 0.6).add(V(q * r * 0.35, 0, 0)), r * 0.2])); }); }
+  // a separate layer laid over the skin (patch of stolen skin, a pad, a bandage): flat discs along the normal
+  function layer(S, pts, r, th, o = {}) { pts.forEach((p) => { if (!p) return; const f = skinFrame(S, p, V(0, 1, 0)); S.ell(p.clone().addScaledVector(f.n, th * 0.2), Array.isArray(r) ? [r[0], r[1], th] : [r, r, th], Object.assign({ k: th * 0.6 }, o, { rot: f.rot })); }); }
+  // wear, grime and discolouration: soft paint blotches scattered over skin points
+  function wear(S, pts, R, c, r, o = {}) { pts.forEach((p) => { if (p && R() < (o.p || 0.6)) S.paint(c, 'ell', [p, [r * (0.5 + R()), r * (0.5 + R()), r * (0.5 + R())]], { rot: [R() * 3, R() * 3, R() * 3], r: o.r != null ? o.r : 0.9, det: o.det != null ? o.det : 0.7 }); }); }
+
   // ---- creature kit: muscled limbs and jointed arthropod legs (oriented with limbFrame/ellF, like the human body)
   // fore/upper limb a→b→c with muscle masses; o: { b1, b2 bones, c colour, joint colour, t thickness }
   function mLimb(S, a, b, c, o) {
@@ -2769,25 +2798,40 @@ const MD = {};
   // Skin-Stealer (Entity 10): tall and large, pale yellow true form with sunken white eyes and skin covered in
   // tiny sucker-like bumps; stolen human skin is pulled over the body like an ill-fitting suit.
   B.skinstealer = () => {
-    const S = new Sculpt({ mat: { r: 0.55 } }); const Y = 0xe1d48e, hum = 0xd29a78, raw = 0x8a2a20;
+    const S = new Sculpt({ mat: { r: 0.55 }, res: 175 }); S.lumpy = 0.25; const Y = 0xe1d48e, hum = 0xd29a78, raw = 0x8a2a20, thread = 0x1e140c;
     const H = human(S, { h: 2.4, skin: Y, thin: 0.95, muscle: 1.15, armLen: 1.22, hunch: 0.18, head: [0.84, 1.18, 0.95], fingers: 1.35, claw: 0.012, nail: 0x6a5a30, handK: 1.25, n: 0.25, barefoot: true, toeClaw: 0.01 });
-    const k = H.k;
+    const k = H.k, R = rng(10), up = H.tor(0, 1, 0).sub(H.tor(0, 0, 0)).normalize(), fwd = H.tor(0, 0, 1).sub(H.tor(0, 0, 0)).normalize();
     for (let i = 0; i < 140; i++) { const a = i * 2.39996, y = (i / 140) * H.torsoL; S.paint(shade(Y, 0.82), 'sph', [H.tor(Math.cos(a) * 0.14 * k, y, Math.sin(a) * 0.1 * k), 0.007 * k]); }
-    // stolen human skin draped over shoulders, chest and one side of the face, with torn raw edges
-    S.ell(H.tor(0.02 * k, H.torsoL * 0.7, 0.012 * k), [0.15 * k, 0.12 * k, 0.106 * k], { b: 'torso', c: hum, k: 0.015, n: 0.2 });
-    S.ell(H.tor(0.04 * k, H.torsoL * 0.36, 0.06 * k), [0.08 * k, 0.12 * k, 0.05 * k], { b: 'torso', c: hum, k: 0.03, n: 0.2 });
-    S.paint(raw, 'box', [H.tor(0.02 * k, H.torsoL * 0.55, 0.06 * k), [0.17 * k, 0.012 * k, 0.12 * k]], { n: 0.5 });
-    S.cap(H.sh.armR, lerpV(H.sh.armR, H.el.armR, 0.7), 0.05 * k, 0.04 * k, { b: 'armR', c: hum, k: 0.012 });
-    S.paint(raw, 'sph', [lerpV(H.sh.armR, H.el.armR, 0.7), 0.045 * k], { n: 0.5 });
-    S.ell(fp(H, -0.03 * k, -0.02 * k, -0.02 * k), [0.06 * k, 0.09 * k, 0.04 * k], { b: 'head', c: hum, k: 0.012 });
-    S.ell(fp(H, -0.045 * k, -0.11 * k, -0.03 * k), [0.045 * k, 0.035 * k, 0.03 * k], { b: 'head', c: hum, k: 0.03 });
+    // true form under the suit: tendons standing out along the forearms, ribs pressing through the bare flank
+    ['armL', 'armR'].forEach((a) => { const fb = a === 'armL' ? 'foreL' : 'foreR', el = H.el[a], wr = H.wr[a], s = a === 'armL' ? 1 : -1; [-1, 1].forEach((q) => S.cap(lerpV(el, wr, 0.2).add(V(q * 0.012 * k, 0, 0.022 * k)), lerpV(el, wr, 0.95).add(V(q * 0.008 * k, 0, 0.012 * k)), 0.0065 * k, 0.0045 * k, { b: fb, c: shade(Y, 1.04), k: 0.008 * k })); S.cap(lerpV(el, wr, 0.1).add(V(s * 0.02 * k, 0, -0.01 * k)), lerpV(el, wr, 0.85).add(V(s * 0.012 * k, 0, -0.008 * k)), 0.006 * k, 0.004 * k, { b: fb, c: shade(Y, 0.96), k: 0.008 * k }); });
+    for (let i = 0; i < 5; i++) { const y = H.torsoL * (0.62 - i * 0.075), pts = surfRing(S, H.tor(0, y, 0), up, -2.2, -1.0, 6, -0.004 * k, fwd, 0.25); welt(S, pts, 0.0075 * k, { b: 'torso', c: shade(Y, 1.03) }); }
+    // stolen human skin pulled over the shoulders, chest and right arm like an ill-fitting suit: a separate layer with a sutured hem and raw edges
+    const suit = { b: 'torso', c: hum, n: 0.15, r: 0.5, k: 0.03 * k };
+    for (let yi = 0; yi < 6; yi++) { const y = H.torsoL * (0.42 + yi * 0.085); layer(S, surfRing(S, H.tor(0, y, 0), up, -1.2, 1.75, 9, 0, fwd, 0.17 * k), 0.06 * k, 0.008 * k, suit); }
+    [-1, 1].forEach((s) => layer(S, surfLine(S, H.tor(s * 0.05 * k, H.torsoL * 0.92, 0), H.tor(s * 0.17 * k, H.torsoL * 0.88, 0), up, 3, 0, 0.2), 0.045 * k, 0.007 * k, suit)); // over the shoulders
+    layer(S, surfRing(S, H.tor(0.03 * k, H.torsoL * 0.3, 0), up, -0.5, 1.0, 4, 0, fwd, 0.3), [0.06 * k, 0.08 * k], 0.008 * k, suit); // a flap hanging down over the belly
+    { const sh = H.sh.armR, el = H.el.armR, fr = limbFrame(sh, el); for (let i = 0; i < 4; i++) layer(S, surfRing(S, lerpV(sh, el, 0.1 + i * 0.2), fr.al, 0, Math.PI * 2, 7, 0, fr.f, 0.12), 0.045 * k, 0.008 * k, { b: 'armR', c: hum, n: 0.15, r: 0.5, k: 0.025 * k }); }
+    // the hem: crude dark sutures and a raw, wet edge where the skin ends
+    { const hem = surfRing(S, H.tor(0, H.torsoL * 0.41, 0), up, -1.2, 1.75, 16, 0, fwd, 0.2 * k); welt(S, hem, 0.007 * k, { b: 'torso', c: raw, r: 0.25, det: 0.2 }); stitches(S, hem.filter((_, i) => i % 1 === 0), 0.014 * k, 0.0032 * k, { b: 'torso', c: thread }); }
+    { const sh = H.sh.armR, el = H.el.armR, fr = limbFrame(sh, el), cuff = surfRing(S, lerpV(sh, el, 0.74), fr.al, 0, Math.PI * 2, 12, 0, fr.f, 0.12); welt(S, cuff, 0.0065 * k, { b: 'armR', c: raw, r: 0.25 }); stitches(S, cuff, 0.012 * k, 0.003 * k, { b: 'armR', c: thread }); }
+    stitches(S, surfLine(S, H.tor(0.0, H.torsoL * 0.85, 0), H.tor(0.0, H.torsoL * 0.45, 0), fwd, 7), 0.016 * k, 0.0032 * k, { b: 'torso', c: thread }); // the front seam where it was sewn shut
+    [-1, 1].forEach((s) => stitches(S, surfLine(S, H.tor(s * 0.03 * k, H.torsoL * 0.93, 0), H.tor(s * 0.15 * k, H.torsoL * 0.9, 0), up, 5), 0.012 * k, 0.003 * k, { b: 'torso', c: thread })); // shoulder seams
+    S.paint(0xb67a60, 'ell', [H.tor(0.04 * k, H.torsoL * 0.62, 0.11 * k), [0.012 * k, 0.012 * k, 0.03 * k]]); S.paint(0xb67a60, 'ell', [H.tor(-0.09 * k, H.torsoL * 0.62, 0.1 * k), [0.012 * k, 0.012 * k, 0.03 * k]]); // the previous owner's nipples, off-centre
+    wear(S, surfRing(S, H.tor(0, H.torsoL * 0.6, 0), up, -1.3, 1.8, 14, 0, fwd, 0.3), R, 0x9a6a54, 0.03 * k, { p: 0.5 }); // blotchy, bruised and drying
+    // a stolen face stretched over the left side of the head, held on by stitches
+    S.ell(fp(H, -0.03 * k, -0.02 * k, -0.016 * k), [0.06 * k, 0.09 * k, 0.04 * k], { b: 'head', c: hum, k: 0.005 * k, r: 0.5 });
+    S.ell(fp(H, -0.045 * k, -0.11 * k, -0.026 * k), [0.045 * k, 0.035 * k, 0.03 * k], { b: 'head', c: hum, k: 0.012 * k, r: 0.5 });
     S.paint(raw, 'box', [fp(H, 0.02 * k, 0, 0), [0.006 * k, 0.1 * k, 0.05 * k]]);
     face(S, H, { skin: Y, sclera: 0xf4f2e6, iris: false, pupil: false, eyeE: 0xffffff, eyeEi: 0.25, socketH: 1.5, socket: 0x3a3418, nose: 0.6, mouth: 'open', mouthW: 1.4, mouthH: 0.6, mouthC: 0x200808 });
-    [-1, 1].forEach((s) => S.ell(fp(H, s * 0.034 * k, 0.012 * k, -0.012 * k), [0.026 * k, 0.026 * k, 0.03 * k], { sub: true, c: 0x2a2410, k: 0.012 * k, b: 'head' }));
-    teeth(S, arc(V(0, 0, 0), 0.03 * k, 0.001, Math.PI, 0, 8).map((p) => fp(H, p.x, -0.049 * k, -0.01 * k)), 0.012 * k, 0.003 * k, { b: 'head', dir: V(0, -1, 0) });
-    { const R = rng(10); for (let i = 0; i < 22; i++) { const top = H.hc.clone().add(V(-0.025 * k - (i % 6) * 0.01 * k, H.hr[1] * (0.7 - (i % 4) * 0.08), (Math.floor(i / 6) - 1.5) * 0.03 * k)); S.chain([top, top.clone().add(V(-0.03 * k, -0.06 * k, 0.01 * k)), top.clone().add(V(-0.04 * k - R() * 0.02 * k, -(0.14 + R() * 0.08) * k, 0.012 * k))], [0.005 * k, 0.004 * k, 0.002 * k], { b: 'head', c: 0x3a2818, k: 0.003, r: 0.5 }); }
-      for (let i = 0; i < 70; i++) { const a = R() * Math.PI * 2, p = S.surf(H.tor(0, H.torsoL * (0.05 + R() * 0.85), 0), V(Math.cos(a), 0, Math.sin(a)), 0.3); if (p) S.sph(p, 0.0042 * k, { sub: true, c: shade(Y, 0.72), k: 0.002, b: 'torso' }); } // sucker cups
-      for (let i = 0; i < 8; i++) { const p = S.surf(H.tor((-0.12 + i * 0.035) * k, H.torsoL * 0.55, 0), V(0, 0, 1), 0.3); if (p) S.paint(0xe4e0d0, 'cap', [p, p.clone().add(V(0, -(0.04 + R() * 0.06) * k, 0.004)), 0.005 * k, 0.003 * k], { r: 0.1, det: 0.05 }); } } // clear, watery blood from the raw seam
+    [-1, 1].forEach((s) => S.ell(fp(H, s * 0.034 * k, 0.012 * k, -0.012 * k), [0.026 * k, 0.026 * k, 0.03 * k], { sub: true, c: 0x2a2410, k: 0.008 * k, b: 'head' }));
+    stitches(S, [-0.09, -0.06, -0.03, 0, 0.03, 0.06].map((y) => fp(H, 0.02 * k, y * k, 0.002 * k)), 0.009 * k, 0.0026 * k, { b: 'head', c: thread });
+    stitches(S, [-0.085, -0.07, -0.055, -0.04].map((x) => fp(H, x * k, 0.075 * k, 0.0)), 0.009 * k, 0.0026 * k, { b: 'head', c: thread });
+    teeth(S, arc(V(0, 0, 0), 0.03 * k, 0.001, Math.PI, 0, 8).map((p) => fp(H, p.x, -0.049 * k, -0.01 * k)), 0.012 * k, 0.003 * k, { b: 'head', dir: V(0, -1, 0), c: 0xd8cfae });
+    { for (let i = 0; i < 22; i++) { const top = H.hc.clone().add(V(-0.025 * k - (i % 6) * 0.01 * k, H.hr[1] * (0.7 - (i % 4) * 0.08), (Math.floor(i / 6) - 1.5) * 0.03 * k)); S.chain([top, top.clone().add(V(-0.03 * k, -0.06 * k, 0.01 * k)), top.clone().add(V(-0.04 * k - R() * 0.02 * k, -(0.14 + R() * 0.08) * k, 0.012 * k))], [0.005 * k, 0.004 * k, 0.002 * k], { b: 'head', c: 0x3a2818, k: 0.003, r: 0.5 }); }
+      // sucker cups: a raised rim with a pit, scattered over the bare yellow skin
+      for (let i = 0; i < 46; i++) { const a = R() * Math.PI * 2; const p = S.surf(H.tor(0, H.torsoL * (0.05 + R() * 0.85), 0), V(Math.cos(a), 0, Math.sin(a)), 0.3); if (!p) continue; S.sph(p, 0.0095 * k, { b: 'torso', c: shade(Y, 0.9), k: 0.003 * k, late: true }); S.sph(p.clone().addScaledVector(S.norm(p), 0.004 * k), 0.0058 * k, { sub: true, c: 0x5a4020, k: 0.002 * k, b: 'torso' }); }
+      ['armL', 'armR'].forEach((a) => { const fb = a === 'armL' ? 'foreL' : 'foreR', fr = limbFrame(H.el[a], H.wr[a]); for (let i = 0; i < 6; i++) { const ang = R() * Math.PI * 2, p = S.surf(lerpV(H.el[a], H.wr[a], 0.2 + R() * 0.6), fr.f.clone().multiplyScalar(Math.cos(ang)).addScaledVector(fr.sd, Math.sin(ang)), 0.12); if (!p) continue; S.sph(p, 0.008 * k, { b: fb, c: shade(Y, 0.9), k: 0.003 * k, late: true }); S.sph(p.clone().addScaledVector(S.norm(p), 0.0035 * k), 0.005 * k, { sub: true, c: 0x5a4020, k: 0.002 * k, b: fb }); } });
+      for (let i = 0; i < 8; i++) { const p = S.surf(H.tor((-0.12 + i * 0.035) * k, H.torsoL * 0.41, 0), V(0, 0, 1), 0.3); if (p) S.paint(0xe4e0d0, 'cap', [p, p.clone().add(V(0, -(0.04 + R() * 0.06) * k, 0.004)), 0.005 * k, 0.003 * k], { r: 0.1, det: 0.05 }); } } // clear, watery blood weeping from the raw hem
     return S.build('skinstealer');
   };
   // Hound (Entity 8). Wikidot: a "sickly skinny" humanoid built for travel on all fours, long black hair on the head that
