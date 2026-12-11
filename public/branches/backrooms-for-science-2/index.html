@@ -1857,17 +1857,8 @@ const W = {};
     W.doors = {};
     [['L', -1], ['R', 1]].forEach(([k, s]) => {
       const g = new THREE.Group();
-      // 2.0: a flimsy hollow-core wooden door on hinges, swinging out into the hall (it used to be a steel shutter that dropped from the ceiling)
-      const open = s * 1.5, slab = new THREE.Group(); slab.position.set(s * 2.97, 0, -0.72); slab.rotation.y = open; g.add(slab);
-      if (!T.doorWood) { T.doorWood = T.wood.clone(); T.doorWood.wrapS = T.doorWood.wrapT = THREE.RepeatWrapping; T.doorWood.repeat.set(3, 3); T.doorWood.needsUpdate = true; }
-      const wm = new THREE.MeshStandardMaterial({ map: T.doorWood, color: 0xc4a47c, roughness: 0.85 });
-      const leaf = mesh(new THREE.BoxGeometry(0.04, 2.14, 1.42), wm, { cast: true }); leaf.position.set(0, 1.08, 0.72); leaf.rotation.x = 0.004; slab.add(leaf);
-      const pm = new THREE.MeshStandardMaterial({ map: T.doorWood, color: 0xa88660, roughness: 0.9 });
-      [-1, 1].forEach((f) => [[1.5, 0.88], [0.56, 0.78]].forEach(([y, h]) => [0.38, 1.06].forEach((z) => { const p = mesh(new THREE.BoxGeometry(0.01, h, 0.5), pm); p.position.set(f * 0.024, y, z); slab.add(p); })));
-      const brass = new THREE.MeshStandardMaterial({ color: 0xd8b25a, roughness: 0.4, metalness: 0.3 });
-      [-1, 1].forEach((f) => { const k = mesh(new THREE.SphereGeometry(0.032, 12, 8), brass); k.position.set(f * 0.075, 1.0, 1.3); const nk = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 8), brass); nk.rotation.z = Math.PI / 2; nk.position.set(f * 0.045, 1.0, 1.3); slab.add(k, nk); });
-      [0.32, 1.82].forEach((y) => { const h = mesh(new THREE.BoxGeometry(0.05, 0.1, 0.03), M.darkSteel); h.position.set(0, y, 0.005); slab.add(h); });
-      const frameMat = new THREE.MeshStandardMaterial({ map: T.wood, color: 0x8a6a48, roughness: 0.8 });
+      const slab = mesh(new THREE.BoxGeometry(0.07, 2.22, 1.44), M.door, { cast: true }); slab.position.set(s * 2.99, 3.1, 0); g.add(slab);
+      const frameMat = M.darkSteel;
       const p1 = mesh(new THREE.BoxGeometry(0.14, 2.2, 0.08), frameMat); p1.position.set(s * 2.86, 1.1, -0.74);
       const p2 = p1.clone(); p2.position.z = 0.74;
       const hd = mesh(new THREE.BoxGeometry(0.14, 0.1, 1.56), frameMat); hd.position.set(s * 2.86, 2.25, 0);
@@ -1879,7 +1870,7 @@ const W = {};
       const ledMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x30ff40, emissiveIntensity: 2 });
       const led = mesh(new THREE.SphereGeometry(0.018, 8, 6), ledMat); led.position.set(s * 2.855, 1.24, 1.05); g.add(led);
       off.add(g);
-      W.doors[k] = { slab, ledMat, btn, s, open };
+      W.doors[k] = { slab, ledMat, btn, s };
       btn.userData.click = 'door' + k; panel.userData.click = 'door' + k;
     });
 
@@ -6945,7 +6936,7 @@ const TITLE = {
     G.state = 'title'; G.story = false; ST.on = false;
     ['#menu', '#death', '#win', '#hud', '#monitor', '#pause', '#credits', '#epilogue', '#xhud'].forEach((s) => (q$(s).hidden = true));
     q$('#touch').style.display = 'none'; q$('#maskCv').style.opacity = 0; q$('#breath').style.opacity = 0; q$('#acid').style.opacity = 0;
-    W.doors.L.slab.rotation.y = W.doors.L.open; W.doors.R.slab.rotation.y = W.doors.R.open; W.lights.flash.intensity = 0; W.beam.visible = false;
+    W.doors.L.slab.position.y = 3.1; W.doors.R.slab.position.y = 3.1; W.lights.flash.intensity = 0; W.beam.visible = false;
     G.mon = { up: false, amt: 0, cam: 0, stat: 0, locked: 0 }; G.seer = 0; G.blind = 0; G.rash = 0; G.paralyze = 0; G.fade = 0; G.freeze = false;
     endEntities(); XP.restoreLights();
     AU.stopAll(); this.hum = null; if (AU.ctx) { this.hum = AU.loop('hum'); this.hum.set(0.035); }
@@ -7314,7 +7305,7 @@ const GAL = {
   },
   office(yaw, pitch, flash, setup) {
     G.state = 'playing'; G.powerOut = false; G.mon = { up: false, amt: 0, cam: 0, stat: 0, locked: 0 }; G.fade = 0;
-    W.doors.L.slab.rotation.y = W.doors.L.open; W.doors.R.slab.rotation.y = W.doors.R.open; W.flicker = 1; W.update(0.016, 2, false);
+    W.doors.L.slab.position.y = 3.1; W.doors.R.slab.position.y = 3.1; W.flicker = 1; W.update(0.016, 2, false);
     const cam = W.camera; cam.position.copy(W.eye); cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.fov = 72; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if (setup) setup();
     if (flash) { const FL = W.lights.flash; const dir = flash.clone().sub(cam.position).normalize(); const o = V3(0.16, -0.14, 0).applyQuaternion(cam.quaternion).add(cam.position); G.flash.origin.copy(o); G.flash.dir.copy(dir); FL.position.copy(o); FL.target.position.copy(o).addScaledVector(dir, 6); FL.target.updateMatrixWorld(); FL.intensity = 2.7; FL.angle = 0.33; W.beam.visible = true; W.beam.position.copy(o); W.beam.lookAt(o.clone().add(dir)); }
@@ -7858,7 +7849,7 @@ const INTRO = (() => {
     name: 'SECURITY OFFICE 7', sub: 'OUTPOST 7 · 11:48 PM', theme: 'l0', story: true, hum: 0.04,
     custom() {
       const grp = new THREE.Group(); const lamps = W.fixLitXZ.map(([x, z]) => V3(x, W.H - 0.12, z)); lamps.push(V3(0, 2.26, 0.85));
-      Object.values(W.doors).forEach((d) => (d.slab.rotation.y = d.open)); // both doors open
+      Object.values(W.doors).forEach((d) => (d.slab.position.y = 3.1)); // both doors open
       const B = { A: AREAS.station, th: THEME.l0, grp, ox: 0, oz: 0, CS: 2, H: W.H, cells: [], lamps, spawn: { x: 0, z: 2.35 }, spots: [], doors: [], solid: new Map(), stall: null, trig: [], acts: [], marks: {}, blocked: stationBlocked };
       B.acts.push({ p: V3(0, 0, 0.95), r: 2.1, ang: 0.8, label: 'SIT AT THE DESK · START NIGHT 1', use: (a) => sitDown(a) });
       return B;
@@ -7873,7 +7864,7 @@ const INTRO = (() => {
     name: 'SECURITY OFFICE 7', sub: 'OUTPOST 7 · AFTER HOURS', theme: 'l0', story: true, hum: 0.04, face: [0, -1],
     custom() {
       const grp = new THREE.Group(); const lamps = W.fixLitXZ.map(([x, z]) => V3(x, W.H - 0.12, z)); lamps.push(V3(0, 2.26, 0.85));
-      Object.values(W.doors).forEach((d) => (d.slab.rotation.y = d.open));
+      Object.values(W.doors).forEach((d) => (d.slab.position.y = 3.1));
       const B = { A: AREAS.roam, th: THEME.l0, grp, ox: 0, oz: 0, CS: 2, H: W.H, cells: [], lamps, spawn: { x: 0, z: 2.35 }, spots: [], doors: [], solid: new Map(), stall: null, trig: [], acts: [], marks: {}, blocked: stationBlocked };
       B.acts.push({ p: V3(0, 0, 0.95), r: 2.1, ang: 0.8, label: 'SIT AT THE DESK · BACK TO EXTRAS', use: (a) => { a.off = true; ROAM.leave(); } });
       return B;
@@ -9960,7 +9951,7 @@ function step(dt, t) {
     // boss fight: a shut door only holds for 3 seconds, then swings back open
     if (G.bossMode && !BOSS.normalDoors && d.closed) { d.held = (d.held || 0) + dt; if (d.held >= 2) { d.closed = false; d.held = 0; AU.doorOpen(s === 'L' ? -0.85 : 0.85); } } else d.held = 0;
     d.amt = U.clamp(d.amt + (d.closed ? 1 : -1) * dt / (G.has('hydro') ? 0.1 : 0.2), 0, 1);
-    const D = W.doors[s]; D.slab.rotation.y = D.open * (1 - U.smooth(d.amt));
+    const D = W.doors[s]; D.slab.position.y = U.lerp(3.1, 1.11, U.smooth(d.amt));
     const col = G.powerOut ? 0x000000 : d.jam > 0 ? ((t * 4) % 1 < 0.5 ? 0xffa020 : 0x000000) : d.closed ? 0xff2a1a : 0x30ff40; D.ledMat.emissive.setHex(col);
     if (d.block && d.block.st && !d.block.st.in) d.block = null;
   });
@@ -10298,7 +10289,7 @@ function showMenu() {
   G.state = 'menu'; G.story = false; ST.on = false; G.freeze = false; $('#menu').hidden = false; $('#title').hidden = true; $('#pause').hidden = true; $('#xhud').hidden = true; FADE.set(0); $('#death').hidden = true; $('#win').hidden = true; $('#hud').hidden = true; $('#monitor').hidden = true; $('#touch').style.display = 'none';
   $('#maskCv').style.opacity = 0; $('#breath').style.opacity = 0; $('#acid').style.opacity = 0;
   G.door.L = G.door.L || { amt: 0 }; G.door.R = G.door.R || { amt: 0 };
-  W.doors.L.slab.rotation.y = W.doors.L.open; W.doors.R.slab.rotation.y = W.doors.R.open; W.lights.flash.intensity = 0; W.beam.visible = false;
+  W.doors.L.slab.position.y = 3.1; W.doors.R.slab.position.y = 3.1; W.lights.flash.intensity = 0; W.beam.visible = false;
   G.mon = { up: false, amt: 0, cam: 0, stat: 0, locked: 0 }; G.seer = 0; G.blind = 0; G.rash = 0; G.paralyze = 0; G.fade = 0;
   refreshAll(); refreshChal();
   ensureModels(ENT.map((d) => d.id), 'CATALOGUING ENTITIES', true).then(() => { if (G.state === 'menu') showInfo(ENT[4]); });
