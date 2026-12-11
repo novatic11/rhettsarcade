@@ -2446,6 +2446,8 @@ const MD = {};
     const TS = (x, y, z, r, op) => S.ell(tor(x, y, z), r, Object.assign({ rot: [hun, 0, 0] }, op));
     // muscle and bone landmarks; skipped for stylised bodies (o.plain: dolls, cartoons)
     const SD = o.plain ? { ell() {}, cap() {}, sph() {} } : S, TSD = o.plain ? () => {} : TS;
+    // under clothing the cloth hangs over the muscle: skip the landmarks there and let seams, hems and folds carry the form
+    const NOP = { ell() {}, cap() {}, sph() {} }, SDT = nakedT ? SD : NOP, TSDT = nakedT ? TSD : () => {}, SDA = nakedA ? SD : NOP, SDF = fore === skin ? SD : NOP, SDL = nakedL ? SD : NOP;
     // ---- pelvis + glutes (hips bone)
     S.set(Object.assign({ b: 'hips', c: pants, k: (o.plain ? 0.07 : nakedL ? 0.026 : 0.034) * k }, base));
     S.ell(V(0, hipY + 0.005 * k, -0.005 * k), [0.135 * k * hw * st, 0.095 * k, 0.098 * k * st]);
@@ -2458,19 +2460,19 @@ const MD = {};
     // ---- trunk (torso bone; follows the hunch)
     S.set({ b: 'torso', c: shirt, k: (o.plain ? 0.07 : nakedT ? 0.026 : 0.034) * k });
     TS(0, torsoL * 0.27, 0.004 * k, [0.116 * k * (o.plain ? st : t) * bl, 0.12 * k, 0.088 * k * bl]); // waist
-    [-1, 1].forEach((s) => TSD(s * 0.084 * k * t * bl, torsoL * 0.22, 0, [0.04 * k * t, 0.085 * k, 0.066 * k * bl])); // obliques
+    [-1, 1].forEach((s) => TSDT(s * 0.084 * k * t * bl, torsoL * 0.22, 0, [0.04 * k * t, 0.085 * k, 0.066 * k * bl])); // obliques
     TS(0, torsoL * 0.56, -0.008 * k, [0.13 * k * chs * st, 0.15 * k, 0.1 * k * cd]); // ribcage
     TS(0, torsoL * 0.77, -0.012 * k, [0.148 * k * chs * st, 0.085 * k, 0.088 * k * cd]); // upper chest / shoulder girdle
     [-1, 1].forEach((s) => {
       const sh = s > 0 ? shL : shR;
-      TSD(s * 0.062 * k * chs, torsoL * 0.72, 0.068 * k * cd, [0.07 * k * mu, 0.052 * k * Math.sqrt(mu), 0.034 * k * mu]); // pec
-      SD.cap(tor(s * 0.105 * k * chs, torsoL * 0.75, 0.055 * k * cd), sh.clone().add(V(0, -0.035 * k, 0.03 * k)), 0.032 * k * mu, 0.024 * k * mu); // pec → arm
-      TSD(s * 0.092 * k * st, torsoL * 0.53, -0.055 * k, [0.05 * k * mu, 0.13 * k, 0.044 * k]); // lat
-      TSD(s * 0.07 * k, torsoL * 0.74, -0.083 * k * cd, [0.056 * k, 0.066 * k, 0.024 * k]); // shoulder blade
+      TSDT(s * 0.062 * k * chs, torsoL * 0.72, 0.068 * k * cd, [0.07 * k * mu, 0.052 * k * Math.sqrt(mu), 0.034 * k * mu]); // pec
+      SDT.cap(tor(s * 0.105 * k * chs, torsoL * 0.75, 0.055 * k * cd), sh.clone().add(V(0, -0.035 * k, 0.03 * k)), 0.032 * k * mu, 0.024 * k * mu); // pec → arm
+      TSDT(s * 0.092 * k * st, torsoL * 0.53, -0.055 * k, [0.05 * k * mu, 0.13 * k, 0.044 * k]); // lat
+      TSDT(s * 0.07 * k, torsoL * 0.74, -0.083 * k * cd, [0.056 * k, 0.066 * k, 0.024 * k]); // shoulder blade
       SD.cap(tor(s * 0.03 * k, torsoL * 0.95, -0.035 * k), tor(s * sw * 0.86, torsoL * 0.875, -0.022 * k), 0.04 * k * mu * nT, 0.025 * k); // trapezius
       if (nakedT) SD.cap(tor(s * 0.024 * k, torsoL * 0.88, 0.066 * k * cd), tor(s * sw * 0.9, torsoL * 0.87, 0.02 * k), 0.011 * k, 0.01 * k, { k: 0.026 * k }); // collarbone
     });
-    TSD(0, torsoL * 0.84, -0.07 * k, [0.06 * k * mu, 0.09 * k, 0.03 * k]); // mid trapezius
+    TSDT(0, torsoL * 0.84, -0.07 * k, [0.06 * k * mu, 0.09 * k, 0.03 * k]); // mid trapezius
     if (o.plain) [shL, shR].forEach((sh) => { S.cap(tor(0, torsoL * 0.94, -0.012 * k), sh, 0.04 * k * mu, 0.032 * k); S.sph(sh, 0.05 * k * t * mu); }); // simple shoulder yoke
     // ---- neck
     const nc = o.neckC != null ? o.neckC : skin;
@@ -2507,12 +2509,14 @@ const MD = {};
       S.sph(sh, 0.04 * k * t * mu, A);
       ellF(SD, sh.clone().addScaledVector(ua.al, 0.06 * k).add(V(s * 0.006 * k, 0, 0)), ua, [0.046 * k * t * mu, 0.078 * k, 0.052 * k * t * mu], A); // deltoid
       S.cap(sh, el, 0.038 * k * t * mu, 0.03 * k * t, A);
-      ellF(SD, lerpV(sh, el, 0.55).addScaledVector(ua.f, 0.013 * k * t), ua, [0.031 * k * t * mu, 0.085 * k, 0.03 * k * t * mu], A); // biceps
-      ellF(SD, lerpV(sh, el, 0.42).addScaledVector(ua.f, -0.015 * k * t), ua, [0.034 * k * t * mu, 0.1 * k, 0.032 * k * t * mu], A); // triceps
+      if (!nakedA) S.cap(sh.clone().addScaledVector(ua.al, 0.03 * k), el, 0.045 * k * t * Math.sqrt(mu), 0.037 * k * t, A); // the sleeve hangs loose and straight
+      ellF(SDA, lerpV(sh, el, 0.55).addScaledVector(ua.f, 0.013 * k * t), ua, [0.031 * k * t * mu, 0.085 * k, 0.03 * k * t * mu], A); // biceps
+      ellF(SDA, lerpV(sh, el, 0.42).addScaledVector(ua.f, -0.015 * k * t), ua, [0.034 * k * t * mu, 0.1 * k, 0.032 * k * t * mu], A); // triceps
       S.sph(el, 0.03 * k * t * skel, { b: fn, c: fc, k: mkA });
       SD.sph(el.clone().addScaledVector(ua.f, -0.022 * k * t), 0.016 * k * t * skel, { b: fn, c: fc, k: 0.014 * k }); // point of the elbow
       S.cap(el, wr, 0.033 * k * t * mu, 0.02 * k * t, F);
-      ellF(SD, lerpV(el, wr, 0.27).addScaledVector(fa.f, 0.004 * k), fa, [0.034 * k * t * mu, 0.088 * k, 0.034 * k * t * mu], F); // forearm muscles
+      if (fore !== skin) S.cap(el, lerpV(el, wr, 0.9), 0.037 * k * t * Math.sqrt(mu), 0.03 * k * t, F);
+      ellF(SDF, lerpV(el, wr, 0.27).addScaledVector(fa.f, 0.004 * k), fa, [0.034 * k * t * mu, 0.088 * k, 0.034 * k * t * mu], F); // forearm muscles
       ellF(SD, lerpV(el, wr, 0.92), fa, [0.019 * k * st, 0.03 * k, 0.026 * k * st], F); // wrist
       if (o.cuff) S.cap(lerpV(el, wr, 0.92), lerpV(el, wr, 1.0), 0.028 * k * t, 0.028 * k * t, { b: fn, c: o.cuff });
       if (!o.noHands) hand(S, wr, { k: k * (o.handK || 1), b: fn, c: o.handC != null ? o.handC : skin, s, d: wr.clone().sub(el), sv: V(0, 0, 1), n: V(-s, 0, 0), ts: 1, len: o.fingers || 1, claw: o.claw, nail: o.nail, nz: o.n, thick: o.handThick });
@@ -2526,33 +2530,75 @@ const MD = {};
       const th = o.thigh || 1, tf = limbFrame(hp, kn), sf = limbFrame(kn, an), inn = V(-s, 0, 0), mkL = (nakedL ? 0.024 : 0.032) * k;
       const T = { b: name, c: pants, k: mkL }, C = { b: sn2, c: pants, k: mkL };
       S.cap(hp, kn, 0.064 * k * t * th * mu, 0.043 * k * t, T);
-      ellF(SD, lerpV(hp, kn, 0.45).addScaledVector(tf.f, 0.017 * k * t), tf, [0.054 * k * t * th * mu, 0.16 * k, 0.047 * k * t * mu], T); // quads
-      ellF(SD, lerpV(hp, kn, 0.5).addScaledVector(inn, -0.024 * k * t), tf, [0.04 * k * t * th * mu, 0.15 * k, 0.044 * k * t * mu], T); // outer quad
-      ellF(SD, lerpV(hp, kn, 0.8).addScaledVector(inn, 0.024 * k * t).addScaledVector(tf.f, 0.012 * k * t), tf, [0.033 * k * t * mu, 0.06 * k, 0.033 * k * t * mu], T); // inner quad teardrop
-      ellF(SD, lerpV(hp, kn, 0.22).addScaledVector(inn, 0.032 * k * t), tf, [0.044 * k * t * th, 0.11 * k, 0.05 * k * t], T); // inner thigh
-      ellF(SD, lerpV(hp, kn, 0.48).addScaledVector(tf.f, -0.021 * k * t), tf, [0.05 * k * t * th * mu, 0.16 * k, 0.044 * k * t * mu], T); // hamstrings
+      if (!nakedL) S.cap(lerpV(hp, kn, 0.3), kn, 0.064 * k * t * th * Math.sqrt(mu), 0.052 * k * t, T); // trouser leg
+      ellF(SDL, lerpV(hp, kn, 0.45).addScaledVector(tf.f, 0.017 * k * t), tf, [0.054 * k * t * th * mu, 0.16 * k, 0.047 * k * t * mu], T); // quads
+      ellF(SDL, lerpV(hp, kn, 0.5).addScaledVector(inn, -0.024 * k * t), tf, [0.04 * k * t * th * mu, 0.15 * k, 0.044 * k * t * mu], T); // outer quad
+      ellF(SDL, lerpV(hp, kn, 0.8).addScaledVector(inn, 0.024 * k * t).addScaledVector(tf.f, 0.012 * k * t), tf, [0.033 * k * t * mu, 0.06 * k, 0.033 * k * t * mu], T); // inner quad teardrop
+      ellF(SDL, lerpV(hp, kn, 0.22).addScaledVector(inn, 0.032 * k * t), tf, [0.044 * k * t * th, 0.11 * k, 0.05 * k * t], T); // inner thigh
+      ellF(SDL, lerpV(hp, kn, 0.48).addScaledVector(tf.f, -0.021 * k * t), tf, [0.05 * k * t * th * mu, 0.16 * k, 0.044 * k * t * mu], T); // hamstrings
       S.sph(kn, 0.039 * k * t * skel, C);
-      SD.sph(kn.clone().addScaledVector(sf.f, 0.033 * k * t), 0.021 * k * Math.max(t, 0.8), { b: sn2, c: pants, k: 0.016 * k }); // kneecap
+      SDL.sph(kn.clone().addScaledVector(sf.f, 0.033 * k * t), 0.021 * k * Math.max(t, 0.8), { b: sn2, c: pants, k: 0.016 * k }); // kneecap
       S.cap(kn, an, 0.038 * k * t, 0.025 * k * t, C);
-      ellF(SD, lerpV(kn, an, 0.3).addScaledVector(sf.f, -0.028 * k * t).addScaledVector(inn, 0.013 * k * t), sf, [0.03 * k * t * mu, 0.088 * k, 0.034 * k * t * mu], C); // inner calf
-      ellF(SD, lerpV(kn, an, 0.26).addScaledVector(sf.f, -0.026 * k * t).addScaledVector(inn, -0.014 * k * t), sf, [0.027 * k * t * mu, 0.075 * k, 0.03 * k * t * mu], C); // outer calf
-      ellF(SD, lerpV(kn, an, 0.52).addScaledVector(sf.f, -0.017 * k * t), sf, [0.034 * k * t, 0.1 * k, 0.028 * k * t], C); // soleus
-      SD.cap(lerpV(kn, an, 0.12).addScaledVector(sf.f, 0.026 * k * t), lerpV(kn, an, 0.85).addScaledVector(sf.f, 0.018 * k * t), 0.012 * k, 0.01 * k, { b: sn2, c: pants, k: 0.016 * k }); // shin bone
-      SD.cap(lerpV(kn, an, 0.64).addScaledVector(sf.f, -0.024 * k * t), an.clone().add(V(0, -0.03 * k, -0.034 * k)), 0.014 * k * t, 0.012 * k, C); // heel cord
+      if (!nakedL) S.cap(kn, lerpV(kn, an, 0.9), 0.05 * k * t, 0.044 * k * t, C);
+      ellF(SDL, lerpV(kn, an, 0.3).addScaledVector(sf.f, -0.028 * k * t).addScaledVector(inn, 0.013 * k * t), sf, [0.03 * k * t * mu, 0.088 * k, 0.034 * k * t * mu], C); // inner calf
+      ellF(SDL, lerpV(kn, an, 0.26).addScaledVector(sf.f, -0.026 * k * t).addScaledVector(inn, -0.014 * k * t), sf, [0.027 * k * t * mu, 0.075 * k, 0.03 * k * t * mu], C); // outer calf
+      ellF(SDL, lerpV(kn, an, 0.52).addScaledVector(sf.f, -0.017 * k * t), sf, [0.034 * k * t, 0.1 * k, 0.028 * k * t], C); // soleus
+      SDL.cap(lerpV(kn, an, 0.12).addScaledVector(sf.f, 0.026 * k * t), lerpV(kn, an, 0.85).addScaledVector(sf.f, 0.018 * k * t), 0.012 * k, 0.01 * k, { b: sn2, c: pants, k: 0.016 * k }); // shin bone
+      SDL.cap(lerpV(kn, an, 0.64).addScaledVector(sf.f, -0.024 * k * t), an.clone().add(V(0, -0.03 * k, -0.034 * k)), 0.014 * k * t, 0.012 * k, C); // heel cord
       if (o.barefoot) {
         const fc2 = o.footC != null ? o.footC : skin;
         [-1, 1].forEach((q) => SD.sph(an.clone().add(V(q * s * 0.024 * k, q < 0 ? 0.004 * k : -0.006 * k, 0)), 0.016 * k, { b: sn2, c: fc2, k: 0.012 * k })); // ankle bones
         foot(S, an, { k, b: sn2, c: fc2, side: s, claw: o.toeClaw, nail: o.nail, nz: o.n });
       }
-      else { S.sph(an, 0.03 * k, { b: sn2, c: o.sock != null ? o.sock : shoes }); S.cap(an.clone().add(V(0, -0.045 * k, -0.035 * k)), an.clone().add(V(0, -0.052 * k, 0.12 * k)), 0.04 * k, 0.037 * k, { b: sn2, c: shoes }); S.box(an.clone().add(V(0, -0.078 * k, 0.04 * k)), [0.041 * k, 0.01 * k, 0.115 * k], { b: sn2, c: o.sole != null ? o.sole : shade(shoes, 0.6), round: 0.008 * k }); }
+      else {
+        const sole = o.sole != null ? o.sole : shade(shoes, 0.6), A = (x, y, z) => an.clone().add(V(x * k, y * k, z * k)), sh2 = { b: sn2, c: shoes };
+        S.sph(an, 0.03 * k, { b: sn2, c: o.sock != null ? o.sock : shoes }); S.cap(A(0, -0.045, -0.035), A(0, -0.052, 0.12), 0.04 * k, 0.037 * k, sh2);
+        if (o.plain) S.box(A(0, -0.078, 0.04), [0.041 * k, 0.01 * k, 0.115 * k], { b: sn2, c: sole, round: 0.008 * k });
+        else {
+          S.ell(A(0, -0.054, 0.118), [0.04 * k, 0.03 * k, 0.04 * k], { b: sn2, c: shade(shoes, 1.06), k: 0.006 * k, r: 0.3 }); // toe cap
+          groove(S, surfRing(S, A(0, -0.05, 0.088), V(0, 0, 1), -Math.PI / 2 - 1.4, -Math.PI / 2 + 1.4, 8, 0, V(0, -1, 0), 0.06 * k), 0.0026 * k, { b: sn2, c: shade(shoes, 0.5) }); // toe-cap seam
+          S.cap(A(0, -0.03, -0.055), A(0, 0.0, -0.05), 0.033 * k, 0.03 * k, { b: sn2, c: shade(shoes, 0.92), k: 0.006 * k }); // heel counter
+          S.box(A(0, -0.067, 0.042), [0.044 * k, 0.005 * k, 0.12 * k], { b: sn2, c: shade(sole, 1.5), round: 0.004 * k, k: 0.003 * k, r: 0.7, det: 0.3 }); // welt
+          S.box(A(0, -0.078, 0.07), [0.041 * k, 0.008 * k, 0.088 * k], { b: sn2, c: sole, round: 0.005 * k, k: 0.002 * k, r: 0.85, det: 0.5 }); // sole
+          S.box(A(0, -0.079, -0.035), [0.038 * k, 0.012 * k, 0.034 * k], { b: sn2, c: sole, round: 0.005 * k, k: 0.002 * k, r: 0.85, det: 0.5 }); // heel block
+          const lc = o.laces != null ? o.laces : shade(shoes, 0.55); for (let i = 0; i < 4; i++) { const p = S.surf(A(0, -0.05, 0.015 + i * 0.022), V(0, 1, 0.3), 0.08 * k); if (p) S.cap(p.clone().add(V(0.017 * k, 0.001 * k, -0.004 * k)), p.clone().add(V(-0.017 * k, 0.001 * k, 0.004 * k)), 0.0034 * k, 0.0034 * k, { b: sn2, c: lc, k: 0.002 * k, r: 0.7, late: true }); } // laces
+        }
+      }
       H.hp[name] = hp; H.kn[name] = kn; H.an[name] = an;
     });
     const skinish = new Set([skin, o.headC, o.neckC, o.handC, o.footC, fore].filter((c) => c != null));
-    if (shirt !== skin) {
-      const ring = (cy, rx, rz, c, r, b) => { const pts = []; for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2; pts.push(V(Math.cos(a) * rx, cy, Math.sin(a) * rz)); } S.chain(pts.map((p) => (b === 'torso' ? tor(p.x, p.y - hipY, p.z) : p)), r, { b, c, k: 0.006 * k }); };
-      ring(hipY + torsoL * 0.9, 0.055 * k * t * (o.neckT || 1), 0.05 * k * t * (o.neckT || 1), shirt, 0.011 * k, 'torso');
-      if (pants !== shirt) ring(hipY + 0.06 * k, 0.12 * k * t * (o.belly || 1), 0.1 * k, shade(pants, 0.85), 0.01 * k, 'hips');
-    } else if (!o.noNavel) S.sph(tor(0, torsoL * 0.3, 0.11 * k * t * (o.belly || 1)), 0.006 * k, { sub: true, c: shade(skin, 0.6), k: 0.004 * k, b: 'torso' });
+    if (!o.plain) {
+      const up = tor(0, 1, 0).sub(tor(0, 0, 0)).normalize(), fw = tor(0, 0, 1).sub(tor(0, 0, 0)).normalize(), cr = 0.0032 * k;
+      if (!nakedT) {
+        const sc = shade(shirt, 0.6);
+        [-1, 1].forEach((s) => {
+          const sh = s > 0 ? shL : shR, nm = s > 0 ? 'armL' : 'armR', fr = limbFrame(sh, H.el[nm]);
+          groove(S, surfLine(S, tor(s * 0.04 * k, torsoL * 0.1, 0), tor(s * 0.04 * k, torsoL * 0.78, 0), V(s, 0, 0), 7, 0, 0.17 * k), cr, { b: 'torso', c: sc }); // side seam
+          groove(S, surfLine(S, tor(s * 0.06 * k, torsoL * 0.9, -0.01 * k), tor(s * sw * 0.8, torsoL * 0.84, -0.01 * k), up, 4, 0, 0.15 * k), cr, { b: 'torso', c: sc }); // shoulder seam
+          if (!nakedA) groove(S, surfRing(S, sh.clone().addScaledVector(fr.al, 0.035 * k), fr.al, 0, Math.PI * 2, 12, 0, V(0, 0, 1), 0.08 * k), cr, { b: nm, c: shade(sleeve, 0.6) }); // set-in sleeve
+          if (!nakedA && fore === skin) welt(S, surfRing(S, lerpV(sh, H.el[nm], 0.55), fr.al, 0, Math.PI * 2, 14, 0, V(0, 0, 1), 0.08 * k), 0.006 * k, { b: nm, c: shade(sleeve, 0.92) }); // short-sleeve hem
+        });
+        if (pants !== shirt && !o.tucked) welt(S, surfRing(S, tor(0, torsoL * 0.1, 0), up, 0, Math.PI * 2, 22, 0, fw, 0.2 * k), 0.008 * k, { b: 'torso', c: shade(shirt, 0.9) }); // shirt hem over the waistband
+        if (o.buttons) { groove(S, surfLine(S, tor(0.016 * k, torsoL * 0.12, 0), tor(0.016 * k, torsoL * 0.86, 0), fw, 6, 0, 0.2 * k), cr * 0.8, { b: 'torso', c: sc }); buttons(S, surfLine(S, tor(0.003 * k, torsoL * 0.2, 0), tor(0.003 * k, torsoL * 0.8, 0), fw, o.buttons - 1, 0, 0.2 * k), 0.0075 * k, { b: 'torso', c: o.buttonC != null ? o.buttonC : 0xd8d2c4 }); } // placket
+        if (o.collar) {
+          const cc = o.collarC != null ? o.collarC : shirt; welt(S, surfRing(S, lerpV(nb, nt, 0.25), nt.clone().sub(nb), 0, Math.PI * 2, 16, 0.004 * k, fw, 0.1 * k), 0.01 * k, { b: 'torso', c: cc }); // collar band
+          const p0 = S.surf(lerpV(nb, nt, 0.15), fw, 0.12 * k); if (p0) [-1, 1].forEach((s) => boxB(S, p0.clone().add(V(s * 0.024 * k, -0.024 * k, 0.004 * k)), V(s * 0.45, -1, 0.15), V(s, 0.35, 0.1), [0.03 * k, 0.015 * k, 0.0035 * k], { b: 'torso', c: cc, k: 0.003 * k, round: 0.003 * k })); // collar points
+        }
+      }
+      if (!nakedL && !o.noLegs && !o.dress) {
+        const pc = shade(pants, 0.6), wb = surfRing(S, V(0, hipY + 0.06 * k, 0), V(0, 1, 0), 0, Math.PI * 2, 24, 0, V(0, 0, 1), 0.2 * k);
+        if (o.belt != null) { welt(S, wb, 0.014 * k, { b: 'hips', c: o.belt, r: 0.45, det: 0.3 }); const f = S.surf(V(0, hipY + 0.06 * k, 0), V(0, 0, 1), 0.25 * k); if (f) boxB(S, f, V(1, 0, 0), V(0, 1, 0), [0.022 * k, 0.017 * k, 0.005 * k], { b: 'hips', c: o.buckle != null ? o.buckle : 0x8a8270, r: 0.22, det: 0.1, k: 0.002 * k, round: 0.003 * k, late: true }); } // belt + buckle
+        else if (pants !== shirt || nakedT) welt(S, wb, 0.011 * k, { b: 'hips', c: shade(pants, 0.88) }); // waistband
+        if (!o.noFly && pants !== shirt) groove(S, surfLine(S, V(0.012 * k, hipY + 0.03 * k, 0), V(0.012 * k, hipY - 0.07 * k, 0), V(0, 0, 1), 4, 0, 0.2 * k), cr, { b: 'hips', c: pc }); // fly
+        [-1, 1].forEach((s) => {
+          const nm = s > 0 ? 'legL' : 'legR', sn2 = s > 0 ? 'shinL' : 'shinR', hp = H.hp[nm], kn = H.kn[nm], an = H.an[nm];
+          groove(S, surfLine(S, lerpV(hp, kn, 0.1), kn, V(s, 0, 0), 5, 0, 0.12 * k), cr, { b: nm, c: pc }); groove(S, surfLine(S, kn, lerpV(kn, an, 0.85), V(s, 0, 0), 5, 0, 0.1 * k), cr, { b: sn2, c: pc }); // outseams
+          welt(S, surfRing(S, lerpV(kn, an, 0.87), kn.clone().sub(an), 0, Math.PI * 2, 14, 0, V(0, 0, 1), 0.1 * k), 0.007 * k, { b: sn2, c: shade(pants, 0.9) }); // trouser hem
+          [0, 1].forEach((j) => S.cap(lerpV(hp, kn, 0.93 + j * 0.1).add(V(s * 0.03 * k, 0, -0.03 * k)), lerpV(hp, kn, 0.93 + j * 0.1).add(V(-s * 0.012 * k, 0.012 * k, -0.034 * k)), 0.005 * k, 0.004 * k, { b: j ? sn2 : nm, c: shade(pants, 0.94), k: 0.008 * k })); // creases behind the knee
+        });
+      }
+    }
+    if (shirt === skin && !o.noNavel) S.sph(tor(0, torsoL * 0.3, 0.11 * k * t * (o.belly || 1)), 0.006 * k, { sub: true, c: shade(skin, 0.6), k: 0.004 * k, b: 'torso' });
     for (let i = op0; i < S.ops.length; i++) { const p = S.ops[i]; if (p.mode === 'paint') continue; const isSkin = skinish.has(p.c); if (!p.detSet) p.det = isSkin ? 0.5 : 0.42; if (!p.rSet) p.r = isSkin ? (S.mat.r != null ? S.mat.r : 0.55) : p.c === shoes ? 0.35 : 0.88; }
     return H;
   }
@@ -2575,7 +2621,9 @@ const MD = {};
     if (o.mouth === 'open') { S.ell(fp(H, 0, -0.055 * k, -0.012 * k), [0.024 * k * (o.mouthW || 1), 0.016 * k * (o.mouthH || 1), 0.025 * k], { sub: true, c: o.mouthC || 0x2a0808, k: 0.008 * k, b: 'jaw' }); }
     else if (o.mouth !== false) { const lc = o.lips != null ? o.lips : new THREE.Color(skin).lerp(new THREE.Color(0xa04848), 0.35).multiplyScalar(0.9).getHex(), mw = o.mouthW || 1; S.ell(fp(H, 0, -0.047 * k, 0.002 * k), [0.021 * k * mw, 0.0055 * k, 0.012 * k], { b, c: lc, k: 0.004 * k, r: 0.4 }); S.ell(fp(H, 0, -0.058 * k, 0.002 * k), [0.018 * k * mw, 0.0065 * k, 0.012 * k], { b: 'jaw', c: lc, k: 0.004 * k, r: 0.4 }); S.paint(shade(skin, 0.4), 'cap', [fp(H, -0.021 * k * mw, -0.052 * k), fp(H, 0.021 * k * mw, -0.052 * k), 0.0016 * k, 0.0016 * k]); S.cap(fp(H, 0, -0.036 * k, 0.002 * k), fp(H, 0, -0.043 * k, 0.002 * k), 0.003 * k, 0.003 * k, { sub: true, c: shade(skin, 0.8), k: 0.003 * k, b }); }
   }
-  function hairCap(S, H, c, o = {}) { const k = H.k; S.ell(H.hc.clone().add(V(0, 0.022 * k * (o.up || 1), -0.016 * k)), [H.hr[0] * 1.07, H.hr[1] * (o.h || 0.9), H.hr[2] * 1.04], { b: 'head', c, n: 0.35, k: 0.01 * k }); if (o.front !== false) S.ell(fp(H, 0, 0.065 * k, -0.02 * k), [0.06 * k, 0.025 * k, 0.03 * k], { b: 'head', c, n: 0.35, k: 0.012 * k }); }
+  function hairCap(S, H, c, o = {}) { const k = H.k; S.ell(H.hc.clone().add(V(0, 0.022 * k * (o.up || 1), -0.016 * k)), [H.hr[0] * 1.07, H.hr[1] * (o.h || 0.9), H.hr[2] * 1.04], { b: 'head', c, n: 0.35, k: 0.01 * k, r: 0.6 }); if (o.front !== false) S.ell(fp(H, 0, 0.065 * k, -0.02 * k), [0.06 * k, 0.025 * k, 0.03 * k], { b: 'head', c, n: 0.35, k: 0.012 * k, r: 0.6 });
+    // combed strands sweeping back from a side parting, and a crisp hairline
+    const top = H.hc.clone().add(V(0, H.hr[1] * 0.2, 0)); for (let i = -3; i <= 3; i++) { const x = (i * 0.017 + 0.008) * k; groove(S, surfLine(S, top.clone().add(V(x, 0, H.hr[2] * 0.75)), top.clone().add(V(x * 1.1, -H.hr[1] * 0.1, -H.hr[2] * 0.85)), V(x * 6, 1, 0.1), 6, 0, H.hr[1] * 1.6), (i === 2 ? 0.0034 : 0.0022) * k, { b: 'head', c: shade(c, 0.55), k: 0.002 * k }); } }
   function teeth(S, pts, len, r, o) { pts.forEach((p, i) => { const l = Array.isArray(len) ? len[i % len.length] : len; S.cap(p, p.clone().add(o.dir.clone().multiplyScalar(l)), r, 0.0012, { b: o.b, c: o.c != null ? o.c : 0xeeeadc, k: 0.002, e: o.e || 0, ei: o.ei || 2, r: 0.22, det: 0.05, late: true }); }); }
   const arc = (c, rx, ry, a0, a1, n, z = 0) => { const out = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; out.push(c.clone().add(V(Math.cos(a) * rx, Math.sin(a) * ry, z))); } return out; };
 
@@ -3118,7 +3166,7 @@ const MD = {};
   // such as office workers.
   B.facelings = () => {
     const S = new Sculpt({ mat: { r: 0.42 } }); const skin = 0xd4ad92;
-    const H = human(S, { h: 1.78, skin, shirt: 0xeceae2, pants: 0x34363c, shoes: 0x141210, longSleeve: true, cuff: 0xeceae2, head: [0.88, 1.1, 1.0] });
+    const H = human(S, { h: 1.78, skin, shirt: 0xeceae2, pants: 0x34363c, shoes: 0x141210, longSleeve: true, cuff: 0xeceae2, head: [0.88, 1.1, 1.0], collar: true, buttons: 6, belt: 0x18120e, buckle: 0x9a8a5a, tucked: true });
     const k = H.k;
     face(S, H, { skin, eyes: false, nose: false, mouth: false, brow: false, cheeks: false });
     // skin stretched tight over the skull: the brow ridge, cheekbones and the bridge of a nose only just show through
@@ -3128,10 +3176,9 @@ const MD = {};
     S.paint(shade(skin, 1.06), 'ell', [fp(H, 0, -0.01 * k), [0.06 * k, 0.07 * k, 0.03 * k]], { r: 0.3, det: 0.08 }); // smeared smooth, a little waxy
     hairCap(S, H, 0x3a2416, {});
     // office worker: tie, collar, lanyard ID badge, belt
-    S.paint(0x2a3a6a, 'box', [H.tor(0, H.torsoL * 0.62, 0.115 * k), [0.016 * k, 0.15 * k, 0.03 * k]]); S.cap(H.tor(-0.045 * k, H.torsoL * 0.9, 0.06 * k), H.tor(0.045 * k, H.torsoL * 0.9, 0.06 * k), 0.012 * k, 0.012 * k, { b: 'torso', c: 0xeceae2, k: 0.01 });
+    { const T = H.torsoL, fw = V(0, 0, 1), tie = { b: 'torso', c: 0x2a3a6a, r: 0.45, det: 0.3, late: true }; const kn = S.surf(H.tor(0, T * 0.9, 0), fw, 0.2); if (kn) S.ell(kn.clone().add(V(0, -0.006 * k, 0.004 * k)), [0.013 * k, 0.014 * k, 0.008 * k], Object.assign({ k: 0.002 * k }, tie)); const bl = surfLine(S, H.tor(0, T * 0.86, 0), H.tor(0, T * 0.5, 0), fw, 4, 0.003 * k, 0.2); strap(S, bl, 0.015 * k, 0.0028 * k, fw, tie); const e = bl[bl.length - 1]; if (e) boxB(S, e.clone().add(V(0, -0.004 * k, 0)), V(1, 1, 0), V(-1, 1, 0), [0.0125 * k, 0.0125 * k, 0.0028 * k], tie); for (let i = 0; i < 4; i++) S.paint(0x3a5aa0, 'cap', [H.tor(-0.02 * k, T * (0.82 - i * 0.08), 0.13 * k), H.tor(0.02 * k, T * (0.8 - i * 0.08), 0.13 * k), 0.0025 * k, 0.0025 * k]); }
     [-1, 1].forEach((s) => S.paint(0x2a5a9a, 'cap', [H.tor(s * 0.04 * k, H.torsoL * 0.9, 0.08 * k), H.tor(s * 0.06 * k, H.torsoL * 0.64, 0.11 * k), 0.004 * k, 0.004 * k]));
     S.box(H.tor(0.07 * k, H.torsoL * 0.6, 0.118 * k), [0.022 * k, 0.03 * k, 0.003 * k], { b: 'torso', c: 0xf2f2f2, k: 0.002, round: 0.002 }); S.paint(0x2a5a9a, 'box', [H.tor(0.07 * k, H.torsoL * 0.62, 0.12 * k), [0.022 * k, 0.008 * k, 0.01 * k]]); S.paint(0x8a7a6a, 'box', [H.tor(0.07 * k, H.torsoL * 0.585, 0.12 * k), [0.008 * k, 0.009 * k, 0.01 * k]]);
-    S.paint(0x1a1a1a, 'box', [V(0, H.hipY + 0.06 * k, 0), [0.15 * k, 0.012 * k, 0.11 * k]]); S.paint(0xb8a050, 'box', [V(0, H.hipY + 0.06 * k, 0.11 * k), [0.012 * k, 0.012 * k, 0.03 * k]]);
     return S.build('facelings');
   };
   // Child of the Walls (Entity 196): a boy of about sixteen, pale, dark-haired, brown-eyed, with a burn scar over his
@@ -3246,17 +3293,21 @@ const MD = {};
   // its jaw. Scaled, clawed hands come out of white shirt cuffs.
   B.gentleman = () => {
     const S = new Sculpt({ mat: { r: 0.5 } }); const suit = 0x15151b, scale = 0x5a5642, belly = 0x8a8468, shirt = 0xece8dc, tie = 0x5a1218, tent = 0x9a6e6a, R = rng(18);
-    const H = human(S, { h: 1.95, skin: scale, shirt: suit, pants: suit, shoes: 0x060606, sole: 0x020202, longSleeve: true, cuff: shirt, handC: scale, chest: 1.08, shoulderW: 1.08, head: [0.9, 0.95, 1.0], headR: 0.85, jaw: false, claw: 0.014, nail: 0x1a1810, n: 0.35, neckT: 1.2 });
+    const H = human(S, { h: 1.95, skin: scale, shirt: suit, pants: suit, shoes: 0x060606, sole: 0x020202, longSleeve: true, cuff: shirt, handC: scale, chest: 1.08, shoulderW: 1.08, head: [0.9, 0.95, 1.0], headR: 0.85, jaw: false, claw: 0.014, nail: 0x1a1810, n: 0.35, neckT: 1.2, collar: true, collarC: shirt, tucked: true });
     const k = H.k, T = H.torsoL, hc = H.hc;
     // suit: lapels, shirt front, tie, buttons, pocket square, the jacket's skirt
     const front = (x, y) => S.surf(H.tor(x * k, T * y, 0), V(0, 0, 1), 0.3);
     { const p = front(0, 0.74); if (p) { const f = skinFrame(S, p, V(0, 1, 0)); S.paint(shirt, 'ell', [p.clone().add(V(0, 0.02 * k, 0)), [0.045 * k, 0.12 * k, 0.06 * k]], { rot: f.rot, r: 0.6 }); S.paint(tie, 'ell', [p.clone().add(V(0, -0.005 * k, 0)), [0.014 * k, 0.11 * k, 0.07 * k]], { rot: f.rot, r: 0.45 }); S.paint(shade(tie, 0.8), 'ell', [p.clone().add(V(0, 0.09 * k, 0)), [0.016 * k, 0.012 * k, 0.07 * k]], { r: 0.45 }); } }
-    [-1, 1].forEach((s) => { const a = front(s * 0.04, 0.88), b = front(s * 0.075, 0.5); if (a && b) S.cap(a, b, 0.012 * k, 0.008 * k, { b: 'torso', c: shade(suit, 1.5), k: 0.006, r: 0.4 }); });
+    [-1, 1].forEach((s) => { const a = front(s * 0.04, 0.88), b = front(s * 0.075, 0.5); if (a && b) { const n = S.norm(lerpV(a, b, 0.5)), ax = b.clone().sub(a), L = ax.length(); boxB(S, lerpV(a, b, 0.5).addScaledVector(n, 0.003 * k), ax, new THREE.Vector3().crossVectors(n, ax), [L / 2, 0.02 * k, 0.0035 * k], { b: 'torso', c: shade(suit, 1.35), k: 0.003 * k, r: 0.35, round: 0.003 * k }); boxB(S, a.clone().addScaledVector(n, 0.004 * k).add(V(s * 0.022 * k, 0.004 * k, 0)), V(s, -0.6, 0), V(0, 1, 0), [0.016 * k, 0.012 * k, 0.0035 * k], { b: 'torso', c: shade(suit, 1.35), k: 0.003 * k, r: 0.35, round: 0.003 * k }); groove(S, [a.clone().addScaledVector(n, 0.004 * k).add(V(s * 0.012 * k, 0, 0)), a.clone().addScaledVector(n, 0.004 * k).add(V(s * 0.03 * k, -0.01 * k, 0))], 0.002 * k, { b: 'torso', c: 0x050505 }); } }); // peaked lapels with their gorge notch
     for (let i = 0; i < 2; i++) { const p = front(0.008, 0.42 - i * 0.12); if (p) S.sph(p, 0.009 * k, { b: 'torso', c: 0x0a0a0a, k: 0.002, r: 0.3 }); }
     { const p = front(0.1, 0.74); if (p) S.box(p.clone().add(V(0, 0.012 * k, 0)), [0.022 * k, 0.012 * k, 0.006 * k], { b: 'torso', c: shirt, k: 0.003 }); }
-    S.cap(H.tor(0, 0.06 * k, 0), H.tor(0, -0.12 * k, -0.01 * k), 0.15 * k, 0.16 * k, { b: 'hips', c: suit, k: 0.02, r: 0.55 });
+    S.box(H.tor(0, -0.035 * k, -0.004 * k), [0.15 * k, 0.11 * k, 0.118 * k], { b: 'hips', c: suit, k: 0.012, r: 0.55, round: 0.07 * k }); // the jacket's skirt
+    welt(S, surfRing(S, H.tor(0, -0.135 * k, -0.004 * k), V(0, 1, 0), 0, Math.PI * 2, 24, 0, V(0, 0, 1), 0.25), 0.005 * k, { b: 'hips', c: shade(suit, 0.8) }); // jacket hem
+    groove(S, surfLine(S, H.tor(0.006 * k, T * 0.48, 0), H.tor(0.03 * k, -0.12 * k, 0), V(0, 0, 1), 8, 0, 0.3), 0.0028 * k, { b: 'torso', c: 0x050505 }); // the jacket's front opening
+    [-1, 1].forEach((s) => { const p = S.surf(H.tor(s * 0.085 * k, -0.04 * k, 0), V(s * 0.3, 0, 1), 0.3); if (p) { const n = S.norm(p); boxB(S, p.clone().addScaledVector(n, 0.002 * k), new THREE.Vector3().crossVectors(V(0, 1, 0), n), V(0, 1, 0), [0.038 * k, 0.013 * k, 0.0032 * k], { b: 'hips', c: shade(suit, 1.12), k: 0.002 * k, round: 0.0025 * k, r: 0.5 }); } }); // pocket flaps
+    ['armL', 'armR'].forEach((n) => { const fb = n === 'armL' ? 'foreL' : 'foreR', s = n === 'armL' ? 1 : -1, el = H.el[n], wr = H.wr[n]; rivets(S, [0.76, 0.81, 0.86].map((t) => S.surf(lerpV(el, wr, t), V(s, 0, -0.4), 0.1)), 0.0055 * k, { b: fb, c: 0x0a0a0a }); }); // cuff buttons
     // the lizard head: a long, flat, scaly snout, heavy brows, a deep wide mouth line, small gold eyes set on the sides
-    S.set({ b: 'head', c: scale, k: 0.02, n: 0.4 });
+    S.set({ b: 'head', c: scale, k: 0.013, n: 0.4, r: 0.45 });
     S.ell(hc.clone().add(V(0, 0.01 * k, -0.01 * k)), [0.08 * k, 0.07 * k, 0.095 * k]);
     S.ell(hc.clone().add(V(0, -0.005 * k, 0.1 * k)), [0.06 * k, 0.045 * k, 0.1 * k]); S.ell(hc.clone().add(V(0, -0.01 * k, 0.17 * k)), [0.043 * k, 0.036 * k, 0.06 * k]);
     S.ell(hc.clone().add(V(0, -0.05 * k, 0.09 * k)), [0.058 * k, 0.026 * k, 0.1 * k], { c: belly }); // lower jaw
@@ -3443,7 +3494,7 @@ const MD = {};
   // white collar, a white bib apron and frilled cap — with the head of a mantis, holding a feather duster.
   B.housekeeper = () => {
     const S = new Sculpt({ mat: { r: 0.6 } }); const dress = 0x1e1b26, green = 0x86a43c, white = 0xf0eee6, hand = 0xe0c4ac;
-    const H = human(S, { h: 1.78, skin: hand, shirt: dress, pants: dress, shoes: 0x050505, longSleeve: true, cuff: white, headC: green, neckC: green, head: [0.95, 0.72, 0.8], headR: 0.9, thin: 0.82, chest: 0.95, jaw: false, neck: 1.6, neckT: 0.62, fingers: 1.15, n: 0.1, armOut: 0.12, elbowBend: 0.5 });
+    const H = human(S, { h: 1.78, skin: hand, shirt: dress, pants: dress, shoes: 0x050505, longSleeve: true, cuff: white, headC: green, neckC: green, head: [0.95, 0.72, 0.8], headR: 0.9, thin: 0.82, chest: 0.95, jaw: false, neck: 1.6, neckT: 0.62, fingers: 1.15, n: 0.1, armOut: 0.12, elbowBend: 0.5, dress: true });
     const k = H.k, T = H.torsoL, hc = H.hc;
     // leg-of-mutton sleeves, a high lace collar, a long bell skirt to the floor with a ruffled hem
     ['armL', 'armR'].forEach((n) => { const sh = H.sh[n], el = H.el[n], fr = limbFrame(sh, el); ellF(S, lerpV(sh, el, 0.3), fr, [0.065 * k, 0.11 * k, 0.065 * k], { b: n, c: dress, k: 0.02 }); });
@@ -3454,8 +3505,11 @@ const MD = {};
     // white bib apron with a long skirt panel, waistband and bow at the back
     const fz = (x, y) => S.surf(H.tor(x * k, T * y, 0), V(0, 0, 1), 0.3);
     { const p = fz(0, 0.62); if (p) { const f = skinFrame(S, p, V(0, 1, 0)); ellB(S, p.clone().addScaledVector(f.n, -0.004 * k), f.sd, f.al, [0.1 * k, 0.12 * k, 0.012 * k], { b: 'torso', c: white, k: 0.006 }); } }
-    S.cap(H.tor(0, 0.1 * k, 0), H.tor(0, 0.12 * k, 0), 0.138 * k, 0.138 * k, { b: 'torso', c: white, k: 0.006 });
+    S.cap(H.tor(0, 0.1 * k, 0), H.tor(0, 0.12 * k, 0), 0.138 * k, 0.138 * k, { b: 'torso', c: white, k: 0.004 * k });
+    [-1, 1].forEach((s) => { strap(S, [fz(s * 0.085, 0.72), H.tor(s * 0.1 * k, T * 0.9, 0.02 * k), H.tor(s * 0.09 * k, T * 0.86, -0.1 * k), H.tor(s * 0.07 * k, 0.12 * k, -0.15 * k)].filter(Boolean), 0.012 * k, 0.003 * k, (m) => m.clone().sub(H.tor(0, m.y - H.hipY, 0)).setY(0.3).normalize(), { b: 'torso', c: white, k: 0.003 * k }); rivets(S, [fz(s * 0.085, 0.72)], 0.006 * k, { b: 'torso', c: 0xe8e4d8 }); }); // apron straps crossing to the back, buttoned to the bib
+    for (let i = 0; i < 4; i++) rivets(S, [S.surf(H.tor(0, T * (0.84 + i * 0.05), 0), V(0, 0, 1), 0.3)], 0.0055 * k, { b: 'torso', c: 0x0a0a0c, r: 0.15 }); // jet buttons up the bodice to the collar
     { const p = S.surf(V(0, 0.55, 0.03 * k), V(0, 0.05, 1), 0.6); if (p) { const f = skinFrame(S, p, V(0, 1, 0)); S.paint(white, 'ell', [p.clone().add(V(0, -0.08, 0)), [0.16 * k, 0.45, 0.1]], { rot: f.rot, r: 0.75 }); } }
+    { const ap = []; for (let i = 0; i < 8; i++) { const y = 0.9 - i * 0.11; [-0.09, 0, 0.09].forEach((x) => { const q = S.surf(V(x * k, y, 0.03 * k), V(x * 0.6, 0.05, 1), 0.6); if (q) ap.push(q); }); } layer(S, ap, 0.08 * k, 0.005 * k, { b: 'hips', c: white, k: 0.04 * k, r: 0.75 }); const hem = surfLine(S, V(-0.15 * k, 0.12, 0.03 * k), V(0.15 * k, 0.12, 0.03 * k), V(0, 0, 1), 8, 0, 0.6); welt(S, hem, 0.008 * k, { b: 'hips', c: 0xe4e0d4, r: 0.8 }); } // the apron skirt as its own layer, with a lace hem
     [-1, 1].forEach((s) => { S.ell(H.tor(s * 0.05 * k, 0.1 * k, -0.15 * k), [0.05 * k, 0.03 * k, 0.015 * k], { b: 'torso', c: white, k: 0.008 }); S.cap(H.tor(s * 0.02 * k, 0.09 * k, -0.15 * k), H.tor(s * 0.04 * k, -0.12 * k, -0.17 * k), 0.012 * k, 0.008 * k, { b: 'hips', c: white, k: 0.006 }); });
     // the mantis head: a broad triangle, huge compound eyes at the top corners, tapering to mouthparts below
     const kh = k * 1.35; S.set({ b: 'head', c: green, k: 0.015 });
@@ -3484,9 +3538,13 @@ const MD = {};
   // plays remodeling ads; a beret with cloth patches ironed on in place of metal insignia; waves at things.
   B.tvheads = () => {
     const S = new Sculpt({ mat: { r: 0.6 } }); const cov = 0x7a6a48;
-    const H = human(S, { h: 1.82, skin: 0xc49a7a, shirt: cov, pants: cov, shoes: 0x2a1a10, longSleeve: true, headR: 0.3, jaw: false, n: 0.15 });
+    const H = human(S, { h: 1.82, skin: 0xc49a7a, shirt: cov, pants: cov, shoes: 0x2a1a10, longSleeve: true, headR: 0.3, jaw: false, n: 0.15, collar: true, buttons: 5, buttonC: 0x3a3020, belt: 0x3a2c18, buckle: 0x8a7a50 });
     const k = H.k; const c = H.hc.clone().add(V(0, 0.13, 0)); S.set({ b: 'head', k: 0.01 });
-    S.box(c, [0.2, 0.15, 0.15], { c: 0x7a4a26, round: 0.03, n: 0.35 }); S.paint(0x5a3418, 'box', [c, [0.21, 0.004, 0.16]], { n: 0.4 });
+    S.box(c, [0.2, 0.15, 0.15], { c: 0x7a4a26, round: 0.014, n: 0.35, r: 0.35, det: 0.5 }); S.paint(0x5a3418, 'box', [c, [0.21, 0.004, 0.16]], { n: 0.4 });
+    S.box(c.clone().add(V(0, 0, -0.17)), [0.15, 0.11, 0.05], { c: 0x2a2620, round: 0.012, k: 0.006, r: 0.55, det: 0.4 }); // tapered rear housing
+    rivets(S, [[-0.12, 0.08], [0.12, 0.08], [-0.12, -0.08], [0.12, -0.08]].map(([x, y]) => c.clone().add(V(x, y, -0.22))), 0.009, { b: 'head', c: 0x8a8678 }); // back-panel screws
+    for (let i = 0; i < 5; i++) [-1, 1].forEach((s) => S.box(c.clone().add(V(s * 0.2, 0.05 - i * 0.025, -0.04)), [0.012, 0.005, 0.07], { sub: true, b: 'head', c: 0x0a0806, k: 0.003, round: 0.003 })); // vent slots
+    welt(S, arc(c.clone().add(V(-0.04, 0.005, 0.15)), 0.125, 0.105, 0, Math.PI * 2, 24), 0.008, { b: 'head', c: 0x1a1612, r: 0.4, k: 0.004 }); // screen bezel
     const sc = c.clone().add(V(-0.04, 0.005, 0.14)); S.ell(sc, [0.12, 0.1, 0.03], { c: 0xd8e8e0, e: 0xb8d8d0, ei: 1.1, k: 0.006 });
     S.paint(0x2a5a8a, 'box', [sc.clone().add(V(0, 0.055, 0)), [0.12, 0.03, 0.05]], { e: 0x2a5a8a, ei: 1.0 });
     S.paint(0xe8e0a0, 'box', [sc.clone().add(V(0, 0.055, 0)), [0.09, 0.006, 0.05]], { e: 0xe8e0a0, ei: 1.2 });
@@ -3497,8 +3555,8 @@ const MD = {};
     [-1, 1].forEach((s) => { S.cap(c.clone().add(V(s * 0.04, 0.15, -0.03)), c.clone().add(V(s * 0.22, 0.45, -0.05)), 0.006, 0.003, { c: 0xb8b8b8, k: 0.003 }); S.sph(c.clone().add(V(s * 0.22, 0.45, -0.05)), 0.008, { c: 0xb8b8b8 }); });
     S.ell(c.clone().add(V(-0.05, 0.16, -0.01)), [0.15, 0.04, 0.14], { c: 0x2a3a5a, k: 0.015, n: 0.3 }); S.sph(c.clone().add(V(-0.05, 0.2, -0.01)), 0.012, { c: 0x2a3a5a });
     [[0x8a2a2a, -0.12], [0xd8b040, -0.08]].forEach(([cc, x]) => S.paint(cc, 'box', [c.clone().add(V(x, 0.17, 0.12)), [0.018, 0.018, 0.03]]));
-    S.paint(0xe8e0c8, 'box', [H.tor(0.075 * k, H.torsoL * 0.7, 0.1 * k), [0.04 * k, 0.018 * k, 0.03 * k]]); S.paint(0x2a4a7a, 'box', [H.tor(-0.07 * k, H.torsoL * 0.68, 0.1 * k), [0.025 * k, 0.025 * k, 0.03 * k]]);
-    S.paint(0x4a3a20, 'box', [V(0, H.hipY + 0.05 * k, 0), [0.15 * k, 0.015 * k, 0.11 * k]]);
+    [-1, 1].forEach((s) => { const p = S.surf(H.tor(s * 0.07 * k, H.torsoL * 0.64, 0), V(0, 0, 1), 0.3); if (!p) return; const n = S.norm(p), ax = new THREE.Vector3().crossVectors(V(0, 1, 0), n); boxB(S, p.clone().addScaledVector(n, 0.002 * k), ax, V(0, 1, 0), [0.04 * k, 0.045 * k, 0.004 * k], { b: 'torso', c: shade(cov, 0.96), k: 0.002 * k, round: 0.003 * k }); boxB(S, p.clone().addScaledVector(n, 0.007 * k).add(V(0, 0.04 * k, 0)), ax, V(0, 1, 0), [0.042 * k, 0.014 * k, 0.0035 * k], { b: 'torso', c: shade(cov, 0.9), k: 0.002 * k, round: 0.003 * k }); rivets(S, [p.clone().addScaledVector(n, 0.011 * k).add(V(0, 0.034 * k, 0))], 0.005 * k, { b: 'torso', c: 0x3a3020 }); }); // chest pockets with snap flaps
+    S.paint(0xe8e0c8, 'box', [H.tor(0.075 * k, H.torsoL * 0.64, 0.13 * k), [0.03 * k, 0.012 * k, 0.03 * k]]); S.paint(0x2a4a7a, 'box', [H.tor(-0.07 * k, H.torsoL * 0.62, 0.13 * k), [0.02 * k, 0.02 * k, 0.03 * k]]); // name tape and company patch
     S.faceAt = sc.clone(); S.faceK = 1;
     return S.build('tvheads');
   };
@@ -3642,7 +3700,10 @@ const MD = {};
     [-1, 1].forEach((s) => S.chain([H.tor(s * 0.03 * k, H.torsoL * 0.9, 0.105 * k), H.tor(s * 0.034 * k, H.torsoL * 0.72, 0.125 * k), H.tor(s * 0.036 * k, H.torsoL * 0.6, 0.128 * k)], [0.0048 * k, 0.0045 * k, 0.0042 * k], { b: 'torso', c: 0x45454c, k: 0.002, r: 0.6 }));
     [-1, 1].forEach((s) => S.cap(H.tor(s * 0.036 * k, H.torsoL * 0.6, 0.128 * k), H.tor(s * 0.036 * k, H.torsoL * 0.565, 0.128 * k), 0.006 * k, 0.006 * k, { b: 'torso', c: 0x5a5a62, k: 0.002, r: 0.4 }));
     S.box(H.tor(0, H.torsoL * 0.26, 0.118 * k), [0.085 * k, 0.05 * k, 0.012 * k], { b: 'torso', c: 0x060607, k: 0.008, round: 0.01 * k, r: 0.95 });
-    S.paint(0x030304, 'box', [H.tor(0, H.torsoL * 0.3, 0.13 * k), [0.07 * k, 0.002 * k, 0.02 * k]]);
+    S.paint(0x030304, 'box', [H.tor(0, H.torsoL * 0.3, 0.13 * k), [0.07 * k, 0.002 * k, 0.02 * k]]); [-1, 1].forEach((s) => groove(S, [H.tor(s * 0.072 * k, H.torsoL * 0.3, 0.132 * k), H.tor(s * 0.085 * k, H.torsoL * 0.2, 0.13 * k)], 0.004 * k, { b: 'torso', c: 0x000000 })); // pocket openings
+    groove(S, surfLine(S, hc.clone().add(V(0, H.hr[1] * 0.75, 0.03 * k)), hc.clone().add(V(0, -0.02 * k, -0.18 * k)), V(0, 1, -0.6), 7, 0, 0.3), 0.0035 * k, { b: 'head', c: 0x000000 }); // hood centre seam
+    [-1, 1].forEach((s) => rivets(S, [H.tor(s * 0.03 * k, H.torsoL * 0.91, 0.1 * k)], 0.0065 * k, { b: 'torso', c: 0x5a5a62, r: 0.25 })); // drawstring eyelets
+    ['foreL', 'foreR'].forEach((fb) => { const n = fb === 'foreL' ? 'armL' : 'armR', wr = H.wr[n]; welt(S, surfRing(S, wr.clone().add(V(0, -0.012 * k, 0)), H.el[n].clone().sub(wr), 0, Math.PI * 2, 12, 0, V(0, 0, 1), 0.06 * k), 0.004 * k, { b: fb, c: 0x101012, r: 0.5 }); }); // glove gauntlet edges
     S.cap(H.tor(0, 0.04 * k, 0), H.tor(0, 0.08 * k, 0), 0.128 * k * 1.06, 0.124 * k * 1.06, { b: 'torso', c: 0x050506, k: 0.01, r: 0.95 }); // ribbed hem
     return S.build('partypooper');
   };
@@ -3703,8 +3764,9 @@ const MD = {};
     const rim = []; for (let i = 0; i <= 14; i++) { const a = Math.PI * (-0.1 + 1.2 * (i / 14)); rim.push(H.hc.clone().add(V(Math.cos(a) * H.hr[0] * 1.22, Math.sin(a) * H.hr[1] * 1.12 + 0.01 * k, 0.045 * k - Math.abs(Math.cos(a)) * 0.01 * k))); }
     S.chain(rim, 0.016 * k, { b: 'head', c: shade(hood, 0.9), k: 0.01, r: 0.9, det: 0.4 });
     S.cap(H.tor(0, H.torsoL * 0.95, -0.05 * k), H.hc.clone().add(V(0, -0.05 * k, -0.08 * k)), 0.07 * k, 0.08 * k, { b: 'head', c: hood, k: 0.03, r: 0.9, det: 0.4 });
-    S.paint(shade(hood, 0.7), 'box', [H.tor(0, H.torsoL * 0.25, 0.1 * k), [0.1 * k, 0.05 * k, 0.05 * k]]); [-1, 1].forEach((s) => S.cap(H.tor(s * 0.025 * k, H.torsoL * 0.88, 0.1 * k), H.tor(s * 0.03 * k, H.torsoL * 0.6, 0.12 * k), 0.004 * k, 0.003 * k, { b: 'torso', c: 0xd8d8d8, k: 0.002 }));
-    S.paint(0x1a1a1a, 'box', [V(0, H.hipY + 0.05 * k, 0), [0.15 * k, 0.012 * k, 0.11 * k]]);
+    { const p = S.surf(H.tor(0, H.torsoL * 0.26, 0), V(0, 0, 1), 0.3); if (p) { const n = S.norm(p); boxB(S, p.clone().addScaledVector(n, 0.002 * k), V(1, 0, 0), V(0, 1, 0), [0.085 * k, 0.05 * k, 0.006 * k], { b: 'torso', c: shade(hood, 0.95), k: 0.003 * k, round: 0.006 * k }); [-1, 1].forEach((s) => groove(S, [p.clone().addScaledVector(n, 0.009 * k).add(V(s * 0.075 * k, 0.04 * k, 0)), p.clone().addScaledVector(n, 0.009 * k).add(V(s * 0.085 * k, -0.035 * k, 0))], 0.004 * k, { b: 'torso', c: shade(hood, 0.45) })); } } // kangaroo pocket
+    S.ell(H.tor(0, 0.1 * k, 0.004 * k), [0.13 * k, 0.026 * k, 0.106 * k], { b: 'torso', c: shade(hood, 0.85), k: 0.006 * k }); { const up = H.tor(0, 1, 0).sub(H.tor(0, 0, 0)); [0.078, 0.122].forEach((y) => groove(S, surfRing(S, H.tor(0, y * k, 0), up, 0, Math.PI * 2, 22, 0, V(0, 0, 1), 0.2), 0.0028 * k, { b: 'torso', c: shade(hood, 0.5) })); } // ribbed hem band
+    groove(S, surfLine(S, H.hc.clone().add(V(0, H.hr[1] * 0.5, 0.04 * k)), H.hc.clone().add(V(0, -0.02 * k, -0.16 * k)), V(0, 1, -0.6), 6, 0, 0.3), 0.003 * k, { b: 'head', c: shade(hood, 0.5) }); // hood centre seam [-1, 1].forEach((s) => { S.cap(H.tor(s * 0.025 * k, H.torsoL * 0.88, 0.1 * k), H.tor(s * 0.03 * k, H.torsoL * 0.6, 0.12 * k), 0.004 * k, 0.003 * k, { b: 'torso', c: 0xd8d8d8, k: 0.002, late: true }); S.cap(H.tor(s * 0.03 * k, H.torsoL * 0.6, 0.12 * k), H.tor(s * 0.03 * k, H.torsoL * 0.57, 0.12 * k), 0.0045 * k, 0.0045 * k, { b: 'torso', c: 0x8a8a8a, k: 0.002, r: 0.3, late: true }); rivets(S, [S.surf(H.tor(s * 0.025 * k, H.torsoL * 0.88, 0), V(0, 0, 1), 0.3)], 0.0055 * k, { b: 'torso', c: 0x9a9a9a, r: 0.25 }); }); // drawstrings, aglets, eyelets
     return S.build('stalkers');
   };
   // Plague Goblins (Entity 25): cat-sized, semi-bipedal, soft black feather-like fur, a mask over the face (scouts:
@@ -3845,11 +3907,13 @@ const MD = {};
   B.drowners = () => {
     const S = new Sculpt({ mat: { r: 0.45 } }); const coat = 0xd2aa1c, skin = 0x3a3c3a, R = rng(232);
     const H = human(S, { h: 2.0, skin, thin: 0.68, muscle: 0.7, shirt: coat, sleeve: coat, longSleeve: true, cuff: coat, pants: 0x5a4a32, shoes: 0x050505, sole: 0x020202, armLen: 1.22, head: [0.8, 1.15, 0.92], fingers: 1.5, claw: 0.006, nail: 0x3a3020, neck: 1.25, n: 0.4, jaw: true });
-    const k = H.k, T = H.torsoL;
+    const k = H.k, T = H.torsoL; S.ops.forEach((p) => { if (p.c === coat) { p.r = 0.3; p.rSet = true; p.det = 0.25; } }); // waxed rubberised cotton, not cloth
     S.cap(H.tor(0, 0.12 * k, -0.01 * k), H.tor(0, -0.5 * k, 0.0), 0.135 * k, 0.17 * k, { b: 'hips', c: coat, k: 0.012, n: 0.2, r: 0.32, det: 0.3 });
     for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; S.cap(H.tor(Math.cos(a) * 0.165 * k, -0.5 * k, Math.sin(a) * 0.165 * k), H.tor(Math.cos(a) * 0.17 * k, (-0.53 - R() * 0.05) * k, Math.sin(a) * 0.17 * k), 0.012 * k, 0.006 * k, { b: 'hips', c: shade(coat, 0.8), k: 0.006, r: 0.32 }); } // ragged hem
     S.paint(0x2a2a28, 'box', [H.tor(0, T * 0.4, 0.13 * k), [0.012 * k, 0.4 * k, 0.04 * k]]);
-    for (let i = 0; i < 5; i++) S.box(H.tor(0.028 * k, T * (0.78 - i * 0.18), 0.108 * k), [0.012 * k, 0.004 * k, 0.004 * k], { b: 'torso', c: 0x1a1a1a, k: 0.003, round: 0.002 }); // toggles
+    for (let i = 0; i < 5; i++) { const p = S.surf(H.tor(0.028 * k, T * (0.78 - i * 0.18), 0), V(0, 0, 1), 0.3); if (!p) continue; S.cap(p.clone().add(V(-0.014 * k, 0, 0.004 * k)), p.clone().add(V(0.014 * k, 0, 0.004 * k)), 0.0045 * k, 0.0045 * k, { b: 'torso', c: 0x1a1a1a, k: 0.002, r: 0.35, late: true }); S.cap(p.clone().add(V(0.012 * k, 0, 0.002 * k)), p.clone().add(V(0.045 * k, 0, 0.0)), 0.0025 * k, 0.0025 * k, { b: 'torso', c: 0x2a2a28, k: 0.002, late: true }); } // horn toggles on cord loops
+    groove(S, surfLine(S, H.tor(0.012 * k, T * 0.9, 0), H.tor(0.016 * k, -0.48 * k, 0), V(0, 0, 1), 10, 0, 0.3), 0.003 * k, { b: 'torso', c: shade(coat, 0.45) }); // storm-flap edge
+    [-1, 1].forEach((s) => { const p = S.surf(H.tor(s * 0.1 * k, -0.14 * k, 0), V(s * 0.25, 0, 1), 0.3); if (!p) return; const n = S.norm(p), ax = new THREE.Vector3().crossVectors(V(0, 1, 0), n); boxB(S, p.clone().addScaledVector(n, 0.002 * k), ax, V(0, 1, 0), [0.05 * k, 0.05 * k, 0.005 * k], { b: 'hips', c: shade(coat, 0.95), k: 0.003 * k, round: 0.004 * k, r: 0.3 }); boxB(S, p.clone().addScaledVector(n, 0.008 * k).add(V(0, 0.045 * k, 0)), ax, V(0, 1, 0), [0.054 * k, 0.018 * k, 0.004 * k], { b: 'hips', c: shade(coat, 0.9), k: 0.002 * k, round: 0.003 * k, r: 0.3 }); rivets(S, [p.clone().addScaledVector(n, 0.012 * k).add(V(0, 0.035 * k, 0))], 0.005 * k, { b: 'hips', c: 0x5a5a52 }); }); // bellows pockets with snap flaps
     for (let i = 0; i < 14; i++) S.paint(shade(coat, 0.68), 'cap', [H.tor(Math.sin(i * 2.3) * 0.13 * k, T * ((i * 0.13) % 1), 0.09 * k), H.tor(Math.sin(i * 2.3) * 0.13 * k + 0.02 * k, T * ((i * 0.13) % 1) - 0.08 * k, 0.1 * k), 0.006 * k, 0.004 * k], { n: 0.5 }); // creases and wear
     [[0.06, 0.55, 0.035], [-0.04, 0.3, 0.025], [0.09, 0.2, 0.02]].forEach(([x, y, r]) => { const p = S.surf(H.tor(x * k, T * y, 0), V(0, 0, 1), 0.3); if (p) S.paint(0x5a1a0c, 'ell', [p, [r * k, r * 1.8 * k, 0.03 * k]], { n: 0.7, r: 0.4 }); }); // old blood
     ['armL', 'armR'].forEach((n) => S.paint(0x4a1a0c, 'ell', [lerpV(H.el[n], H.wr[n], 0.9), [0.035 * k, 0.03 * k, 0.035 * k]], { n: 0.7 }));
@@ -3863,7 +3927,7 @@ const MD = {};
     S.chain(rim, 0.016 * k, { b: 'head', c: shade(coat, 0.85), k: 0.01, r: 0.32, det: 0.3 });
     S.cap(H.tor(0, T * 0.95, -0.05 * k), H.hc.clone().add(V(0, -0.05 * k, -0.085 * k)), 0.07 * k, 0.085 * k, { b: 'head', c: coat, k: 0.03, r: 0.32 });
     for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.008 * k, top = H.hc.clone().add(V(x, H.hr[1] * 0.62, 0.05 * k)); S.chain([top, top.clone().add(V(x * 0.3, -0.02 * k, 0.05 * k)), top.clone().add(V(x * 0.4 + (R() - 0.5) * 0.01, -(0.09 + R() * 0.04) * k, 0.075 * k)), top.clone().add(V(x * 0.5, -(0.13 + R() * 0.06) * k, 0.08 * k))], [0.005 * k, 0.0045 * k, 0.0035 * k, 0.0015 * k], { b: 'head', c: 0x101010, k: 0.003, r: 0.2, det: 0.1 }); }
-    ['legL', 'legR'].forEach((n, i) => { const kp = H.kn[n], sb = n === 'legL' ? 'shinL' : 'shinR'; S.cap(kp.clone().add(V(0, -0.06 * k, 0)), H.an[n].clone().add(V(0, -0.02 * k, 0.01 * k)), 0.058 * k, 0.05 * k, { b: sb, c: 0x060606, k: 0.015, r: 0.25 }); S.cap(kp.clone().add(V(0, -0.06 * k, 0)), kp.clone().add(V(0, -0.07 * k, 0)), 0.062 * k, 0.062 * k, { b: sb, c: 0x101010, k: 0.004 });
+    ['legL', 'legR'].forEach((n, i) => { const kp = H.kn[n], sb = n === 'legL' ? 'shinL' : 'shinR'; S.cap(kp.clone().add(V(0, -0.06 * k, 0)), H.an[n].clone().add(V(0, -0.02 * k, 0.01 * k)), 0.058 * k, 0.05 * k, { b: sb, c: 0x060606, k: 0.015, r: 0.25 }); S.cap(kp.clone().add(V(0, -0.06 * k, 0)), kp.clone().add(V(0, -0.07 * k, 0)), 0.062 * k, 0.062 * k, { b: sb, c: 0x101010, k: 0.004, r: 0.2 }); for (let j = 0; j < 4; j++) welt(S, surfRing(S, lerpV(kp, H.an[n], 0.82 + j * 0.03), V(0, 1, 0), -Math.PI * 0.6, Math.PI * 0.6, 6, 0, V(0, 0, -1), 0.1 * k), 0.003 * k, { b: sb, c: 0x0a0a0a, r: 0.3 }); // rubber boots with a rolled top and ankle creases
       if (i === 0) { const p = S.surf(lerpV(H.hp[n], kp, 0.6), V(0.3, 0, 1), 0.3); if (p) { const f = skinFrame(S, p, V(1, 0.2, 0)); S.paint(0x1c1a18, 'ell', [p, [0.012 * k, 0.04 * k, 0.03 * k]], { rot: f.rot }); S.paint(skin, 'ell', [p, [0.007 * k, 0.032 * k, 0.04 * k]], { rot: f.rot, r: 0.5 }); } } }); // a tear in the left knee
     return S.build('drowners');
   };
@@ -3873,7 +3937,7 @@ const MD = {};
   // It keeps distinctive traits of whoever it was, and stands right up against its host, touching.
   B.tagalongs = () => {
     const S = new Sculpt({ mat: { r: 0.55 } }); const skin = 0xd6b6a2, blood = 0x3a0606;
-    const H = human(S, { h: 1.8, skin, shirt: 0x6a3a3a, longSleeve: true, cuff: 0x5a2e2e, pants: 0x46525a, shoes: 0x2a2a2a, head: [0.8, 1.22, 0.95], armLen: 1.08, n: 0.18 });
+    const H = human(S, { h: 1.8, skin, shirt: 0x6a3a3a, longSleeve: true, cuff: 0x5a2e2e, pants: 0x46525a, shoes: 0x2a2a2a, head: [0.8, 1.22, 0.95], armLen: 1.08, n: 0.18, collar: true, buttons: 5, buttonC: 0xe0d8c8 });
     const k = H.k;
     face(S, H, { skin, eyes: false, nose: 0.5, mouth: 'open', mouthW: 0.66, mouthH: 1.1, mouthC: blood, ears: true });
     // eyes sealed under smooth skin: slight bulges with a faint seam, set too far apart and not quite level
