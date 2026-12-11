@@ -990,7 +990,7 @@ select:hover{border-color:var(--wall-dim)}
       <p><b>The Bacteria</b> comes from Kane Pixels' <i>The Backrooms</i> series and is used here as fan tribute. Its 3D model and animations are the community model <i>Accurate Backrooms Bacteria V2 (with animations)</i>, credit to its original creator.</p>
       <p><b>The Partypooper</b>'s look follows community fan art of the Level Fun Partypooper. Credit to the original artists.</p>
       <h3>INSPIRATION</h3><p><i>Five Nights at Freddy's</i> by Scott Cawthon · <i>Five Nights at Frickbears 3</i> (luring) · <i>Undertale</i> by Toby Fox (text boxes).</p>
-      <h3>TECHNOLOGY</h3><p>three.js (MIT License) · fonts VT323, Courier Prime and Patrick Hand (SIL Open Font License) · furniture and clutter from Poly Haven (CC0) · first-person hand from "fps arms" by para on OpenGameArt (CC0, made with MakeHuman) · all other models, textures and sounds are generated procedurally in the browser.</p>
+      <h3>TECHNOLOGY</h3><p>three.js (MIT License) · fonts VT323, Courier Prime and Patrick Hand (SIL Open Font License) · furniture and clutter from Poly Haven (CC0) · first-person hand from "fps arms" by para on OpenGameArt (CC0, made with MakeHuman) · sound effects from CC0 packs on OpenGameArt by rubberduck, qubodup and others · all other models, textures and sounds are generated procedurally in the browser.</p>
     </div>
     <div class="row"><button class="begin" id="crBack" type="button">BACK</button></div></div></div>
   <div id="title" hidden>
@@ -1112,6 +1112,18 @@ const AU = {
     // distortion curve
     const n = 1024; this.curve = new Float32Array(n);
     for (let i = 0; i < n; i++) { const x = (i / n) * 2 - 1; this.curve[i] = Math.tanh(x * 4); }
+    this.loadSmp();
+  },
+  // 2.0: recorded sound effects (CC0, OpenGameArt). Each falls back to the synthesised sound until it has loaded.
+  SMP: ["cam_1","chomp_1","chomp_2","click_1","click_2","door_open_1","door_open_2","door_slam_1","door_slam_2","door_slam_3","drink_1","growl_1","growl_2","growl_3","howl_1","knock_1","knock_2","knock_3","monitor_1","roar_1","screech_1","screech_2","skitter_1","skitter_2","skitter_3","splash_1","splash_2","splash_3","step_carpet_1","step_carpet_2","step_concrete_1","step_concrete_2","step_heavy_1","step_heavy_2","step_heavy_3","step_wet_1","step_wet_2","step_wet_3"],
+  smp: {},
+  loadSmp() { this.SMP.forEach((f) => fetch('sfx/' + f + '.ogg').then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { const k = f.replace(/_\d+$/, ''); (this.smp[k] = this.smp[k] || []).push(buf); }).catch(() => {})); },
+  play(k, o = {}) {
+    const a = this.smp[k]; if (!this.ctx || !a || !a.length) return false;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain();
+    s.buffer = a[(Math.random() * a.length) | 0]; s.playbackRate.value = (o.rate || 1) * U.rand(0.94, 1.06);
+    g.gain.value = o.gain == null ? 1 : o.gain; s.connect(g); g.connect(this.out(o.pan)); s.start(c.currentTime + (o.delay || 0));
+    return true;
   },
   mixS: 1, mixA: 1,
   setMix(s, a) { this.mixS = s; this.mixA = a; if (this.ctx) { this.sfxG.gain.setTargetAtTime(s, this.ctx.currentTime, 0.05); this.ambG.gain.setTargetAtTime(a, this.ctx.currentTime, 0.05); } },
@@ -1227,24 +1239,29 @@ const AU = {
   stopAll() { this.loops.slice().forEach((l) => l.stop()); this.loops.length = 0; },
 
   // ---- sound effects
-  click(pan) { this.noise({ dur: 0.04, gain: 0.25, filter: { type: 'highpass', freq: 2500 }, pan }); this.tone({ freq: 1800, dur: 0.03, gain: 0.05, type: 'square', pan }); },
+  click(pan) { if (this.play('click', { pan, gain: 0.45 })) return; this.noise({ dur: 0.04, gain: 0.25, filter: { type: 'highpass', freq: 2500 }, pan }); this.tone({ freq: 1800, dur: 0.03, gain: 0.05, type: 'square', pan }); },
   doorSlam(pan) {
+    if (this.play('door_slam', { pan, gain: 1 })) { this.tone({ freq: 70, slide: 40, dur: 0.35, gain: 0.5, pan }); return; }
     this.noise({ dur: 0.35, gain: 0.9, brown: true, filter: { type: 'lowpass', freq: 600, to: 120 }, pan });
     this.tone({ freq: 70, slide: 40, dur: 0.4, gain: 0.7, pan });
     [310, 467, 733, 1120].forEach((f, i) => this.tone({ freq: f, dur: 0.6 - i * 0.1, gain: 0.07, type: 'triangle', pan, delay: 0.01 }));
   },
   doorOpen(pan) {
+    if (this.play('door_open', { pan, gain: 0.6 })) return;
     this.noise({ dur: 0.45, gain: 0.25, filter: { type: 'bandpass', freq: 1400, Q: 2, to: 600 }, pan });
     this.tone({ freq: 140, slide: 90, dur: 0.4, gain: 0.15, type: 'sawtooth', filter: { freq: 500 }, pan });
   },
-  monitor(up) { this.noise({ dur: 0.18, gain: 0.18, filter: { type: 'bandpass', freq: up ? 1800 : 1200, Q: 1.5 } }); this.tone({ freq: up ? 600 : 900, slide: up ? 1200 : 400, dur: 0.15, gain: 0.05, type: 'square' }); },
-  camSwitch() { this.noise({ dur: 0.12, gain: 0.25, filter: { type: 'highpass', freq: 1200 } }); this.tone({ freq: 2200, dur: 0.05, gain: 0.04, type: 'square' }); },
+  monitor(up) { if (this.play('monitor', { gain: 0.35, rate: up ? 1.1 : 0.9 })) return; this.noise({ dur: 0.18, gain: 0.18, filter: { type: 'bandpass', freq: up ? 1800 : 1200, Q: 1.5 } }); this.tone({ freq: up ? 600 : 900, slide: up ? 1200 : 400, dur: 0.15, gain: 0.05, type: 'square' }); },
+  camSwitch() { if (this.play('cam', { gain: 0.45 })) return; this.noise({ dur: 0.12, gain: 0.25, filter: { type: 'highpass', freq: 1200 } }); this.tone({ freq: 2200, dur: 0.05, gain: 0.04, type: 'square' }); },
   footstep(pan, vol = 0.3, heavy = 1) {
+    if (this.play('step_heavy', { pan, gain: vol * 1.6, rate: 0.9 / heavy })) return;
     this.noise({ dur: 0.16 * heavy, gain: vol, brown: true, filter: { type: 'lowpass', freq: 380 / heavy }, pan });
     this.tone({ freq: 55 / heavy + 30, slide: 40, dur: 0.12, gain: vol * 0.5, pan });
   },
   // the player's own footsteps, by floor: carpet (l0), concrete (l1), confetti carpet (fun), steel (l2), puddles
   surfStep(kind, pan, vol) {
+    const sk = kind === 'water' ? 'step_wet' : kind === 'l1' ? 'step_concrete' : kind === 'l2' ? null : 'step_carpet';
+    if (sk && this.play(sk, { pan, gain: vol * 1.8 })) { if (kind === 'fun' && Math.random() < 0.35) this.noise({ dur: 0.09, gain: vol * 0.35, filter: { type: 'highpass', freq: 3500 }, pan, delay: 0.02 }); return; }
     if (kind === 'water') { this.noise({ dur: 0.22, gain: vol * 1.1, filter: { type: 'bandpass', freq: 1600, Q: 1.2, to: 600 }, pan }); this.tone({ freq: 90, slide: 50, dur: 0.1, gain: vol * 0.4, pan }); return; }
     if (kind === 'l1') { this.noise({ dur: 0.07, gain: vol * 0.9, filter: { type: 'highpass', freq: 1400 }, pan }); this.noise({ dur: 0.12, gain: vol * 0.8, brown: true, filter: { freq: 600 }, pan }); this.tone({ freq: 95, slide: 60, dur: 0.08, gain: vol * 0.4, pan }); return; }
     if (kind === 'l2') { const f = 260 + Math.random() * 120; this.noise({ dur: 0.06, gain: vol * 0.8, filter: { type: 'bandpass', freq: 2200, Q: 2 }, pan }); this.tone({ freq: f, dur: 0.22, gain: vol * 0.22, type: 'triangle', pan }); this.tone({ freq: f * 2.7, dur: 0.12, gain: vol * 0.08, type: 'triangle', pan }); this.tone({ freq: 70, slide: 45, dur: 0.1, gain: vol * 0.5, pan }); return; }
@@ -1253,7 +1270,7 @@ const AU = {
   },
   steps(pan, vol, n = 4, gap = 0.42, heavy = 1) { for (let i = 0; i < n; i++) setTimeout(() => this.footstep(pan, vol * (0.7 + 0.3 * Math.random()), heavy), i * gap * 1000 * U.rand(0.85, 1.15)); },
   run(pan, vol, n = 9) { for (let i = 0; i < n; i++) setTimeout(() => this.footstep(pan, vol * (0.35 + 0.65 * (i / n)), 0.8), i * 190); },
-  bang(pan, vol = 1) { for (let i = 0; i < 3; i++) setTimeout(() => { this.noise({ dur: 0.25, gain: vol, brown: true, filter: { type: 'lowpass', freq: 500 }, pan }); this.tone({ freq: 60, slide: 35, dur: 0.3, gain: vol * 0.8, pan }); [280, 520].forEach((f) => this.tone({ freq: f, dur: 0.4, gain: 0.06, type: 'triangle', pan })); }, i * 260); },
+  bang(pan, vol = 1) { if (this.smp.knock) { for (let i = 0; i < 3; i++) this.play('knock', { pan, gain: vol, rate: 0.85, delay: i * 0.26 }); return; } for (let i = 0; i < 3; i++) setTimeout(() => { this.noise({ dur: 0.25, gain: vol, brown: true, filter: { type: 'lowpass', freq: 500 }, pan }); this.tone({ freq: 60, slide: 35, dur: 0.3, gain: vol * 0.8, pan }); [280, 520].forEach((f) => this.tone({ freq: f, dur: 0.4, gain: 0.06, type: 'triangle', pan })); }, i * 260); },
   voice(pan, base = 120, syll = 3, vol = 0.25, formants = [700, 1150], gap = 0.22, wobble = 1) {
     if (!this.ctx) return;
     const c = this.ctx;
@@ -1273,18 +1290,18 @@ const AU = {
   hello(pan, vol = 0.25) { this.voice(pan, 150, 2, vol, [500, 1700], 0.32); },
   murmur(pan, vol = 0.2) { this.voice(pan, 130, 6, vol, [450, 1300], 0.14); },
   squawk(pan, vol = 0.35) { this.tone({ freq: 1400, slide: 2300, dur: 0.18, gain: vol, type: 'sawtooth', filter: { type: 'bandpass', freq: 2200, Q: 3 }, pan }); this.tone({ freq: 1900, slide: 1200, dur: 0.22, gain: vol * 0.7, type: 'square', filter: { type: 'bandpass', freq: 2000, Q: 4 }, pan, delay: 0.17 }); },
-  growl(pan, vol = 0.35, dur = 1.0) { this.tone({ freq: 62, dur, gain: vol, type: 'sawtooth', filter: { type: 'lowpass', freq: 380, Q: 3 }, vib: [11, 9], pan }); this.noise({ dur, gain: vol * 0.4, brown: true, filter: { type: 'bandpass', freq: 250, Q: 2 }, pan }); },
-  howl(pan, vol = 0.3) { this.tone({ freq: 300, slide: 560, dur: 1.6, gain: vol, type: 'sawtooth', filter: { type: 'bandpass', freq: 900, Q: 4 }, vib: [6, 20], pan }); },
+  growl(pan, vol = 0.35, dur = 1.0) { if (this.play('growl', { pan, gain: vol * 2, rate: 0.85 })) return; this.tone({ freq: 62, dur, gain: vol, type: 'sawtooth', filter: { type: 'lowpass', freq: 380, Q: 3 }, vib: [11, 9], pan }); this.noise({ dur, gain: vol * 0.4, brown: true, filter: { type: 'bandpass', freq: 250, Q: 2 }, pan }); },
+  howl(pan, vol = 0.3) { if (this.play('howl', { pan, gain: vol * 2, rate: 0.9 })) return; this.tone({ freq: 300, slide: 560, dur: 1.6, gain: vol, type: 'sawtooth', filter: { type: 'bandpass', freq: 900, Q: 4 }, vib: [6, 20], pan }); },
   squeak(pan, vol = 0.12) { this.tone({ freq: U.rand(2600, 3800), slide: U.rand(3000, 4500), dur: 0.09, gain: vol, type: 'square', filter: { type: 'bandpass', freq: 3500, Q: 4 }, pan }); },
-  skitter(pan, vol = 0.2) { for (let i = 0; i < 10; i++) this.noise({ dur: 0.03, gain: vol, filter: { type: 'bandpass', freq: 3200, Q: 3 }, pan, delay: i * 0.045 * U.rand(0.7, 1.3) }); },
+  skitter(pan, vol = 0.2) { if (this.play('skitter', { pan, gain: vol * 2 })) return; for (let i = 0; i < 10; i++) this.noise({ dur: 0.03, gain: vol, filter: { type: 'bandpass', freq: 3200, Q: 3 }, pan, delay: i * 0.045 * U.rand(0.7, 1.3) }); },
   whine(vol = 0.1) { this.tone({ freq: 4200, slide: 5200, dur: 1.4, gain: vol, type: 'sine', attack: 0.3 }); },
   sting(vol = 0.35) { [220, 233, 311, 466].forEach((f, i) => this.tone({ freq: f, dur: 1.4, gain: vol / 3, type: 'sawtooth', filter: { freq: 1600 }, delay: i * 0.01 })); },
   pop(pan) { this.noise({ dur: 0.1, gain: 0.7, filter: { type: 'highpass', freq: 400 }, pan }); this.tone({ freq: 180, slide: 60, dur: 0.1, gain: 0.4, pan }); },
-  splash(pan) { this.noise({ dur: 0.5, gain: 0.35, filter: { type: 'bandpass', freq: 1400, Q: 1, to: 500 }, pan }); },
-  drink() { for (let i = 0; i < 4; i++) this.noise({ dur: 0.12, gain: 0.18, filter: { type: 'bandpass', freq: 500 + i * 80, Q: 4 }, delay: i * 0.22 }); },
+  splash(pan) { if (this.play('splash', { pan, gain: 0.7 })) return; this.noise({ dur: 0.5, gain: 0.35, filter: { type: 'bandpass', freq: 1400, Q: 1, to: 500 }, pan }); },
+  drink() { if (this.play('drink', { gain: 0.5 })) return; for (let i = 0; i < 4; i++) this.noise({ dur: 0.12, gain: 0.18, filter: { type: 'bandpass', freq: 500 + i * 80, Q: 4 }, delay: i * 0.22 }); },
   zap(pan, vol = 0.6) { for (let i = 0; i < 6; i++) this.noise({ dur: 0.06, gain: vol, filter: { type: 'highpass', freq: 1800 }, pan, delay: i * 0.05 }); this.tone({ freq: 90, slide: 160, dur: 0.4, gain: vol * 0.5, type: 'square', pan }); },
-  screech(vol = 0.3) { this.tone({ freq: 2400, slide: 900, dur: 0.6, gain: vol, type: 'sawtooth', filter: { type: 'bandpass', freq: 2000, Q: 2 } }); this.tone({ freq: 2900, slide: 1200, dur: 0.6, gain: vol * 0.7, type: 'sawtooth', filter: { type: 'bandpass', freq: 2600, Q: 2 } }); },
-  chomp(pan) { this.noise({ dur: 0.15, gain: 0.8, brown: true, filter: { type: 'lowpass', freq: 900 }, pan }); this.tone({ freq: 90, slide: 40, dur: 0.2, gain: 0.6, pan }); },
+  screech(vol = 0.3) { if (this.play('screech', { gain: vol * 2 })) return; this.tone({ freq: 2400, slide: 900, dur: 0.6, gain: vol, type: 'sawtooth', filter: { type: 'bandpass', freq: 2000, Q: 2 } }); this.tone({ freq: 2900, slide: 1200, dur: 0.6, gain: vol * 0.7, type: 'sawtooth', filter: { type: 'bandpass', freq: 2600, Q: 2 } }); },
+  chomp(pan) { if (this.play('chomp', { pan, gain: 0.9 })) return; this.noise({ dur: 0.15, gain: 0.8, brown: true, filter: { type: 'lowpass', freq: 900 }, pan }); this.tone({ freq: 90, slide: 40, dur: 0.2, gain: 0.6, pan }); },
   powerDown() { this.tone({ freq: 220, slide: 30, dur: 2.2, gain: 0.35, type: 'sawtooth', filter: { freq: 900 } }); this.noise({ dur: 0.5, gain: 0.4, filter: { type: 'highpass', freq: 1000 } }); },
   chime() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone({ freq: f, dur: 1.6, gain: 0.18, type: 'triangle', delay: i * 0.35 })); },
   scream(p = 1) {
@@ -1300,6 +1317,7 @@ const AU = {
       const og = c.createGain(); og.gain.value = 0.16; o.connect(og); og.connect(ws); o.start(t0); l.start(t0); o.stop(t0 + dur + 0.1); l.stop(t0 + dur + 0.1);
     });
     this.noise({ dur, gain: 0.6, filter: { type: 'bandpass', freq: 1800, Q: 0.6 } });
+    this.play('roar', { gain: 0.9, rate: 0.8 * p });
   },
   // Happy Birthday (public domain) as a music box, used by the Partygoers' power-out
   musicBox(loops = 1) {
@@ -6843,14 +6861,19 @@ const PC = {
     const pageK = 1;
     // ---- left pane: the menu
     const split = ix0 + (ix1 - ix0) * (wide ? 0.62 : 0.55), x0 = ix0 + 14, x1 = split - 10;
-    const top = wy0 + 172, bottom = wy1 - 28 - (showMsg ? 70 : 0), rh = Math.min(74, (bottom - top) / Math.max(1, items.length));
-    const want = top + si * rh; this.selY = want;
+    const top = wy0 + 172, bottom = wy1 - 28 - (showMsg ? 70 : 0), MAXR = 7, vis = Math.min(items.length, MAXR), rh = Math.min(74, (bottom - top - (items.length > MAXR ? 26 : 0)) / Math.max(1, vis));
+    // long lists (Settings) scroll a window of 7 rows instead of shrinking every row until the text is unreadable
+    const first = items.length > MAXR ? U.clamp(si - 3, 0, items.length - MAXR) : 0;
+    const want = top + (si - first) * rh; this.selY = want;
     c.globalAlpha = pageK;
     const pulse = 1;
     c.shadowColor = 'rgba(240,212,104,0.55)'; c.shadowBlur = 14; c.fillStyle = SEL; c.globalAlpha = pageK * pulse; c.fillRect(x0, this.selY + 3, x1 - x0, rh - 6); c.shadowBlur = 0; c.globalAlpha = pageK;
     c.fillStyle = SELINK; c.fillRect(x0, this.selY + 3, 6, rh - 6);
+    if (first > 0) { c.fillStyle = DIM; c.font = F(26); c.textAlign = 'right'; c.fillText('▲ more', x1 - 12, top - 12); c.textAlign = 'left'; }
+    if (first + MAXR < items.length) { c.fillStyle = DIM; c.font = F(26); c.textAlign = 'right'; c.fillText('▼ more', x1 - 12, top + vis * rh + 13); c.textAlign = 'left'; }
     items.forEach((b, i) => {
-      const y = top + i * rh, on = Math.abs(this.selY - y) < rh * 0.5, dis = b.classList.contains('dis'), lb = txt(b, '.lb'), vl = txt(b, '.vl');
+      if (i < first || i >= first + vis) return;
+      const y = top + (i - first) * rh, on = Math.abs(this.selY - y) < rh * 0.5, dis = b.classList.contains('dis'), lb = txt(b, '.lb'), vl = txt(b, '.vl');
       let fs = Math.round(Math.min(52, rh * 0.72)); c.font = F(fs);
       const room = x1 - x0 - 40 - (vl ? 130 : 0); while (fs > 22 && c.measureText(lb).width > room) { fs -= 2; c.font = F(fs); }
       c.fillStyle = on ? SELINK : dis ? OFF : INK; c.fillText((i === si ? '► ' : '  ') + lb, x0 + 14, y + rh / 2 + 1);
