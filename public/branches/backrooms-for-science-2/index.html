@@ -990,7 +990,7 @@ select:hover{border-color:var(--wall-dim)}
       <p><b>The Bacteria</b> comes from Kane Pixels' <i>The Backrooms</i> series and is used here as fan tribute. Its 3D model and animations are the community model <i>Accurate Backrooms Bacteria V2 (with animations)</i>, credit to its original creator.</p>
       <p><b>The Partypooper</b>'s look follows community fan art of the Level Fun Partypooper. Credit to the original artists.</p>
       <h3>INSPIRATION</h3><p><i>Five Nights at Freddy's</i> by Scott Cawthon · <i>Five Nights at Frickbears 3</i> (luring) · <i>Undertale</i> by Toby Fox (text boxes).</p>
-      <h3>TECHNOLOGY</h3><p>three.js (MIT License) · fonts VT323, Courier Prime and Patrick Hand (SIL Open Font License) · furniture and clutter from Poly Haven (CC0) · first-person hand from "fps arms" by para on OpenGameArt (CC0, made with MakeHuman) · sound effects from CC0 packs on OpenGameArt by rubberduck, qubodup and others · all other models, textures and sounds are generated procedurally in the browser.</p>
+      <h3>TECHNOLOGY</h3><p>three.js (MIT License) · fonts VT323, Courier Prime and Patrick Hand (SIL Open Font License) · furniture and clutter from Poly Haven (CC0) · first-person hand from "fps arms" by para on OpenGameArt (CC0, made with MakeHuman) · sound effects from CC0 packs on OpenGameArt by rubberduck, qubodup and others, including an old elevator door for the office shutters · all other models, textures and sounds are generated procedurally in the browser.</p>
     </div>
     <div class="row"><button class="begin" id="crBack" type="button">BACK</button></div></div></div>
   <div id="title" hidden>
@@ -1115,7 +1115,7 @@ const AU = {
     this.loadSmp();
   },
   // 2.0: recorded sound effects (CC0, OpenGameArt). Each falls back to the synthesised sound until it has loaded.
-  SMP: ["cam_1","chomp_1","chomp_2","click_1","click_2","door_open_1","door_open_2","door_slam_1","door_slam_2","door_slam_3","drink_1","growl_1","growl_2","growl_3","howl_1","knock_1","knock_2","knock_3","monitor_1","roar_1","screech_1","screech_2","skitter_1","skitter_2","skitter_3","splash_1","splash_2","splash_3","step_carpet_1","step_carpet_2","step_concrete_1","step_concrete_2","step_heavy_1","step_heavy_2","step_heavy_3","step_wet_1","step_wet_2","step_wet_3"],
+  SMP: ["cam_1","chomp_1","chomp_2","click_1","click_2","door_open_1","door_open_2","door_slam_1","door_slam_2","door_slam_3","drink_1","growl_1","growl_2","growl_3","howl_1","knock_1","knock_2","knock_3","monitor_1","roar_1","screech_1","screech_2","shutter_close_1","shutter_close_2","shutter_open_1","skitter_1","skitter_2","skitter_3","splash_1","splash_2","splash_3","step_carpet_1","step_carpet_2","step_concrete_1","step_concrete_2","step_heavy_1","step_heavy_2","step_heavy_3","step_wet_1","step_wet_2","step_wet_3"],
   smp: {},
   loadSmp() { this.SMP.forEach((f) => fetch('sfx/' + f + '.ogg').then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { const k = f.replace(/_\d+$/, ''); (this.smp[k] = this.smp[k] || []).push(buf); }).catch(() => {})); },
   play(k, o = {}) {
@@ -1246,6 +1246,9 @@ const AU = {
     this.tone({ freq: 70, slide: 40, dur: 0.4, gain: 0.7, pan });
     [310, 467, 733, 1120].forEach((f, i) => this.tone({ freq: f, dur: 0.6 - i * 0.1, gain: 0.07, type: 'triangle', pan, delay: 0.01 }));
   },
+  // the office's steel shutters: a motor rumble into a heavy impact (old elevator door, CC0), and a motor start when they lift
+  shutterDown(pan) { if (this.play('shutter_close', { pan, gain: 1 })) { this.tone({ freq: 62, slide: 36, dur: 0.45, gain: 0.55, pan, delay: 0.19 }); return; } this.doorSlam(pan); },
+  shutterUp(pan) { if (this.play('shutter_open', { pan, gain: 0.8 })) return; this.doorOpen(pan); },
   doorOpen(pan) {
     if (this.play('door_open', { pan, gain: 0.6 })) return;
     this.noise({ dur: 0.45, gain: 0.25, filter: { type: 'bandpass', freq: 1400, Q: 2, to: 600 }, pan });
@@ -9751,7 +9754,7 @@ function toggleDoor(s) {
   if (d.jam > 0) { G.toast('DOOR SHORTED OUT · ' + Math.ceil(d.jam) + 's'); AU.zap(s === 'L' ? -1 : 1, 0.15); return; }
   if (!d.closed && d.block) { G.toast('SOMETHING IS IN THE WAY'); AU.tone({ freq: 90, dur: 0.25, gain: 0.2, type: 'square', filter: { freq: 400 } }); return; }
   d.closed = !d.closed; d.toggles.push(G.t); if (d.closed) G.shake = Math.max(G.shake, 0.22); if (d.toggles.length > 6) d.toggles.shift();
-  const p = s === 'L' ? -0.85 : 0.85; d.closed ? AU.doorSlam(p) : AU.doorOpen(p);
+  const p = s === 'L' ? -0.85 : 0.85; d.closed ? AU.shutterDown(p) : AU.shutterUp(p);
   G.emit('door', { side: s, closed: d.closed }); noise();
 }
 function toggleFlash() {
@@ -9949,7 +9952,7 @@ function step(dt, t) {
     const d = G.door[s];
     if (d.jam > 0) { d.jam -= dt * (G.has('gloves') ? 2 : 1); d.closed = false; }
     // boss fight: a shut door only holds for 3 seconds, then swings back open
-    if (G.bossMode && !BOSS.normalDoors && d.closed) { d.held = (d.held || 0) + dt; if (d.held >= 2) { d.closed = false; d.held = 0; AU.doorOpen(s === 'L' ? -0.85 : 0.85); } } else d.held = 0;
+    if (G.bossMode && !BOSS.normalDoors && d.closed) { d.held = (d.held || 0) + dt; if (d.held >= 2) { d.closed = false; d.held = 0; AU.shutterUp(s === 'L' ? -0.85 : 0.85); } } else d.held = 0;
     d.amt = U.clamp(d.amt + (d.closed ? 1 : -1) * dt / (G.has('hydro') ? 0.1 : 0.2), 0, 1);
     const D = W.doors[s]; D.slab.position.y = U.lerp(3.1, 1.11, U.smooth(d.amt));
     const col = G.powerOut ? 0x000000 : d.jam > 0 ? ((t * 4) % 1 < 0.5 ? 0xffa020 : 0x000000) : d.closed ? 0xff2a1a : 0x30ff40; D.ledMat.emissive.setHex(col);
@@ -13282,7 +13285,7 @@ const ATK = (() => {
   def({ id: 'feint', n: 'Feint', cat: 'doors', dmg: 2, d: 'You hear it on one side, but it comes from the OTHER. The doorway that flickers is the real one.', make: (c) => { const side = pick(['L', 'R']), other = side === 'L' ? 'R' : 'L'; AU.steps(SIDE[other].pan, 0.4, 5, 0.25, 1); const a = lunge(c, side, { walk: 1.6, light: true }); a.side = side; return a; } });
   def({ id: 'siege', n: 'Siege', cat: 'doors', dmg: 2, d: 'It bangs on a door for a while. Shut it and KEEP it shut until the banging stops.', make: (c) => { const side = pick(['L', 'R']), a = lunge(c, side, { hold: 2.4 }), bang = 3.4 / Math.sqrt(c.sp); let st = null, bt = 0; return { dur: a.dur, update(dt) { if (st == null) { const r = a.update(dt); this.t = a.t; if (r === 'ok') { st = 0; c.tag('KEEP IT SHUT'); } else if (r === 'fail') return 'fail'; return null; } st += dt; bt -= dt; if (bt <= 0) { bt = 0.55; AU.bang(SIDE[side].pan, 0.45); G.shake = Math.max(G.shake, 0.12); } c.bar = st / bang; if (!shut(side) && st > 0.4) return 'fail'; return st >= bang ? 'ok' : null; } }; } });
   def({ id: 'revolve', n: 'Revolving Door', cat: 'doors', dmg: 2, d: 'Left, right, left: three quick lunges, alternating. Keep up.', make: (c) => { let side = pick(['L', 'R']), n = 0, cur = lunge(c, side, { walk: 0.8, hold: 1.1 }); return { dur: 0, update(dt) { const r = cur.update(dt); if (r === 'fail') return 'fail'; if (r === 'ok') { n++; c.release(); if (n >= 3) return 'ok'; side = side === 'L' ? 'R' : 'L'; cur = lunge(c, side, { walk: 0.8, hold: 1.1 }); } return null; } }; } });
-  def({ id: 'lockdown', n: 'Lockdown', cat: 'doors', dmg: 2, d: 'It slams BOTH doors shut and the air runs out. Open both doors, fast.', make: (c) => { G.door.L.closed = true; G.door.R.closed = true; AU.doorSlam(-0.85); AU.doorSlam(0.85); G.shake = Math.max(G.shake, 0.3); return { dur: 3.2 / c.sp, update(dt) { this.t += dt; if (this.t > 0.45 && open('L') && open('R')) return 'ok'; return this.t >= this.dur ? 'fail' : null; } }; } });
+  def({ id: 'lockdown', n: 'Lockdown', cat: 'doors', dmg: 2, d: 'It slams BOTH doors shut and the air runs out. Open both doors, fast.', make: (c) => { G.door.L.closed = true; G.door.R.closed = true; AU.shutterDown(-0.85); AU.shutterDown(0.85); G.shake = Math.max(G.shake, 0.3); return { dur: 3.2 / c.sp, update(dt) { this.t += dt; if (this.t > 0.45 && open('L') && open('R')) return 'ok'; return this.t >= this.dur ? 'fail' : null; } }; } });
   def({ id: 'peek', n: 'Doorway Peek', cat: 'doors', dmg: 1, combo: true, d: 'It leans in through an open doorway. Flash its face before it gets in.', make: (c) => { const side = pick(['L', 'R']), S = SIDE[side]; if (shut(side)) G.door[side].closed = false; return flash(c, (m) => c.place(m, V(S.to.x * 0.97, 0, S.to.z), S.ry), 0.55, 3.2 / c.sp, { pose: 'peek', side }); } });
   /* ---- LIGHT */
   def({ id: 'window', n: 'Window Stare', cat: 'light', dmg: 1, combo: true, d: 'It rises in the window. Keep your light on its face.', make: (c) => flash(c, (m) => { c.place(m, WIN(rnd(-0.4, 0.4)).p, 0); c.rise(m); }, 0.8, 3.4 / c.sp) });
@@ -17459,7 +17462,7 @@ BRX.OFFICE = (() => {
       p.t += dt; p.k = clamp(p.k + dt * (0.34 + 0.05 * O.phase), 0, 1); p.push = Math.max(0, (p.push || 0) - dt * 4);
       D2.amt = Math.min(D2.amt, 1 - (0.02 + 0.06 * p.k) + Math.sin(performance.now() / 23) * 0.006 * p.k); // the door judders open a crack
       if (Math.random() < dt * 3 * p.k) AU.tone({ freq: 60 + Math.random() * 50, dur: 0.12, gain: 0.05 + 0.06 * p.k, type: 'square', filter: { freq: 380 } });
-      if (p.k >= 1) { D2.closed = false; AU.doorOpen(sd === 'L' ? -0.85 : 0.85); G.shake = Math.max(G.shake, 0.35); tag('<b>' + esc(nm(p.e)) + '</b> · IT GOT THE DOOR OPEN'); O.pry[sd] = null; }
+      if (p.k >= 1) { D2.closed = false; AU.shutterUp(sd === 'L' ? -0.85 : 0.85); G.shake = Math.max(G.shake, 0.35); tag('<b>' + esc(nm(p.e)) + '</b> · IT GOT THE DOOR OPEN'); O.pry[sd] = null; }
       else if (p.t >= p.give) { const e = p.e; O.pry[sd] = null; H.walkBack(e, {}); tag('<b>' + esc(nm(e)) + '</b> · IT GAVE UP ON THE DOOR'); }
     });
   }
