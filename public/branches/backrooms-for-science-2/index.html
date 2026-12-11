@@ -130,9 +130,9 @@ body.mon #ventWarn{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){#ventWarn{font-size:13px;letter-spacing:1px;white-space:normal;text-align:center;width:calc(100vw - 48px)}}
 #monitor .maplabel{position:absolute;left:8px;top:4px;font-size:16px;color:#9b9273;letter-spacing:1px}
 #bugs{position:absolute;inset:0;width:100%;height:100%}
-#ad{position:absolute;left:50%;top:50%;width:min(560px,86vw);transform:translate(-50%,-50%);background:#f3e7c4;color:#1b1608;border:4px solid #1b1608;font-family:var(--doc);padding:18px 20px 16px;box-shadow:0 0 0 6px #d23b2b,0 20px 60px rgba(0,0,0,.6)}
-#ad h3{margin:0 0 6px;font-size:26px;letter-spacing:1px}
-#ad p{margin:4px 0;font-size:15px;line-height:1.35}
+#ad{position:fixed;left:0;top:0;z-index:400;width:min(400px,72vw);background:#f3e7c4;color:#1b1608;border:4px solid #1b1608;font-family:var(--doc);padding:14px 16px 12px;box-shadow:0 0 0 6px var(--adc,#d23b2b),0 20px 60px rgba(0,0,0,.6);will-change:transform;transition:box-shadow .15s}
+#ad h3{margin:0 0 6px;font-size:21px;letter-spacing:1px}
+#ad p{margin:4px 0;font-size:13px;line-height:1.3}
 #ad .x{position:absolute;width:30px;height:30px;background:#1b1608;color:#f3e7c4;border:none;font-size:18px;cursor:pointer;font-family:var(--osd)}
 #ad .tv{display:flex;gap:4px;margin-top:10px}#ad .tv i{flex:1;height:14px}
 #monitor .warn{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:30px;color:var(--rec);text-shadow:0 0 6px #000}
@@ -918,8 +918,8 @@ select:hover{border-color:var(--wall-dim)}
     <div class="warn" id="mWarn"></div>
     <div class="tools"><button id="lureBtn" type="button">PLAY AUDIO</button><button id="ventBtn" type="button">REFRESH VENTS</button></div>
     <div class="map" id="mMap"><canvas id="mapCv" width="660" height="600"></canvas><div class="maplabel">LEVEL 0 · SECTOR C</div></div>
-    <div id="ad" hidden></div>
   </div>
+  <div id="ad" hidden></div>
 
   <div id="touch">
     <button data-k="pause" type="button" class="tp">II</button>
@@ -2150,26 +2150,68 @@ const MD = {};
   // Surface detail shared by every creature: creases, pores, fine grain, blotchy pigment and cavity grime.
   // Computed once per pixel in object space (sticks to the skin as it moves) and faded out where it would alias.
   const SURF_GLSL = [
-    'float dH = 0.0; float dCav = 0.0; float dMot = 0.5;',
+    // material code packed in aMat.y: type * 42 + detail * 40 (0 skin, 1 cloth, 2 leather, 3 metal, 4 gloss, 5 hair)
+    'float dH = 0.0; float dCav = 0.0; float dMot = 0.5; float mRo = 0.0; float mMet = 0.0; float mSheen = 0.0; float mSSS = 0.0;',
+    'float mRaw = floor(vMat.y * 255.0 + 0.5); float mT = floor(mRaw / 42.0 + 0.001); float dk = clamp((mRaw - mT * 42.0) / 40.0, 0.0, 1.0);',
     '{',
-    '  float dk = vMat.y; vec3 P = vObj * uDetF; float fw = length(fwidth(P));',
-    '  float fFine = 1.0 - smoothstep(0.18, 0.75, fw); float fMid = 1.0 - smoothstep(0.7, 2.6, fw);',
+    '  vec3 P = vObj * uDetF; float fw = length(fwidth(P));',
+    '  float fFine = 1.0 - smoothstep(0.18, 0.75, fw); float fMid = 1.0 - smoothstep(0.7, 2.6, fw); float fWv = 1.0 - smoothstep(0.35, 1.1, fw);',
     '  dMot = vn3(P * 0.031) * 0.55 + vn3(P * 0.093 + 7.0) * 0.3 + vn3(P * 0.27 + 3.0) * 0.15;',
-    '  float wr = 1.0 - abs(vn3(P * vec3(0.3, 0.85, 0.3) + 11.0) * 2.0 - 1.0); wr = wr * wr * wr;',
-    '  float wr2 = 1.0 - abs(vn3(P * vec3(0.9, 0.35, 0.9) + 5.0) * 2.0 - 1.0); wr2 = wr2 * wr2;',
-    '  float pore = fFine > 0.01 ? smoothstep(0.05, 0.42, cell3(P * 2.3)) : 1.0;',
     '  float grain = vn3(P * 4.1) * 0.6 + vn3(P * 9.3) * 0.4;',
-    '  float lump = vn3(P * 0.42) * 0.65 + vn3(P * 0.14) * 0.35;',
-    '  dH = dk * (lump * 0.1 + wr * -0.05 * fMid + wr2 * -0.03 * fMid + (pore * 0.09 + grain * 0.05) * fFine); // clean surfaces: fine pores and grain, no plaster cracks',
-    '  dCav = dk * clamp(wr * 0.12 * fMid + (1.0 - pore) * 0.15 * fFine + (1.0 - lump) * 0.08, 0.0, 1.0);',
-    '  float tint = clamp(dk * 1.6, 0.0, 1.0);',
-    '  vec3 blotch = mix(vec3(1.0), vec3(1.06, 0.9, 0.86), smoothstep(0.55, 0.85, dMot) * 0.8);',
-    '  diffuseColor.rgb *= mix(vec3(1.0), blotch * (0.9 + 0.2 * dMot) * (1.0 - 0.2 * dCav) * (0.98 + 0.04 * grain * fFine), tint);',
+    '  vec3 tintC = vec3(1.0);',
+    '  if (mT < 0.5) {',
+    // skin: pores, fine creases, red/yellow/blue mottling, faint veins, subsurface glow at the rim
+    '    float pore = fFine > 0.01 ? smoothstep(0.05, 0.42, cell3(P * 2.3)) : 1.0;',
+    '    float cr = 1.0 - abs(vn3(P * vec3(0.5, 1.6, 0.5) + 11.0) * 2.0 - 1.0); cr = pow(cr, 6.0);',
+    '    float vein = 1.0 - abs(vn3(P * 0.07 + 23.0) * 2.0 - 1.0); vein = pow(vein, 14.0);',
+    '    dH = dk * ((pore * 0.06 + grain * 0.03) * fFine - cr * 0.05 * fMid);',
+    '    dCav = dk * clamp((1.0 - pore) * 0.07 * fFine + cr * 0.22 * fMid, 0.0, 1.0);',
+    '    float red = smoothstep(0.45, 0.8, vn3(P * 0.05 + 3.3)), yel = smoothstep(0.5, 0.85, vn3(P * 0.08 + 41.0));',
+    '    tintC = mix(vec3(1.0), vec3(1.07, 0.93, 0.92), red * 0.7) * mix(vec3(1.0), vec3(1.03, 1.01, 0.9), yel * 0.5) * mix(vec3(1.0), vec3(0.9, 0.95, 1.05), vein * 0.6);',
+    '    tintC *= (0.93 + 0.14 * dMot) * (1.0 - 0.25 * dCav);',
+    '    mRo = (dMot - 0.5) * 0.22 - (1.0 - pore) * 0.0; mSSS = 1.0;',
+    '  } else if (mT < 1.5) {',
+    // cloth: twill weave, warp/weft threads, heathered yarn streaks, pilling, soft fuzz sheen
+    '    float tw = sin((P.x + P.z) * 1.25 + P.y * 1.25) * 0.5 + 0.5;',
+    '    float th = sin(P.y * 2.6) * sin((P.x - P.z) * 2.6); ',
+    '    float yarn = vn3(P * vec3(0.18, 2.2, 0.18) + 5.0) * 0.6 + vn3(P * vec3(2.2, 0.18, 2.2) + 9.0) * 0.4;',
+    '    float pill = smoothstep(0.72, 0.9, vn3(P * 1.6 + 2.0));',
+    '    dH = dk * ((tw * 0.12 + th * 0.05) * fWv + yarn * 0.06 * fMid + pill * 0.05 * fFine);',
+    '    dCav = dk * clamp((1.0 - tw) * 0.3 * fWv, 0.0, 1.0);',
+    '    tintC = vec3(0.9 + 0.16 * yarn) * (0.94 + 0.12 * dMot) * (1.0 - 0.22 * dCav * fWv) * mix(vec3(1.0), vec3(1.05, 1.03, 0.98), smoothstep(0.6, 0.9, dMot) * 0.5);',
+    '    mRo = 0.08 + yarn * 0.06; mSheen = 1.0;',
+    '  } else if (mT < 2.5) {',
+    // leather: pebbled grain, crease lines, scuffed lighter patches, satin sheen
+    '    float peb = smoothstep(0.1, 0.5, cell3(P * 1.4));',
+    '    float cr = pow(1.0 - abs(vn3(P * vec3(1.2, 0.35, 1.2) + 4.0) * 2.0 - 1.0), 8.0);',
+    '    float scuff = smoothstep(0.62, 0.85, vn3(P * 0.12 + 19.0));',
+    '    dH = dk * (peb * 0.1 * fFine - cr * 0.1 * fMid);',
+    '    dCav = dk * clamp((1.0 - peb) * 0.25 * fFine + cr * 0.4 * fMid, 0.0, 1.0);',
+    '    tintC = vec3(1.0 - 0.3 * dCav) * mix(vec3(1.0), vec3(1.25, 1.18, 1.1), scuff * 0.6) * (0.9 + 0.2 * dMot);',
+    '    mRo = -0.12 + scuff * 0.25 + dCav * 0.2;',
+    '  } else if (mT < 3.5) {',
+    // metal: brushed streaks, scratches, tarnish in hollows
+    '    float br = vn3(P * vec3(0.08, 6.0, 0.08)) * 0.5 + vn3(P * vec3(6.0, 0.08, 0.08) + 3.0) * 0.5;',
+    '    float sc = pow(1.0 - abs(vn3(P * vec3(0.4, 3.5, 0.6) + 13.0) * 2.0 - 1.0), 30.0);',
+    '    float tar = smoothstep(0.5, 0.8, vn3(P * 0.15 + 27.0));',
+    '    dH = dk * (br * 0.04 * fFine - sc * 0.05);',
+    '    tintC = vec3(0.86 + 0.18 * br) * mix(vec3(1.0), vec3(0.75, 0.68, 0.55), tar * 0.6) + sc * 0.25;',
+    '    mRo = -0.1 + br * 0.15 + tar * 0.25 - sc * 0.2; mMet = 0.85 - tar * 0.4;',
+    '  } else if (mT < 4.5) {',
+    // gloss: wet, enamel, plastic: clean, just a slight colour depth
+    '    tintC = vec3(0.97 + 0.06 * dMot);',
+    '  } else {',
+    // hair: strands combed along the head, root shadow, per-strand colour
+    '    float st = vn3(P * vec3(3.2, 0.12, 3.2)); float st2 = vn3(P * vec3(7.0, 0.3, 7.0) + 4.0);',
+    '    dH = dk * (st * 0.12 + st2 * 0.05) * fMid;',
+    '    tintC = vec3(0.72 + 0.4 * st * (0.7 + 0.3 * st2)); mRo = -0.15 + st2 * 0.15; mSheen = 0.4;',
+    '  }',
+    '  diffuseColor.rgb *= mix(vec3(1.0), tintC, clamp(dk * 1.6, 0.0, 1.0));',
     '}',
   ].join('\n') + '\n';
   const BUMP_GLSL = [
-    'if (vMat.y > 0.01) {',
-    '  float hgt = dH * uDetS * 2.4;',
+    'if (dk > 0.01) {',
+    '  float hgt = dH * uDetS * 2.6;',
     '  vec3 dpdx = dFdx(-vViewPosition); vec3 dpdy = dFdy(-vViewPosition);',
     '  float dhx = dFdx(hgt); float dhy = dFdy(hgt);',
     '  vec3 r1 = cross(dpdy, normal); vec3 r2 = cross(normal, dpdx); float dt = dot(dpdx, r1);',
@@ -2186,13 +2228,24 @@ const MD = {};
       sh.vertexShader = 'attribute vec3 aEm;\nattribute vec2 aMat;\nvarying vec3 vEm;\nvarying vec2 vMat;\nvarying vec3 vObj;\nuniform float uT;\nuniform float uPulse;\nuniform float uRate;\nuniform float uSway;\nuniform float uSwayR;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = aEm * 4.0; vMat = aMat; vObj = position;\ntransformed += objectNormal * uPulse * (0.5 + 0.5 * sin(uT * uRate + position.y * 6.0 + position.x * 3.0));\ntransformed.xz += vec2(sin(uT * uSwayR + position.y * 2.1), cos(uT * uSwayR * 0.8 + position.y * 1.7)) * uSway * max(position.y, 0.0);');
       sh.fragmentShader = 'uniform float uEmK;\nuniform float uDetF;\nuniform float uDetS;\nvarying vec3 vEm;\nvarying vec2 vMat;\nvarying vec3 vObj;\n' + NOISE_GLSL + sh.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + SURF_GLSL)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(max(0.05, vMat.x) + (dMot - 0.5) * 0.32 * vMat.y + dCav * 0.16 - (1.0 - dCav) * 0.05 * vMat.y, 0.04, 1.0);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(max(0.05, vMat.x) + mRo * dk + dCav * 0.12, 0.04, 1.0);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = max(metalnessFactor, mMet * dk);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP_GLSL)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEm * uEmK;\n{ vec3 vv = normalize(vViewPosition); float fr = 1.0 - clamp(dot(normal, vv), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * fr * fr * fr * 0.07; }');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEm * uEmK;\n{ vec3 vv = normalize(vViewPosition); float fr = 1.0 - clamp(dot(normal, vv), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * fr * fr * fr * (0.07 + 0.16 * mSheen * dk) + vec3(0.09, 0.025, 0.012) * fr * fr * mSSS * dk * dot(diffuseColor.rgb, vec3(0.6, 0.3, 0.1)); }');
     };
     return mat;
   }
 
+  const MT = { skin: 0, cloth: 1, leather: 2, metal: 3, gloss: 4, hair: 5 };
+  // which procedural surface a vertex gets: an explicit mt tag, else glossy for low roughness, else cloth/leather colours registered by human(), else skin
+  function mtType(src, o1, rr, S) {
+    const t = (p) => (p.mt != null ? MT[p.mt] : null);
+    if (t(src) != null) return t(src);
+    if (!src.detSet && rr < 0.36) return 4;
+    const p = src.mode === 'add' ? src : o1; if (t(p) != null) return t(p);
+    if (S.clothC && S.clothC.has(p.c)) return 1; if (S.leatherC && S.leatherC.has(p.c)) return 2;
+    return 0;
+  }
   /* ---------------------------------------------------------------- sculpt */
   class Sculpt {
     constructor(o = {}) { this.ops = []; this.root = new THREE.Group(); this.B = { root: this.root }; this.list = [this.root]; this.root.userData.w = V(0, 0, 0); this.res = Math.round(Math.max(o.res || 150, 175) * 1.7); this.mat = o.mat || {}; this.smooth = o.smooth == null ? 0.35 : o.smooth; this.cur = { b: 'root', c: 0xcccccc, e: 0, ei: 2, k: 0.025, n: 0, r: null, det: 0.35 }; }
@@ -2200,7 +2253,7 @@ const MD = {};
     set(o) { Object.assign(this.cur, o); return this; }
     _op(op, o, lo, hi, minR) {
       const c = this.cur; op.b = o.b || c.b; op.c = o.c != null ? o.c : c.c; op.e = o.e != null ? o.e : c.e; op.ei = o.ei != null ? o.ei : c.ei; op.k = o.k != null ? o.k : c.k; op.n = o.n != null ? o.n : c.n;
-      op.r = o.r != null ? o.r : c.r; op.det = o.det != null ? o.det : c.det; op.rSet = o.r != null; op.detSet = o.det != null; op.late = !!o.late;
+      op.r = o.r != null ? o.r : c.r; op.det = o.det != null ? o.det : c.det; op.mt = o.mt != null ? o.mt : c.mt; op.rSet = o.r != null; op.detSet = o.det != null; op.late = !!o.late;
       op.mode = o.sub ? 'sub' : o.paint ? 'paint' : 'add'; op.inf = 0; op.lo = lo; op.hi = hi; op.minR = o.minR != null ? o.minR : minR;
       this.ops.push(op); return this;
     }
@@ -2368,7 +2421,8 @@ const MD = {};
         if (src.n) f = 1 - src.n * 0.5 + src.n * (0.5 + 0.5 * Math.sin(x * 97 + Math.sin(y * 61) * 3) * Math.sin(y * 83 - z * 57) * Math.sin(z * 71 + x * 43));
         const ao = 0.28 + 0.72 * aoA[a] * aoA[a] * (0.6 + 0.4 * aoA[a]); f *= ao;
         col[a * 3] = clamp(tmp.r * f * 255, 0, 255); col[a * 3 + 1] = clamp(tmp.g * f * (0.985 + 0.015 * ao) * 255, 0, 255); col[a * 3 + 2] = clamp(tmp.b * f * (0.97 + 0.03 * ao) * 255, 0, 255);
-        const rr = src.r != null ? src.r : o1.r != null ? o1.r : baseR; mt[a * 2] = clamp(rr * 255, 0, 255); mt[a * 2 + 1] = clamp((src.detSet || rr >= 0.36 ? (src.det != null ? src.det : 0.6) : 0.1 + rr * 0.4) * 255, 0, 255); // glossy plastic, rubber, eyes and teeth stay smooth
+        const rr = src.r != null ? src.r : o1.r != null ? o1.r : baseR; mt[a * 2] = clamp(rr * 255, 0, 255);
+        { const ty = mtType(src, o1, rr, this); const dd = ty === 4 && !src.detSet ? 0.1 + rr * 0.4 : src.det != null ? src.det : 0.6; mt[a * 2 + 1] = ty * 42 + Math.round(clamp(dd, 0, 1) * 40); } // material code + detail strength
         if (src.e) { tmp.setHex(src.e); const q = (src.ei / 4) * 255; em[a * 3] = clamp(tmp.r * q, 0, 255); em[a * 3 + 1] = clamp(tmp.g * q, 0, 255); em[a * 3 + 2] = clamp(tmp.b * q, 0, 255); }
         const w2 = o2 ? clamp(0.5 * (1 - (d2 - d1) / Math.max(m3, o1.k)), 0, 0.5) : 0;
         si[a * 4] = boneIdx.get(this.B[o1.b]) || 0; sw[a * 4] = Math.round((1 - w2) * 255);
@@ -2601,7 +2655,8 @@ const MD = {};
       }
     }
     if (shirt === skin && !o.noNavel) S.sph(tor(0, torsoL * 0.3, 0.11 * k * t * (o.belly || 1)), 0.006 * k, { sub: true, c: shade(skin, 0.6), k: 0.004 * k, b: 'torso' });
-    for (let i = op0; i < S.ops.length; i++) { const p = S.ops[i]; if (p.mode === 'paint') continue; const isSkin = skinish.has(p.c); if (!p.detSet) p.det = isSkin ? 0.5 : 0.42; if (!p.rSet) p.r = isSkin ? (S.mat.r != null ? S.mat.r : 0.55) : p.c === shoes ? 0.35 : 0.88; }
+    for (let i = op0; i < S.ops.length; i++) { const p = S.ops[i]; if (p.mode === 'paint') continue; const isSkin = skinish.has(p.c); if (!p.detSet) p.det = isSkin ? 0.5 : 0.42; if (!p.rSet) p.r = isSkin ? (S.mat.r != null ? S.mat.r : 0.55) : p.c === shoes ? 0.35 : 0.88; if (p.mt == null && p.r >= 0.3) p.mt = isSkin ? 'skin' : p.c === shoes && shoes !== pants ? 'leather' : 'cloth'; }
+    S.clothC = S.clothC || new Set(); [shirt, pants, sleeve, fore].forEach((c) => { if (!skinish.has(c)) S.clothC.add(c); }); if (shoes !== pants && !skinish.has(shoes)) (S.leatherC = S.leatherC || new Set()).add(shoes);
     return H;
   }
   // facial anatomy on a humanoid head
@@ -2623,7 +2678,7 @@ const MD = {};
     if (o.mouth === 'open') { S.ell(fp(H, 0, -0.055 * k, -0.012 * k), [0.024 * k * (o.mouthW || 1), 0.016 * k * (o.mouthH || 1), 0.025 * k], { sub: true, c: o.mouthC || 0x2a0808, k: 0.008 * k, b: 'jaw' }); }
     else if (o.mouth !== false) { const lc = o.lips != null ? o.lips : new THREE.Color(skin).lerp(new THREE.Color(0xa04848), 0.35).multiplyScalar(0.9).getHex(), mw = o.mouthW || 1; S.ell(fp(H, 0, -0.047 * k, 0.002 * k), [0.021 * k * mw, 0.0055 * k, 0.012 * k], { b, c: lc, k: 0.004 * k, r: 0.4 }); S.ell(fp(H, 0, -0.058 * k, 0.002 * k), [0.018 * k * mw, 0.0065 * k, 0.012 * k], { b: 'jaw', c: lc, k: 0.004 * k, r: 0.4 }); S.paint(shade(skin, 0.4), 'cap', [fp(H, -0.021 * k * mw, -0.052 * k), fp(H, 0.021 * k * mw, -0.052 * k), 0.0016 * k, 0.0016 * k]); S.cap(fp(H, 0, -0.036 * k, 0.002 * k), fp(H, 0, -0.043 * k, 0.002 * k), 0.003 * k, 0.003 * k, { sub: true, c: shade(skin, 0.8), k: 0.003 * k, b }); }
   }
-  function hairCap(S, H, c, o = {}) { const k = H.k; S.ell(H.hc.clone().add(V(0, 0.022 * k * (o.up || 1), -0.016 * k)), [H.hr[0] * 1.07, H.hr[1] * (o.h || 0.9), H.hr[2] * 1.04], { b: 'head', c, n: 0.35, k: 0.01 * k, r: 0.6 }); if (o.front !== false) S.ell(fp(H, 0, 0.065 * k, -0.02 * k), [0.06 * k, 0.025 * k, 0.03 * k], { b: 'head', c, n: 0.35, k: 0.012 * k, r: 0.6 });
+  function hairCap(S, H, c, o = {}) { const k = H.k; S.ell(H.hc.clone().add(V(0, 0.022 * k * (o.up || 1), -0.016 * k)), [H.hr[0] * 1.07, H.hr[1] * (o.h || 0.9), H.hr[2] * 1.04], { b: 'head', c, n: 0.35, k: 0.01 * k, r: 0.6, mt: 'hair' }); if (o.front !== false) S.ell(fp(H, 0, 0.065 * k, -0.02 * k), [0.06 * k, 0.025 * k, 0.03 * k], { b: 'head', c, n: 0.35, k: 0.012 * k, r: 0.6, mt: 'hair' });
     // combed strands sweeping back from a side parting, and a crisp hairline
     const top = H.hc.clone().add(V(0, H.hr[1] * 0.2, 0)); for (let i = -3; i <= 3; i++) { const x = (i * 0.017 + 0.008) * k; groove(S, surfLine(S, top.clone().add(V(x, 0, H.hr[2] * 0.75)), top.clone().add(V(x * 1.1, -H.hr[1] * 0.1, -H.hr[2] * 0.85)), V(x * 6, 1, 0.1), 6, 0, H.hr[1] * 1.6), (i === 2 ? 0.0034 : 0.0022) * k, { b: 'head', c: shade(c, 0.55), k: 0.002 * k }); } }
   function teeth(S, pts, len, r, o) { pts.forEach((p, i) => { const l = Array.isArray(len) ? len[i % len.length] : len; S.cap(p, p.clone().add(o.dir.clone().multiplyScalar(l)), r, 0.0012, { b: o.b, c: o.c != null ? o.c : 0xeeeadc, k: 0.002, e: o.e || 0, ei: o.ei || 2, r: 0.22, det: 0.05, late: true }); }); }
@@ -2648,11 +2703,11 @@ const MD = {};
       S.cap(m.clone().addScaledVector(x, w).add(lift), m.clone().addScaledVector(x, -w).add(lift), r, r, Object.assign({ c: 0x18120c, k: r * 0.4, r: 0.5, det: 0.2, late: true }, o)); }
   }
   // flat strap through points: w half width, th half thickness, nrm = outward hint
-  function strap(S, pts, w, th, nrm, o = {}) { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = a.distanceTo(b); const n = typeof nrm === 'function' ? nrm(lerpV(a, b, 0.5)) : nrm; boxB(S, lerpV(a, b, 0.5), b.clone().sub(a), new THREE.Vector3().crossVectors(n, b.clone().sub(a)), [L / 2 + th, w, th], Object.assign({ round: th * 0.8, k: th }, o)); } }
+  function strap(S, pts, w, th, nrm, o = {}) { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = a.distanceTo(b); const n = typeof nrm === 'function' ? nrm(lerpV(a, b, 0.5)) : nrm; boxB(S, lerpV(a, b, 0.5), b.clone().sub(a), new THREE.Vector3().crossVectors(n, b.clone().sub(a)), [L / 2 + th, w, th], Object.assign({ round: th * 0.8, k: th, mt: 'leather' }, o)); } }
   // domed rivets / bolt heads / buttons at points, facing the skin normal
-  function rivets(S, pts, r, o = {}) { pts.forEach((p) => { if (!p) return; const n = S.norm(p); S.ell(p.clone().addScaledVector(n, r * 0.15), [r, r, r * 0.55], Object.assign({ c: 0x6a6660, k: r * 0.3, r: 0.3, det: 0.15, late: true, rot: rotXY(new THREE.Vector3().crossVectors(n, V(0.31, 0.94, 0.13)), new THREE.Vector3().crossVectors(n, new THREE.Vector3().crossVectors(n, V(0.31, 0.94, 0.13)))) }, o)); }); }
+  function rivets(S, pts, r, o = {}) { pts.forEach((p) => { if (!p) return; const n = S.norm(p); S.ell(p.clone().addScaledVector(n, r * 0.15), [r, r, r * 0.55], Object.assign({ c: 0x6a6660, k: r * 0.3, r: 0.3, det: 0.5, mt: 'metal', late: true, rot: rotXY(new THREE.Vector3().crossVectors(n, V(0.31, 0.94, 0.13)), new THREE.Vector3().crossVectors(n, new THREE.Vector3().crossVectors(n, V(0.31, 0.94, 0.13)))) }, o)); }); }
   // sewn-through button: dome with two thread holes
-  function buttons(S, pts, r, o = {}) { rivets(S, pts, r, Object.assign({ c: 0xd8d2c4, r: 0.25 }, o)); pts.forEach((p) => { if (!p) return; const n = S.norm(p); [-1, 1].forEach((q) => S.paint(0x14100c, 'sph', [p.clone().addScaledVector(n, r * 0.6).add(V(q * r * 0.35, 0, 0)), r * 0.2])); }); }
+  function buttons(S, pts, r, o = {}) { rivets(S, pts, r, Object.assign({ c: 0xd8d2c4, r: 0.25, mt: 'gloss', det: 0.3 }, o)); pts.forEach((p) => { if (!p) return; const n = S.norm(p); [-1, 1].forEach((q) => S.paint(0x14100c, 'sph', [p.clone().addScaledVector(n, r * 0.6).add(V(q * r * 0.35, 0, 0)), r * 0.2])); }); }
   // a separate layer laid over the skin (patch of stolen skin, a pad, a bandage): flat discs along the normal
   function layer(S, pts, r, th, o = {}) { pts.forEach((p) => { if (!p) return; const f = skinFrame(S, p, V(0, 1, 0)); S.ell(p.clone().addScaledVector(f.n, th * 0.2), Array.isArray(r) ? [r[0], r[1], th] : [r, r, th], Object.assign({ k: th * 0.6 }, o, { rot: f.rot })); }); }
   // wear, grime and discolouration: soft paint blotches scattered over skin points
@@ -2789,7 +2844,7 @@ const MD = {};
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si.slice(), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw.slice(), 4, true));
     // near-black, slightly glossy, with a faint oily sheen toward the extremities
     const col = new Uint8Array(nv * 3), em = new Uint8Array(nv * 3), mt = new Uint8Array(nv * 2);
-    for (let i = 0; i < nv; i++) { const y = pos[i * 3 + 1] / 300, n = 0.5 + 0.5 * Math.sin(pos[i * 3] * 0.37 + pos[i * 3 + 2] * 0.29 + pos[i * 3 + 1] * 0.11); const c = 12 + n * 10 + y * 6; col[i * 3] = c; col[i * 3 + 1] = c * 0.93; col[i * 3 + 2] = c * 0.86; mt[i * 2] = 70 + n * 50; mt[i * 2 + 1] = 90; }
+    for (let i = 0; i < nv; i++) { const y = pos[i * 3 + 1] / 300, n = 0.5 + 0.5 * Math.sin(pos[i * 3] * 0.37 + pos[i * 3 + 2] * 0.29 + pos[i * 3 + 1] * 0.11); const c = 12 + n * 10 + y * 6; col[i * 3] = c; col[i * 3 + 1] = c * 0.93; col[i * 3 + 2] = c * 0.86; mt[i * 2] = 70 + n * 50; mt[i * 2 + 1] = 15; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('aEm', new THREE.BufferAttribute(em, 3, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 2, true));
     g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
     // clips: per node a static or per-frame quaternion / position
@@ -2851,26 +2906,34 @@ const MD = {};
   // Skin-Stealer (Entity 10): tall and large, pale yellow true form with sunken white eyes and skin covered in
   // tiny sucker-like bumps; stolen human skin is pulled over the body like an ill-fitting suit.
   B.skinstealer = () => {
-    const S = new Sculpt({ mat: { r: 0.55 }, res: 175 }); const Y = 0xe1d48e, hum = 0xd29a78, raw = 0x8a2a20, thread = 0x1e140c;
+    const S = new Sculpt({ mat: { r: 0.55 }, res: 175 }); const Y = 0xe1d48e, hum = 0xd29a78, raw = 0x8a2a20, thread = 0x3a2a1e;
     const H = human(S, { h: 2.4, skin: Y, thin: 0.95, muscle: 1.15, armLen: 1.22, hunch: 0.18, head: [0.84, 1.18, 0.95], fingers: 1.35, claw: 0.012, nail: 0x6a5a30, handK: 1.25, n: 0.25, barefoot: true, toeClaw: 0.01 });
     const k = H.k, R = rng(10), up = H.tor(0, 1, 0).sub(H.tor(0, 0, 0)).normalize(), fwd = H.tor(0, 0, 1).sub(H.tor(0, 0, 0)).normalize();
-    for (let i = 0; i < 140; i++) { const a = i * 2.39996, y = (i / 140) * H.torsoL; S.paint(shade(Y, 0.82), 'sph', [H.tor(Math.cos(a) * 0.14 * k, y, Math.sin(a) * 0.1 * k), 0.007 * k]); }
+    for (let i = 0; i < 70; i++) { const a = i * 2.39996, y = (i / 70) * H.torsoL * 0.4; S.paint(shade(Y, 0.82), 'sph', [H.tor(Math.cos(a) * 0.14 * k, y, Math.sin(a) * 0.1 * k), 0.007 * k]); }
     // true form under the suit: tendons standing out along the forearms, ribs pressing through the bare flank
     ['armL', 'armR'].forEach((a) => { const fb = a === 'armL' ? 'foreL' : 'foreR', el = H.el[a], wr = H.wr[a], s = a === 'armL' ? 1 : -1; [-1, 1].forEach((q) => S.cap(lerpV(el, wr, 0.2).add(V(q * 0.012 * k, 0, 0.022 * k)), lerpV(el, wr, 0.95).add(V(q * 0.008 * k, 0, 0.012 * k)), 0.0065 * k, 0.0045 * k, { b: fb, c: shade(Y, 1.04), k: 0.008 * k })); S.cap(lerpV(el, wr, 0.1).add(V(s * 0.02 * k, 0, -0.01 * k)), lerpV(el, wr, 0.85).add(V(s * 0.012 * k, 0, -0.008 * k)), 0.006 * k, 0.004 * k, { b: fb, c: shade(Y, 0.96), k: 0.008 * k }); });
-    for (let i = 0; i < 5; i++) { const y = H.torsoL * (0.62 - i * 0.075), pts = surfRing(S, H.tor(0, y, 0), up, -2.2, -1.0, 6, -0.004 * k, fwd, 0.25); welt(S, pts, 0.0075 * k, { b: 'torso', c: shade(Y, 1.03) }); }
-    // stolen human skin pulled over the shoulders, chest and right arm like an ill-fitting suit: a separate layer with a sutured hem and raw edges
-    const suit = { b: 'torso', c: hum, n: 0.15, r: 0.5, k: 0.03 * k };
-    for (let yi = 0; yi < 6; yi++) { const y = H.torsoL * (0.42 + yi * 0.085); layer(S, surfRing(S, H.tor(0, y, 0), up, -1.2, 1.75, 9, 0, fwd, 0.17 * k), 0.06 * k, 0.008 * k, suit); }
-    [-1, 1].forEach((s) => layer(S, surfLine(S, H.tor(s * 0.05 * k, H.torsoL * 0.92, 0), H.tor(s * 0.17 * k, H.torsoL * 0.88, 0), up, 3, 0, 0.2), 0.045 * k, 0.007 * k, suit)); // over the shoulders
-    layer(S, surfRing(S, H.tor(0.03 * k, H.torsoL * 0.3, 0), up, -0.5, 1.0, 4, 0, fwd, 0.3), [0.06 * k, 0.08 * k], 0.008 * k, suit); // a flap hanging down over the belly
-    { const sh = H.sh.armR, el = H.el.armR, fr = limbFrame(sh, el); for (let i = 0; i < 4; i++) layer(S, surfRing(S, lerpV(sh, el, 0.1 + i * 0.2), fr.al, 0, Math.PI * 2, 7, 0, fr.f, 0.12), 0.045 * k, 0.008 * k, { b: 'armR', c: hum, n: 0.15, r: 0.5, k: 0.025 * k }); }
-    // the hem: crude dark sutures and a raw, wet edge where the skin ends
-    { const hem = surfRing(S, H.tor(0, H.torsoL * 0.41, 0), up, -1.2, 1.75, 16, 0, fwd, 0.2 * k); welt(S, hem, 0.007 * k, { b: 'torso', c: raw, r: 0.25, det: 0.2 }); stitches(S, hem.filter((_, i) => i % 1 === 0), 0.014 * k, 0.0032 * k, { b: 'torso', c: thread }); }
+    // stolen human skin pulled over the shoulders, chest and right upper arm like an ill-fitting suit: a smooth second skin
+    // following the body underneath (each torso/arm form copied a few millimetres proud), ending in a sutured hem
+    const op0 = S.ops.length, hemY = H.tor(0, H.torsoL * 0.41, 0).y, topY = H.tor(0, H.torsoL * 0.97, 0).y, d = 0.0085 * k;
+    const suit = { c: hum, r: 0.5, det: 0.55, mt: 'skin', n: 0, k: 0.03 * k, rSet: true, detSet: true };
+    const shA = H.sh.armR, elA = H.el.armR, ax = elA.clone().sub(shA), aL2 = ax.lengthSq();
+    S.ops.slice(0, op0).forEach((p) => {
+      if (p.mode !== 'add') return;
+      const c = p.t === 'ell' ? V(p.cx, p.cy, p.cz) : p.t === 'rc' ? V(p.ax + p.bx / 2, p.ay + p.by / 2, p.az + p.bz / 2) : null; if (!c) return;
+      const ok = (p.b === 'torso' && c.y > hemY && c.y < topY) || (p.b === 'armR' && c.clone().sub(shA).dot(ax) / aL2 < 0.7);
+      if (!ok || (p.minR || 0) < 0.022 * k) return;
+      if (p.t === 'ell') S.ops.push(Object.assign({}, p, suit, { b: p.b, rx: p.rx + d, ry: p.ry + d, rz: p.rz + d, lo: p.lo.clone().subScalar(d), hi: p.hi.clone().addScalar(d) }));
+      else S.cap(V(p.ax, p.ay, p.az), V(p.ax + p.bx, p.ay + p.by, p.az + p.bz), p.r1 + d, p.r2 + d, Object.assign({}, suit, { b: p.b }));
+    });
+    // it hangs loose: slack folds sagging across the belly and under the arm
+    for (let i = 0; i < 3; i++) { const pts = surfRing(S, H.tor(0, H.torsoL * (0.47 + i * 0.05), 0), up, -0.9 + i * 0.1, 0.9 - i * 0.1, 7, 0, fwd, 0.25); for (let q = 0; q < pts.length - 1; q++) if (pts[q] && pts[q + 1]) S.cap(pts[q], pts[q + 1].clone().add(V(0, -0.006 * k * Math.sin(q), 0)), 0.0035 * k, 0.0035 * k, { sub: true, b: 'torso', c: shade(hum, 0.7), k: 0.004 * k }); }
+    { const pts = surfRing(S, H.tor(-0.12 * k, H.torsoL * 0.72, 0), up, 2.3, 3.6, 4, 0, fwd, 0.25); for (let q = 0; q < pts.length - 1; q++) if (pts[q] && pts[q + 1]) S.cap(pts[q], pts[q + 1], 0.004 * k, 0.003 * k, { sub: true, b: 'torso', c: shade(hum, 0.7), k: 0.004 * k }); }
+    { const hem = surfRing(S, H.tor(0, H.torsoL * 0.41, 0), up, -1.2, 1.75, 16, 0, fwd, 0.2 * k); welt(S, hem, 0.0085 * k, { b: 'torso', c: raw, r: 0.3, det: 0.3, mt: 'skin' }); welt(S, hem.map((p) => p && p.clone().add(V(0, 0.012 * k, 0))), 0.007 * k, { b: 'torso', c: shade(hum, 0.92), mt: 'skin' }); stitches(S, hem.filter((_, i) => i % 1 === 0), 0.014 * k, 0.0032 * k, { b: 'torso', c: thread }); }
     { const sh = H.sh.armR, el = H.el.armR, fr = limbFrame(sh, el), cuff = surfRing(S, lerpV(sh, el, 0.74), fr.al, 0, Math.PI * 2, 12, 0, fr.f, 0.12); welt(S, cuff, 0.0065 * k, { b: 'armR', c: raw, r: 0.25 }); stitches(S, cuff, 0.012 * k, 0.003 * k, { b: 'armR', c: thread }); }
-    stitches(S, surfLine(S, H.tor(0.0, H.torsoL * 0.85, 0), H.tor(0.0, H.torsoL * 0.45, 0), fwd, 7), 0.016 * k, 0.0032 * k, { b: 'torso', c: thread }); // the front seam where it was sewn shut
-    [-1, 1].forEach((s) => stitches(S, surfLine(S, H.tor(s * 0.03 * k, H.torsoL * 0.93, 0), H.tor(s * 0.15 * k, H.torsoL * 0.9, 0), up, 5), 0.012 * k, 0.003 * k, { b: 'torso', c: thread })); // shoulder seams
+    stitches(S, surfLine(S, H.tor(0.0, H.torsoL * 0.85, 0), H.tor(0.0, H.torsoL * 0.45, 0), fwd, 7), 0.013 * k, 0.0021 * k, { b: 'torso', c: thread }); // the front seam where it was sewn shut
+    [-1, 1].forEach((s) => stitches(S, surfLine(S, H.tor(s * 0.03 * k, H.torsoL * 0.93, 0), H.tor(s * 0.15 * k, H.torsoL * 0.9, 0), up, 5), 0.011 * k, 0.0021 * k, { b: 'torso', c: thread })); // shoulder seams
     S.paint(0xb67a60, 'ell', [H.tor(0.04 * k, H.torsoL * 0.62, 0.11 * k), [0.012 * k, 0.012 * k, 0.03 * k]]); S.paint(0xb67a60, 'ell', [H.tor(-0.09 * k, H.torsoL * 0.62, 0.1 * k), [0.012 * k, 0.012 * k, 0.03 * k]]); // the previous owner's nipples, off-centre
-    wear(S, surfRing(S, H.tor(0, H.torsoL * 0.6, 0), up, -1.3, 1.8, 14, 0, fwd, 0.3), R, 0x9a6a54, 0.03 * k, { p: 0.5 }); // blotchy, bruised and drying
+    wear(S, surfRing(S, H.tor(0, H.torsoL * 0.6, 0), up, -1.3, 1.8, 10, 0, fwd, 0.3), R, 0xb98a70, 0.028 * k, { p: 0.4, r: 0.5, det: 0.5 }); // blotchy, bruised and drying
     // a stolen face stretched over the left side of the head, held on by stitches
     S.ell(fp(H, -0.03 * k, -0.02 * k, -0.016 * k), [0.06 * k, 0.09 * k, 0.04 * k], { b: 'head', c: hum, k: 0.005 * k, r: 0.5 });
     S.ell(fp(H, -0.045 * k, -0.11 * k, -0.026 * k), [0.045 * k, 0.035 * k, 0.03 * k], { b: 'head', c: hum, k: 0.012 * k, r: 0.5 });
@@ -2882,7 +2945,7 @@ const MD = {};
     teeth(S, arc(V(0, 0, 0), 0.03 * k, 0.001, Math.PI, 0, 8).map((p) => fp(H, p.x, -0.049 * k, -0.01 * k)), 0.012 * k, 0.003 * k, { b: 'head', dir: V(0, -1, 0), c: 0xd8cfae });
     { for (let i = 0; i < 22; i++) { const top = H.hc.clone().add(V(-0.025 * k - (i % 6) * 0.01 * k, H.hr[1] * (0.7 - (i % 4) * 0.08), (Math.floor(i / 6) - 1.5) * 0.03 * k)); S.chain([top, top.clone().add(V(-0.03 * k, -0.06 * k, 0.01 * k)), top.clone().add(V(-0.04 * k - R() * 0.02 * k, -(0.14 + R() * 0.08) * k, 0.012 * k))], [0.005 * k, 0.004 * k, 0.002 * k], { b: 'head', c: 0x3a2818, k: 0.003, r: 0.5 }); }
       // sucker cups: a raised rim with a pit, scattered over the bare yellow skin
-      for (let i = 0; i < 46; i++) { const a = R() * Math.PI * 2; const p = S.surf(H.tor(0, H.torsoL * (0.05 + R() * 0.85), 0), V(Math.cos(a), 0, Math.sin(a)), 0.3); if (!p) continue; S.sph(p, 0.0095 * k, { b: 'torso', c: shade(Y, 0.9), k: 0.003 * k, late: true }); S.sph(p.clone().addScaledVector(S.norm(p), 0.004 * k), 0.0058 * k, { sub: true, c: 0x5a4020, k: 0.002 * k, b: 'torso' }); }
+      for (let i = 0; i < 46; i++) { const a = R() * Math.PI * 2; const p = S.surf(H.tor(0, H.torsoL * (0.05 + R() * 0.33), 0), V(Math.cos(a), 0, Math.sin(a)), 0.3); if (!p) continue; S.sph(p, 0.0095 * k, { b: 'torso', c: shade(Y, 0.9), k: 0.003 * k, late: true }); S.sph(p.clone().addScaledVector(S.norm(p), 0.004 * k), 0.0058 * k, { sub: true, c: 0x5a4020, k: 0.002 * k, b: 'torso' }); }
       ['armL', 'armR'].forEach((a) => { const fb = a === 'armL' ? 'foreL' : 'foreR', fr = limbFrame(H.el[a], H.wr[a]); for (let i = 0; i < 6; i++) { const ang = R() * Math.PI * 2, p = S.surf(lerpV(H.el[a], H.wr[a], 0.2 + R() * 0.6), fr.f.clone().multiplyScalar(Math.cos(ang)).addScaledVector(fr.sd, Math.sin(ang)), 0.12); if (!p) continue; S.sph(p, 0.008 * k, { b: fb, c: shade(Y, 0.9), k: 0.003 * k, late: true }); S.sph(p.clone().addScaledVector(S.norm(p), 0.0035 * k), 0.005 * k, { sub: true, c: 0x5a4020, k: 0.002 * k, b: fb }); } });
       for (let i = 0; i < 8; i++) { const p = S.surf(H.tor((-0.12 + i * 0.035) * k, H.torsoL * 0.41, 0), V(0, 0, 1), 0.3); if (p) S.paint(0xe4e0d0, 'cap', [p, p.clone().add(V(0, -(0.04 + R() * 0.06) * k, 0.004)), 0.005 * k, 0.003 * k], { r: 0.1, det: 0.05 }); } } // clear, watery blood weeping from the raw hem
     return S.build('skinstealer');
@@ -3982,6 +4045,7 @@ const MD = {};
     S.faceAt = V(0, 1.35, 0.4); S.faceK = 2;
     { const lp = V(0.3, 1.66, 0.42); S.box(lp, [0.17, 0.012, 0.12], { c: 0x2a2c30, rot: [0.4, 0.3, 0.2], k: 0.004, round: 0.006, m: 0.4 }); S.box(lp.clone().add(V(-0.02, 0.1, -0.06)), [0.17, 0.11, 0.01], { c: 0x1c1d20, rot: [-0.5, 0.3, 0.2], k: 0.004, round: 0.006 }); S.paint(0x2a4a6a, 'box', [lp.clone().add(V(-0.02, 0.1, -0.05)), [0.14, 0.085, 0.02]], { rot: [-0.5, 0.3, 0.2], e: 0x4a7aaa, ei: 0.8 }); // a laptop
       const rd = V(-0.42, 0.62, 0.42); S.box(rd, [0.12, 0.07, 0.045], { c: 0x3a3226, rot: [0.1, -0.4, 0.15], k: 0.004, round: 0.01 }); S.paint(0x8a8070, 'sph', [rd.clone().add(V(0.05, 0.0, 0.04)), 0.03]); S.paint(0x1a1a1a, 'box', [rd.clone().add(V(-0.04, 0.01, 0.04)), [0.04, 0.035, 0.02]]); S.cap(rd.clone().add(V(-0.08, 0.06, 0)), rd.clone().add(V(-0.2, 0.4, -0.05)), 0.004, 0.002, { c: 0xb8bcc0, k: 0.002 }); } // and a radio
+    S.ops.forEach((p) => { if (p.mt == null && !p.e) { p.mt = 'metal'; if (!p.detSet) { p.det = 0.6; p.detSet = true; } } }); // brushed, scratched, tarnished scrap metal
     const g = S.build('volts'); const ek = g.userData.emK;
     g.userData.anim = (t, a = 1) => { ek.value = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.3 - a * 0.6 ? 1 : 0.12; };
     return g;
@@ -4976,7 +5040,7 @@ def({
 def({
   id: 'tvheads', name: 'TV Heads', ref: 'Entity 132 · Backrooms Wiki', where: 'Cameras',
   desc: 'Backrooms Remodeling Co. employees with televisions for heads. They broadcast ads straight into your camera feed.',
-  how: 'Close the ad with the ✕ button. Harmless, but it blocks your view at the worst moments.',
+  how: 'Close the ad with the ✕ button. It stays on screen, bouncing around like an old DVD logo, until you do, and the cameras stay dead while it is up.',
   init(e) { e.st.cd = H.lv(e, 38, 10) * U.rand(0.7, 1.2) + 10; e.st.wave = 0; H.move(e, U.pick(['entry', 'pillar', 'dark', 'flooded'])); e.loop = AU.loop('jingle'); },
   update(e, dt, t) {
     H.place(e); const P = e.model.userData.parts; P.armL.rotation.z = 2.4 + Math.sin(t * 6) * 0.3;
@@ -9514,6 +9578,30 @@ G.openAd = () => {
   el.innerHTML = `<h3>${a[0]}</h3><p>${a[1]}</p><p><b>${a[2]}</b></p><div class="tv"><i style="background:#e8e8e8"></i><i style="background:#e8e83a"></i><i style="background:#3ae8e8"></i><i style="background:#3ae83a"></i><i style="background:#e83ae8"></i><i style="background:#e83a3a"></i><i style="background:#3a3ae8"></i></div><button class="x" type="button" aria-label="Close ad">✕</button>`;
   const x = el.querySelector('.x'); const c = U.randi(0, 3); x.style[c < 2 ? 'top' : 'bottom'] = '-15px'; x.style[c % 2 ? 'right' : 'left'] = '-15px';
   x.addEventListener('click', (ev) => { ev.stopPropagation(); G.ad.open = false; el.hidden = true; AU.click(); });
+  // it stays on screen everywhere (office, cameras) until closed, drifting and bouncing off the edges like a DVD logo
+  ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach((t) => el.addEventListener(t, (ev) => ev.stopPropagation()));
+  el.hidden = false; const sp = Math.max(150, innerWidth * 0.13), ang = U.rand(0.5, 1.07);
+  G.ad.x = U.rand(0, Math.max(0, innerWidth - el.offsetWidth)); G.ad.y = U.rand(0, Math.max(0, innerHeight - el.offsetHeight));
+  G.ad.vx = Math.cos(ang) * sp * (U.chance(0.5) ? 1 : -1); G.ad.vy = Math.sin(ang) * sp * (U.chance(0.5) ? 1 : -1); G.ad.last = 0; G.ad.hue = U.randi(0, 5);
+  el.style.setProperty('--adc', AD_COLS[G.ad.hue]); el.style.transform = `translate(${G.ad.x}px,${G.ad.y}px)`;
+  if (!adRaf) adRaf = requestAnimationFrame(G.adTick);
+};
+let adRaf = 0;
+const AD_COLS = ['#d23b2b', '#2b8ad2', '#2bd25a', '#d2c62b', '#a32bd2', '#2bd2c6'];
+G.adTick = (now) => {
+  const el = $('#ad'), a = G.ad;
+  if (!a.open) { el.hidden = true; adRaf = 0; return; }
+  const live = G.state === 'playing'; el.hidden = !live;
+  const dt = a.last ? Math.min(0.05, (now - a.last) / 1000) : 0; a.last = now;
+  if (live) {
+    const mx = Math.max(0, innerWidth - el.offsetWidth), my = Math.max(0, innerHeight - el.offsetHeight); let hit = 0;
+    a.x += a.vx * dt; a.y += a.vy * dt;
+    if (a.x <= 0) { a.x = 0; a.vx = Math.abs(a.vx); hit++; } else if (a.x >= mx) { a.x = mx; a.vx = -Math.abs(a.vx); hit++; }
+    if (a.y <= 0) { a.y = 0; a.vy = Math.abs(a.vy); hit++; } else if (a.y >= my) { a.y = my; a.vy = -Math.abs(a.vy); hit++; }
+    if (hit) { a.hue = (a.hue + 1 + U.randi(0, 4)) % AD_COLS.length; el.style.setProperty('--adc', AD_COLS[a.hue]); if (hit > 1) AU.click(); } // a corner hit gets a little blip
+    el.style.transform = `translate(${a.x}px,${a.y}px)`;
+  }
+  adRaf = requestAnimationFrame(G.adTick);
 };
 G.emit = (type, data) => {
   if (type === 'rush') {
@@ -10281,7 +10369,6 @@ function hud(t) {
     document.querySelectorAll('#mMap .cb').forEach((b) => { b.classList.toggle('on', +b.dataset.cam === G.mon.cam); if (G.has('motion')) { const nn = camNode(+b.dataset.cam); b.classList.toggle('occ', !!(G.occ[nn] && G.occ[nn].some(Boolean)) || G.ents.some((e) => e.node === nn)); } else b.classList.remove('occ'); b.classList.toggle('lure', !!(G.lure && camNode(+b.dataset.cam) === G.lure.node)); });
     $('#lureBtn').disabled = G.lureCd > 0; $('#lureBtn').textContent = G.lureCd > 0 ? 'PLAY AUDIO · ' + Math.ceil(G.lureCd) : 'PLAY AUDIO';
     $('#ventBtn').hidden = !!G.bossMode;
-    $('#ad').hidden = !(G.ad.open && G.mon.amt > 0.98);
     drawBugs(t);
   }
   const mk = $('#maskCv'); mk.style.opacity = G.mask.amt > 0.01 ? 1 : 0; mk.style.transform = `translateY(${-(1 - U.smooth(G.mask.amt)) * 100}%)`;
@@ -17610,7 +17697,7 @@ BRX.OFFICE = (() => {
     housekeeper: { tag: 'SHE LOSES HER TEMPER FASTER', run: post((e) => { if (e.st.on === 1 && !e.bxSet) { e.bxSet = 1; e.st.max = Math.max(1, Math.ceil(e.st.max / 2)); } if (!e.st.on) e.bxSet = 0; }),
       card: (e) => (e.st.on === 1 ? { verb: "DON'T PRESS ANYTHING", sub: 'SHE SNAPS AFTER ' + Math.max(0, e.st.max - e.st.anger) + ' MORE', kind: 'bad' } : null) },
     tvheads: { tag: 'THE ADS NEVER STOP', run: post((e, dt) => { e.st.cd -= dt * 1.2; }),
-      card: () => (G.ad.open && G.mon.up ? { key: '✕', verb: 'CLOSE THE AD', sub: 'IT BLOCKS THE CAMERAS', kind: 'cam' } : null) },
+      card: () => (G.ad.open ? { key: '✕', verb: 'CLOSE THE AD', sub: 'IT BLOCKS THE CAMERAS', kind: 'cam' } : null) },
     mimic: { tag: 'IT HIDES ITS GLOW', run: post((e) => { if (e.st.on) { const L = e.st.side === 'L' ? W.lights.hallL : W.lights.hallR; L.intensity *= 0.3; } }),
       card: (e) => (e.st.on ? { key: sideKey(e.st.side), verb: "DON'T SHUT THE " + sideName(e.st.side) + ' DOOR', sub: 'THE MIMIC IS IN IT · THE GLOW IS FAINT', kind: 'bad', ok: !G.door[e.st.side].closed } : null) },
     nightstalker: { tag: 'THE SLIGHTEST TWITCH SETS IT OFF', run(e, dt, t, d) { const r0 = G.mouse.recent; G.mouse.recent = r0 * 1.8; try { d.update(e, dt, t); } finally { G.mouse.recent = r0; } },
