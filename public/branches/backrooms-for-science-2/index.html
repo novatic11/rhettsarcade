@@ -3476,12 +3476,14 @@ const MD = {};
     spine.forEach((p, i) => S.ell(p, [0.4 - i * 0.008, 0.2, 0.4 - i * 0.008]));
     for (let i = 0; i < 7; i++) { S.paint(0x8a3a34, 'ell', [spine[i].clone().add(V(0.12, 0.05, 0.25)), [0.12, 0.08, 0.2]], { n: 0.5 }); S.paint(0xa86050, 'ell', [spine[i].clone().add(V(-0.15, -0.05, 0.22)), [0.1, 0.06, 0.2]], { n: 0.5 }); S.paint(0xe8d8c8, 'ell', [spine[i].clone().add(V(0, 0.0, -0.33)), [0.06, 0.12, 0.1]]); }
     for (let i = 0; i < 8; i++) S.paint(shade(skin, 0.8), 'box', [spine[i].clone().add(V(0, 0.13, 0)), [0.6, 0.012, 0.6]]);
+    for (let i = 0; i < 7; i++) { const c = lerpV(spine[i], spine[i + 1], 0.5); groove(S, surfRing(S, c, spine[i + 1].clone().sub(spine[i]), 0, Math.PI * 2, 20, 0, V(0, 0, 1), 0.7), 0.022, { b: 'body', c: shade(skin, 0.62) }); } // deep folds between the stacked segments
     S.bone('head', 'body', 0, 1.95, -0.25); S.set({ b: 'head', k: 0.06 });
     const hc = V(0.05, 2.25, -0.2); S.ell(hc, [0.42, 0.4, 0.42]); S.ell(hc.clone().add(V(0, -0.18, 0.16)), [0.32, 0.2, 0.3]);
     S.cap(hc.clone().add(V(0, 0.08, 0.38)), hc.clone().add(V(0, -0.07, 0.48)), 0.035, 0.07, { k: 0.04 }); S.cap(hc.clone().add(V(-0.25, 0.13, 0.32)), hc.clone().add(V(0.25, 0.13, 0.32)), 0.05, 0.05, { k: 0.05 });
     [-1, 1].forEach((s) => { S.ell(hc.clone().add(V(s * 0.14, 0.08, 0.36)), [0.06, 0.04, 0.05], { sub: true, c: 0x40302a, k: 0.02 }); S.sph(hc.clone().add(V(s * 0.14, 0.08, 0.35)), 0.04, { c: 0xffffff, e: 0xffffff, ei: 3.2, k: 0.008, n: 0 }); });
     const mouth = arc(V(0, 0, 0), 0.26, 0.11, Math.PI * 1.04, Math.PI * 1.96, 16).map((p) => hc.clone().add(V(p.x, p.y - 0.11, 0.39 - Math.abs(p.x) * 0.25)));
     S.chain(mouth, 0.04, { sub: true, c: 0x2a0606, k: 0.012 });
+    welt(S, mouth.map((p) => p.clone().add(V(0, 0.032, 0.012))), 0.022, { b: 'head', c: 0x9a4a42, r: 0.2, k: 0.01 }); // gum ridge
     teeth(S, mouth.slice(2, -2).map((p) => p.clone().add(V(0, 0.03, 0.01))), 0.035, 0.016, { b: 'head', c: 0xf2ead8, dir: V(0, -1, 0.1) });
     S.faceAt = hc.clone().add(V(0, 0, 0.3)); S.faceK = 2.5;
     return S.build('wranglers');
@@ -3497,6 +3499,8 @@ const MD = {};
     for (let i = 0; i < 40; i++) { const p = onS(Math.acos(1 - 2 * ((i * 0.618) % 1)), i * 2.39996, R); const q = onS(Math.acos(1 - 2 * ((i * 0.618) % 1)) + 0.15, i * 2.39996 + 0.2, R); if (p.z - C.z > 0.45) continue; S.paint(0xc02828, 'cap', [p, q, 0.006, 0.003]); }
     S.paint(0x5a3a10, 'ell', [C.clone().add(V(0, 0, R * 0.96)), [0.27, 0.27, 0.12]]); S.paint(0xb89a3a, 'ell', [C.clone().add(V(0, 0, R * 0.98)), [0.21, 0.21, 0.1]], { n: 0.6 });
     for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; S.paint(0x6a4a14, 'cap', [C.clone().add(V(Math.cos(a) * 0.1, Math.sin(a) * 0.1, R * 0.98)), C.clone().add(V(Math.cos(a) * 0.22, Math.sin(a) * 0.22, R * 0.94)), 0.006, 0.004]); }
+    welt(S, arc(C.clone().add(V(0, 0, R * 0.955)), 0.282, 0.282, 0, Math.PI * 2, 32), 0.012, { b: 'head', c: 0x3a2a10, k: 0.006, r: 0.25 }); // the limbus, a crisp dark ring
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; S.cap(C.clone().add(V(Math.cos(a) * 0.11, Math.sin(a) * 0.11, R * 0.995)), C.clone().add(V(Math.cos(a) * 0.2, Math.sin(a) * 0.2, R * 0.96)), 0.007, 0.005, { b: 'head', c: 0xc8a848, k: 0.004, r: 0.2 }); } // raised iris fibres
     S.bone('pupil', 'head', C.clone().add(V(0, 0, R))); S.ell(C.clone().add(V(0, 0, R * 0.99)), [0.095, 0.095, 0.03], { b: 'pupil', c: 0x1a0402, e: 0xff5a2a, ei: 3, k: 0.008, n: 0 });
     const bk = C.clone().add(V(0, -0.1, -R * 0.9)); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; S.chain([bk.clone().add(V(Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0)), bk.clone().add(V(Math.cos(a) * 0.18, -0.35 + Math.sin(a) * 0.1, -0.15)), bk.clone().add(V(Math.cos(a) * 0.25 + Math.sin(i) * 0.1, -0.9, -0.1 + Math.cos(i) * 0.1))], [0.045, 0.028, 0.012], { c: i % 2 ? 0x8a2020 : 0xc89080, k: 0.04 }); }
     S.faceAt = C.clone().add(V(0, 0, R * 0.6)); S.faceK = 3;
@@ -3510,13 +3514,16 @@ const MD = {};
     S.bone('body', 'root', 0, 1.2, 0); S.set({ b: 'body', c: cloth, k: 0.06, n: 0.35 });
     S.cap([0, 0.62, 0], [0, 1.62, 0], 0.3, 0.2); S.ell([0, 1.62, 0], [0.31, 0.13, 0.22]);
     for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; S.cap([Math.cos(a) * 0.24, 0.75, Math.sin(a) * 0.24], [Math.cos(a) * 0.33 + Math.sin(i * 3) * 0.04, 0.28 + (i % 3) * 0.08, Math.sin(a) * 0.33], 0.06, 0.006, { k: 0.04 }); }
-    [-1, 1].forEach((s) => { S.cap([s * 0.24, 1.55, 0], [s * 0.42, 1.0, 0.1], 0.07, 0.05, { k: 0.05 }); for (let q = 0; q < 4; q++) S.cap([s * 0.42, 1.05, 0.1], [s * (0.45 + q * 0.02), 0.85 - q * 0.04, 0.1 + (q - 1.5) * 0.04], 0.03, 0.004, { k: 0.02 }); });
+    [-1, 1].forEach((s) => { S.cap([s * 0.24, 1.55, 0], [s * 0.42, 1.0, 0.1], 0.07, 0.05, { k: 0.05 }); welt(S, arc(V(0, 0, 0), 0.06, 0.06, 0, Math.PI * 2, 12).map((p) => V(s * 0.415 + p.x, 1.03, 0.1 + p.y)), 0.012, { c: 0x0d0e12, k: 0.006 }); // sleeve cuff
+      for (let q = 0; q < 4; q++) S.cap([s * 0.42, 1.05, 0.1], [s * (0.45 + q * 0.02), 0.85 - q * 0.04, 0.1 + (q - 1.5) * 0.04], 0.03, 0.004, { k: 0.02 }); });
     [[0.12, 1.25, 0.18], [-0.12, 1.3, 0.18], [0.08, 1.0, 0.2], [-0.1, 0.95, 0.19]].forEach(([x, y, z], i) => S.chain([[x, y, z], [x * 2.5, y - 0.15, z + 0.25], [x * 3.5 + Math.sin(i) * 0.1, y - 0.45, z + 0.3]], [0.013, 0.012, 0.004], { c: 0x07080b, k: 0.015 }));
     S.bone('head', 'body', 0, 1.75, 0); S.set({ b: 'head' });
     S.ell([0, 2.0, -0.03], [0.26, 0.32, 0.27]); S.cap([0, 2.25, -0.05], [0, 2.35, -0.22], 0.12, 0.02, { k: 0.06 });
     S.ell([0, 1.96, 0.2], [0.16, 0.2, 0.14], { sub: true, c: 0x030305, k: 0.035 });
     for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; S.paint(0x1c2028, 'cap', [[0, 1.96, 0.1], [Math.cos(a) * 0.15, 1.96 + Math.sin(a) * 0.18, 0.12], 0.004, 0.003]); }
     for (let r = 1; r <= 3; r++) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, b2 = ((i + 1) / 12) * Math.PI * 2; S.paint(0x1c2028, 'cap', [[Math.cos(a) * 0.05 * r, 1.96 + Math.sin(a) * 0.06 * r, 0.1], [Math.cos(b2) * 0.05 * r, 1.96 + Math.sin(b2) * 0.06 * r, 0.1], 0.003, 0.003]); }
+    welt(S, arc(V(0, 1.96, 0.27), 0.165, 0.205, 0, Math.PI * 2, 24), 0.018, { c: 0x0c0d11, k: 0.01 }); // a hard hood rim round the void
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; groove(S, surfLine(S, V(Math.cos(a) * 0.12, 1.45, Math.sin(a) * 0.12), V(Math.cos(a) * 0.2, 0.72, Math.sin(a) * 0.2), V(Math.cos(a), 0, Math.sin(a)), 6, 0, 0.4), 0.012, { b: 'body', c: 0x07080b }); } // deep folds down the robe
     [-1, 1].forEach((s) => S.ell([s * 0.06, 2.02, 0.1], [0.035, 0.05, 0.06], { sub: true, c: 0x000000, k: 0.008 }));
     for (let i = 0; i < 14; i++) S.chain([[Math.sin(i * 1.3) * 0.05, 1.9, 0.12], [Math.sin(i * 2.1) * 0.1, 1.78, 0.24], [Math.sin(i * 3.7) * 0.13, 1.62 - (i % 4) * 0.04, 0.27 + Math.cos(i) * 0.05]], [0.007, 0.005, 0.002], { c: 0x05060a, k: 0.005 });
     S.faceAt = V(0, 1.98, 0.15); S.faceK = 1;
@@ -3528,6 +3535,8 @@ const MD = {};
     const S = new Sculpt({ mat: { r: 0.12 }, res: 120, smooth: 0.2 }); const c = 0x2a84d4;
     S.bone('head', 'root', 0, 0.3, 0); S.set({ b: 'head', c, k: 0.02 });
     S.ell([0, 0.32, 0], [0.21, 0.26, 0.21]); S.ell([0, 0.12, 0], [0.12, 0.1, 0.12]); S.cap([0, 0.04, 0], [0, 0.075, 0], 0.012, 0.03); S.sph([0, 0.035, 0], 0.016, { c: shade(c, 0.8) });
+    welt(S, arc(V(0, 0, 0), 0.03, 0.03, 0, Math.PI * 2, 14).map((p) => V(p.x, 0.072, p.y)), 0.007, { c: shade(c, 0.85), k: 0.003 }); // rolled lip of the neck
+    S.cap([-0.016, 0.03, 0.004], [0.016, 0.04, -0.004], 0.008, 0.008, { c: shade(c, 0.75), k: 0.003 }); S.cap([0.012, 0.02, 0.01], [-0.006, 0.042, -0.01], 0.007, 0.007, { c: shade(c, 0.72), k: 0.003 }); // the knot, twisted and pinched
     for (let i = 0; i < 9; i++) S.paint(shade(c, 0.78), 'cap', [[Math.sin(i) * 0.2, 0.18, Math.cos(i) * 0.2], [Math.sin(i + 0.6) * 0.17, 0.5, Math.cos(i + 0.6) * 0.17], 0.004, 0.002]);
     S.paint(0xffffff, 'ell', [[-0.08, 0.42, 0.16], [0.04, 0.07, 0.06]], { e: 0x606060, ei: 0.5 });
     const pts = []; for (let i = 0; i < 11; i++) pts.push([Math.sin(i * 1.4) * 0.045, 0.03 - i * 0.1, Math.cos(i * 1.1) * 0.035]); S.chain(pts, 0.006, { c: 0xe8dcc0, k: 0.004 });
@@ -3622,7 +3631,11 @@ const MD = {};
     S.bone('head', 'root', -0.45, 0, 0); S.set({ b: 'head' });
     const dr = (x, z = 0) => V(-0.45 + Math.cos(0.4) * x - Math.sin(0.4) * z, 0, Math.sin(0.4) * x + Math.cos(0.4) * z);
     const dc = dr(0.45); S.box([dc.x, 1.07, dc.z], [0.45, 1.07, 0.025], { c: 0x9a7a52, rot: [0, -0.4, 0], n: 0.2 });
-    [[0.2, 1.55], [0.2, 0.55]].forEach(([y0, yy], i) => { const p = dr(0.45, 0.03); S.paint(shade(0x9a7a52, 0.8), 'box', [[p.x, yy, p.z], [0.32, 0.38, 0.04]], { rot: [0, -0.4, 0] }); });
+    [[0.2, 1.55], [0.2, 0.55]].forEach(([y0, yy], i) => { const p = dr(0.45, 0.03); S.paint(shade(0x9a7a52, 0.8), 'box', [[p.x, yy, p.z], [0.32, 0.38, 0.04]], { rot: [0, -0.4, 0] }); S.box([p.x, yy, p.z], [0.28, 0.34, 0.012], { c: shade(0x9a7a52, 1.06), k: 0.003, round: 0.012, rot: [0, -0.4, 0], r: 0.5 }); groove(S, [[-0.3, -0.36], [0.3, -0.36], [0.3, 0.36], [-0.3, 0.36], [-0.3, -0.36]].map(([x, y]) => { const q = dr(0.45 + x, 0.03); return V(q.x, yy + y, q.z); }), 0.008, { b: 'head', c: 0x3a2a18 }); }); // raised panels in moulded frames
+    { const a = dr(0.8, 0.03); S.ell([a.x, 1.0, a.z], [0.05, 0.05, 0.012], { c: 0xa88440, k: 0.002, rot: [0, -0.4, 0], r: 0.25 }); S.box([a.x, 0.93, a.z + 0.01], [0.006, 0.014, 0.01], { sub: true, c: 0x0a0806, k: 0.002, round: 0.003 }); } // brass rosette and keyhole
+    [0.35, 1.85].forEach((y) => { S.box([-0.46, y, 0.06], [0.014, 0.07, 0.03], { c: 0x4a4238, k: 0.002, round: 0.004, r: 0.3, det: 0.3 }); S.cap([-0.47, y - 0.075, 0.07], [-0.47, y + 0.075, 0.07], 0.01, 0.01, { c: 0x5a5248, k: 0.002, r: 0.3 }); rivets(S, [V(-0.45, y - 0.04, 0.09), V(-0.45, y + 0.04, 0.09)], 0.006, { c: 0x2a2620 }); }); // hinges
+    [-0.56, 0.56].forEach((x) => S.box([x, 1.1, 0.03], [0.03, 1.16, 0.06], { c: shade(fr, 1.08), k: 0.003, round: 0.01 })); S.box([0, 2.3, 0.03], [0.6, 0.04, 0.06], { c: shade(fr, 1.08), k: 0.003, round: 0.01 }); // architrave
+    for (let i = 0; i < 6; i++) welt(S, [[(i - 2.5) * 0.14, 2.05, -0.36], [(i - 2.5) * 0.13 + Math.sin(i * 2) * 0.05, 1.4, -0.36], [(i - 2.5) * 0.15, 0.6, -0.36], [(i - 2.5) * 0.12, 0.1, -0.36]].map(P3), 0.013, { c: 0x5a1218, k: 0.012, r: 0.15, det: 0.1 }); // swollen veins over the flesh wall
     const hh = dr(0.8, 0.05); S.sph([hh.x, 1.0, hh.z], 0.025, { c: 0xc8a050, k: 0.004 });
     for (let i = 0; i < 13; i++) { const p = dr(0.88, 0.01); const y = 0.12 + i * 0.165; const q = dr(0.98, 0.07); S.cap([p.x, y, p.z], [q.x, y + 0.03, q.z], 0.024, 0.002, { c: 0xeee6cc, k: 0.004, n: 0 }); }
     S.faceAt = V(0, 1.2, 0.05); S.faceK = 1.6;
@@ -3647,6 +3660,9 @@ const MD = {};
     [-1, 1].forEach((s) => S.chain([[s * 0.04, 1.0, 0.3], [s * 0.05, 0.94, 0.36], [s * 0.035, 0.88, 0.34]], [0.03, 0.02, 0.004], { c: 0x0e0a08, k: 0.01 })); // fangs
     [-1, 1].forEach((s) => aLeg(S, [V(s * 0.07, 0.98, 0.3), V(s * 0.13, 1.02, 0.4), V(s * 0.15, 0.94, 0.5), V(s * 0.12, 0.86, 0.52)], 0.022, 0.01, { b: 'body', c: dk })); // pedipalps
     for (let i = 0; i < 6; i++) S.ell([0, 1.05, -0.12 - i * 0.075], [0.245 - Math.abs(i - 2) * 0.02, 0.215 - Math.abs(i - 2) * 0.018, 0.02], { c: shade(dk, 0.75), k: 0.03 }); // segmented abdomen
+    welt(S, arc(V(0, 0, 0), 0.172, 0.2, 0, Math.PI * 2, 24).map((p) => V(p.x, 1.03, 0.12 + p.y)), 0.01, { c: shade(dk, 1.3), k: 0.004, r: 0.3 }); // hard rim of the head plate
+    for (let i = 0; i < 5; i++) groove(S, surfRing(S, V(0, 1.05, -0.155 - i * 0.075), V(0, 0, 1), 0, Math.PI * 2, 18, 0, V(0, 1, 0), 0.4), 0.006, { c: 0x0a0806 }); // seams between the abdomen plates
+    [-1, 1].forEach((s) => S.cap([s * 0.03, 1.02, 0.27], [s * 0.035, 0.96, 0.33], 0.024, 0.018, { c: shade(dk, 1.2), k: 0.004, r: 0.35 })); // chelicerae
     const legs = [];
     for (let i = 0; i < 8; i++) {
       const s = i < 4 ? -1 : 1, q = i % 4, n = 'leg' + i, root = V(s * 0.13, 1.0, 0.22 - q * 0.1);
@@ -3655,7 +3671,7 @@ const MD = {};
       const fe = root.clone().add(V(dir.x * 0.45, 0.55, dir.z * 0.45)), ti = fe.clone().add(V(dir.x * 0.45, -0.45, dir.z * 0.45)), ta = ti.clone().add(V(dir.x * 0.2, -0.95, dir.z * 0.2));
       const cx2 = root.clone().add(V(dir.x * 0.09, 0.06, dir.z * 0.09)), pa = lerpV(fe, ti, 0.2).add(V(0, 0.02, 0)), mt = lerpV(ti, ta, 0.55);
       aLeg(S, [root, cx2, fe, pa, ti, mt, ta], 0.042, 0.012, { b: n, c: dk, joint: 0x2a221a, hair: true });
-      S.chain([ta, ta.clone().add(V(dir.x * 0.03, -0.12, dir.z * 0.03)), ta.clone().add(V(dir.x * 0.05, -0.28, dir.z * 0.05))], [0.024, 0.012, 0.0015], { b: n, c: blade, k: 0.004, n: 0 });
+      S.chain([ta, ta.clone().add(V(dir.x * 0.03, -0.12, dir.z * 0.03)), ta.clone().add(V(dir.x * 0.05, -0.28, dir.z * 0.05))], [0.024, 0.012, 0.0015], { b: n, c: blade, k: 0.004, n: 0, r: 0.15, det: 0.1 }); welt(S, arc(V(0, 0, 0), 0.026, 0.026, 0, Math.PI * 2, 10).map((p) => ta.clone().add(V(p.x, 0.0, p.y))), 0.007, { b: n, c: 0x3a3632, k: 0.002, r: 0.3 }); // blade seated in a ring of chitin
     }
     S.faceAt = V(0, 1.08, 0.3); S.faceK = 1;
     const g = S.build('nightstalker'); const B2 = S.B;
@@ -3714,6 +3730,9 @@ const MD = {};
     S.bone('head', 'root', 0, 0.3, 0); S.set({ b: 'head', c: mug, k: 0.02 });
     S.cap([0, 0.2, 0], [0, 0.48, 0], 0.17, 0.17); S.ell([0.2, 0.36, 0], [0.04, 0.09, 0.025], { c: mug }); S.ell([0.2, 0.36, 0], [0.025, 0.06, 0.04], { sub: true, c: mug, k: 0.004 });
     S.ell([0, 0.49, 0], [0.14, 0.03, 0.14], { sub: true, c: 0x1d120a, k: 0.01 });
+    welt(S, arc(V(0, 0, 0), 0.168, 0.168, 0, Math.PI * 2, 28).map((p) => V(p.x, 0.48, p.y)), 0.008, { c: shade(mug, 1.04), k: 0.003, r: 0.15, det: 0.05 }); welt(S, arc(V(0, 0, 0), 0.16, 0.16, 0, Math.PI * 2, 28).map((p) => V(p.x, 0.2, p.y)), 0.009, { c: shade(mug, 0.82), k: 0.003, r: 0.6 }); // glazed rim and unglazed foot ring
+    S.ops.forEach((p) => { if (p.c === mug && p.mode === 'add') { p.r = 0.14; p.rSet = true; p.det = 0.05; p.detSet = true; } }); // shiny ceramic glaze
+    [[0.08, 0.45, 0.1, 0.3], [-0.1, 0.46, -0.02, 0.38], [0.14, 0.26, -0.06, 0.2]].forEach(([x, y, x2, y2]) => groove(S, surfLine(S, V(x * 0.3, y, 0), V(x2 * 0.3, y2, 0), V(x, 0, 0.8), 5, 0, 0.3), 0.004, { c: 0x4a2a1e })); // cracks where the cartilage is splitting through
     S.ell([0, 0.32, 0.14], [0.14, 0.1, 0.1], { sub: true, c: 0x6a1a1e, k: 0.015 });
     for (let i = 0; i < 9; i++) S.paint(cart, 'cap', [[Math.sin(i) * 0.12, 0.3 + Math.cos(i * 2) * 0.12, 0.12], [Math.sin(i * 2) * 0.15, 0.15, 0.1], 0.02, 0.01], { n: 0.5 });
     S.paint(cart, 'box', [[0, 0.17, 0], [0.2, 0.06, 0.2]], { n: 0.5 });
@@ -3836,8 +3855,10 @@ const MD = {};
     S.cap([0, 0.32, 0.02], [0, 0.12, -0.08], 0.13, 0.15, { c: 0x2a1e2a, n: 0.4 });
     S.bone('head', 'root', 0, 0.36, 0.05); S.set({ b: 'head' });
     const hc = V(0, 0.42, 0.07); S.sph(hc, 0.09);
-    S.ell(hc.clone().add(V(0, 0.01, 0.06)), [0.085, 0.07, 0.045], { c: leather, n: 0.3, k: 0.006 });
-    [-1, 1].forEach((s) => { const e = hc.clone().add(V(s * 0.04, 0.02, 0.1)); S.cap(e.clone().add(V(0, 0, -0.01)), e.clone().add(V(0, 0, 0.012)), 0.03, 0.03, { c: 0x6a6a6a, k: 0.003, n: 0 }); S.sph(e.clone().add(V(0, 0, 0.012)), 0.025, { c: 0xffd23a, e: 0xffc020, ei: 3.5, k: 0.002 }); S.paint(0x1a1000, 'sph', [e.clone().add(V(0, 0, 0.035)), 0.009], { e: 0 }); });
+    S.ell(hc.clone().add(V(0, 0.01, 0.06)), [0.085, 0.07, 0.045], { c: leather, n: 0.3, k: 0.006, r: 0.6 });
+    { const sm = surfLine(S, hc.clone().add(V(0, 0.07, 0.06)), hc.clone().add(V(0, -0.05, 0.06)), V(0, 0, 1), 6, 0, 0.2); groove(S, sm, 0.0025, { b: 'head', c: 0x1a0e08 }); stitches(S, sm, 0.006, 0.0018, { b: 'head', c: 0xb8a078 }); } // the mask's centre seam, hand-stitched
+    strap(S, surfRing(S, hc.clone().add(V(0, 0.02, 0)), V(0, 1, 0), Math.PI * 0.3, Math.PI * 1.7, 12, 0.002, V(0, 0, 1), 0.15), 0.008, 0.002, (m) => m.clone().sub(hc).setY(0).normalize(), { b: 'head', c: 0x24160c, r: 0.65 }); // head strap
+    [-1, 1].forEach((s) => { const e = hc.clone().add(V(s * 0.04, 0.02, 0.1)); S.cap(e.clone().add(V(0, 0, -0.01)), e.clone().add(V(0, 0, 0.012)), 0.03, 0.03, { c: 0x6a6a6a, k: 0.003, n: 0, r: 0.3 }); rivets(S, [0, 1, 2, 3].map((q) => e.clone().add(V(Math.cos(q * 1.57 + 0.78) * 0.03, Math.sin(q * 1.57 + 0.78) * 0.03, 0.013))), 0.0045, { b: 'head', c: 0x9a8a6a }); S.sph(e.clone().add(V(0, 0, 0.012)), 0.025, { c: 0xffd23a, e: 0xffc020, ei: 3.5, k: 0.002 }); S.paint(0x1a1000, 'sph', [e.clone().add(V(0, 0, 0.035)), 0.009], { e: 0 }); });
     S.cap(hc.clone().add(V(0, -0.04, 0.07)), hc.clone().add(V(0, -0.075, 0.2)), 0.035, 0.006, { c: 0x2a2a2e, k: 0.006, n: 0 }); S.cap(hc.clone().add(V(0, -0.065, 0.07)), hc.clone().add(V(0, -0.085, 0.16)), 0.025, 0.005, { c: 0x222226, k: 0.006, n: 0 });
     for (let i = 0; i < 6; i++) S.cap(hc.clone().add(V((i % 2 ? 1 : -1) * 0.012, -0.07, 0.09 + i * 0.016)), hc.clone().add(V((i % 2 ? 1 : -1) * 0.012, -0.082, 0.092 + i * 0.016)), 0.004, 0.001, { c: 0xeeeeee, k: 0.001, n: 0 });
     [-1, 1].forEach((s) => { S.chain([hc.clone().add(V(s * 0.06, 0.06, -0.02)), hc.clone().add(V(s * 0.12, 0.17, -0.05)), hc.clone().add(V(s * 0.16, 0.26, -0.06))], [0.014, 0.008, 0.003], { k: 0.006 }); for (let q = 0; q < 4; q++) S.cap(hc.clone().add(V(s * 0.16, 0.26, -0.06)), hc.clone().add(V(s * (0.16 + q * 0.01), 0.3 + q * 0.008, -0.06 + (q - 1.5) * 0.01)), 0.004, 0.001, { k: 0.002 }); });
@@ -3928,6 +3949,8 @@ const MD = {};
     S.ell([0, 0.15, 0], [0.04, 0.012, 0.04]); S.ell([0, 0.143, 0], [0.032, 0.006, 0.032], { sub: true, c: 0x3a9ad8, k: 0.006 });
     [0x3ae8c8, 0x5a6aff, 0x4ad86a, 0xc85aff].forEach((c, i) => S.paint(c, 'ell', [[0, 0.156, 0], [0.04 - i * 0.008, 0.012, 0.04 - i * 0.008]], { e: c, ei: 2.2 }));
     S.sph([0, 0.152, 0], 0.01, { c: 0xd8fff8, e: 0xd8fff8, ei: 3 });
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; S.ell([Math.cos(a) * 0.04, 0.146, Math.sin(a) * 0.04], [0.0065, 0.0028, 0.0065], { c: 0x9af0ff, e: 0x3ac8e8, ei: 2, k: 0.0015 }); } // scalloped lappets round the bell
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; S.cap([Math.cos(a) * 0.008, 0.161, Math.sin(a) * 0.008], [Math.cos(a) * 0.036, 0.157, Math.sin(a) * 0.036], 0.0014, 0.0012, { c: 0xc8fff4, e: 0x6af0e0, ei: 2.4, k: 0.001 }); } // radial canals
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, L = i % 2 ? 0.14 : 0.1; S.chain([[Math.cos(a) * 0.03, 0.145, Math.sin(a) * 0.03], [Math.cos(a + 0.2) * 0.034, 0.145 - L * 0.4, Math.sin(a + 0.2) * 0.034], [Math.cos(a - 0.1) * 0.04, 0.145 - L, Math.sin(a - 0.1) * 0.04]], [0.0022, 0.0016, 0.0008], { c: i % 3 ? 0x58c8ff : 0x6aff9a, e: i % 3 ? 0x58c8ff : 0x6aff9a, ei: 1.8, k: 0.002 }); }
     for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; S.chain([[Math.cos(a) * 0.008, 0.14, Math.sin(a) * 0.008], [Math.cos(a) * 0.012, 0.11, Math.sin(a) * 0.012], [Math.cos(a) * 0.006, 0.08, Math.sin(a) * 0.006]], [0.004, 0.003, 0.0012], { c: 0xa8fff0, e: 0xa8fff0, ei: 2, k: 0.003 }); }
     S.faceAt = V(0, 0.15, 0.03); S.faceK = 0.15;
@@ -3953,6 +3976,7 @@ const MD = {};
     for (let i = 0; i < 7; i++) { const pts = []; let p = V(Math.sin(i * 3) * 0.4, 0.5 + i * 0.25, 0.5); for (let q = 0; q < 7; q++) { pts.push(p.clone()); p = p.clone().add(V(Math.sin(i + q * 2.1) * 0.1, Math.cos(i * 2 + q) * 0.1, 0.02)); } S.chain(pts, 0.006, { c: 0xe0f4ff, e: arc, ei: 4, k: 0.002 }); }
     S.sph([0.02, 1.4, 0.48], 0.07, { c: 0xe0f4ff, e: arc, ei: 4 });
     [-1, 1].forEach((s) => { S.box([s * 0.32, 0.25, 0.0], [0.17, 0.25, 0.22], { c: rust, n: 0.6, round: 0.03 }); S.box([s * 0.32, 0.04, 0.05], [0.2, 0.05, 0.3], { c: 0x2a2a2a, round: 0.02 }); });
+    { const R = rng(77); const pts = []; for (let i = 0; i < 40; i++) { const p = S.surf(V((R() - 0.5) * 0.4, 0.5 + R() * 1.6, 0), V((R() - 0.5) * 1.4, (R() - 0.5) * 0.4, 1), 0.9); if (p) pts.push(p); } rivets(S, pts, 0.016, { b: 'head', c: 0x8a8e92, r: 0.3 }); pts.forEach((p, i) => { if (i % 3 === 0) S.paint(0x8a3a10, 'ell', [p.clone().add(V(0, -0.03, 0)), [0.012, 0.04, 0.02]], { r: 0.9 }); }); } // bolt heads, each weeping a streak of rust
     S.faceAt = V(0, 1.35, 0.4); S.faceK = 2;
     { const lp = V(0.3, 1.66, 0.42); S.box(lp, [0.17, 0.012, 0.12], { c: 0x2a2c30, rot: [0.4, 0.3, 0.2], k: 0.004, round: 0.006, m: 0.4 }); S.box(lp.clone().add(V(-0.02, 0.1, -0.06)), [0.17, 0.11, 0.01], { c: 0x1c1d20, rot: [-0.5, 0.3, 0.2], k: 0.004, round: 0.006 }); S.paint(0x2a4a6a, 'box', [lp.clone().add(V(-0.02, 0.1, -0.05)), [0.14, 0.085, 0.02]], { rot: [-0.5, 0.3, 0.2], e: 0x4a7aaa, ei: 0.8 }); // a laptop
       const rd = V(-0.42, 0.62, 0.42); S.box(rd, [0.12, 0.07, 0.045], { c: 0x3a3226, rot: [0.1, -0.4, 0.15], k: 0.004, round: 0.01 }); S.paint(0x8a8070, 'sph', [rd.clone().add(V(0.05, 0.0, 0.04)), 0.03]); S.paint(0x1a1a1a, 'box', [rd.clone().add(V(-0.04, 0.01, 0.04)), [0.04, 0.035, 0.02]]); S.cap(rd.clone().add(V(-0.08, 0.06, 0)), rd.clone().add(V(-0.2, 0.4, -0.05)), 0.004, 0.002, { c: 0xb8bcc0, k: 0.002 }); } // and a radio
@@ -4018,11 +4042,11 @@ const MD = {};
     S.ell([0, 0.44, 0.12], [0.26, 0.2, 0.19]); S.ell([0, 0.37, -0.04], [0.27, 0.2, 0.21]); S.ell([0, 0.43, -0.2], [0.24, 0.2, 0.16]);
     [-1, 1].forEach((s) => { S.ell([s * 0.17, 0.47, 0.15], [0.1, 0.13, 0.12]); S.ell([s * 0.17, 0.44, -0.2], [0.1, 0.14, 0.12]); });
     S.cap([0, 0.6, 0.14], [0, 0.61, -0.18], 0.04, 0.035, { c: dkH }); // spine ridge
-    for (let i = 0; i < 6; i++) S.paint(dkH, 'box', [[0, 0.4, -0.25 + i * 0.09], [0.32, 0.25, 0.006]]); // hide folds
+    for (let i = 0; i < 6; i++) groove(S, surfRing(S, V(0, 0.42, -0.25 + i * 0.09), V(0, 0, 1), Math.PI * 0.15, Math.PI * 1.85, 12, 0, V(0, 1, 0), 0.4), 0.007, { c: shade(hide, 0.55) }); // deep hide folds
     // pillar legs with a knee/elbow bulge and broad padded feet with toenails
     [[-0.18, 0.16], [0.18, 0.16], [-0.18, -0.2], [0.18, -0.2]].forEach(([x, z]) => {
       S.ell([x, 0.31, z], [0.085, 0.1, 0.085]); S.cap([x, 0.3, z], [x, 0.06, z + 0.01], 0.072, 0.07); S.sph([x, 0.19, z + (z > 0 ? -0.02 : 0.03)], 0.07);
-      S.cap([x, 0.045, z + 0.01], [x, 0.02, z + 0.02], 0.085, 0.088, { c: pad, k: 0.012 });
+      S.cap([x, 0.045, z + 0.01], [x, 0.02, z + 0.02], 0.085, 0.088, { c: pad, k: 0.004, r: 0.9 }); for (let q = 0; q < 3; q++) groove(S, surfRing(S, V(x, 0.22 + q * 0.03, z), V(0, 1, 0), 0, Math.PI * 2, 12, 0, V(0, 0, 1), 0.12), 0.004, { c: shade(hide, 0.55) }); // padded sole, wrinkled knees
       [-1, 0, 1].forEach((q) => S.ell([x + q * 0.045, 0.035, z + 0.085], [0.022, 0.018, 0.016], { c: horn, k: 0.006, r: 0.4 }));
     });
     S.cap([0, 0.45, -0.34], [0, 0.28, -0.42], 0.014, 0.008, { k: 0.01 }); S.ell([0, 0.26, -0.425], [0.025, 0.04, 0.025], { c: 0x2a2218, k: 0.008 }); // tail + tuft
@@ -4032,9 +4056,9 @@ const MD = {};
     [-1, 1].forEach((s) => { S.ell([s * 0.22, 0.55, 0.3], [0.025, 0.12, 0.1], { rot: [0, s * 0.5, s * 0.15] }); S.ell([s * 0.225, 0.55, 0.31], [0.012, 0.09, 0.07], { sub: true, c: shade(hide, 0.55), k: 0.01, rot: [0, s * 0.5, s * 0.15] }); });
     const tr = [V(0, 0.5, 0.48), V(0, 0.42, 0.62), V(0, 0.28, 0.74), V(0.02, 0.12, 0.8), V(0.04, 0.04, 0.9)];
     S.chain(tr, [0.058, 0.048, 0.04, 0.034, 0.028], { k: 0.03 });
-    for (let i = 0; i < 9; i++) S.paint(shade(hide, 0.7), 'box', [lerpV(tr[0], tr[3], i / 9), [0.07, 0.004, 0.07]]);
+    for (let i = 1; i < 10; i++) { const t = i / 10, c = i < 5 ? lerpV(tr[0], tr[2], t * 2) : lerpV(tr[2], tr[3], (t - 0.5) * 2), d = i < 5 ? tr[2].clone().sub(tr[0]) : tr[3].clone().sub(tr[2]); groove(S, surfRing(S, c, d, 0, Math.PI * 2, 10, 0, V(0, 1, 0), 0.1), 0.0045, { b: 'head', c: shade(hide, 0.5) }); } // ringed trunk
     hand(S, tr[4], { k: 1.05, b: 'head', c: hide, d: V(0.15, -0.35, 1), sv: V(1, 0, 0), n: V(0, -1, 0.2), ts: 1, len: 1.1, nails: false, nz: 0.45 });
-    [-1, 1].forEach((s) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = t * Math.PI * 3; pts.push(V(s * (0.13 + t * 0.12 - t * t * 0.38) + Math.cos(a) * 0.022, 0.64 + t * 0.36, 0.36 - t * 0.03 + s * t * 0.04 + Math.sin(a) * 0.022)); } S.chain(pts, pts.map((_, i) => 0.032 * (1 - i / 12.5) + 0.002), { c: horn, k: 0.006, n: 0.3 }); for (let i = 0; i < 6; i++) S.paint(shade(horn, 0.75), 'sph', [pts[i * 2], 0.034 * (1 - (i * 2) / 12.5) + 0.004]); });
+    [-1, 1].forEach((s) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = t * Math.PI * 3; pts.push(V(s * (0.13 + t * 0.12 - t * t * 0.38) + Math.cos(a) * 0.022, 0.64 + t * 0.36, 0.36 - t * 0.03 + s * t * 0.04 + Math.sin(a) * 0.022)); } S.chain(pts, pts.map((_, i) => 0.032 * (1 - i / 12.5) + 0.002), { c: horn, k: 0.006, n: 0.3 }); for (let i = 1; i < 6; i++) welt(S, arc(V(0, 0, 0), 0.032 * (1 - (i * 2) / 12.5) + 0.002, 0.032 * (1 - (i * 2) / 12.5) + 0.002, 0, Math.PI * 2, 10).map((p) => pts[i * 2].clone().add(V(p.x, 0, p.y))), 0.004, { b: 'head', c: shade(horn, 0.8), k: 0.002, r: 0.5 }); }); // growth ridges on the twisted horns
     [-1, 1].forEach((s) => { S.ell([s * 0.12, 0.575, 0.47], [0.032, 0.02, 0.02], { sub: true, c: 0x1a140e, k: 0.008 }); eyeball(S, V(s * 0.12, 0.57, 0.475), 0.02, { b: 'head', sclera: 0x0a0806, iris: false, pupil: false }); });
     S.faceAt = V(0, 0.55, 0.48); S.faceK = 0.6;
     return S.build('dunks');
@@ -4047,8 +4071,8 @@ const MD = {};
     S.ell([0, 0.9, 0.12], [0.11, 0.09, 0.14]); S.ell([0, 0.96, 0.25], [0.12, 0.03, 0.09], { c: 0xc84a2a }); S.paint(0x101010, 'ell', [[0, 0.99, 0.25], [0.05, 0.03, 0.06]]);
     S.ell([0, 0.92, 0.36], [0.07, 0.07, 0.07]);
     [-1, 1].forEach((s) => { S.sph([s * 0.05, 0.94, 0.41], 0.035, { c: 0x111111, k: 0.006 }); S.chain([[s * 0.02, 0.97, 0.42], [s * 0.08, 1.1, 0.55], [s * 0.15, 1.2, 0.6]], [0.008, 0.006, 0.003], { k: 0.003 }); });
-    for (let i = 0; i < 6; i++) S.ell([0, 0.88 - i * 0.008, -0.05 - i * 0.075], [0.13 - i * 0.008, 0.11 - i * 0.006, 0.045], { c: i < 3 ? 0x3a3020 : 0xe8ff7a, e: i < 3 ? 0 : 0xd8ff5a, ei: i < 3 ? 0 : 3.5 });
-    [1, -1].forEach((s) => { const w = s > 0 ? 'wingL' : 'wingR'; S.bone(w, 'body', s * 0.05, 1.0, 0.15); S.ell([s * 0.07, 0.99, -0.05], [0.07, 0.03, 0.26], { b: w, c: 0x2a2416, rot: [0.1, -s * 0.12, 0], k: 0.01 }); S.ell([s * 0.28, 1.02, 0.06], [0.24, 0.005, 0.09], { b: w, c: 0xd8e2d0, k: 0.006, rot: [0, s * 0.3, 0] }); for (let v = 0; v < 4; v++) S.paint(0x8a9a8a, 'cap', [[s * 0.06, 1.02, 0.08], [s * (0.48 - v * 0.04), 1.02, 0.1 - v * 0.04], 0.002, 0.001]); });
+    for (let i = 0; i < 6; i++) S.ell([0, 0.88 - i * 0.008, -0.05 - i * 0.075], [0.13 - i * 0.008, 0.11 - i * 0.006, 0.045], { c: i < 3 ? 0x3a3020 : 0xe8ff7a, e: i < 3 ? 0 : 0xd8ff5a, ei: i < 3 ? 0 : 3.5, k: 0.006, r: i < 3 ? 0.35 : 0.2 }); // hard, separate abdomen plates
+    [1, -1].forEach((s) => { const w = s > 0 ? 'wingL' : 'wingR'; S.bone(w, 'body', s * 0.05, 1.0, 0.15); S.ell([s * 0.07, 0.99, -0.05], [0.07, 0.03, 0.26], { b: w, c: 0x2a2416, rot: [0.1, -s * 0.12, 0], k: 0.01 }); S.ell([s * 0.28, 1.02, 0.06], [0.24, 0.005, 0.09], { b: w, c: 0xd8e2d0, k: 0.006, rot: [0, s * 0.3, 0] }); for (let v = 0; v < 4; v++) S.cap([s * 0.06, 1.026, 0.08], [s * (0.48 - v * 0.04), 1.024, 0.1 - v * 0.04], 0.0032, 0.0018, { b: w, c: 0x6a7a6a, k: 0.0015, r: 0.4 }); welt(S, arc(V(0, 0, 0), 0.068, 0.25, 0, Math.PI * 2, 18).map((p) => V(s * 0.07 + p.x, 1.02, -0.05 + p.y)), 0.006, { b: w, c: 0x1a160c, k: 0.003, r: 0.3 }); }); // raised wing veins, rimmed wing case
     const arms = [[0.1, 0.86, 0.2, 0.5, 0.1, 0.4], [-0.1, 0.84, 0.15, -0.45, -0.35, 0.3], [0.08, 0.8, 0.0, 0.3, -0.5, -0.1], [-0.07, 0.9, -0.1, -0.5, 0.3, -0.25], [0.11, 0.85, -0.2, 0.45, -0.2, -0.35], [-0.1, 0.82, -0.28, -0.3, -0.45, -0.3], [0.0, 0.82, 0.3, 0.1, -0.45, 0.35], [0.05, 0.97, -0.05, 0.2, 0.45, 0.1]];
     arms.forEach(([x, y, z, dx, dy, dz], i) => { const a = V(x, y, z), el = a.clone().add(V(dx * 0.5, dy * 0.5, dz * 0.5)), wr = el.clone().add(V(dx * 0.3 + Math.sin(i) * 0.1, dy * 0.4 - 0.1, dz * 0.3)); mLimb(S, a, el, wr, { b1: 'body', b2: 'body', c: skin, t: 0.55 }); hand(S, wr, { k: 0.7, b: 'body', c: skin, d: wr.clone().sub(el), sv: V(0, 0, 1).cross(wr.clone().sub(el)).normalize().lengthSq() > 0 ? V(0, 0, 1).cross(wr.clone().sub(el)).normalize() : V(1, 0, 0), n: V(0, -1, 0), ts: 1, len: 1.1 }); });
     S.faceAt = V(0, 0.93, 0.42); S.faceK = 0.6;
