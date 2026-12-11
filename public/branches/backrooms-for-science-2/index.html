@@ -871,65 +871,6 @@ select:hover{border-color:var(--wall-dim)}
 }
 @media (max-width:430px){#hud .k,#hud .sub{font-size:9.5px;letter-spacing:.1em}}
 </style>
-<style id="ui2">
-/* 2.0 polish pass: motion, depth and feedback on top of the existing look. Nothing here changes layout. */
-html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-::selection{background:rgba(212,189,92,.35);color:#fff}
-/* screens arrive instead of appearing: the content rises in, one line after another */
-@keyframes ui2rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes ui2fade{from{opacity:0}to{opacity:1}}
-#pause:not([hidden]) .center>*,#credits:not([hidden]) .center>*,#creditsInfo:not([hidden]) .center>*,#epilogue:not([hidden]) .center>*{animation:ui2rise .45s cubic-bezier(.2,.7,.2,1) both}
-#pause:not([hidden]) .center>:nth-child(2),#credits:not([hidden]) .center>:nth-child(2),#creditsInfo:not([hidden]) .center>:nth-child(2),#epilogue:not([hidden]) .center>:nth-child(2){animation-delay:.05s}
-#pause:not([hidden]) .center>:nth-child(3),#credits:not([hidden]) .center>:nth-child(3),#creditsInfo:not([hidden]) .center>:nth-child(3),#epilogue:not([hidden]) .center>:nth-child(3){animation-delay:.1s}
-#pause:not([hidden]) .center>:nth-child(4),#credits:not([hidden]) .center>:nth-child(4),#creditsInfo:not([hidden]) .center>:nth-child(4),#epilogue:not([hidden]) .center>:nth-child(4){animation-delay:.15s}
-#pause:not([hidden]) .center>:nth-child(n+5),#credits:not([hidden]) .center>:nth-child(n+5),#creditsInfo:not([hidden]) .center>:nth-child(n+5),#epilogue:not([hidden]) .center>:nth-child(n+5){animation-delay:.2s}
-#achScr:not([hidden]),#gallery:not([hidden]),#loadout:not([hidden]),#shop:not([hidden]),#viewer:not([hidden]),#menu:not([hidden]){animation:ui2fade .28s ease-out both}
-/* pause: the game behind goes soft */
-#pause{-webkit-backdrop-filter:blur(7px) saturate(.75);backdrop-filter:blur(7px) saturate(.75)}
-/* death: a slow red pulse at the edges */
-@keyframes ui2pulse{0%,100%{opacity:.55}50%{opacity:1}}
-#death::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 35% 45%,transparent 50%,rgba(110,12,4,.38));animation:ui2pulse 3.2s ease-in-out infinite}
-/* buttons: a lift, a glow and a press */
-.begin{transition:background .15s,transform .15s cubic-bezier(.2,.7,.2,1),box-shadow .2s}
-.begin:hover{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),0 0 0 1px rgba(240,212,104,.35),0 8px 24px rgba(212,189,92,.22)}
-.begin:active{transform:translateY(1px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
-.btn{transition:border-color .15s,color .15s,background .15s,box-shadow .2s,transform .15s}
-.btn:hover{box-shadow:inset 3px 0 0 var(--wall)}
-.begin:disabled,.btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
-/* sliders: the handle grows a little and glows when you reach for it */
-input[type=range]::-webkit-slider-thumb{transition:transform .15s,box-shadow .15s}
-input[type=range]:hover::-webkit-slider-thumb,input[type=range]:focus-visible::-webkit-slider-thumb{transform:scaleY(1.15);box-shadow:0 0 10px rgba(240,212,104,.55)}
-/* achievement cards: earned ones answer the pointer */
-#achScr .a{transition:transform .18s cubic-bezier(.2,.7,.2,1),border-color .18s,background .18s,opacity .18s}
-#achScr .a.on:hover{transform:translateY(-2px);border-color:var(--wall);background:#12100a}
-#achScr .a:not(.on):hover{opacity:.75}
-#achScr .bar b{box-shadow:0 0 10px rgba(212,189,92,.5);transition:width .8s cubic-bezier(.2,.7,.2,1)}
-/* the achievement slip springs in */
-#achPop{transition:transform .5s cubic-bezier(.2,1.35,.4,1),opacity .3s}
-/* HUD panels sit on a little frosted glass so they read over bright rooms */
-#hud .panel{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-#hud .prog b{transition:width .5s linear,box-shadow .3s}
-/* toast: a soft plate behind the words */
-#toast{padding:6px 18px;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)}
-/* loading: the bar glows */
-#loadBar{box-shadow:0 0 12px rgba(212,189,92,.45)}
-/* the title's bottom line steps back; the monitor shows the keys now */
-#tFoot{opacity:.75;transition:opacity .3s}
-#tFoot:hover{opacity:1}
-@media (prefers-reduced-motion: reduce){
-  #pause .center>*,#credits .center>*,#creditsInfo .center>*,#epilogue .center>*,#achScr,#gallery,#loadout,#shop,#viewer,#menu,#death::after{animation:none!important}
-  .begin,.btn,#achScr .a,#achPop{transition:none!important}
-}
-/* exploration HUD: the click-to-look prompt is a framed chip that breathes, the objective slides in, the level name settles */
-#xLock{padding:8px 16px;border:1px solid rgba(232,225,197,.35);background:rgba(10,9,5,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-#xLock.on{animation:ui2breathe 2.4s ease-in-out infinite}
-@keyframes ui2breathe{0%,100%{border-color:rgba(232,225,197,.25)}50%{border-color:rgba(240,212,104,.75)}}
-#xObjBox{transition:opacity .4s,transform .45s cubic-bezier(.2,.7,.2,1);transform:translateX(-12px)}
-#xObjBox.on{transform:none}
-#xPrompt{padding:4px 12px;background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,0) 72%)}
-#hud .clock{transition:color .4s}
-@media (prefers-reduced-motion: reduce){#xLock.on{animation:none}#xObjBox{transition:none;transform:none}}
-</style>
 
 <div id="app">
   <canvas id="gl"></canvas>
@@ -6836,8 +6777,7 @@ const PC = {
     };
     const btns = () => [...document.querySelectorAll('#tPanel .ri')];
     cvEl.addEventListener('pointermove', (ev) => { const i = rowAt(ev); if (i === -2) return; document.body.style.cursor = i >= 0 ? 'pointer' : ''; if (i >= 0 && i !== this.hover) { const b = btns()[i]; if (b) b.dispatchEvent(new Event('mouseenter')); } this.hover = i; });
-    cvEl.addEventListener('click', (ev) => { if (G.state === 'title' && this.skipBoot()) return; const i = rowAt(ev); if (i < 0) return; const b = btns()[i]; if (b) b.click(); });
-    addEventListener('pointermove', (ev) => { this.mx = (ev.clientX / innerWidth) * 2 - 1; this.my = (ev.clientY / innerHeight) * 2 - 1; });
+    cvEl.addEventListener('click', (ev) => { const i = rowAt(ev); if (i < 0) return; const b = btns()[i]; if (b) b.click(); });
   },
   // ---- 2.0: the terminal, rebuilt. Two panes (the menu on the left, notes on the selected entry on the right), a selection
   // bar that slides between rows, a BIOS boot the first time the title appears, a live clock and a soft CRT (rolling scan
@@ -6874,21 +6814,6 @@ const PC = {
     const OX = 34, OY = 30, kx_ = (Wd - 2 * OX) / Wd, ky_ = (Hd - 2 * OY) / Hd;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.shadowBlur = 0; c.fillStyle = '#03051a'; c.fillRect(0, 0, Wd, Hd); c.setTransform(kx_, 0, 0, ky_, OX, OY);
     c.textBaseline = 'middle'; c.textAlign = 'left'; this.rows = [];
-    // ---- boot: a BIOS screen, then the tube powers on (the picture opens out from a bright line)
-    if (!this.booted) { const aw = q$('#audioWarn'); if (aw && !aw.hidden) this.bootAt = now; }
-    const bt = now - this.bootAt;
-    if (!this.booted) {
-      if (bt < 2.2) {
-        c.fillStyle = '#020308'; c.fillRect(0, 0, Wd, Hd); c.font = F(30); c.fillStyle = '#b9bcc8';
-        const mem = Math.min(640, Math.floor(bt / 0.6 * 640));
-        const L = ['HALVARD SYSTEMS BIOS  v4.02', '(C) 1993 Halvard Electronics Ltd.', '', 'CPU  486DX2-66', 'MEMORY TEST  ' + mem + 'K' + (mem >= 640 ? '  OK' : ''), 'M.E.G. FIELD LINK ........ ' + (bt > 1.0 ? 'OK' : ''), 'TAPE DRIVE ............... ' + (bt > 1.3 ? 'OK' : ''), bt > 1.5 ? 'LOADING FIELD TERMINAL' + '.'.repeat(1 + (Math.floor(bt * 6) % 3)) : ''];
-        L.forEach((s, i) => { if (bt > i * 0.12) c.fillText(s, 40, 60 + i * 40); });
-        if (bt > 1.5) { const p = Math.min(1, (bt - 1.5) / 0.65); c.strokeStyle = '#b9bcc8'; c.lineWidth = 2; c.strokeRect(40.5, 420.5, 420, 26); c.fillStyle = '#b9bcc8'; c.fillRect(44, 424, 412 * p, 18); }
-        if (Math.floor(bt * 2) % 2) c.fillRect(40, 60 + L.length * 40 - 13, 14, 26);
-        c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.ov, 0, 0); this.tex.needsUpdate = true; return;
-      }
-      if (bt > 2.55) this.booted = true;
-    }
     c.drawImage(this.bg, 0, 0);
     // ---- window + drop shadow
     const wide = !!P.querySelector('.rpg.wide'), wx0 = 40, wy0 = 76, wx1 = Wd - 52, wy1 = Hd - 84;
@@ -6901,11 +6826,10 @@ const PC = {
     c.fillStyle = INK; c.textAlign = 'center'; c.fillText(ttl, Wd / 2 - 6, wy0 + 15); c.textAlign = 'left';
     // ---- header: the logo (phosphor glow; now and then the colour guns slip), the clock and the tape
     const lx = ix0 + 26, ly = wy0 + 76; c.font = F(96);
-    if (!calm && now % 9 < 0.14) { c.globalAlpha = 0.55; c.fillStyle = '#ff4060'; c.fillText('BACKROOMS', lx - 4, ly); c.fillStyle = '#40e0ff'; c.fillText('BACKROOMS', lx + 4, ly); c.globalAlpha = 1; }
     c.shadowColor = 'rgba(240,212,104,0.75)'; c.shadowBlur = 18; c.fillStyle = SEL; c.fillText('BACKROOMS', lx, ly); c.shadowBlur = 0;
     c.fillStyle = INK; c.font = F(34); c.fillText('FOR SCIENCE', lx + 4, wy0 + 126);
     const tv = q$('#tVar') ? q$('#tVar').textContent : '', blink = Math.floor(now * 2) % 2;
-    if (!this.clock0) this.clock0 = now; const mins = 47 + Math.floor((now - this.clock0) / 60), hh = 11 + Math.floor(mins / 60), mm = mins % 60;
+    const hh = 11, mm = 47;
     c.textAlign = 'right'; c.fillStyle = INK; c.font = F(44); c.fillText(((hh - 1) % 12 + 1) + (blink ? ':' : ' ') + String(mm).padStart(2, '0') + ' PM', ix1 - 24, wy0 + 60);
     c.fillStyle = DIM; c.font = F(28); c.fillText('NOV 04 1995 · v' + GAME_VERSION, ix1 - 24, wy0 + 96); c.fillText((tv || 'LEVEL 0') + (blink ? ' _' : '  '), ix1 - 24, wy0 + 126); c.textAlign = 'left';
     const sep = (x0, y, x1) => { c.fillStyle = RULE; c.fillRect(x0, y, x1 - x0, 3); };
@@ -6916,13 +6840,13 @@ const PC = {
     const msgEl = P.querySelector('.msg'), msgTxt = msgEl ? msgEl.textContent.trim().replace(/^\*\s*/, '') : '';
     const desc = txt(cur, '.ds') || msgTxt, showMsg = msgTxt && msgTxt !== desc;
     const sig = ttl + items.map((b) => txt(b, '.lb')).join('|'); if (sig !== this.pageSig) { this.pageSig = sig; this.pageAt = now; this.selY = null; }
-    const pageK = calm ? 1 : Math.min(1, (now - this.pageAt) / 0.2);
+    const pageK = 1;
     // ---- left pane: the menu
     const split = ix0 + (ix1 - ix0) * (wide ? 0.62 : 0.55), x0 = ix0 + 14, x1 = split - 10;
     const top = wy0 + 172, bottom = wy1 - 28 - (showMsg ? 70 : 0), rh = Math.min(74, (bottom - top) / Math.max(1, items.length));
-    const want = top + si * rh; this.selY = this.selY == null || calm ? want : this.selY + (want - this.selY) * Math.min(1, dt * 16);
+    const want = top + si * rh; this.selY = want;
     c.globalAlpha = pageK;
-    const pulse = calm ? 1 : 0.92 + 0.08 * Math.sin(now * 4);
+    const pulse = 1;
     c.shadowColor = 'rgba(240,212,104,0.55)'; c.shadowBlur = 14; c.fillStyle = SEL; c.globalAlpha = pageK * pulse; c.fillRect(x0, this.selY + 3, x1 - x0, rh - 6); c.shadowBlur = 0; c.globalAlpha = pageK;
     c.fillStyle = SELINK; c.fillRect(x0, this.selY + 3, 6, rh - 6);
     items.forEach((b, i) => {
@@ -6956,14 +6880,7 @@ const PC = {
     c.globalAlpha = 1;
     // ---- tube
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (!calm) {
-      const by = ((now * 0.11) % 1.3 - 0.15) * Hd, band = c.createLinearGradient(0, by - 60, 0, by + 60); band.addColorStop(0, 'rgba(200,215,255,0)'); band.addColorStop(0.5, 'rgba(200,215,255,0.05)'); band.addColorStop(1, 'rgba(200,215,255,0)');
-      c.fillStyle = band; c.fillRect(0, by - 60, Wd, 120);
-    }
     c.drawImage(this.ov, 0, 0);
-    if (!calm && Math.random() < 0.3) { c.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.035).toFixed(3) + ')'; c.fillRect(0, 0, Wd, Hd); }
-    // power-on: the picture opens out of a bright horizontal line
-    if (bt >= 2.2 && bt < 2.55) { const k = U.smooth((bt - 2.2) / 0.35), hgt = Hd * k; c.fillStyle = '#020308'; c.fillRect(0, 0, Wd, (Hd - hgt) / 2); c.fillRect(0, (Hd + hgt) / 2, Wd, (Hd - hgt) / 2 + 1); c.fillStyle = 'rgba(230,235,255,' + (0.8 * (1 - k)).toFixed(2) + ')'; c.fillRect(0, Hd / 2 - 3 - hgt / 2 * 0.02, Wd, 6); }
     this.tex.needsUpdate = true;
   },
 };
@@ -7000,7 +6917,7 @@ const TITLE = {
     G.mon = { up: false, amt: 0, cam: 0, stat: 0, locked: 0 }; G.seer = 0; G.blind = 0; G.rash = 0; G.paralyze = 0; G.fade = 0; G.freeze = false;
     endEntities(); XP.restoreLights();
     AU.stopAll(); this.hum = null; if (AU.ctx) { this.hum = AU.loop('hum'); this.hum.set(0.035); }
-    q$('#title').hidden = false; q$('#title').classList.add('pc'); PC.boot(); this.pick(); this.fading = false; this.t0 = performance.now() / 1000; if (this.backTo === 'extras') this.extras(); else this.main(); FADE.to(0, 0.8);
+    q$('#title').hidden = false; q$('#title').classList.add('pc'); this.pick(); this.fading = false; this.t0 = performance.now() / 1000; if (this.backTo === 'extras') this.extras(); else this.main(); FADE.to(0, 0.8);
   },
   hide() { q$('#title').hidden = true; GAL.on = false; q$('#gallery').hidden = true; if (this.hum) { this.hum.stop(); this.hum = null; } },
   panel(html) { q$('#tPanel').innerHTML = html; },
@@ -7085,12 +7002,10 @@ const TITLE = {
     };
     build(0);
   },
-  key(k) { if (PC.skipBoot()) return; if (this.menu && FADE.v < 0.5) this.menu.key(k); },
+  key(k) { if (this.menu && FADE.v < 0.5) this.menu.key(k); },
   update(dt, t) {
     if (PC.g) {
-      const k = G.opts && G.opts.calm ? 1 : U.smooth(Math.min(1, (performance.now() / 1000 - this.t0) / 2.8)), e = 1 - Math.pow(1 - k, 2);
-      this.px = (this.px || 0) + ((PC.mx || 0) - (this.px || 0)) * Math.min(1, dt * 3); this.py = (this.py || 0) + ((PC.my || 0) - (this.py || 0)) * Math.min(1, dt * 3);
-      const cam = W.camera, r = PC.rot, o = V3(0.1 + Math.sin(t * 0.23) * 0.012 + this.px * 0.035 + (1 - e) * 0.25, 0.44 + Math.sin(t * 0.31) * 0.008 - this.py * 0.02 + (1 - e) * 0.3, 0.66 + Math.sin(t * 0.17) * 0.01 + (1 - e) * 1.1);
+      const cam = W.camera, r = PC.rot, o = V3(0.1 + Math.sin(t * 0.23) * 0.012, 0.44 + Math.sin(t * 0.31) * 0.008, 0.66 + Math.sin(t * 0.17) * 0.01);
       cam.position.set(PC.at.x + o.x * Math.cos(r) + o.z * Math.sin(r), o.y, PC.at.z - o.x * Math.sin(r) + o.z * Math.cos(r));
       cam.lookAt(PC.focus.x, PC.focus.y - 0.035 + Math.sin(t * 0.27) * 0.004, PC.focus.z);
       if (cam.fov !== 44) { cam.fov = 44; cam.updateProjectionMatrix(); }
