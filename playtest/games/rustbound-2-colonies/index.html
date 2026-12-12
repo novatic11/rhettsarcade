@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rustbound 2</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="hud" class="hidden">
+  <div id="top">
+    <div class="tgroup">
+      <div class="chip wallet" id="wallet" data-tip="Credits. Buildings cost credits; removing one refunds it in full. Exporters earn more."><i class="coin"></i><b id="credits">0</b><small id="crate"></small></div>
+      <div class="chip" id="rpchip" data-tip="Research points from Research Labs. Spend them in the Research tree (R)."><i class="ico flask"></i><b id="rp">0</b><small id="rprate"></small></div>
+    </div>
+    <div class="tgroup center">
+      <div class="chip world" id="worldchip"><b id="worldname">Cinder</b><small id="daynight"></small></div>
+      <div id="stocks"></div>
+    </div>
+    <div class="tgroup right">
+      <div class="chip power" id="powerchip" data-tip="Energy made and used per second on this world, and what Battery Banks hold."><i class="ico bolt"></i><b id="power">0</b><small id="battery"></small></div>
+      <div class="speed" id="speed">
+        <button data-speed="0" data-tip="Pause (Space)">❚❚</button>
+        <button data-speed="1" class="on" data-tip="Normal speed">1×</button>
+        <button data-speed="2">2×</button>
+        <button data-speed="5">5×</button>
+        <button data-speed="10">10×</button>
+      </div>
+      <button class="nav" id="btn-map" data-tip="Helios system map (M)">Map</button>
+      <button class="nav" id="btn-research" data-tip="Research tree (R)">Research</button>
+      <button class="nav" id="btn-menu" data-tip="Menu, save and settings (Esc)">☰</button>
+    </div>
+  </div>
+  <div id="shop" class="panel">
+    <div class="shophead"><h2 id="shoptitle">Cinder colony shop</h2></div>
+    <div id="tabs"></div>
+    <div id="cards"></div>
+    <div class="shopfoot">
+      <div class="tools">
+        <button class="tool" data-tool="wire" data-tip="Draw a wire: click the building that makes something, then the one that needs it. Click open ground to bend the route. (W)">Wire <kbd>W</kbd></button>
+        <button class="tool" data-tool="move" data-tip="Move a building. Its wires follow. (G)">Move <kbd>G</kbd></button>
+        <button class="tool" data-tool="remove" data-tip="Remove buildings or wires. Buildings refund their full price. (X)">Remove <kbd>X</kbd></button>
+      </div>
+      <label class="check" data-tip="New buildings wire themselves to nearby suppliers and customers, like Rustbound's auto-connect."><input type="checkbox" id="autoconnect" checked> Auto-connect new buildings</label>
+      <button class="small" id="btn-connect" data-tip="Wire every building on this world to whatever it is missing nearby.">Connect colony</button>
+    </div>
+  </div>
+  <div id="syspanel" class="panel hidden"></div>
+  <div id="right">
+    <div id="objective" class="panel"></div>
+    <div id="sel" class="panel hidden"></div>
+  </div>
+  <div id="hint" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="choose" class="panel hidden"></div>
+</div>
+<div id="tooltip" class="hidden"></div>
+<div id="modal" class="hidden"><div class="mbox panel" id="mbox"></div></div>
+<div id="menu" class="hidden"></div>
+<div id="loading"><div class="ltitle">Rustbound 2</div><div class="lbar"><i id="lfill"></i></div><div id="ltext">Charting the Helios system…</div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

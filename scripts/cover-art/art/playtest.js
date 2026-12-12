@@ -42,6 +42,110 @@ ART['rustbound-2-helios'] = (c, r) => {
   L.finish(c, r, { bloom: 0.55, vignette: 0.55, grain: 5 });
 };
 
+// ───────────────────────── Rustbound 2 (colonies) ─────────────────────────
+ART['rustbound-2-colonies'] = (c, r) => {
+  L.fill(c, L.lin(c, 0, 0, W, H, ['#160b10', '#0b0d1c', '#05060f']));
+  L.nebula(c, r, 14, { colors: ['#ff7a3a', '#8a3cc8', '#2a5ad8'], a: 0.08, x: 200, w: 1080, h: 460 });
+  L.stars(c, r, 360, { h: 480 });
+  // Helios, top left
+  const sx = 40, sy = 40;
+  L.glow(c, sx, sy, 640, '#ff9a3a', 0.45); L.glow(c, sx, sy, 240, '#ffe2a0', 0.7);
+  L.rays(c, r, sx, sy, 30, { color: '#ffd08a', a: 0.08, len: 1200, a0: -0.1, a1: 1.7, width: [0.004, 0.022] });
+  L.sphere(c, sx, sy, 58, { base: '#fff0b8', dark: '#ffb04a', light: [0.2, 0.3], terminator: 1.6 });
+  // Brontes and its moons, top right
+  const bx = 1150, by = 170, br = 150;
+  L.sphere(c, bx, by, br, { base: '#d8a46a', dark: '#140a10', light: [-0.85, -0.35], terminator: 0.75, atmos: '#ffc890', atmosA: 0.35, detail: (c, x, y, rad) => {
+    for (let k = -12; k < 12; k++) { c.fillStyle = r.pick(['rgba(150,80,40,0.35)', 'rgba(255,225,180,0.3)', 'rgba(190,110,60,0.3)', 'rgba(110,60,40,0.3)']); c.fillRect(x - rad, y + k * rad / 12 + Math.sin(k * 1.7) * 5, rad * 2, rad / 16 + (k % 3) * 4); }
+    c.fillStyle = 'rgba(160,60,30,0.55)'; c.beginPath(); c.ellipse(x - rad * 0.25, y + rad * 0.32, rad * 0.18, rad * 0.08, 0, 0, TAU); c.fill();
+  } });
+  L.sphere(c, 960, 90, 32, { base: '#cfe8f6', dark: '#0e1a2a', light: [-0.9, -0.1], terminator: 0.8, atmos: '#9fe4ff', atmosA: 0.45, detail: (c, x, y, rad) => { for (let k = 0; k < 10; k++) { c.strokeStyle = 'rgba(70,120,160,0.55)'; c.lineWidth = 1.5; c.beginPath(); const a = r.range(0, TAU); c.moveTo(x + Math.cos(a) * rad * 0.2, y + Math.sin(a) * rad * 0.2); c.lineTo(x + Math.cos(a + 0.4) * rad, y + Math.sin(a + 0.4) * rad); c.stroke(); } } });
+  L.sphere(c, 1225, 360, 26, { base: '#3a2420', dark: '#080404', light: [-0.9, -0.2], terminator: 0.8, detail: (c, x, y, rad) => { for (let k = 0; k < 6; k++) L.glow(c, x + r.range(-rad, rad * 0.5), y + r.range(-rad, rad), r.range(3, 7), '#ff6a2a', 0.9); } });
+  // Shard: a lumpy metal moonlet with an outpost light
+  const shx = 800, shy = 120;
+  c.save(); c.beginPath(); L.blob(c, Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU, rr = 30 * r.range(0.75, 1.15); return [shx + Math.cos(a) * rr * 1.2, shy + Math.sin(a) * rr]; })); c.clip();
+  c.fillStyle = L.rad(c, shx - 20, shy - 14, 64, ['#b4a9c4', '#6d6478', '#241f2a']); c.fillRect(shx - 60, shy - 50, 120, 100);
+  for (let k = 0; k < 5; k++) { c.fillStyle = 'rgba(30,25,40,0.5)'; c.beginPath(); c.arc(shx + r.range(-28, 28), shy + r.range(-18, 18), r.range(3, 7), 0, TAU); c.fill(); }
+  c.restore(); L.glow(c, shx + 8, shy - 4, 9, '#ffcf7a', 1);
+  // Cinder: its curved surface fills the bottom of the picture
+  const px = 640, py = 2000, pr = 1440;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.beginPath(); c.arc(px, py, pr + 70, 0, TAU); c.fillStyle = L.rad(c, px, py, pr + 70, [[0.955, 'rgba(255,150,100,0.5)'], [0.978, 'rgba(255,170,120,0.18)'], [1, 'rgba(255,150,100,0)']]); c.fill(); c.restore();
+  L.sphere(c, px, py, pr, { base: '#c0603e', dark: '#1a0a08', light: [-0.45, -0.95], terminator: 0.6, detail: (c, x, y, rad) => {
+    c.save(); c.filter = 'blur(6px)';
+    for (let k = 0; k < 170; k++) { const a = -Math.PI / 2 + r.range(-0.5, 0.5), d = rad * r.range(0.86, 0.998); c.fillStyle = L.rgba(r.pick(['#8a3e26', '#e08e62', '#a84e32', '#d07a52', '#6a2e22']), r.range(0.25, 0.55)); c.beginPath(); c.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d, r.range(30, 140), r.range(5, 18), a + Math.PI / 2, 0, TAU); c.fill(); }
+    c.restore();
+    for (let k = 0; k < 26; k++) { const a = -Math.PI / 2 + r.range(-0.46, 0.46), d = rad * r.range(0.88, 0.99), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, s = r.range(10, 40); c.fillStyle = 'rgba(70,24,16,0.5)'; c.beginPath(); c.ellipse(cx, cy, s, s * 0.32, a + Math.PI / 2, 0, TAU); c.fill(); c.fillStyle = 'rgba(240,150,100,0.35)'; c.beginPath(); c.ellipse(cx, cy - s * 0.12, s * 0.8, s * 0.16, a + Math.PI / 2, Math.PI, TAU); c.fill(); }
+  } });
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 8; c.filter = 'blur(5px)'; c.strokeStyle = 'rgba(255,190,140,0.7)'; c.beginPath(); c.arc(px, py, pr + 3, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.2); c.stroke(); c.restore();
+  // Things standing on the surface at angle th (0 = top of the planet).
+  const onSurf = (th, sink, s, fn) => at(c, px + Math.sin(th) * (pr - sink), py - Math.cos(th) * (pr - sink), th, s, fn);
+  const box = (c, x, y, w, h, col, rim = 0.22) => { c.fillStyle = L.lin(c, x, 0, x + w, 0, [L.shade(col, rim), col, L.shade(col, -0.45)]); c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x, y + h - 4, w, 4); c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(x, y, w, 3); };
+  const lamp = (c, x, y, col = '#ffcf7a', s = 18) => { L.glow(c, x, y, s, col, 0.9); c.fillStyle = col; c.beginPath(); c.arc(x, y, 2.5, 0, TAU); c.fill(); };
+  const S = 1.25;
+  // teal ore deposits
+  for (const th of [0.26, 0.3, -0.25, -0.29]) onSurf(th, 4, S, c => {
+    L.glow(c, 0, -10, 70, '#5adcc0', 0.25);
+    for (let k = 0; k < 7; k++) { const x = r.range(-50, 50), s = r.range(10, 24); c.beginPath(); L.poly(c, [[x - s * 0.6, 0], [x - s * 0.3, -s * 1.2], [x + s * 0.4, -s * 1.4], [x + s * 0.7, 0]]); c.fillStyle = L.lin(c, x - s, 0, x + s, 0, ['#9af0dc', '#3aa594', '#17584e']); c.fill(); }
+  });
+  // conveyors carrying crates and cables hugging the ground
+  const belt = (th0, th1, col, lift, w) => { c.save(); c.lineCap = 'round'; c.strokeStyle = '#2a1a16'; c.lineWidth = w + 5; c.beginPath(); c.arc(px, py, pr + lift, -Math.PI / 2 + th0, -Math.PI / 2 + th1); c.stroke(); c.setLineDash([12, 9]); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(px, py, pr + lift, -Math.PI / 2 + th0, -Math.PI / 2 + th1); c.stroke(); c.restore(); };
+  belt(0.1, 0.25, '#e7c24a', 5, 8); belt(0.03, 0.12, '#e7c24a', 5, 8); belt(-0.24, -0.1, '#e7c24a', 5, 8); belt(-0.38, -0.27, '#f7c967', 8, 3); belt(0.31, 0.4, '#f7c967', 8, 3);
+  for (let k = 0; k < 16; k++) { const th = r.pick([r.range(0.04, 0.24), r.range(-0.23, -0.11)]); onSurf(th, -14, 1, c => { c.fillStyle = r.pick(['#c9cfca', '#84b5ac', '#e7a94c']); c.fillRect(-6, -7, 12, 9); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(-6, 0, 12, 2); }); }
+  // solar fields on both flanks
+  for (const th of [-0.43, -0.4, -0.37, 0.35, 0.38, 0.41]) onSurf(th, 2, S, c => {
+    c.fillStyle = '#5a4a44'; c.fillRect(-3, -34, 6, 34);
+    c.save(); c.translate(0, -36); c.rotate(-0.3); c.fillStyle = L.lin(c, -40, 0, 40, 0, ['#3a6aa8', '#1c3260', '#16264a']); c.fillRect(-40, -8, 80, 16);
+    c.strokeStyle = 'rgba(190,220,255,0.45)'; c.lineWidth = 1; for (let i = -40; i <= 40; i += 16) { c.beginPath(); c.moveTo(i, -8); c.lineTo(i, 8); c.stroke(); } c.restore();
+    lamp(c, 0, -6, '#8affc8', 10);
+  });
+  // drill derricks on the ore
+  for (const th of [-0.27, 0.28]) onSurf(th, 0, S, c => {
+    c.strokeStyle = '#8a3e22'; c.lineWidth = 4; c.beginPath();
+    for (let y = 0; y > -140; y -= 25) { const w0 = 26 - (-y) * 0.1, w1 = 26 - (-y + 25) * 0.1; c.moveTo(-w0, y); c.lineTo(w1, y - 25); c.moveTo(w0, y); c.lineTo(-w1, y - 25); }
+    c.moveTo(-26, 0); c.lineTo(-12, -140); c.moveTo(26, 0); c.lineTo(12, -140); c.stroke();
+    box(c, -34, -26, 68, 26, '#8a8f86'); c.fillStyle = '#d88a3a'; c.fillRect(-14, -160, 28, 22); lamp(c, 0, -166, '#ff5a3a', 22);
+  });
+  // refinery with a glowing furnace, and a fabricator dome
+  onSurf(0.09, 0, S, c => {
+    box(c, -60, -70, 120, 70, '#7a6256'); c.fillStyle = '#5a4a44'; c.fillRect(26, -140, 20, 72); c.fillStyle = '#c86a3a'; c.fillRect(26, -124, 20, 8);
+    for (let k = 0; k < 3; k++) { c.fillStyle = '#ffc46a'; c.fillRect(-50 + k * 28, -52, 16, 13); L.glow(c, -42 + k * 28, -46, 22, '#ffb24a', 0.55); }
+    L.smoke(c, r, [[36, -146], [44, -185], [70, -215]], { size: [7, 28], light: '#f0d4b8', dark: '#7a5a52', a: 0.5 });
+  });
+  onSurf(0.19, 0, S, c => {
+    box(c, -56, -56, 112, 56, '#6b5a52'); c.beginPath(); c.arc(0, -56, 40, Math.PI, 0); c.fillStyle = L.lin(c, -40, 0, 40, 0, ['#c8ced2', '#6a7078']); c.fill();
+    c.fillStyle = '#e7a94c'; c.fillRect(-44, -36, 88, 9); lamp(c, -36, -12, '#8affc8', 12); lamp(c, 36, -12, '#8affc8', 12);
+  });
+  // research lab with a dish
+  onSurf(-0.17, 0, S, c => {
+    box(c, -44, -48, 88, 48, '#e3d6c2', 0.1); c.fillStyle = '#4f8f8c'; c.fillRect(-44, -30, 88, 8);
+    c.save(); c.translate(10, -60); c.rotate(-0.5); c.beginPath(); c.ellipse(0, 0, 26, 10, 0, 0, Math.PI); c.fillStyle = '#d8dde2'; c.fill(); c.restore();
+    c.fillStyle = '#5a4a44'; c.fillRect(8, -60, 4, 14); lamp(c, 14, -74, '#7ad8ff', 14);
+  });
+  // the launchpad with its service tower, slightly left of centre
+  const th0 = -0.06;
+  onSurf(th0, 0, S, c => {
+    c.beginPath(); L.poly(c, [[-112, 0], [-90, -24], [90, -24], [112, 0]]); c.fillStyle = L.lin(c, 0, -24, 0, 0, ['#d8cdb8', '#8a7e6c']); c.fill();
+    c.fillStyle = '#e7c24a'; c.fillRect(-84, -26, 168, 4);
+    c.strokeStyle = '#a8432c'; c.lineWidth = 5; c.beginPath();
+    for (let y = -24; y > -264; y -= 24) { c.moveTo(-96, y); c.lineTo(-70, y - 24); c.moveTo(-70, y); c.lineTo(-96, y - 24); }
+    c.moveTo(-96, -24); c.lineTo(-96, -264); c.moveTo(-70, -24); c.lineTo(-70, -264); c.stroke();
+    c.fillStyle = '#c0562f'; c.fillRect(-102, -278, 38, 16); lamp(c, -83, -286, '#ff4a2a', 24);
+    lamp(c, -104, -30); lamp(c, 104, -30);
+  });
+  // the rocket clearing the tower
+  const bxp = px + Math.sin(th0) * pr, byp = py - Math.cos(th0) * pr;
+  const rx = bxp + 6, ry = byp - 290;
+  L.glow(c, bxp, byp - 20, 260, '#ffb04a', 0.55);
+  L.smoke(c, r, [[bxp - 10, byp - 18], [bxp - 90, byp - 22], [bxp - 190, byp - 30]], { size: [18, 56], light: '#ffe6cc', dark: '#7a4a3a', a: 0.8, lightDir: [0.2, -0.9] });
+  L.smoke(c, r, [[bxp + 10, byp - 18], [bxp + 90, byp - 26], [bxp + 180, byp - 40]], { size: [18, 56], light: '#ffe6cc', dark: '#7a4a3a', a: 0.8, lightDir: [-0.2, -0.9] });
+  L.flame(c, rx - Math.sin(th0) * 120, ry + 120, Math.PI / 2 + th0, 220, 26, { outer: '#ff5a1a', mid: '#ffcf5a' });
+  L.glow(c, rx, ry + 160, 110, '#ffcf7a', 0.85);
+  at(c, rx, ry, th0 * 0.5, 0.56, c => L.rocket(c, r, { w: 92, top: 240, bot: 190, body: '#efe4d0', stripes: [[-60, -40, '#bd5a3a'], [20, 34, '#2f4a63'], [110, 124, '#bd5a3a']], fins: '#b5533a', nose: '#bd5a3a', window: true }));
+  // the planned flight to Shard
+  c.save(); c.setLineDash([3, 11]); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,220,150,0.75)'; c.lineWidth = 3; c.beginPath(); c.moveTo(rx + 4, ry - 150); c.bezierCurveTo(rx + 30, ry - 250, shx - 200, shy + 40, shx - 44, shy + 8); c.stroke(); c.restore();
+  L.sparks(c, r, 50, { x: bxp - 200, y: byp - 120, w: 400, h: 120, color: '#ffb35a', size: [1, 2.4], len: 6, dir: -1.3 });
+  L.finish(c, r, { bloom: 0.45, vignette: 0.5, grain: 5 });
+};
+
 // ───────────────────────── The Undercroft II ─────────────────────────
 ART['the-undercroft-2'] = (c, r) => {
   // crypt wall of stone blocks
