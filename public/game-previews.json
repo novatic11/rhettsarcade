@@ -130,5 +130,9 @@
   "backrooms-for-science": {
     "src": "covers/backrooms-for-science.webp",
     "alt": "Backrooms: For Science cover art: a first-person view down an endless yellow office hallway, holding a scanner that flashes a warning."
+  },
+  "rustbound-2-helios": {
+    "src": "covers/rustbound-2-helios.webp",
+    "alt": "Rustbound Unused cover art: a patched rusty rocket fires its engine beside a blazing star, heading for a planet with outpost lights on its night side."
   }
 }

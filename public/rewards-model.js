@@ -651,7 +651,7 @@ export const pfpSrc=id=>PFPS.includes(id)?'/pfps/'+id+'.svg':null;
 // The Shop sells five themes and twenty profile pictures each day, the same for everyone.
 // It restocks at midnight Central Time, like daily quests. Nothing on sale today was on sale
 // yesterday: each day is dealt from the items the day before left out, starting at SHOP_EPOCH.
-export const SHOP_THEMES_PER_DAY=5,SHOP_PFPS_PER_DAY=20,SHOP_ZONE='America/Chicago',SHOP_EPOCH='2026-12-01';
+export const SHOP_THEMES_PER_DAY=8,SHOP_PFPS_PER_DAY=20,SHOP_ZONE='America/Chicago',SHOP_EPOCH='2026-12-01';
 const shopDayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:SHOP_ZONE,year:'numeric',month:'2-digit',day:'2-digit'});
 /** The shop day (YYYY-MM-DD) in Central Time. */
 export function shopDay(now=Date.now()){return shopDayFormat.format(now);}

@@ -177,5 +177,22 @@
     "buildSha256": "9ea9d2255888669171cf0cdab7268bdc3ece87bc8beb8f200fee037495942f8f",
     "updatedAt": "2026-10-21T00:49:38.322Z",
     "archived": true
+  },
+  {
+    "id": "rustbound-2-helios",
+    "title": "Rustbound Unused",
+    "genre": "Exploration",
+    "status": "archived",
+    "description": "Fly a rocket across the Helios system: launch, orbit, land on new worlds, explore on foot and by rover, and build outposts.",
+    "controls": "WASD · Mouse · Shift · Space · M for map",
+    "number": "A5",
+    "color": "#d59d72",
+    "accent": "#5fd8e8",
+    "url": "games/rustbound-2-helios/",
+    "cover": "covers/rustbound-2-helios.webp",
+    "coverAlt": "A patched rusty rocket fires its engine beside a blazing star, heading for a planet with outpost lights on its night side.",
+    "buildSha256": "048e2bc29a7ca66850ef4bcf36ce9bf52207ca8f69115a3cc3893155b194e901",
+    "updatedAt": "2026-12-12T01:48:18.360Z",
+    "archived": true
   }
 ]

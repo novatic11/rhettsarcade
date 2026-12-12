@@ -143,7 +143,7 @@ export function renderShop({root}){
  clearInterval(restockTimer);
  const s=account.state,p=s.profile,themes=window.arcadeThemes,stock=dailyStock(),restockAt=nextRestock();root.replaceChildren();root.classList.add('shop-page');
  const head=el('header','hub-heading shop-heading'),copy=el('div');
- copy.append(el('p','eyebrow','SPEND YOUR TOKENS'),el('h1','','Shop'),el('p','hub-description','Today’s stock: five themes and twenty profile pictures. Everything changes at midnight Central Time, and nothing stays on the shelf two days in a row.'));
+ copy.append(el('p','eyebrow','SPEND YOUR TOKENS'),el('h1','','Shop'),el('p','hub-description','Today’s stock: eight themes and twenty profile pictures. Everything changes at midnight Central Time, and nothing stays on the shelf two days in a row.'));
  const clock=el('div','quest-clock shop-clock'),count=el('strong','quest-countdown');clock.append(el('span','','Restocks in'),count);
  const side=el('div','shop-head-side');if(p)side.append(tokenPill(p.tokens));side.append(clock);head.append(copy,side);root.append(head);
  const tick=()=>{if(!count.isConnected){clearInterval(restockTimer);return;}const left=restockAt-Date.now();if(left<=0){clearInterval(restockTimer);confirming=null;rerender();return;}count.textContent=restockLabel(left);};

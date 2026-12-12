@@ -1,15 +1,5 @@
 [
   {
-    "id": "rustbound-2-helios",
-    "title": "Rustbound 2: Helios",
-    "genre": "Space",
-    "description": "Fly a rocket across the Helios system: launch, orbit, land on new worlds, explore on foot and by rover, and build outposts.",
-    "controls": "WASD · Mouse · Shift · Space · M for map",
-    "cover": "/api/playtest/game/rustbound-2-helios/cover.webp",
-    "coverAlt": "A patched rusty rocket fires its engine beside a blazing star, heading for a planet with outpost lights on its night side.",
-    "url": "/api/playtest/game/rustbound-2-helios/index.html"
-  },
-  {
     "id": "the-undercroft-2",
     "title": "The Undercroft II",
     "genre": "Action",

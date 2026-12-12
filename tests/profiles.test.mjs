@@ -125,12 +125,12 @@ test('presence lists named players with their game and groups guests',async()=>{
  DB.sql.close();
 });
 
-test('the shop restocks daily: five themes and twenty pictures, the same for everyone, never two days in a row',()=>{
+test('the shop restocks daily: eight themes and twenty pictures, the same for everyone, never two days in a row',()=>{
  let prev=null;
  for(let i=0;i<500;i++){
   const day=new Date(Date.UTC(2026,11,1+i)).toISOString().slice(0,10),s=dailyStock(day);
-  assert.equal(s.day,day);assert.equal(s.themes.length,5);assert.equal(s.pfps.length,20);
-  assert.equal(new Set(s.themes).size,5);assert.equal(new Set(s.pfps).size,20);
+  assert.equal(s.day,day);assert.equal(s.themes.length,8);assert.equal(s.pfps.length,20);
+  assert.equal(new Set(s.themes).size,8);assert.equal(new Set(s.pfps).size,20);
   for(const id of s.themes)assert.equal(SHOP.find(x=>x.id===id).kind,'theme');
   for(const id of s.pfps)assert.equal(SHOP.find(x=>x.id===id).kind,'pfp');
   if(prev)for(const id of [...s.themes,...s.pfps])assert(!prev.themes.includes(id)&&!prev.pfps.includes(id),day+' repeats '+id);

@@ -8,7 +8,7 @@ export const SAVE_GROUPS=[
   {id:'car-spleef-3d',title:'Car Spleef 3D',keys:['rhettsArcade.carSpleef3d','car-spleef-3d-settings-v1']},
   {id:'odd-hours',title:'Odd Hours',keys:['odd-hours-prototype-v1','odd-hours-settings-v1']},
   {id:'parcel-panic',title:'Parcel Panic',keys:['parcel-panic-prototype-v1','parcel-panic-settings-v1']},
-  {id:'starball',title:'Starball',keys:['starball-prototype-v1','starball-settings-v1']},
+  {id:'starball',title:'Starball',keys:['starball-prototype-v1','starball-settings-v1']},{id:'rustbound-2-helios',title:'Rustbound Unused',keys:['rb2-save-v1','rb2-ach-v1','rb2-settings','rb2-quality','rb2-qv','rb2-hintsmin']},
   {id:'ricochet-club',title:'Ricochet Club',keys:['ricochet-club-prototype-v1','ricochet-club-settings-v1']},
   {id:'cloudkeeper',title:'Cloudkeeper',keys:['cloudkeeper-prototype-v1','cloudkeeper-settings-v1']},
   {id:'bridgewright',title:'Bridgewright',keys:['bridgewright-prototype-v1','bridgewright-settings-v1']},

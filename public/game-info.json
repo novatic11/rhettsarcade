@@ -384,5 +384,16 @@
     "controls": [
       "WASD move · Mouse look · E interact"
     ]
+  },
+  "rustbound-2-helios": {
+    "session": "15–45 min",
+    "features": [
+      "Fly a rocket across the Helios system: launch, orbit, land on new worlds, explore on foot and by rover, and build outposts.",
+      "An unused Rustbound sequel build, kept in the Archives."
+    ],
+    "controls": [
+      "WASD · Mouse · Shift · Space · M for map",
+      "Progress saves automatically on this device and travels with your save password."
+    ]
   }
 }
