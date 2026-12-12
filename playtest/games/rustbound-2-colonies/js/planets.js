@@ -1,6 +1,6 @@
 // Planet meshes, surface features, sky, sun and the gas giant Brontes.
 import * as THREE from '../vendor/three.min.js';
-import { WORLDS, GAS_GIANT, RES } from './data.js';
+import { WORLDS, GAS_GIANT, RES, worldPosAt } from './data.js';
 import { terrainOf, tangentFrame, norm, dot } from './terrain.js';
 import { fbm, mulberry32 } from './noise.js';
 import { MAT, canvasTex } from './materials.js';
@@ -113,9 +113,9 @@ float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
 function makeSurfaceMaterial(style, uTime) {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: style === 'icy' ? 0.55 : style === 'asteroid' ? 0.8 : 0.93,
-    metalness: style === 'asteroid' ? 0.25 : 0.02,
-    envMapIntensity: style === 'icy' ? 0.8 : 0.35,
+    roughness: style === 'icy' ? 0.55 : style === 'crystal' ? 0.6 : style === 'asteroid' ? 0.8 : 0.93,
+    metalness: style === 'asteroid' ? 0.25 : style === 'crystal' ? 0.12 : 0.02,
+    envMapIntensity: style === 'icy' ? 0.8 : style === 'crystal' ? 0.7 : 0.35,
   });
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = uTime;
@@ -155,7 +155,7 @@ export class PlanetVisual {
     this.t = terrainOf(id);
     this.group = new THREE.Group();
     this.group.name = 'world:' + id;
-    this.group.position.set(...this.def.pos);
+    this.group.position.set(...worldPosAt(id, 0));
     this.uTime = { value: 0 };
     this.features = {};
     this.sites = [];
@@ -231,7 +231,7 @@ export class PlanetVisual {
     const C = k => new THREE.Color(P[k]);
     const low = C('low'), mid = C('mid'), high = C('high'), peak = C('peak'), crater = C('crater'), slopeC = C('slope'), dust = C('dust');
     const deep = new THREE.Color(def.style === 'icy' ? '#1e3f66' : '#000000');
-    const lava = new THREE.Color('#ff5a14'), crust = new THREE.Color('#3a1a12');
+    const lava = new THREE.Color('#ff5a14'), crust = new THREE.Color('#3a1a12'), vein = new THREE.Color(P.vein || '#36d8c6');
     const col = new Float32Array(count * 3);
     const c = new THREE.Color(), tmp = new THREE.Color();
     for (let i = 0; i < count; i++) {
@@ -258,6 +258,11 @@ export class PlanetVisual {
       if (def.style === 'icy') {
         const cv = t.crevasse(d);
         if (cv < 1) c.lerp(deep, (1 - cv) * 0.95);
+      }
+      if (def.style === 'crystal') {
+        // Turquoise fractures run across the crust.
+        const cv = t.crevasse(d);
+        if (cv < 1) c.lerp(vein, (1 - cv) * 0.9);
       }
       if (def.style === 'volcanic') {
         const lv = t.lavaValue(d);

@@ -1,6 +1,6 @@
 // Boot, main loop, lighting, save/load and settings.
 import * as THREE from '../vendor/three.min.js';
-import { WORLDS, WORLD_ORDER, BUILDINGS } from './data.js';
+import { WORLDS, WORLD_ORDER, BUILDINGS, GAS_GIANT, worldPosAt } from './data.js';
 import { Sim, SAVE_VERSION } from './sim.js';
 import { terrainOf } from './terrain.js';
 import { buildMaterials, makeEnvironment, TEX } from './materials.js';
@@ -66,12 +66,13 @@ class Game {
     for (const id of WORLD_ORDER) {
       if (id === 'cinder') continue;
       k++;
-      progress(0.15 + k * 0.22, 'Charting ' + WORLDS[id].name + '…');
+      progress(0.15 + (k / (WORLD_ORDER.length - 1)) * 0.72, 'Charting ' + WORLDS[id].name + '…');
       await nextFrame();
       this.planets[id].build();
     }
     progress(0.9, 'Fuelling rockets…');
     await nextFrame();
+    this.buildOrbits();
     this.rig = new CameraRig(camera, groups);
     this.audio = new Audio();
     this.audio.setVolumes(this.settings.music, this.settings.sfx);
@@ -99,6 +100,25 @@ class Game {
     this.last = performance.now();
     this.autosave = 30;
     requestAnimationFrame(t => this.frame(t));
+  }
+
+  // Faint orbit rings on the system map: planets around Helios, moons around their parent.
+  buildOrbits() {
+    this.orbits = {};
+    const ring = (center, r, tilt) => {
+      const pts = [];
+      for (let i = 0; i < 160; i++) { const a = (i / 160) * Math.PI * 2; pts.push(new THREE.Vector3(center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r * Math.sin(tilt), center[2] + Math.sin(a) * r * Math.cos(tilt))); }
+      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#9fb8ff', transparent: true, opacity: 0.2, depthWrite: false }));
+      line.visible = false;
+      this.scene.add(line);
+      return line;
+    };
+    for (const id of WORLD_ORDER) {
+      const d = WORLDS[id];
+      if (d.orbit) this.orbits[id] = ring(d.orbit.parent === 'brontes' ? GAS_GIANT.pos : WORLDS[d.orbit.parent].pos, d.orbit.r, d.orbit.tilt || 0);
+      else this.orbits[id] = ring([0, d.pos[1], 0], Math.hypot(d.pos[0], d.pos[2]), 0);
+    }
+    this.orbits.brontes = ring([0, GAS_GIANT.pos[1], 0], Math.hypot(GAS_GIANT.pos[0], GAS_GIANT.pos[2]), 0);
   }
 
   attachSim() {
@@ -232,11 +252,16 @@ class Game {
     const dtv = !this.playing ? real : this.ui.menuOpen ? 0 : real * Math.min(this.speed, 3);
     // Planets spin with sim time; the sky sits around the camera.
     const sunWorldFor = p => p.clone().normalize().negate();
+    const map = this.rig.mode !== 'planet';
     for (const id of WORLD_ORDER) {
       const P = this.planets[id];
+      worldPosAt(id, this.sim.s.t, this._wp || (this._wp = [0, 0, 0]));
+      P.group.position.set(this._wp[0], this._wp[1], this._wp[2]);
+      if (this.orbits) this.orbits[id].visible = map && this.sim.s.worlds[id].discovered;
       if (!P.built) continue;
       P.update(this.sim.s.t, sunWorldFor(P.group.position), this.view.realT);
     }
+    if (this.orbits) this.orbits.brontes.visible = map;
     this.brontes.userData.body.rotation.y += real * 0.01 * this.speed;
     this.brontes.userData.atmo.material.uniforms.uSun.value.copy(sunWorldFor(this.brontes.position));
     this.controls.update(real);

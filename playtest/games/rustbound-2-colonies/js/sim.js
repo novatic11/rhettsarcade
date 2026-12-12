@@ -4,7 +4,7 @@
 import {
   RES, GOODS, RECIPES, EXPORT_PRICES, BUILDINGS, RESEARCH, MODULES, COCKPIT, CARGO_MASS, FUEL_MASS, SHIP_SPEED,
   PRINT_TIME_PER_MODULE, EMERGENCY_COOLDOWN, WORLDS, WORLD_ORDER, OBSERVE_TIME, OBSERVATION_PLAN, OBSERVATORY_UPGRADE,
-  START_CREDITS, OBJECTIVES,
+  START_CREDITS, OBJECTIVES, travelDistance,
 } from './data.js';
 import { terrainOf, tangentFrame, norm, cross, dot, len, sub, add, scale, angleBetween } from './terrain.js';
 
@@ -21,10 +21,7 @@ export function buildingBasis(dir, yaw) {
   const Z = cross(X, up);
   return { X, Y: up, Z };
 }
-export function worldDistance(a, b) {
-  const pa = WORLDS[a].pos, pb = WORLDS[b].pos;
-  return Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
-}
+export function worldDistance(a, b) { return travelDistance(a, b); }
 export function legFactor(a, b) {
   return 1.2 * WORLDS[a].gravity + 0.3 + worldDistance(a, b) / 100 + 0.6 * WORLDS[b].gravity;
 }
@@ -44,6 +41,17 @@ export class Sim {
     this.rates = {};
     this.rateWindow = [];
     this.objTimer = 0;
+    // Saves from before the full Helios system lack the newer worlds.
+    for (const id of WORLD_ORDER) if (!this.s.worlds[id]) this.s.worlds[id] = { discovered: false, colony: false, revealed: {}, recovered: {} };
+    // Nix's deposits were reshuffled: re-point any extractor that now sits on the wrong kind of deposit.
+    for (const b of Object.values(this.s.buildings)) {
+      if (!b.deposit) continue;
+      const ex = BUILDINGS[b.type].extract || [], f = this.deposit(b);
+      if (f && ex.includes(f.res)) continue;
+      const t = terrainOf(b.world);
+      const near = t.features.find(g => g.type === 'deposit' && ex.includes(g.res) && angleBetween(g.dir, b.dir) * t.R < g.radius * 1.2);
+      if (near) b.deposit = near.fid; else delete b.deposit;
+    }
     for (const w of Object.values(this.s.wires)) this.computeWireGeom(w);
   }
 

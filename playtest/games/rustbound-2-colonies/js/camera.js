@@ -7,7 +7,7 @@ import { terrainOf } from './terrain.js';
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-export const SYSTEM_CENTER = new THREE.Vector3(195, 0, -10);
+export const SYSTEM_CENTER = new THREE.Vector3(220, 0, 80);
 
 export class CameraRig {
   constructor(camera, worldGroups) {
@@ -20,7 +20,7 @@ export class CameraRig {
     this.altTarget = 9;
     this.userTilt = 0;
     this.outPush = 0;
-    this.sys = { target: SYSTEM_CENTER.clone(), targetGoal: SYSTEM_CENTER.clone(), yaw: 0.6, pitch: 0.75, dist: 340, distGoal: 340 };
+    this.sys = { target: SYSTEM_CENTER.clone(), targetGoal: SYSTEM_CENTER.clone(), yaw: 0.6, pitch: 0.75, dist: 600, distGoal: 600 };
     this.follow = null; // {get: () => Vector3, dist}
     this.trans = null;
     this.pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
@@ -66,7 +66,7 @@ export class CameraRig {
     this.mode = 'system';
     this.follow = null;
     if (target) this.sys.targetGoal.copy(target); else this.sys.targetGoal.copy(SYSTEM_CENTER);
-    this.sys.distGoal = target ? 120 : 340;
+    this.sys.distGoal = target ? 120 : 600;
     this.onModeChange && this.onModeChange();
   }
 

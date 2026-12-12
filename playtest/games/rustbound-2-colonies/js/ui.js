@@ -481,12 +481,14 @@ export class UI {
     if (this.g.rig.mode === 'planet') return;
     const sim = this.sim, s = sim.s;
     let html = `<h2>Helios system</h2><div class="sub">Click a world to fly there. Scroll in to land the camera.</div><h4>Worlds</h4>`;
+    let uncharted = 0;
     for (const id of WORLD_ORDER) {
       const w = s.worlds[id], d = WORLDS[id];
-      if (!w.discovered) { html += `<div class="wrow" style="cursor:default;opacity:0.7"><b>Uncharted</b><span class="tag unk">?</span><small>Build an Observatory to chart it.</small></div>`; continue; }
+      if (!w.discovered) { uncharted++; continue; }
       const dist = id === 'cinder' ? '' : ' · ' + Math.round(worldDistance('cinder', id)) + ' from Cinder';
       html += `<div class="wrow" data-world="${id}"><b>${d.name}</b>${w.colony ? '<span class="tag col">Colony</span>' : '<span class="tag">Charted</span>'}<small>${d.kind}${dist}</small><small>Gravity ${d.gravity} · Sunlight ${Math.round(d.solar * 100)}% · ${d.resources.map(r => RES[r].name).join(', ')}</small><small>${d.challenge}</small></div>`;
     }
+    if (uncharted) html += `<div class="wrow" style="cursor:default;opacity:0.7"><b>${uncharted} uncharted world${uncharted > 1 ? 's' : ''}</b><span class="tag unk">?</span><small>An Observatory charts them, nearest first.</small></div>`;
     const ships = Object.values(s.ships);
     html += `<h4>Fleet</h4>`;
     if (!ships.length) html += `<div class="sub">No rockets yet. A Mill prints them onto a Launchpad.</div>`;
@@ -514,30 +516,36 @@ export class UI {
     const show = rig.mode !== 'planet';
     const W = innerWidth, H = innerHeight;
     const seen = new Set();
-    const place = (key, cls, html, pos, dy = 0) => {
+    const taken = [];
+    const place = (key, cls, html, pos, dy = 0, declutter = false) => {
+      const p = pos.clone().project(cam);
+      if (p.z > 1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) return;
+      const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H + dy;
+      // World labels give way to the ones already placed (planets before moons), so clusters stay readable.
+      if (declutter) {
+        if (taken.some(r => Math.abs(r[0] - x) < 74 && Math.abs(r[1] - y) < 30)) return;
+        taken.push([x, y]);
+      }
       let el = this.mapLabels.get(key);
       if (!el) { el = document.createElement('div'); root.appendChild(el); this.mapLabels.set(key, el); }
       if (el._html !== html) { el.innerHTML = html; el._html = html; }
       if (el.className !== cls) el.className = cls;
-      const p = pos.clone().project(cam);
-      if (p.z > 1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) { el.style.display = 'none'; return; }
       el.style.display = '';
-      el.style.transform = `translate(${((p.x + 1) / 2 * W).toFixed(1)}px, ${((1 - p.y) / 2 * H + dy).toFixed(1)}px) translate(-50%, 0)`;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;
       seen.add(key);
     };
     if (show) {
-      for (const id of WORLD_ORDER) {
+      const rank = id => (s.worlds[id].colony ? 0 : 2) + (WORLDS[id].orbit ? 1 : 0);
+      const order = WORLD_ORDER.filter(id => s.worlds[id].discovered).sort((a, b) => rank(a) - rank(b));
+      const bp = g.brontes.position.clone().add(cam.up.clone().multiplyScalar(-30));
+      place('w:brontes', 'wlbl unk', 'Brontes<small>gas giant</small>', bp, 4, true);
+      for (const id of order) {
         const w = s.worlds[id];
-        if (!w.discovered) continue;
         const pos = g.planets[id].group.position.clone();
-        const camD = cam.position.distanceTo(pos);
         const off = WORLDS[id].radius * 1.25;
         const p2 = pos.clone().add(cam.up.clone().multiplyScalar(-off));
-        place('w:' + id, 'wlbl', `${WORLDS[id].name}<small>${w.colony ? 'Colony' : 'Charted'}</small>`, p2, 4);
-        void camD;
+        place('w:' + id, 'wlbl', `${WORLDS[id].name}<small>${w.colony ? 'Colony' : 'Charted'}</small>`, p2, 4, true);
       }
-      const bp = g.brontes.position.clone().add(cam.up.clone().multiplyScalar(-30));
-      place('w:brontes', 'wlbl unk', 'Brontes<small>gas giant</small>', bp, 4);
       for (const sh of Object.values(s.ships)) {
         if (sh.state === 'docked') continue;
         const p = g.view.shipWorldPos(sh.id);
@@ -737,7 +745,7 @@ export class UI {
         dests += `<div class="dest ${plan.dest === id ? 'on' : ''} ${ok ? '' : 'no'}" data-dest="${id}"><span class="grow"><b>${WORLDS[id].name}</b> ${w.colony ? '<span class="tag col">Colony</span>' : ''}
           <small>${dist} away · ${mmss(t)} flight · gravity ${WORLDS[id].gravity} · needs ${chk.need ?? '?'} fuel</small>${ok ? '' : `<small class="no">${esc(chk.err)}</small>`}</span><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</span></div>`;
       }
-      if (!any) dests = '<div class="sub">No other worlds charted yet. Build an Observatory to chart Shard.</div>';
+      if (!any) dests = '<div class="sub">No other worlds charted yet. Build an Observatory to chart Luma, Cinder’s moon.</div>';
       const stock = sim.stockAll(world);
       const res = [...new Set([...Object.keys(stock), ...Object.keys(sh2.cargo)])].filter(r => r !== 'gas' && RES[r]).sort((a, b) => RES_ORDER.indexOf(a) - RES_ORDER.indexOf(b));
       const cu = sim.cargoUnits(sh2);
@@ -923,6 +931,7 @@ export class UI {
       <h4>When something stalls</h4><p>Click a building. Its status card names the exact problem, and the supplier or wire at fault glows on the map, even on the far side of the world.</p>
       <h4>Night</h4><p>Worlds turn. Solar Panels stop at night, so Battery Banks keep the colony running until sunrise.</p>
       <h4>Rockets and colonies</h4><p>Research Orbital Rocketry, build a Mill, and wire Metal and Components into it. Design a rocket with an engine, fuel tanks, cargo and a Colony Module, then print it onto the Launchpad. A Refueler Station wired into the pad fills it with fuel. Plan the launch, pick a landing site, and found an outpost. Automated cargo routes then fly goods between colonies on their own.</p>
+      <h4>The Helios system</h4><p>Ten worlds to settle: Cinder and its moon Luma, Ferrum and its moon Shard, Viridia, Nix, and the four moons of the gas giant Brontes: Ember, Zephyr, Opal and Bastion. An Observatory charts them nearest first, and Long-Range Optics reaches Brontes. Moons circle their planets, but a trip between two worlds always costs the same fuel and time.</p>
       <h4>Controls</h4><p>Drag to turn the world (any direction, even underneath). Right-drag to rotate and tilt. Scroll to zoom; zoom far out for the Helios map (M). Space pauses. R rotates while placing, otherwise opens Research. Shift-click places several. Esc cancels. W wire · G move · X remove · L labels · F follow or focus.</p>
       </div><button class="big" data-m="back">Back</button></div>`;
     el.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { this.g.audio.play('click'); this.openMenu(main); } };

@@ -1,6 +1,6 @@
 // Pure terrain math for each world: height, slope, blocked ground, features and sun direction.
 import { makeNoise3, fbm, ridged, mulberry32 } from './noise.js';
-import { WORLDS } from './data.js';
+import { WORLDS, worldPosAt } from './data.js';
 
 const D2R = Math.PI / 180;
 
@@ -84,8 +84,8 @@ export class Terrain {
     this.flats.forEach((fl, i) => { const r = find(i); const s = sums.get(r) || [0, 0]; s[0] += fl.h; s[1]++; sums.set(r, s); });
     this.flats.forEach((fl, i) => { const s = sums.get(find(i)); fl.h = s[0] / s[1]; });
     // Spin phase: on Cinder the sun starts 35 degrees east of the launchpad, so the morning lasts.
-    const p = def.pos;
-    const sw = norm([-p[0], -p[1], -p[2]]);
+    this._p = [0, 0, 0];
+    const sw = this.sunWorldAt(0);
     this.sunWorld = sw;
     const lw = Math.atan2(sw[0], sw[2]);
     this.spin0 = def.start ? lw - (def.start.lon + 40) * D2R : lw - 0.6;
@@ -93,8 +93,15 @@ export class Terrain {
 
   spinAngle(t) { return this.spin0 + (Math.PI * 2 * t) / this.def.day; }
 
+  // Direction to Helios in system space. Moons move, so theirs changes as they orbit.
+  sunWorldAt(t) {
+    if (!this.def.orbit && this.sunWorld) return this.sunWorld;
+    const p = worldPosAt(this.id, t, this._p);
+    return norm([-p[0], -p[1], -p[2]]);
+  }
+
   sunLocal(t) {
-    const th = -this.spinAngle(t), c = Math.cos(th), s = Math.sin(th), w = this.sunWorld;
+    const th = -this.spinAngle(t), c = Math.cos(th), s = Math.sin(th), w = this.sunWorldAt(t);
     return [w[0] * c + w[2] * s, w[1], -w[0] * s + w[2] * c];
   }
 
@@ -125,6 +132,11 @@ export class Terrain {
       const bowl = a < 1 ? -c.depth * (1 - a * a) : 0;
       const rim = c.depth * 0.4 * Math.exp(-((a - 1) * (a - 1)) / 0.07);
       h += bowl + rim;
+    }
+    if (T.terrace) {
+      // Mesas: flat shelves joined by short cliffs.
+      const f = h / T.terrace, fl = Math.floor(f);
+      h = (fl + smoothstep(0.3, 0.7, f - fl)) * T.terrace;
     }
     if (this.style === 'icy') {
       const c = this.crevasse(d);

@@ -153,7 +153,7 @@ export class Controls {
     let best = null, bd = 1e9;
     for (const id of Object.keys(WORLDS)) {
       if (!this.sim.s.worlds[id].discovered) continue;
-      const p = new THREE.Vector3(...WORLDS[id].pos).project(cam);
+      const p = g.planets[id].group.position.clone().project(cam);
       const d = Math.hypot(p.x, p.y);
       if (p.z < 1 && d < bd) { bd = d; best = id; }
     }

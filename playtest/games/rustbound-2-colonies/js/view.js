@@ -609,7 +609,7 @@ export class View {
       }
     } else if (sh.state === 'cruise' || sh.state === 'orbit') {
       const B = sh.to.world, A = sh.from.world;
-      const PB = V3(WORLDS[B].pos), PA = V3(WORLDS[A].pos);
+      const PB = W[B].group.position.clone(), PA = W[A].group.position.clone();
       const toA = PA.clone().sub(PB).normalize();
       const approach = PB.clone().addScaledVector(toA, WORLDS[B].radius * 2.6).add(new THREE.Vector3(0, WORLDS[B].radius * 0.6, 0));
       if (!vs.c0) {
@@ -792,7 +792,7 @@ export class View {
       if (best) return best;
       for (const id of WORLD_ORDER) {
         if (!this.planets[id].group.visible) continue;
-        const c = V3(WORLDS[id].pos);
+        const c = this.planets[id].group.position.clone();
         const d = ray.distanceToPoint(c);
         if (d < WORLDS[id].radius * 1.35 && c.clone().sub(ray.origin).dot(ray.direction) > 0) {
           const t = c.clone().sub(ray.origin).dot(ray.direction);

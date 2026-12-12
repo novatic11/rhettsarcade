@@ -168,7 +168,7 @@ export const RESEARCH = [
   { id: 'wires2', name: 'Mag-Rail Lines', branch: 'Logistics', tier: 2, cost: 200, req: ['wires1', 'crystal'], desc: 'Wires and conveyors carry four times the base amount.' },
   { id: 'trade', name: 'Trade Contracts', branch: 'Science & Trade', tier: 0, cost: 60, req: [], desc: 'Unlocks the Freight Exporter for Components, Electronics and Alloy.' },
   { id: 'research2', name: 'Advanced Research', branch: 'Science & Trade', tier: 2, cost: 150, req: ['crystal'], desc: 'Research Labs can study Electronics for 3 research/s.' },
-  { id: 'longrange', name: 'Long-Range Optics', branch: 'Science & Trade', tier: 2, cost: 180, req: ['crystal'], desc: 'Observatories can chart Ember, the volcanic moon of Brontes.' },
+  { id: 'longrange', name: 'Long-Range Optics', branch: 'Science & Trade', tier: 2, cost: 180, req: ['crystal'], desc: 'Observatories can chart the four moons of Brontes: Ember, Zephyr, Opal and Bastion.' },
   { id: 'rocketry', name: 'Orbital Rocketry', branch: 'Rocketry', tier: 1, cost: 80, req: [], desc: 'Unlocks the Mill, Landing Pads, the Kestrel engine, Small Tanks, Cargo Pods and the Colony Module.' },
   { id: 'cargo', name: 'Cargo Bays', branch: 'Rocketry', tier: 2, cost: 150, req: ['rocketry'], desc: 'Unlocks the Large Cargo Bay (150 cargo).' },
   { id: 'tanks', name: 'Heavy Tanks', branch: 'Rocketry', tier: 2, cost: 150, req: ['rocketry'], desc: 'Unlocks the Large Tank (250 fuel).' },
@@ -202,7 +202,10 @@ export const SHIP_SPEED = 5.5;
 export const PRINT_TIME_PER_MODULE = 3;
 export const EMERGENCY_COOLDOWN = 300;
 
-// Worlds of the Helios system. pos is system space (Helios at the origin). Features use latitude/longitude in degrees.
+// Worlds of the Helios system, laid out like Rustbound 1's Helios: Ferrum, Cinder, Viridia and Nix
+// circle the star; Luma circles Cinder, Shard circles Ferrum, and Ember, Zephyr, Opal and Bastion
+// circle the gas giant Brontes. Planets hold their place (their years outlast a play session);
+// moons visibly orbit. pos is system space (Helios at the origin). Features use latitude/longitude in degrees.
 export const WORLDS = {
   cinder: {
     name: 'Cinder', kind: 'Home planet', radius: 10, pos: [140, 0, 30], gravity: 1.0, solar: 1.0, day: 600, seed: 1201,
@@ -233,9 +236,54 @@ export const WORLDS = {
       { type: 'site', lat: 50, lon: -100 },
     ],
   },
+  luma: {
+    name: 'Luma', kind: 'Moon of Cinder', radius: 5.2, orbit: { parent: 'cinder', r: 24, phase: -0.4, speed: 0.012, tilt: 0.12 },
+    gravity: 0.17, solar: 1.0, day: 300, seed: 2203,
+    blurb: 'Rich crater deposits and very low gravity; import fuel or build more wells.',
+    challenge: 'Only a few thin gas pockets. Fly fuel in from Cinder or squeeze it out of extra Gas Wells.',
+    resources: ['ore', 'gas'],
+    style: 'rocky', palette: { low: '#4f5158', mid: '#767a82', high: '#9da1a8', peak: '#c6c9ce', crater: '#3f4147', slope: '#60646c', dust: '#b0b3b8' },
+    atmosphere: null,
+    terrain: { amp: 0.26, freq: 1.0, octaves: 5, ridge: 0.08, craters: 42, craterDepth: 0.42 },
+    features: [
+      { type: 'deposit', res: 'ore', lat: 12, lon: 26, size: 0.8, rich: 2 },
+      { type: 'deposit', res: 'ore', lat: -22, lon: -20, size: 0.8, rich: 2 },
+      { type: 'deposit', res: 'ore', lat: 40, lon: -70, size: 0.8, rich: 2 },
+      { type: 'deposit', res: 'ore', lat: -35, lon: 120, size: 0.8, rich: 2 },
+      { type: 'deposit', res: 'gas', lat: 20, lon: 150, size: 0.7, rich: 0.5 },
+      { type: 'deposit', res: 'gas', lat: -12, lon: 40, size: 0.7, rich: 0.4, hidden: true },
+      { type: 'anomaly', id: 'beacon', name: 'Survey Beacon', lat: 50, lon: 60, hidden: true, rp: 60, text: 'An automated survey beacon from the first Cinder expedition. Its logs are worth 60 research.' },
+      { type: 'site', lat: 0, lon: 0 },
+      { type: 'site', lat: -20, lon: 160 },
+    ],
+  },
+  ferrum: {
+    name: 'Ferrum', kind: 'Iron planet', radius: 12.4, pos: [93, 3, -20], gravity: 1.35, solar: 1.2, day: 540, seed: 6113,
+    blurb: 'Iron mesas and copper fault lines feed fast refineries. Strong gravity and scarce gas make departures expensive to prepare.',
+    challenge: 'The heaviest gravity in Helios: launches burn a lot of fuel, and there is little gas to make it from.',
+    resources: ['ore', 'gas'],
+    style: 'rocky', palette: { low: '#5a3626', mid: '#8a5a3c', high: '#b07a50', peak: '#d9a676', crater: '#46281c', slope: '#6e4630', dust: '#c98f5a' },
+    atmosphere: '#ffc48a', atmoStrength: 0.3,
+    terrain: { amp: 0.5, freq: 0.75, octaves: 5, ridge: 0.12, craters: 12, craterDepth: 0.3, terrace: 0.22 },
+    features: [
+      { type: 'deposit', res: 'ore', lat: 10, lon: 18, size: 1.1, rich: 2.5 },
+      { type: 'deposit', res: 'ore', lat: -14, lon: -16, size: 1.1, rich: 2.5 },
+      { type: 'deposit', res: 'ore', lat: 30, lon: -40, size: 1.1, rich: 2.5 },
+      { type: 'deposit', res: 'ore', lat: -30, lon: 60, size: 1.1, rich: 2.5 },
+      { type: 'deposit', res: 'ore', lat: 45, lon: 120, size: 1.2, rich: 2.5 },
+      { type: 'deposit', res: 'gas', lat: -40, lon: -90, size: 0.8, rich: 0.3 },
+      { type: 'deposit', res: 'gas', lat: 22, lon: 160, size: 0.8, rich: 0.3 },
+      { type: 'vent', lat: -6, lon: 40, size: 0.8, hidden: true },
+      { type: 'anomaly', id: 'copper', name: 'Native Copper Seam', lat: 55, lon: 20, hidden: true, credits: 600, text: 'A seam of pure native copper along a fault line. Miners chip out 600 credits of it.' },
+      { type: 'site', lat: 0, lon: 0 },
+      { type: 'site', lat: -20, lon: 110 },
+      { type: 'site', lat: 30, lon: -110 },
+    ],
+  },
   shard: {
-    name: 'Shard', kind: 'Fractured metal moonlet', radius: 4.6, pos: [178, 6, 72], gravity: 0.28, solar: 1.2, day: 210, seed: 3307,
-    blurb: 'A fractured metallic moonlet with excellent ore, crystal veins and gentle gravity.',
+    name: 'Shard', kind: 'Metal moon of Ferrum', radius: 4.6, orbit: { parent: 'ferrum', r: 26, phase: 1.8, speed: 0.009, tilt: -0.1 },
+    gravity: 0.28, solar: 1.2, day: 210, seed: 3307,
+    blurb: 'A fractured metallic moon with excellent ore, crystal veins and gentle gravity. Its almost-empty gas seams favor a fuel supply route.',
     challenge: 'Limited construction space: only the flatter hollows hold buildings. Almost no gas, so supply its fuel by route.',
     resources: ['ore', 'crystal'],
     style: 'asteroid', palette: { low: '#4a4552', mid: '#6d6478', high: '#8f84a0', peak: '#b4a9c4', crater: '#38343f', slope: '#5a5264', dust: '#9c8eac' },
@@ -252,21 +300,44 @@ export const WORLDS = {
       { type: 'site', lat: -20, lon: 150 },
     ],
   },
-  nix: {
-    name: 'Nix', kind: 'Icy moon of Brontes', radius: 8, pos: [214, -4, -44], gravity: 0.52, solar: 0.55, day: 600, seed: 4421,
-    blurb: 'Blue rock breaks through ancient ice. Frozen gas seams make Nix the system’s fuel depot.',
-    challenge: 'Weak sunlight (solar panels make about half) and deep crevasses that cannot be built on.',
+  viridia: {
+    name: 'Viridia', kind: 'Verdigris planet', radius: 11, pos: [142, 4, 119], gravity: 0.85, solar: 0.85, day: 480, seed: 7207,
+    blurb: 'Green mineral crust surrounds amber gas basins. Moderate gravity and abundant gas make this a useful refueling colony.',
+    challenge: 'Ore is thin here. Ship metal in for big builds, and send fuel out to the rest of the system.',
     resources: ['gas', 'ore'],
+    style: 'rocky', palette: { low: '#2c5444', mid: '#4b8468', high: '#72a888', peak: '#a4cfae', crater: '#244838', slope: '#3b6a54', dust: '#c8a35a' },
+    atmosphere: '#a8f0c8', atmoStrength: 0.45,
+    terrain: { amp: 0.36, freq: 0.85, octaves: 5, ridge: 0.14, craters: 16, craterDepth: 0.3 },
+    features: [
+      { type: 'deposit', res: 'gas', lat: 12, lon: 14, size: 1.0, rich: 2.2 },
+      { type: 'deposit', res: 'gas', lat: -12, lon: -14, size: 1.0, rich: 2.2 },
+      { type: 'deposit', res: 'gas', lat: 30, lon: -50, size: 1.0, rich: 2.2 },
+      { type: 'deposit', res: 'gas', lat: -34, lon: 70, size: 1.0, rich: 2.2 },
+      { type: 'deposit', res: 'gas', lat: 40, lon: 140, size: 1.1, rich: 2.2 },
+      { type: 'deposit', res: 'ore', lat: -8, lon: 36, size: 0.9, rich: 1.2 },
+      { type: 'deposit', res: 'ore', lat: 18, lon: -120, size: 0.9, rich: 1.2 },
+      { type: 'vent', lat: -40, lon: -40, size: 0.8, hidden: true },
+      { type: 'anomaly', id: 'reef', name: 'Fossil Mineral Reef', lat: 56, lon: 30, hidden: true, rp: 100, text: 'Layered green minerals laid down by an ancient sea. The samples are worth 100 research.' },
+      { type: 'site', lat: 0, lon: 0 },
+      { type: 'site', lat: -26, lon: 120 },
+      { type: 'site', lat: 34, lon: -160 },
+    ],
+  },
+  nix: {
+    name: 'Nix', kind: 'Frozen outer planet', radius: 8.8, pos: [221, -5, -80], gravity: 0.52, solar: 0.55, day: 600, seed: 4421,
+    blurb: 'Blue rock breaks through ancient ice. Good ore and manageable gravity reward miners who can support weaker sunlight.',
+    challenge: 'Weak sunlight (solar panels make about half) and deep crevasses that cannot be built on.',
+    resources: ['ore', 'gas'],
     style: 'icy', palette: { low: '#6f9bb8', mid: '#a9cde0', high: '#dcefff', peak: '#ffffff', crater: '#5a86a6', slope: '#86aac4', dust: '#cfe6f5' },
     atmosphere: '#9fe4ff', atmoStrength: 0.45,
     terrain: { amp: 0.28, freq: 0.8, octaves: 5, ridge: 0.1, craters: 10, craterDepth: 0.25 },
     features: [
-      { type: 'deposit', res: 'gas', lat: 12, lon: 8, size: 1.0, rich: 1.8 },
-      { type: 'deposit', res: 'gas', lat: -10, lon: 26, size: 1.0, rich: 1.8 },
-      { type: 'deposit', res: 'gas', lat: 30, lon: -30, size: 1.0, rich: 1.8 },
-      { type: 'deposit', res: 'gas', lat: -40, lon: 100, size: 1.1, rich: 1.8 },
-      { type: 'deposit', res: 'ore', lat: -24, lon: -18, size: 0.9, rich: 1.2 },
-      { type: 'deposit', res: 'ore', lat: 48, lon: 150, size: 1.0, rich: 1.2 },
+      { type: 'deposit', res: 'ore', lat: 12, lon: 8, size: 1.0, rich: 1.8 },
+      { type: 'deposit', res: 'ore', lat: -10, lon: 26, size: 1.0, rich: 1.8 },
+      { type: 'deposit', res: 'ore', lat: -24, lon: -18, size: 0.9, rich: 1.8 },
+      { type: 'deposit', res: 'ore', lat: 48, lon: 150, size: 1.0, rich: 1.8 },
+      { type: 'deposit', res: 'gas', lat: 30, lon: -30, size: 1.0, rich: 0.8 },
+      { type: 'deposit', res: 'gas', lat: -40, lon: 100, size: 1.1, rich: 0.8 },
       { type: 'vent', lat: -6, lon: -50, size: 0.8, hidden: true },
       { type: 'anomaly', id: 'microbes', name: 'Cryo Microbe Colony', lat: 22, lon: 48, hidden: true, discovery: 'microbes', text: 'Living microbes that store chemical energy in the ice. A breakthrough for battery chemistry.' },
       { type: 'site', lat: 4, lon: 14 },
@@ -275,9 +346,10 @@ export const WORLDS = {
     ],
   },
   ember: {
-    name: 'Ember', kind: 'Volcanic moon of Brontes', radius: 9, pos: [236, 8, -92], gravity: 1.3, solar: 0.6, day: 360, seed: 5519,
-    blurb: 'Lava exposes dense ore and glowing magmite beneath a dark crust. A volcanic foundry.',
-    challenge: 'Heavy gravity makes launches expensive. Lava flows block buildings and conveyors, and local gas is scarce.',
+    name: 'Ember', kind: 'Volcanic moon of Brontes', radius: 9.4, orbit: { parent: 'brontes', r: 46, phase: 0.3, speed: 0.0045, tilt: 0.06 },
+    gravity: 0.75, solar: 0.5, day: 360, seed: 5519,
+    blurb: 'Lava exposes dense ore veins and glowing magmite beneath a dark crust. Strong metal throughput makes Ember an industrial moon; local fuel is scarce.',
+    challenge: 'Far out at Brontes. Lava flows block buildings and conveyors, sunlight is weak, and local gas is scarce.',
     resources: ['magmite', 'ore', 'crystal'],
     style: 'volcanic', palette: { low: '#1c1414', mid: '#2e2220', high: '#4a3630', peak: '#6a5048', crater: '#140e0e', slope: '#24191a', dust: '#5a3a2a' },
     atmosphere: '#ff7a3a', atmoStrength: 0.55,
@@ -289,7 +361,7 @@ export const WORLDS = {
       { type: 'deposit', res: 'ore', lat: 22, lon: -24, size: 1.0, rich: 2 },
       { type: 'deposit', res: 'ore', lat: -30, lon: 50, size: 1.0, rich: 2 },
       { type: 'deposit', res: 'crystal', lat: -4, lon: 58, size: 0.9, rich: 1.0 },
-      { type: 'deposit', res: 'gas', lat: -40, lon: 10, size: 0.8, rich: 0.3 },
+      { type: 'deposit', res: 'gas', lat: -40, lon: 10, size: 0.8, rich: 0.35 },
       { type: 'vent', lat: 2, lon: -6, size: 0.8 },
       { type: 'vent', lat: 18, lon: 46, size: 0.8 },
       { type: 'vent', lat: -36, lon: -60, size: 0.8 },
@@ -298,18 +370,118 @@ export const WORLDS = {
       { type: 'site', lat: -12, lon: -40 },
     ],
   },
+  zephyr: {
+    name: 'Zephyr', kind: 'Hazy moon of Brontes', radius: 11.2, orbit: { parent: 'brontes', r: 76, phase: 2.1, speed: 0.0028, tilt: -0.05 },
+    gravity: 0.6, solar: 0.45, day: 420, seed: 8311,
+    blurb: 'Amber haze hangs over deep gas reservoirs. Exceptional gas production offsets weak ore and sunlight; bring enough solar panels.',
+    challenge: 'Dim, hazy sunlight and very little ore. Bring metal and plenty of panels or batteries.',
+    resources: ['gas', 'ore'],
+    style: 'rocky', palette: { low: '#86663f', mid: '#b0946a', high: '#c9ae84', peak: '#e4cfa4', crater: '#74573a', slope: '#9a7c55', dust: '#e2c48a' },
+    atmosphere: '#ffc070', atmoStrength: 0.85,
+    terrain: { amp: 0.22, freq: 0.6, octaves: 4, ridge: 0.06, craters: 5, craterDepth: 0.2 },
+    features: [
+      { type: 'deposit', res: 'gas', lat: 10, lon: 12, size: 1.1, rich: 3.5 },
+      { type: 'deposit', res: 'gas', lat: -14, lon: -16, size: 1.1, rich: 3.5 },
+      { type: 'deposit', res: 'gas', lat: 32, lon: -60, size: 1.1, rich: 3.5 },
+      { type: 'deposit', res: 'gas', lat: -30, lon: 80, size: 1.1, rich: 3.5 },
+      { type: 'deposit', res: 'ore', lat: -6, lon: 40, size: 0.9, rich: 0.7 },
+      { type: 'deposit', res: 'ore', lat: 44, lon: 150, size: 0.9, rich: 0.7 },
+      { type: 'anomaly', id: 'stormprobe', name: 'Lost Storm Probe', lat: -50, lon: -120, hidden: true, credits: 800, text: 'A weather probe that sank into the haze long ago. Its instruments still sell for 800 credits.' },
+      { type: 'site', lat: 0, lon: 0 },
+      { type: 'site', lat: 20, lon: 110 },
+      { type: 'site', lat: -24, lon: -140 },
+    ],
+  },
+  opal: {
+    name: 'Opal', kind: 'Crystal moon of Brontes', radius: 10.2, orbit: { parent: 'brontes', r: 110, phase: -1.6, speed: 0.0018, tilt: 0.09 },
+    gravity: 0.38, solar: 0.48, day: 380, seed: 9403,
+    blurb: 'Turquoise fractures expose the richest ore in the system. Low gravity makes landings gentle, but fuel remains a bottleneck.',
+    challenge: 'Almost no gas: every drop of fuel must be flown in. Weak sunlight far out at Brontes.',
+    resources: ['ore', 'crystal', 'gas'],
+    style: 'crystal', palette: { low: '#6a8a90', mid: '#93b6ba', high: '#b6d4d6', peak: '#e0f2f2', crater: '#557379', slope: '#7a9ea3', dust: '#cbe4e0', vein: '#36d8c6' },
+    atmosphere: '#9ff0ff', atmoStrength: 0.25,
+    terrain: { amp: 0.34, freq: 0.9, octaves: 5, ridge: 0.22, craters: 14, craterDepth: 0.32 },
+    features: [
+      { type: 'deposit', res: 'ore', lat: 10, lon: 16, size: 1.0, rich: 2.8 },
+      { type: 'deposit', res: 'ore', lat: -16, lon: -14, size: 1.0, rich: 2.8 },
+      { type: 'deposit', res: 'ore', lat: 34, lon: -70, size: 1.0, rich: 2.8 },
+      { type: 'deposit', res: 'ore', lat: -36, lon: 90, size: 1.0, rich: 2.8 },
+      { type: 'deposit', res: 'crystal', lat: -4, lon: 40, size: 0.9, rich: 1.6 },
+      { type: 'deposit', res: 'crystal', lat: 40, lon: 150, size: 0.9, rich: 1.6 },
+      { type: 'deposit', res: 'gas', lat: -50, lon: -110, size: 0.8, rich: 0.4 },
+      { type: 'anomaly', id: 'singing', name: 'Singing Geode Field', lat: 60, lon: 40, hidden: true, rp: 250, text: 'Hollow crystal geodes that ring in the thin wind. Their structure is worth 250 research.' },
+      { type: 'site', lat: 0, lon: 0 },
+      { type: 'site', lat: -24, lon: 140 },
+    ],
+  },
+  bastion: {
+    name: 'Bastion', kind: 'Basalt moon of Brontes', radius: 13, orbit: { parent: 'brontes', r: 146, phase: 3.1, speed: 0.0011, tilt: -0.07 },
+    gravity: 0.9, solar: 0.4, day: 600, seed: 10501,
+    blurb: 'Broad basalt continents provide space for a large colony. Excellent refining and usable gas balance the system’s weakest sunlight.',
+    challenge: 'The weakest sunlight in Helios. Tap the thermal vents, burn fuel, or bring a lot of batteries.',
+    resources: ['ore', 'gas'],
+    style: 'rocky', palette: { low: '#353140', mid: '#524c64', high: '#706984', peak: '#968fa8', crater: '#2a2734', slope: '#433e54', dust: '#7e7690' },
+    atmosphere: '#b8a8ff', atmoStrength: 0.25,
+    terrain: { amp: 0.3, freq: 0.6, octaves: 4, ridge: 0.08, craters: 10, craterDepth: 0.25, terrace: 0.16 },
+    features: [
+      { type: 'deposit', res: 'ore', lat: 10, lon: 16, size: 1.1, rich: 1.6 },
+      { type: 'deposit', res: 'ore', lat: -14, lon: -14, size: 1.1, rich: 1.6 },
+      { type: 'deposit', res: 'ore', lat: 34, lon: -60, size: 1.1, rich: 1.6 },
+      { type: 'deposit', res: 'ore', lat: -34, lon: 80, size: 1.1, rich: 1.6 },
+      { type: 'deposit', res: 'gas', lat: -6, lon: 36, size: 1.0, rich: 1.3 },
+      { type: 'deposit', res: 'gas', lat: 26, lon: 120, size: 1.0, rich: 1.3 },
+      { type: 'deposit', res: 'gas', lat: -40, lon: -120, size: 1.0, rich: 1.3 },
+      { type: 'vent', lat: 14, lon: -24, size: 0.8 },
+      { type: 'vent', lat: -26, lon: 30, size: 0.8 },
+      { type: 'anomaly', id: 'columns', name: 'Basalt Column Vault', lat: 56, lon: 10, hidden: true, rp: 150, text: 'A cave of perfect hexagonal basalt columns. The survey is worth 150 research.' },
+      { type: 'site', lat: 0, lon: 0 },
+      { type: 'site', lat: -22, lon: 120 },
+      { type: 'site', lat: 30, lon: -150 },
+    ],
+  },
 };
-export const WORLD_ORDER = ['cinder', 'shard', 'nix', 'ember'];
-export const GAS_GIANT = { name: 'Brontes', pos: [262, -6, -62], radius: 26 };
+export const WORLD_ORDER = ['cinder', 'luma', 'ferrum', 'shard', 'viridia', 'nix', 'ember', 'zephyr', 'opal', 'bastion'];
+export const GAS_GIANT = { name: 'Brontes', pos: [329, -6, 120], radius: 26,
+  blurb: 'A banded gas giant with no solid surface. Its four large moons offer a complete mining, fuel and manufacturing network.' };
 
-// What an Observatory charts, in order. "local" entries reveal hidden features on the observatory's own world.
+// Where a world is at sim time t (seconds). Moons circle their parent; planets stay put.
+const topPos = id => (id === 'brontes' ? GAS_GIANT.pos : WORLDS[id].pos);
+export function worldPosAt(id, t, out = [0, 0, 0]) {
+  const d = WORLDS[id];
+  if (!d.orbit) { out[0] = d.pos[0]; out[1] = d.pos[1]; out[2] = d.pos[2]; return out; }
+  const o = d.orbit, p = topPos(o.parent);
+  const a = o.phase + o.speed * t;
+  const c = Math.cos(a) * o.r, s = Math.sin(a) * o.r;
+  out[0] = p[0] + c; out[1] = p[1] + s * Math.sin(o.tilt || 0); out[2] = p[2] + s * Math.cos(o.tilt || 0);
+  return out;
+}
+// Flight distance between two worlds. It does not depend on where the moons are in their orbits,
+// so fuel and flight times stay the same from one trip to the next.
+export function travelDistance(a, b) {
+  if (a === b) return 0;
+  const A = WORLDS[a], B = WORLDS[b];
+  const pa = A.orbit ? A.orbit.parent : a, pb = B.orbit ? B.orbit.parent : b;
+  const ra = A.orbit ? A.orbit.r : 0, rb = B.orbit ? B.orbit.r : 0;
+  if (pa === pb) return Math.abs(ra - rb) + 0.5 * Math.min(ra, rb);
+  const P = topPos(pa), Q = topPos(pb);
+  return Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]) + 0.5 * (ra + rb);
+}
+
+// What an Observatory charts, in order, nearest first. "local" entries reveal hidden features on the observatory's own world.
 export const OBSERVE_TIME = 22;
 export const OBSERVATION_PLAN = [
+  { world: 'luma' },
+  { local: true },
+  { world: 'ferrum' },
   { world: 'shard' },
   { local: true },
+  { world: 'viridia' },
   { world: 'nix' },
   { local: true },
   { world: 'ember', req: 'longrange' },
+  { world: 'zephyr', req: 'longrange' },
+  { world: 'opal', req: 'longrange' },
+  { world: 'bastion', req: 'longrange' },
 ];
 export const OBSERVATORY_UPGRADE = { cost: 750, speed: 2 };
 
@@ -347,9 +519,9 @@ export const OBJECTIVES = [
   { id: 'electronics', title: 'Circuitry', text: 'Make 20 Electronics.', kind: 'produce', res: 'electronics', n: 20,
     hint: 'Research Crystal Lattice Theory, drill Crystal, and switch a Fabricator to Electronics.', reward: 500 },
   { id: 'ember', title: 'Into the fire', text: 'Chart Ember with Long-Range Optics and found a colony there.', kind: 'colonyAt', world: 'ember',
-    hint: 'Ember’s gravity is heavy. Bring a Hammer engine and plenty of fuel.', reward: 800 },
+    hint: 'Ember circles Brontes, far out. Bring a Hammer engine and plenty of fuel.', reward: 800 },
   { id: 'alloy', title: 'Forged in fire', text: 'Make 20 Alloy from Magmite.', kind: 'produce', res: 'alloy', n: 20,
     hint: 'Research Magmite Processing, drill Magmite on Ember, refine it with Metal.', reward: 1000 },
   { id: 'network', title: 'Helios network', text: 'Run 3 cargo routes at the same time.', kind: 'routes', n: 3,
-    hint: 'Link every colony. Nix fuel, Shard crystal and Ember magmite all feed Cinder.', reward: 2000 },
+    hint: 'Link every colony. Viridia or Zephyr fuel, Shard or Opal crystal and Ember magmite all feed Cinder.', reward: 2000 },
 ];
