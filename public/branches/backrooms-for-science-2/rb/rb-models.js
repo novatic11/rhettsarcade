@@ -355,7 +355,11 @@
     pts.forEach((p, i) => { if (i % 2) S.paint(pal[i % pal.length], 'sph', [p, 0.06 - i * 0.0012], { e: pal[i % pal.length], ei: 0.6 }); });
     const hd = pts[30].clone().add(V(0, 0.06, 0.06));
     S.ell(hd, [0.07, 0.045, 0.1], { b: 'head', c: 0xd8e8ff, k: 0.03, mt: 'gloss' });
-    [-1, 1].forEach((s) => { glowEye(S, hd.clone().add(V(s * 0.045, 0.02, 0.04)), 0.014, 0xfff07a, 'head', 3); S.cap(hd.clone().add(V(s * 0.02, -0.02, 0.08)), hd.clone().add(V(s * 0.02, -0.07, 0.09)), 0.008, 0.001, { b: 'head', c: 0xffffff, r: 0.1, late: true }); });
+    // Entity 57: small bead eyes on top of the head, and mouths on the flanks instead of the front
+    [-1, 1].forEach((q) => glowEye(S, hd.clone().add(V(q * 0.025, 0.042, 0.03)), 0.008, 0x101010, 'head', 0.4));
+    [10, 20].forEach((i) => { const p = pts[i], nx = pts[i + 1].clone().sub(pts[i - 1]).normalize(), side = new THREE.Vector3().crossVectors(nx, V(0, 1, 0)).normalize();
+      [-1, 1].forEach((q) => { const m = p.clone().addScaledVector(side, q * 0.06); S.ell(m, [0.022, 0.03, 0.022], { sub: true, b: 'torso', c: 0x3a0a20, k: 0.008 });
+        for (let t = 0; t < 6; t++) { const a = (t / 6) * PI * 2, tp = m.clone().add(V(0, Math.sin(a) * 0.024, 0)).addScaledVector(nx, Math.cos(a) * 0.018); S.cap(tp, tp.clone().addScaledVector(side, -q * 0.012), 0.004, 0.0008, { b: 'torso', c: 0xffffff, r: 0.1, late: true }); } }); });
     S.faceAt = hd.clone(); S.faceK = 0.5;
     return S.build(key);
   };
@@ -414,20 +418,27 @@
 
   // DENTISTS (Entity 116) · people grown over with gum tissue, studded with teeth; they wait in closets
   B.dentists = (key) => {
-    const S = new Sculpt({ mat: { r: 0.3 } }); const gum = 0xd06a78, R = rng(116);
-    const H = human(S, { h: 1.75, skin: gum, plain: true, barefoot: true, n: 0.6, hunch: 0.25, thin: 1.05, claw: 0.01 });
-    face(S, H, { skin: gum, eyes: false, nose: false, ears: false, mouth: 'open', mouthW: 2.2, mouthH: 1.8, mouthC: 0x3a0a14 });
+    // Entity 116: people turned to gum tissue; the teeth are gone, most of the jaw and lower face dissolved away,
+    // a crater eaten into the skull; ridged, glistening gingival skin pitted with empty tooth sockets
+    const S = new Sculpt({ mat: { r: 0.3 } }); const gum = 0xd06a78, deep = 0x6a1a26, R = rng(116);
+    const H = human(S, { h: 1.75, skin: gum, plain: true, barefoot: true, n: 0.6, hunch: 0.25, thin: 1.05, claw: 0.006 });
+    face(S, H, { skin: gum, iris: 0x2a1a1a, mouth: 'open', mouthW: 0.6, mouthH: 0.6, mouthC: deep });
     const k = H.k, hc = H.hc;
-    teeth(S, Array.from({ length: 12 }, (_, i) => fp(H, (i - 5.5) * 0.009 * k, -0.034 * k, -0.006 * k)), 0.016 * k, 0.005 * k, { dir: V(0, -1, 0.1), b: 'head' });
-    teeth(S, Array.from({ length: 10 }, (_, i) => fp(H, (i - 4.5) * 0.009 * k, -0.08 * k, -0.01 * k)), 0.014 * k, 0.005 * k, { dir: V(0, 1, 0.1), b: 'jaw' });
-    // teeth breaking through the gums all over the body
-    for (let i = 0; i < 70; i++) {
+    const jc = fp(H, 0, -0.07 * k, -0.02 * k); // the lower face is gone: a ragged hollow where the jaw was
+    S.ell(jc, [0.07 * k, 0.05 * k, 0.07 * k], { sub: true, b: 'head', c: deep, k: 0.012 * k });
+    S.paint(0x3a0810, 'ell', [jc.clone().add(V(0, 0.01 * k, -0.02 * k)), [0.055 * k, 0.035 * k, 0.05 * k]], { r: 0.1 });
+    for (let i = 0; i < 10; i++) { const p = fp(H, (i - 4.5) * 0.011 * k, -0.03 * k, 0.004 * k); S.sph(p, 0.007 * k, { b: 'head', c: shade(gum, 1.08), k: 0.006 * k }); S.sph(p.clone().add(V(0, -0.004 * k, 0.003 * k)), 0.0035 * k, { sub: true, b: 'head', c: deep, k: 0.001 * k }); } // the hanging upper gum, every socket empty
+    const cr = hc.clone().add(V(0.03 * k, 0.075 * k, -0.045 * k)); // a crater dissolved into the skull
+    S.ell(cr, [0.065 * k, 0.05 * k, 0.06 * k], { sub: true, b: 'head', c: deep, k: 0.015 * k });
+    S.paint(0x8a2a36, 'ell', [cr, [0.07 * k, 0.055 * k, 0.065 * k]], { r: 0.15 });
+    for (let i = 0; i < 26; i++) { const y = H.torsoL * (0.1 + (i % 13) * 0.065), x = (i < 13 ? -1 : 1) * 0.06 * k; const p = S.surf(H.tor(x, y, 0), V(x * 4, 0, 1), 0.3); if (p) S.paint(shade(gum, 1.15), 'cap', [p.clone().add(V(-0.04 * k, 0, 0)), p.clone().add(V(0.04 * k, 0.004 * k, 0)), 0.006 * k, 0.004 * k], { r: 0.1 }); } // ridges like the roof of a mouth
+    for (let i = 0; i < 40; i++) {
       const pick = R(); let c, dir, b;
-      if (pick < 0.45) { c = H.tor((R() - 0.5) * 0.3 * k, H.torsoL * R(), 0); dir = V((R() - 0.5) * 2, R() - 0.5, R() > 0.3 ? 1 : -1); b = 'torso'; }
-      else if (pick < 0.7) { const n = R() < 0.5 ? 'armL' : 'armR'; c = lerpV(H.sh[n] || H.el[n], H.wr[n], R()); dir = V(n === 'armL' ? 1 : -1, 0, R() - 0.3); b = n === 'armL' ? 'foreL' : 'foreR'; }
-      else { c = hc.clone(); dir = V(R() - 0.5, R() * 0.8, R() - 0.5); b = 'head'; }
-      const p = S.surf(c, dir, 0.35); if (!p) continue; const n = S.norm(p);
-      S.cap(p.clone().addScaledVector(n, -0.004 * k), p.clone().addScaledVector(n, (0.012 + R() * 0.012) * k), (0.006 + R() * 0.003) * k, 0.003 * k, { b, c: R() < 0.2 ? 0xd8c88a : 0xf0ead8, r: 0.25, k: 0.003 * k, late: true });
+      if (pick < 0.55) { c = H.tor((R() - 0.5) * 0.3 * k, H.torsoL * R(), 0); dir = V((R() - 0.5) * 2, R() - 0.5, R() > 0.3 ? 1 : -1); b = 'torso'; }
+      else if (pick < 0.85) { const n = R() < 0.5 ? 'armL' : 'armR'; c = lerpV(H.el[n], H.wr[n], R()); dir = V(n === 'armL' ? 1 : -1, 0, R() - 0.3); b = n === 'armL' ? 'foreL' : 'foreR'; }
+      else { c = hc.clone(); dir = V(R() - 0.5, R() * 0.6, R() - 0.5); b = 'head'; }
+      const p = S.surf(c, dir, 0.35); if (!p) continue;
+      S.sph(p, (0.007 + R() * 0.005) * k, { sub: true, b, c: deep, k: 0.002 * k }); // empty sockets
     }
     S.faceAt = hc.clone().add(V(0, -0.03 * k, 0.08 * k));
     return S.build(key);
@@ -450,18 +461,28 @@
 
   // SNATCHER WEEDS (Entity 143) · a crimson plant with a toothed bulb and whip-like vines
   B.snatcher = (key) => {
-    const S = new Sculpt({ mat: { r: 0.45 } }); const red = 0x9a1022, R = rng(143);
-    S.bone('torso', 'root', 0, 0.4, 0); S.bone('head', 'torso', 0, 1.1, 0.1);
-    S.cap(V(0, 0.0, 0), V(0, 0.02, 0), 0.3, 0.3, { b: 'torso', c: 0x2a1a10, n: 0.8, r: 0.95, k: 0.01 }); // the soil it broke out of
-    limb(S, [V(0, 0, 0), V(0.04, 0.4, 0.02), V(-0.03, 0.8, 0.06), V(0, 1.05, 0.1)], 0.07, 0.04, { b: 'torso', c: 0x5a0a14, k: 0.03, n: 0.3 });
-    const hd = V(0, 1.15, 0.12);
-    S.ell(hd, [0.16, 0.14, 0.16], { b: 'head', c: red, k: 0.03, n: 0.3, r: 0.35, mt: 'gloss' });
-    S.ell(hd.clone().add(V(0, 0, 0.12)), [0.11, 0.07, 0.08], { sub: true, b: 'head', c: 0x2a0004, k: 0.02 });
-    teeth(S, Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * PI * 2; return hd.clone().add(V(Math.cos(a) * 0.1, Math.sin(a) * 0.065, 0.13)); }), 0.04, 0.009, { dir: V(0, 0, -1), b: 'head', c: 0xf4e8d0 });
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; const p0 = hd.clone().add(V(Math.cos(a) * 0.13, Math.sin(a) * 0.12, -0.04)); S.ell(p0.clone().add(V(Math.cos(a) * 0.08, Math.sin(a) * 0.08, -0.04)), [0.09, 0.03, 0.06], { b: 'head', c: shade(red, 1.2), k: 0.02, rot: [0, 0, a], r: 0.5 }); }
-    for (let i = 0; i < 5; i++) { const a = R() * PI * 2; const pts = [V(Math.cos(a) * 0.05, 0.05 + R() * 0.4, Math.sin(a) * 0.05)]; for (let j = 0; j < 6; j++) { const q = pts[pts.length - 1]; pts.push(q.clone().add(V(Math.cos(a + j * 0.4) * 0.12, 0.06 + Math.sin(j) * 0.05, Math.sin(a + j * 0.4) * 0.12))); } limb(S, pts, 0.03, 0.006, { b: 'torso', c: 0x6a0a18, k: 0.02 }); }
-    for (let i = 0; i < 4; i++) { const a = i * 1.6; S.ell(V(Math.cos(a) * 0.12, 0.3 + i * 0.15, Math.sin(a) * 0.12), [0.14, 0.015, 0.06], { b: 'torso', c: 0x3a0a10, k: 0.02, rot: [0, -a, 0.3] }); }
-    S.faceAt = hd.clone().add(V(0, 0, 0.1)); S.faceK = 0.6;
+    // Entity 143: a tight clump of crimson weeds, stalks 5-7 ft tall, thorny stems, razor-edged leaves, sticky;
+    // the oldest stalks have dried black and hard as spears
+    const S = new Sculpt({ mat: { r: 0.4 } }); const red = 0x8a0e1c, dark = 0x3a060c, R = rng(143);
+    S.bone('torso', 'root', 0, 0.4, 0); S.bone('head', 'torso', 0, 1.3, 0.05);
+    S.ell(V(0, 0.02, 0), [0.34, 0.07, 0.3], { b: 'torso', c: 0x2a1a10, n: 0.9, r: 0.95, k: 0.04 }); // the churned soil it grows from
+    for (let i = 0; i < 6; i++) S.sph(V((R() - 0.5) * 0.5, 0.03, (R() - 0.5) * 0.45), 0.03 + R() * 0.03, { b: 'torso', c: 0x3a2618, n: 0.9, r: 0.95, k: 0.02 });
+    const stalks = 11;
+    for (let i = 0; i < stalks; i++) {
+      const a = (i / stalks) * PI * 2 + R() * 0.4, r0 = 0.03 + R() * 0.13, h = 1.4 + R() * 0.75, lean = 0.06 + R() * 0.16, dead = i % 4 === 0;
+      const base = V(Math.cos(a) * r0, 0.04, Math.sin(a) * r0), pts = [];
+      for (let j = 0; j <= 6; j++) { const t = j / 6; pts.push(base.clone().add(V(Math.cos(a) * lean * t * t + Math.sin(i * 3 + j) * 0.015, h * t, Math.sin(a) * lean * t * t + Math.cos(i * 2 + j) * 0.015))); }
+      const col = dead ? 0x140608 : red, hi = (p) => (p.y > 1.0 ? 'head' : 'torso');
+      for (let j = 0; j < 6; j++) S.cap(pts[j], pts[j + 1], 0.024 - j * 0.0032, 0.024 - (j + 1) * 0.0032, { b: hi(pts[j + 1]), c: j < 1 ? dark : col, k: 0.01, n: 0.2, r: dead ? 0.6 : 0.3, mt: dead ? null : 'gloss' });
+      const tip = pts[6];
+      if (dead) S.cap(tip, tip.clone().add(V(Math.cos(a) * 0.02, 0.12, Math.sin(a) * 0.02)), 0.008, 0.001, { b: 'head', c: 0x0a0204, r: 0.3 }); // a hardened spear point
+      else for (let q = 0; q < 5; q++) S.ell(tip.clone().add(V((R() - 0.5) * 0.05, -0.02 - q * 0.03, (R() - 0.5) * 0.05)), [0.014, 0.022, 0.014], { b: 'head', c: shade(red, 1.25), k: 0.006, r: 0.3, mt: 'gloss' }); // a drooping seed head
+      for (let j = 0; j < 14; j++) { const t = 0.08 + (j / 14) * 0.85, i0 = Math.floor(t * 6), p = lerpV(pts[i0], pts[Math.min(6, i0 + 1)], (t * 6) % 1), d = V(Math.cos(j * 2.3), 0.35, Math.sin(j * 2.3)).normalize(); S.cap(p, p.clone().addScaledVector(d, 0.03), 0.005, 0.0008, { b: hi(p), c: 0x2a0408, r: 0.4, k: 0.002 }); } // thorns
+      for (let j = 0; j < 4; j++) { const t = 0.15 + j * 0.18, i0 = Math.floor(t * 6), p = lerpV(pts[i0], pts[i0 + 1], (t * 6) % 1), la = a + (j % 2 ? 1.2 : -1.2) + R() * 0.5, len = 0.16 + R() * 0.1;
+        S.ell(p.clone().add(V(Math.cos(la) * len * 0.5, len * 0.25, Math.sin(la) * len * 0.5)), [len * 0.5, 0.004, 0.026], { b: hi(p), c: dead ? 0x100406 : shade(red, 0.85), k: 0.006, r: 0.35, rot: [0, -la, 0.5], mt: dead ? null : 'gloss' }); } // razor leaves
+    }
+    for (let i = 0; i < 16; i++) { const a = R() * PI * 2; S.paint(0xd02a3a, 'sph', [V(Math.cos(a) * 0.1, 0.1 + R() * 0.5, Math.sin(a) * 0.1), 0.012], { r: 0.05 }); } // beads of sticky sap
+    S.faceAt = V(0, 1.3, 0.12); S.faceK = 0.8;
     return S.build(key);
   };
 
