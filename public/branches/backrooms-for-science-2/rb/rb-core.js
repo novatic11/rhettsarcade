@@ -46,46 +46,50 @@ const RB = (() => {
   /* ---------------------------------------------------------------- stats and unlocks */
   const ST0 = { nights: 0, best: 0, ends: 0, deaths: 0, waters: 0, buys: 0, earned: 0, maxCash: 0, doors: 0, hang: 0, rec: 0, sunky: 0, power50: 0, hardR5: 0, endBy: {} };
   const stats = () => Object.assign({}, ST0, U.store.get('rbStats', {}) || {});
-  const bump = (k, n = 1) => { const s = stats(); s[k] = (s[k] || 0) + n; U.store.set('rbStats', s); return s; };
-  const setMax = (k, v) => { const s = stats(); if (v > (s[k] || 0)) { s[k] = v; U.store.set('rbStats', s); } };
-  RBE.stat = (k) => { if (RB.on) { bump(k); checkUnlocks(); } };
+  const bump = (k, n = 1) => { if (RB.cnOn && !E.on) return stats(); /* custom nights never count toward unlocks */ const s = stats(); s[k] = (s[k] || 0) + n; U.store.set('rbStats', s); return s; };
+  const setMax = (k, v) => { if (RB.cnOn && !E.on) return; const s = stats(); if (v > (s[k] || 0)) { s[k] = v; U.store.set('rbStats', s); } };
+  RBE.stat = (k) => { if (!RB.on) return; bump(k); checkUnlocks();
+    if (k === 'sunky' && RBE.char === 'funsurvivor') { const R = E.on && E.run; if (R) { R.money += 25; R.earned = (R.earned || 0) + 25; } G.power = Math.min(G.powerMax || 100, G.power + 3); G.toast('SUNKY SAYS THANKS' + (R ? ' · +$25' : '') + ' · +3% POWER', 1.6); }
+  };
 
   /* ---------------------------------------------------------------- the researchers */
   const CH = [
     { id: 'halvard', n: 'Halvard Researcher', role: 'LAB ASSISTANT · HALVARD LAB 4', d: 'No tricks. No perks. Just you, a desk and two doors.', down: '', u: null,
       look: { skin: '#e8b48c', hair: '#4a2e1a', hs: 'short', top: '#f2f0ea', top2: '#c8c4ba', col: 'lab', acc: 'badge' } },
-    { id: 'hazmat', n: 'Hazmat Technician', role: 'ASYNC CONTAINMENT CREW', d: 'Masks on twice as fast. Gas only needs 2 seconds of mask. Vents clog 30% slower.', down: 'Every night starts at 90% power.', u: { t: 'Survive 3 Rock Bottom nights.', k: 'nights', n: 3 },
+    { id: 'hazmat', n: 'Hazmat Technician', role: 'ASYNC CONTAINMENT CREW', d: 'Wearing the mask charges your power back up, about 1% a second. Masks go on twice as fast, and gas only needs 2 seconds of mask.', down: 'Everything else drains power 35% faster.', u: { t: 'Survive 3 Rock Bottom nights.', k: 'nights', n: 3 },
       look: { skin: '#d9a07a', hair: '#222', hs: 'none', top: '#e8c020', top2: '#9a7a08', col: 'suit', acc: 'gasmask' } },
-    { id: 'megscout', n: 'M.E.G. Scout', role: 'MAJOR EXPLORER GROUP', d: 'Lineup cards spell out how to survive each entity. One extra lineup choice every round.', down: '15% less pay.', u: { t: 'Reach round 5.', k: 'best', n: 5 },
+    { id: 'megscout', n: 'M.E.G. Scout', role: 'MAJOR EXPLORER GROUP', d: 'Lineups lean toward gentler, cheaper entities, and the cards spell out how to survive each one. One extra lineup choice.', down: 'Nights pay 15% less.', u: { t: 'Reach round 5.', k: 'best', n: 5 },
       look: { skin: '#c68a62', hair: '#2a1a0e', hs: 'cap', top: '#56653a', top2: '#2f3a1f', col: 'jacket', acc: 'radio', capC: '#4c5a33' } },
-    { id: 'broker', n: 'B.N.T.G. Broker', role: 'NONALIGNED TRADE GROUP', d: 'Shops are 20% cheaper and nights pay 25% more.', down: 'Expensive taste: your lineups pull from the deadliest, best-paying entities.', u: { t: 'Earn $1,500 in Rock Bottom.', k: 'earned', n: 1500 },
+    { id: 'broker', n: 'B.N.T.G. Broker', role: 'NONALIGNED TRADE GROUP', d: 'Starts the run with $450, and every shop is 25% cheaper.', down: 'Nights pay nothing. Only bounties, challenges and the King put money in your pocket.', u: { t: 'Earn $1,500 in Rock Bottom.', k: 'earned', n: 1500 },
       look: { skin: '#b07a52', hair: '#d8d2c4', hs: 'slick', top: '#6c1e2c', top2: '#3e0c16', col: 'vest', acc: 'monocle' } },
-    { id: 'guard', n: 'Night Guard', role: 'OUTPOST 7 SECURITY', d: 'Doors cost half the power.', down: 'The clock runs 15% slower: longer nights.', u: { t: 'Survive 10 Rock Bottom nights.', k: 'nights', n: 10 },
+    { id: 'guard', n: 'Night Guard', role: 'OUTPOST 7 SECURITY', d: 'Power does not drain at all while you have one thing or less running.', down: 'With two or more things running, it drains 60% faster.', u: { t: 'Survive 10 Rock Bottom nights.', k: 'nights', n: 10 },
       look: { skin: '#8a5a3a', hair: '#1a1410', hs: 'cap', top: '#2a3a5a', top2: '#141e30', col: 'shirt', acc: 'flashlight', capC: '#1e2a44' } },
-    { id: 'electrician', n: 'The Electrician', role: 'LEVEL 2 MAINTENANCE', d: 'Starts with 120% power. Shorted doors come back twice as fast.', down: 'The desk fan costs double.', u: { t: 'Survive a night with 50% power left.', k: 'power50', n: 1 },
+    { id: 'electrician', n: 'The Electrician', role: 'LEVEL 2 MAINTENANCE', d: 'A backup generator: the first time your power would run out each night, it kicks in with 20%. Shorted doors come back twice as fast.', down: 'Every night starts at 85% power.', u: { t: 'Survive a night with 50% power left.', k: 'power50', n: 1 },
       look: { skin: '#e0aa82', hair: '#8a4a1a', hs: 'beanie', top: '#3a5a8a', top2: '#1e3050', col: 'overall', acc: 'tools', capC: '#c8641a' } },
-    { id: 'nurse', n: 'Field Medic', role: 'OUTPOST 7 INFIRMARY', d: '+2 almond water every night. Paralysis wears off twice as fast.', down: 'Starts the run with $0.', u: { t: 'Drink 10 almond waters in Rock Bottom.', k: 'waters', n: 10 },
+    { id: 'nurse', n: 'Field Medic', role: 'OUTPOST 7 INFIRMARY', d: '+2 almond water every night. Each drink also cools the office down and gives back 3% power. Paralysis wears off twice as fast.', down: 'Starts the run with $0.', u: { t: 'Drink 10 almond waters in Rock Bottom.', k: 'waters', n: 10 },
       look: { skin: '#f0c4a0', hair: '#2a1a12', hs: 'bun', top: '#e8eef0', top2: '#b8c4c8', col: 'scrub', acc: 'cross' } },
-    { id: 'radio', n: 'Radio Operator', role: 'M.E.G. COMMS', d: 'Phone threats give you 50% more time. Audio lures recharge twice as fast.', down: 'One less almond water every night.', u: { t: 'Hang up on the Spokeslady 5 times.', k: 'hang', n: 5 },
+    { id: 'radio', n: 'Radio Operator', role: 'M.E.G. COMMS', d: 'Phone threats give you 50% more time and lures recharge twice as fast. The clock runs 40% faster while the monitor is up.', down: 'It runs 25% slower while the monitor is down.', u: { t: 'Hang up on the Spokeslady 5 times.', k: 'hang', n: 5 },
       look: { skin: '#a8724c', hair: '#141010', hs: 'curly', top: '#5a4a2a', top2: '#302614', col: 'jacket', acc: 'headset' } },
-    { id: 'cartographer', n: 'The Cartographer', role: 'LEVEL SURVEYOR', d: 'Four doors to choose from every round, and their good sides are 25% stronger.', down: '', u: { t: 'Open 15 doors in Rock Bottom.', k: 'doors', n: 15 },
+    { id: 'cartographer', n: 'The Cartographer', role: 'LEVEL SURVEYOR', d: 'Four doors to choose from every round, and their good sides are 25% stronger.', down: 'One fewer lineup choice every round.', u: { t: 'Open 15 doors in Rock Bottom.', k: 'doors', n: 15 },
       look: { skin: '#dca07c', hair: '#6a4a2a', hs: 'long', top: '#8a6a3a', top2: '#4a3a1a', col: 'coat', acc: 'map' } },
-    { id: 'funsurvivor', n: 'Level Fun Survivor', role: 'ESCAPED THE PARTY', d: 'Every entity is 1 AI calmer.', down: 'Sunky is always on your roster, 2 AI angrier.', u: { t: 'Keep Sunky happy 5 times.', k: 'sunky', n: 5 },
+    { id: 'funsurvivor', n: 'Level Fun Survivor', role: 'ESCAPED THE PARTY', d: 'Every entity is 1 AI calmer, and keeping Sunky happy pays $25 and 3% power.', down: 'Sunky is always on your roster, 3 AI angrier.', u: { t: 'Keep Sunky happy 5 times.', k: 'sunky', n: 5 },
       look: { skin: '#e8b490', hair: '#c83a7a', hs: 'messy', top: '#f0c31c', top2: '#b08a08', col: 'tee', acc: 'partyhat' } },
-    { id: 'gambler', n: 'The Gambler', role: 'BNTG CARD TABLE REGULAR', d: 'Door modifiers come 50% stronger. Night pay is a coin flip: double or half.', down: 'You can\'t read the doors: their modifiers stay hidden until you open one.', u: { t: 'Hold $600 at once.', k: 'maxCash', n: 600 },
+    { id: 'gambler', n: 'The Gambler', role: 'BNTG CARD TABLE REGULAR', d: 'Door modifiers come 50% stronger. Night pay is a coin flip: double or half. Shop prices are loaded dice: some half off, some 50% dearer.', down: 'You can\'t read the doors: their modifiers stay hidden until you open one.', u: { t: 'Hold $600 at once.', k: 'maxCash', n: 600 },
       look: { skin: '#c89070', hair: '#1a1a1a', hs: 'slick', top: '#1a1a22', top2: '#08080c', col: 'suit2', acc: 'cards' } },
-    { id: 'camcorder', n: 'Found Footage Cameraman', role: 'STILL FILMING', d: 'F: a camera flash (4% power, 40 s cooldown) that blinds everything at your doors and window and drives it back.', down: 'Your camera feeds carry extra static.', u: { t: 'Stop CAM REC 10 times.', k: 'rec', n: 10 },
+    { id: 'camcorder', n: 'Found Footage Cameraman', role: 'STILL FILMING', d: 'F: a camera flash (4% power, 30 s cooldown) that drives back everything at your doors and window. Everything it drives back is footage worth $8.', down: 'Your camera feeds carry extra static.', u: { t: 'Stop CAM REC 10 times.', k: 'rec', n: 10 },
       look: { skin: '#e2ae88', hair: '#5a3a1e', hs: 'short', top: '#4a4a52', top2: '#26262c', col: 'hoodie', acc: 'camcorder' } },
-    { id: 'salesman', n: 'Door-to-Door Salesman', role: 'BACKROOMS ENCYCLOPEDIAS, INC.', d: 'B: barricade the door you are facing. It stays shut for 12 seconds and uses no power (60 s cooldown). Shops give you 10% off.', down: 'Nights pay 10% less.', u: { t: 'Buy 25 things in Rock Bottom shops.', k: 'buys', n: 25 },
+    { id: 'salesman', n: 'Door-to-Door Salesman', role: 'BACKROOMS ENCYCLOPEDIAS, INC.', d: 'B: barricade the door you are facing. It stays shut for 12 seconds and uses no power (60 s cooldown). Every shop is 20% off.', down: 'No power bonus after a night, and nights pay 10% less.', u: { t: 'Buy 25 things in Rock Bottom shops.', k: 'buys', n: 25 },
       look: { skin: '#e6b892', hair: '#7a5a2a', hs: 'part', top: '#5a7a9a', top2: '#2e4258', col: 'suit2', acc: 'briefcase' } },
-    { id: 'intern', n: 'Async Intern', role: 'ASYNC RESEARCH INSTITUTE', d: 'Starts with two random perks. Everything is 1 AI calmer for the first three rounds.', down: 'Only 2 almond water each night.', u: { t: 'Survive a Rock Bottom night.', k: 'nights', n: 1 },
+    { id: 'intern', n: 'Async Intern', role: 'ASYNC RESEARCH INSTITUTE', d: 'Starts with two random perks, and gets a free perk after every third night.', down: 'Only 2 almond water each night.', u: { t: 'Survive a Rock Bottom night.', k: 'nights', n: 1 },
       look: { skin: '#f0c0a0', hair: '#d8a040', hs: 'pony', top: '#f6f4ee', top2: '#c8c4b8', col: 'lab', acc: 'clipboard' } },
-    { id: 'stilllife', n: 'Still Life', role: 'A COPY OF A RESEARCHER', d: 'Die once and another copy of you takes over: one free retry per run.', down: 'Everything is 1 AI angrier.', u: { t: 'Die 10 times in Rock Bottom.', k: 'deaths', n: 10 },
+    { id: 'stilllife', n: 'Still Life', role: 'A COPY OF A RESEARCHER', d: 'Die and another copy of you takes over: two free retries per run.', down: 'Every copy that wakes up makes everything 1 AI angrier for the rest of the run.', u: { t: 'Die 10 times in Rock Bottom.', k: 'deaths', n: 10 },
       look: { skin: '#c8c2b8', hair: '#4a4440', hs: 'short', top: '#d8d4cc', top2: '#a8a49c', col: 'lab', acc: 'stilllife' } },
-    { id: 'noclipper', n: 'The Noclipper', role: 'FELL OUT OF REALITY (TWICE)', d: 'Q: noclip ten minutes ahead, once a night.', down: 'Every lineup makes you take one more entity.', u: { t: 'Reach the doorcase at round 10.', k: 'ends', n: 1 },
+    { id: 'noclipper', n: 'The Noclipper', role: 'FELL OUT OF REALITY (TWICE)', d: 'Q: noclip ten minutes ahead, once a night. Every third night survived earns a banish: strike one entity off your roster.', down: 'Every lineup makes you take one more entity.', u: { t: 'Reach the doorcase at round 10.', k: 'ends', n: 1 },
       look: { skin: '#d8a888', hair: '#2a2a3a', hs: 'hood', top: '#3a2a5a', top2: '#1a1030', col: 'hoodie', acc: 'glitch' } },
-    { id: 'diver', n: 'Level 7 Diver', role: 'THALASSOPHOBIA SURVEY', d: 'Heat builds 35% slower and the vents clog 35% slower.', down: 'Every night starts at 90% power.', u: { t: 'Survive round 5 on Hard or harder.', k: 'hardR5', n: 1 },
+    { id: 'diver', n: 'Level 7 Diver', role: 'THALASSOPHOBIA SURVEY', d: 'The office never heats up.', down: 'The vents clog 40% faster.', u: { t: 'Survive round 5 on Hard or harder.', k: 'hardR5', n: 1 },
       look: { skin: '#b88a6a', hair: '#1a2a2a', hs: 'none', top: '#1a3a4a', top2: '#0a1a24', col: 'wetsuit', acc: 'diving' } },
+    { id: 'director', n: 'Containment Director', role: 'ASYNC OVERSIGHT BOARD', d: 'Nights pay 50% more, and you take one fewer entity in every lineup.', down: 'Every entity is 3 AI angrier.', u: { t: 'Reach round 7.', k: 'best', n: 7 },
+      look: { skin: '#d4a07c', hair: '#b8b4ac', hs: 'slick', top: '#2e3440', top2: '#14181e', col: 'suit2', acc: 'badge' } },
   ];
   const CHBY = Object.fromEntries(CH.map((c) => [c.id, c]));
   const unlocked = (c, s = stats()) => !c.u || (s[c.u.k] || 0) >= c.u.n || U.store.get('rbUnlockAll', false);
@@ -101,26 +105,26 @@ const RB = (() => {
 
   /* ---------------------------------------------------------------- perks you can buy in the Rock Bottom shops (r: wares) */
   const PK = [
-    { id: 'cereal', n: 'Box of Cereal', p: 90, d: "Sunky's meter fills twice as fast." },
+    { id: 'cereal', n: 'Box of Cereal', p: 70, d: "Sunky's meter fills twice as fast." },
     { id: 'earplugs', n: 'Foam Earplugs', p: 110, d: 'The Memory Wyrm hears 40% less of what you do.' },
-    { id: 'antivirus', n: 'Antivirus.exe', p: 120, d: 'ball.exe popups and tgochi\'s hunger come 40% slower.' },
-    { id: 'tipjar', n: 'Tip Jar', p: 80, d: 'The Bellhopper takes half the tip.' },
-    { id: 'heater', n: 'Space Heater', p: 120, d: 'The Chupavidas pull 40% less heat out of the room.' },
-    { id: 'shears', n: 'Pruning Shears', p: 110, d: 'Snatcher Weeds and Livingshed webs need one cut fewer.' },
-    { id: 'cheat', n: 'Puzzle Cheat Sheet', p: 100, d: "The Puzzle Maker's patterns are one shorter and you get 4 more seconds." },
-    { id: 'rewinder', n: 'VHS Rewinder', p: 130, d: 'STOP on the CAM REC panel rewinds 60% instead of 40%.' },
-    { id: 'torch', n: 'Blowtorch', p: 100, d: 'Burning the Growth costs 1% power instead of 2%.' },
-    { id: 'shades', n: 'Welding Goggles', p: 150, d: 'Staring threats (Headless Hazmat, Mother) take 50% longer to get you.' },
-    { id: 'horn', n: 'Air Horn', p: 120, d: 'The Junkhunk revs once more before it charges, and the Dentists give you an extra second.' },
-    { id: 'frames', n: 'Reinforced Frames', p: 160, d: 'Frost Boars need 4 dents to break a door, Pirate Clark needs 5 knocks.' },
-    { id: 'salt', n: 'Rock Salt', p: 90, d: 'The Snail in Yellow crawls 40% slower.' },
-    { id: 'bugspray', n: 'Bug Spray', p: 110, d: 'Reality Bugs static builds 40% slower.' },
-    { id: 'musicbox', n: 'Music Box', p: 120, d: 'Cuddlemare eggs hatch 40% slower.' },
-    { id: 'hourglass', n: 'Cracked Hourglass', p: 130, d: 'A Chrono-Wisp only winds the clock back 5 minutes.' },
-    { id: 'whistle', n: 'Duck Whistle', p: 70, d: 'Athenian Ducks never waddle in. They just complain.' },
-    { id: 'wallet', n: 'Deep Pockets', p: 200, d: '+15% pay after every night.' },
-    { id: 'stopwatch', n: 'Stopwatch', p: 170, d: 'One more second on every door-timing threat (Dentists, Junkhunk, Cuddlemare, Frost Boars).' },
-    { id: 'kinglink', n: 'Royal Cufflinks', p: 90, d: 'The King pays double.' },
+    { id: 'antivirus', n: 'Antivirus.exe', p: 90, d: 'ball.exe popups and tgochi\'s hunger come 40% slower.' },
+    { id: 'tipjar', n: 'Tip Jar', p: 50, d: 'The Bellhopper takes half the tip.' },
+    { id: 'heater', n: 'Space Heater', p: 90, d: 'The Chupavidas pull 40% less heat out of the room.' },
+    { id: 'shears', n: 'Pruning Shears', p: 80, d: 'Snatcher Weeds and Livingshed webs need one cut fewer.' },
+    { id: 'cheat', n: 'Puzzle Cheat Sheet', p: 80, d: "The Puzzle Maker's patterns are one shorter and you get 4 more seconds." },
+    { id: 'rewinder', n: 'VHS Rewinder', p: 100, d: 'STOP on the CAM REC panel rewinds 60% instead of 40%.' },
+    { id: 'torch', n: 'Blowtorch', p: 70, d: 'Burning the Growth costs 1% power instead of 2%.' },
+    { id: 'shades', n: 'Welding Goggles', p: 140, d: 'Staring threats (Headless Hazmat, Mother) take 50% longer to get you.' },
+    { id: 'horn', n: 'Air Horn', p: 110, d: 'The Junkhunk revs once more before it charges, and the Dentists give you an extra second.' },
+    { id: 'frames', n: 'Reinforced Frames', p: 130, d: 'Frost Boars need 4 dents to break a door, Pirate Clark needs 5 knocks.' },
+    { id: 'salt', n: 'Rock Salt', p: 60, d: 'The Snail in Yellow crawls 40% slower.' },
+    { id: 'bugspray', n: 'Bug Spray', p: 90, d: 'Reality Bugs static builds 40% slower.' },
+    { id: 'musicbox', n: 'Music Box', p: 90, d: 'Cuddlemare eggs hatch 40% slower.' },
+    { id: 'hourglass', n: 'Cracked Hourglass', p: 110, d: 'A Chrono-Wisp only winds the clock back 5 minutes.' },
+    { id: 'whistle', n: 'Duck Whistle', p: 50, d: 'Athenian Ducks never waddle in. They just complain.' },
+    { id: 'wallet', n: 'Deep Pockets', p: 150, d: '+15% pay after every night.' },
+    { id: 'stopwatch', n: 'Stopwatch', p: 160, d: 'One more second on every door-timing threat (Dentists, Junkhunk, Cuddlemare, Frost Boars).' },
+    { id: 'kinglink', n: 'Royal Cufflinks', p: 60, d: 'The King pays double.' },
   ];
   const PKBY = Object.fromEntries(PK.map((p) => [p.id, p]));
   RBE.has = (id) => !!(RBE.perks && RBE.perks.includes(id));
@@ -144,43 +148,55 @@ const RB = (() => {
     { n: 'THE BLACK DOOR', a: '#1a1a1e', b: '#050506', t: '#c8c8d0', g: '#ffffff' }, { n: 'THE WHITE DOOR', a: '#e8e4da', b: '#8a867a', t: '#2a2a2a', g: '#fffbe8' },
     { n: 'THE GREEN EXIT', a: '#1a8a3a', b: '#06300e', t: '#fff', g: '#5aff7a' }, { n: 'THE BLUE DOOR', a: '#2a4ab8', b: '#0a1440', t: '#e8eeff', g: '#7aa0ff' },
   ];
+  // every modifier carries a risk weight (dollars per unit of v): a door pays $100, plus the risk of what's behind it, minus the help
   const GOOD = [
     { k: 'ai', v: -3, t: (v) => v + ' Entity Difficulty' }, { k: 'ai', v: -2, t: (v) => v + ' Entity Difficulty' },
     { k: 'dur', v: -0.25, t: (v) => Math.round(v * 100) + '% Night Duration' }, { k: 'pow', v: 20, t: (v) => '+' + v + '% Starting Power' },
-    { k: 'pay', v: 0.5, t: (v) => '+' + Math.round(v * 100) + '% Pay Tonight' }, { k: 'water', v: 2, t: (v) => '+' + v + ' Almond Water' },
-    { k: 'cash', v: 80, t: (v) => '+$' + v + ' Right Now' }, { k: 'offer', v: 2, t: (v) => '+' + v + ' Lineup Choices' },
+    { k: 'water', v: 2, t: (v) => '+' + v + ' Almond Water' }, { k: 'offer', v: 2, t: (v) => '+' + v + ' Lineup Choices' },
     { k: 'price', v: -0.25, t: (v) => 'Next Shop ' + Math.round(v * 100) + '%' }, { k: 'perk', v: 1, t: () => 'A Free Perk' },
     { k: 'heat', v: -0.3, t: (v) => 'Office Heats ' + Math.round(-v * 100) + '% Slower' }, { k: 'drain', v: -0.15, t: (v) => 'Power Drains ' + Math.round(-v * 100) + '% Slower' },
+    { k: 'vent', v: -0.25, t: (v) => 'Vents Clog ' + Math.round(-v * 100) + '% Slower' },
   ];
   const BAD = [
-    { k: 'ai', v: 2, t: (v) => '+' + v + ' Entity Difficulty' }, { k: 'dur', v: 0.5, t: (v) => '+' + Math.round(v * 100) + '% Night Duration' },
-    { k: 'drain', v: 0.2, t: (v) => 'Power Drains ' + Math.round(v * 100) + '% Faster' }, { k: 'pay', v: -0.3, t: (v) => Math.round(v * 100) + '% Pay Tonight' },
+    { k: 'ai', v: 2, t: (v) => '+' + v + ' Entity Difficulty' }, { k: 'ai', v: 3, t: (v) => '+' + v + ' Entity Difficulty' }, { k: 'dur', v: 0.5, t: (v) => '+' + Math.round(v * 100) + '% Night Duration' },
+    { k: 'drain', v: 0.2, t: (v) => 'Power Drains ' + Math.round(v * 100) + '% Faster' },
     { k: 'water', v: -1, t: (v) => v + ' Almond Water' }, { k: 'pick', v: 1, t: (v) => 'Take ' + v + ' Extra Entity' },
     { k: 'price', v: 0.3, t: (v) => 'Next Shop +' + Math.round(v * 100) + '%' }, { k: 'heat', v: 0.3, t: (v) => 'Office Heats ' + Math.round(v * 100) + '% Faster' },
-    { k: 'cash', v: -50, t: (v) => '−$' + -v + ' Right Now' }, { k: 'pow', v: -15, t: (v) => v + '% Starting Power' },
+    { k: 'pow', v: -15, t: (v) => v + '% Starting Power' }, { k: 'vent', v: 0.3, t: (v) => 'Vents Clog ' + Math.round(v * 100) + '% Faster' },
   ];
+  const RISK = { ai: 16, dur: 80, pow: -1.6, water: -14, offer: -5, price: 80, perk: -40, heat: 60, drain: 150, pick: 45, vent: 60 };
+  const doorBase = (door) => { const ms = (door && door.mods) || []; return Math.round(U.clamp(100 + ms.reduce((a, m) => a + (RISK[m.k] || 0) * m.v, 0), 40, 220) / 5) * 5; };
+  const tierOf = (p) => (p < 85 ? { k: 'safe', n: 'SAFE' } : p <= 120 ? { k: 'fair', n: 'FAIR' } : { k: 'risky', n: 'RISKY' });
+  // what tonight pays: the door's rate grows with the round, then the difficulty, your researcher and your perks scale it
+  const payK = (R) => DIFF[R.diff].pay * (R.char === 'broker' ? 0 : 1) * (R.char === 'director' ? 1.5 : 1) * (R.char === 'megscout' ? 0.85 : 1) * (R.char === 'salesman' ? 0.9 : 1) * ((R.rbp || []).includes('wallet') ? 1.15 : 1) * (1 + 0.25 * (R.lv.hazard || 0));
+  const roundK = (r) => Math.min(2.2, 0.9 + 0.1 * r);
+  const nightPay = (R, door) => Math.round(((door ? door.pay || doorBase(door) : 100) * roundK(R.round) + (R.up.includes('overtime') ? 40 : 0)) * payK(R) / 5) * 5;
+  RB.doorBase = doorBase; RB.nightPay = nightPay; RB.tierOf = tierOf;
   const fmt = (t) => t.replace(/-/g, '−');
   const roll = (R) => {
     const c = R.char, n = c === 'cartographer' ? 4 : 3, out = [], styles = U.shuffle(DOORS.slice());
     const gk = c === 'gambler' ? 1.5 : 1, gg = (c === 'cartographer' ? 1.25 : 1) * gk;
-    const shapes = U.shuffle([[1, 1], [2, 2], [1, 0], [2, 1], [1, 2], [0, 0]]).slice(0, n);
+    // one safe door (more help than harm, pays less), one fair one, one risky one (pays more); the Cartographer finds a fourth
+    const SAFE = [[1, 0], [2, 1], [2, 0]], FAIR = [[1, 1], [2, 2], [0, 0]], RISKY = [[0, 1], [1, 2], [0, 2]];
+    const tiers = [U.pick(SAFE), U.pick(FAIR), U.pick(RISKY)]; if (n === 4) tiers.push(U.pick(U.pick([SAFE, FAIR, RISKY])));
+    const shapes = U.shuffle(tiers);
     shapes.forEach(([ng, nb], i) => {
       const used = new Set(), mods = [];
-      const take = (pool, k) => { const opts = U.shuffle(pool.filter((m) => !used.has(m.k) && !(m.k === 'cash' && m.v < 0 && R.money < 60) && !(m.k === 'pick' && R.round === 1))); const m = opts[0]; if (!m) return; used.add(m.k); let v = m.v; if (!['perk', 'water', 'pick'].includes(m.k)) v = m.k === 'ai' ? Math.round(v * k) : m.k === 'cash' || m.k === 'pow' ? Math.round((v * k) / 5) * 5 : Math.round(v * k * 100) / 100; mods.push({ k: m.k, v, good: pool === GOOD }); };
+      const take = (pool, k) => { const opts = U.shuffle(pool.filter((m) => !used.has(m.k) && !(m.k === 'pick' && R.round === 1))); const m = opts[0]; if (!m) return; used.add(m.k); let v = m.v; if (!['perk', 'water', 'pick'].includes(m.k)) v = m.k === 'ai' ? Math.round(v * k) : m.k === 'pow' ? Math.round((v * k) / 5) * 5 : Math.round(v * k * 100) / 100; mods.push({ k: m.k, v, good: pool === GOOD }); };
       for (let j = 0; j < ng; j++) take(GOOD, gg); for (let j = 0; j < nb; j++) take(BAD, gk);
-      const st = styles[i], plain = !mods.length;
-      out.push({ style: DOORS.indexOf(st), n: plain ? 'THE PLAIN DOOR' : st.n, mods, plain });
+      const st = styles[i], plain = !mods.length, d = { style: DOORS.indexOf(st), n: plain ? 'THE PLAIN DOOR' : st.n, mods, plain };
+      d.pay = doorBase(d); out.push(d);
     });
     return out;
   };
-  const modTxt = (m) => fmt((m.good ? GOOD : BAD).find((x) => x.k === m.k).t(m.v));
+  const modTxt = (m) => { const d = (m.good ? GOOD : BAD).find((x) => x.k === m.k); return d ? fmt(d.t(m.v)) : m.k.toUpperCase(); }; // (older saves may hold a retired modifier)
   const sumMods = (door) => { const o = {}; ((door && door.mods) || []).forEach((m) => (o[m.k] = (o[m.k] || 0) + m.v)); return o; };
   RB.sumMods = sumMods;
 
   /* ---------------------------------------------------------------- run state */
   function freshRun(char, diff) {
-    const R = { v: 1, rb: true, char, diff, round: 1, roster: [], money: char === 'nurse' ? 0 : 100, inv: [], up: [], lv: {}, tok: {}, acc: 0, deals: null, at: 'shops', rbp: [], door: null, doorDone: false, endless: false, earned: 0, priceK: 1 };
-    if (char === 'stilllife') R.tok.life = 1;
+    const R = { v: 1, rb: true, char, diff, round: 1, roster: [], money: char === 'nurse' ? 0 : char === 'broker' ? 450 : 100, inv: [], up: [], lv: {}, tok: {}, acc: 0, deals: null, at: 'shops', rbp: [], door: null, doorDone: false, endless: false, earned: 0, priceK: 1 };
+    if (char === 'stilllife') R.tok.life = 2;
     if (char === 'intern') R.rbp = perkPool(R, 2);
     if (char === 'megscout') R.lv.scout = 1;
     if (char === 'funsurvivor') R.roster = ['sunky'];
@@ -200,6 +216,7 @@ const RB = (() => {
 
   /* ---------------------------------------------------------------- hooks into the Endless machinery */
   const rbRun = () => E.on && E.run && E.run.rb;
+  const rbLive = () => rbRun() || (RB.cnOn && !E.on);
   const st0 = E.start; E.start = function (diff, resume) { if (!(resume && resume.rb)) splice(false); return st0.apply(this, arguments); };
   const q0 = E.quit; E.quit = function () { const was = rbRun(); const r = q0.apply(this, arguments); if (was) { RB.leave(); TITLE.backTo = null; RB.open(true); } return r; };
 
@@ -213,12 +230,13 @@ const RB = (() => {
       if (R.round === 1 && !R.picked1) R.need = 4;
       else { R.acc = (R.acc || 0) + dd.rate; R.need = Math.floor(R.acc + 1e-6); R.acc -= R.need; R.need = Math.max(1, R.need); }
       R.need += (dm.pick || 0) + (R.char === 'noclipper' ? 1 : 0);
+      if (R.char === 'director') R.need = Math.max(1, R.need - 1);
     }
     const pool = IDS.filter((id) => !R.roster.includes(id));
     if (!R.offer || !R.offer.length) {
-      const size = R.round === 1 && !R.picked1 ? 12 : 4 + (R.char === 'megscout' ? 1 : 0) + (R.lv.wide || 0) + (dm.offer || 0);
+      const size = R.round === 1 && !R.picked1 ? 12 : 4 + (R.char === 'megscout' ? 1 : 0) - (R.char === 'cartographer' ? 1 : 0) + (R.lv.wide || 0) + (dm.offer || 0);
       let n = Math.min(pool.length, Math.max(size, R.need + 2));
-      if (R.char === 'broker') { const w = pool.map((id) => ({ id, w: Math.pow((PAY[id] || 100) / 100, 3) * Math.random() })); w.sort((a, b) => b.w - a.w); R.offer = w.slice(0, n).map((x) => x.id); }
+      if (R.char === 'megscout') { const w = pool.map((id) => ({ id, w: Math.pow(100 / (PAY[id] || 100), 3) * Math.random() })); w.sort((a, b) => b.w - a.w); R.offer = w.slice(0, n).map((x) => x.id); }
       else R.offer = U.shuffle(pool.slice()).slice(0, n);
     }
     R.need = Math.min(R.need, R.offer.length); X.save();
@@ -229,41 +247,46 @@ const RB = (() => {
   RB.aiNow = (R) => U.clamp(X.ai(R.round) + (ESHOP.aiMod ? ESHOP.aiMod(R) : 0), 1, 20);
 
   // AI, prices, the night and what it pays
-  const am0 = S.aiMod; S.aiMod = (R) => { let m = am0(R); if (R && R.rb) { const dm = sumMods(R.door); m += dm.ai || 0; if (R.char === 'funsurvivor') m -= 1; if (R.char === 'stilllife') m += 1; if (R.char === 'intern' && R.round <= 3) m -= 1; } return m; };
-  const pr0 = S.price; S.price = (key, R) => { const p = pr0(key, R); if (!R || !R.rb) return p; let k = DIFF[R.diff].price * (R.priceK || 1); if (R.char === 'broker') k *= 0.8; if (R.char === 'salesman') k *= 0.9; return Math.max(0, Math.round((p * k) / 5) * 5); };
-  const ns0 = S.nightSetup; S.nightSetup = (R) => {
-    const r = ns0(R); if (!R || !R.rb) return r;
+  const am0 = S.aiMod; S.aiMod = (R) => { let m = am0(R); if (R && R.rb) { const dm = sumMods(R.door); m += dm.ai || 0; if (R.char === 'funsurvivor') m -= 1; if (R.char === 'stilllife') m += Math.max(0, 2 - (R.tok.life || 0)); if (R.char === 'director') m += 3; } return m; };
+  const pr0 = S.price; S.price = (key, R) => { const p = pr0(key, R); if (!R || !R.rb) return p; let k = DIFF[R.diff].price * (R.priceK || 1) * (1 + 0.03 * Math.max(0, (R.round || 1) - 1)); if (R.char === 'broker') k *= 0.75; if (R.char === 'salesman') k *= 0.8;
+    if (R.char === 'gambler') { const h = [...(key + '|' + (R.shopAt || '') + '|' + R.round)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17) % 3; k *= h === 0 ? 0.5 : h === 1 ? 1.5 : 1; } /* loaded dice */ return Math.max(0, Math.round((p * k) / 5) * 5); };
+  const ns0 = S.nightSetup; S.nightSetup = (R) => { const r = ns0(R); if (R && R.rb) rbSetup(R); return r; };
+  function rbSetup(R) {
     const dm = sumMods(R.door), c = R.char;
     RBE.perks = (R.rbp || []).slice(); RBE.char = c; RBE.t0 = G.t; RBE.clock = 0; RBE.tq = []; RBE.ab = { f: 0, b: 0, q: 0 }; RBE.barr = null;
-    RBE.durK = (1 + (dm.dur || 0)) * (c === 'guard' ? 1.15 : 1);
-    RBE.doorK = DIFF[R.diff].door * (c === 'guard' ? 0.5 : 1);
+    RBE.durK = 1 + (dm.dur || 0); RBE.gen = 0;
+    RBE.doorK = DIFF[R.diff].door;
     if (dm.drain) G.modPow *= 1 + dm.drain;
     if (dm.heat) G.modHeat *= 1 + dm.heat;
-    if (c === 'diver') G.modHeat *= 0.65;
-    if (c === 'electrician') { G.powerMax = Math.max(G.powerMax, 120); G.power = G.powerMax; G.up.add('gloves'); }
-    if (c === 'hazmat' || c === 'diver') G.power = Math.round(G.power * 0.9);
+    if (c === 'diver') G.modHeat = 0;
+    if (c === 'electrician') { G.power = Math.round(G.power * 0.85); G.up.add('gloves'); }
+    if (c === 'hazmat') G.modPow *= 1.35;
     if (dm.pow) { if (dm.pow > 0) G.powerMax += dm.pow; G.power = U.clamp(G.power + dm.pow, 10, G.powerMax); }
     if (c === 'hazmat') G.up.add('qmask');
     if (c === 'nurse') { G.water += 2; G.up.add('salts'); }
-    if (c === 'radio') { G.water = Math.max(0, G.water - 1); G.up.add('lurepro'); }
+    if (c === 'radio') G.up.add('lurepro');
     if (c === 'intern') G.water = Math.min(G.water, 2);
     if (dm.water) G.water = Math.max(0, G.water + dm.water);
-    if (c === 'funsurvivor') G.ents.forEach((e) => { if (e.id === 'sunky') e.ai = U.clamp(e.ai + 2, 1, 20); });
+    if (dm.vent && G.vent) { G.vent.max = Math.max(18, Math.round(G.vent.max / (1 + dm.vent))); G.vent.t = Math.min(G.vent.t, G.vent.max); }
+    if (c === 'funsurvivor') G.ents.forEach((e) => { if (e.id === 'sunky') e.ai = U.clamp(e.ai + 3, 1, 20); });
     RB.hud(true); renderInv && renderInv();
-    return r;
-  };
+  }
+  RB.rbSetup = rbSetup;
   // the clock, door power, vents and the character abilities, every frame
   const step0 = step; step = function (dt, t) { // eslint-disable-line no-global-assign
-    const live = RB.on && rbRun() && G.state === 'playing' && !G.freeze, t0 = G.t, v0 = G.vent ? G.vent.t : 0;
+    const live = RB.on && rbLive() && G.state === 'playing' && !G.freeze, t0 = G.t, v0 = G.vent ? G.vent.t : 0;
+    if (live && RBE.char === 'electrician' && !RBE.gen && !G.powerOut && G.power < 1.2) { RBE.gen = 1; G.power += 20; G.flickerPulse(1); AU.play('rb_machine', { gain: 0.8 }); G.toast('BACKUP GENERATOR · +20% POWER', 2.2); }
+    const p0 = G.power;
     const r = step0.apply(this, arguments);
     if (live && G.state === 'playing') {
-      const k = RBE.durK || 1; if (k !== 1 && G.t > t0) G.t = t0 + (G.t - t0) / k;
+      const k = (RBE.durK || 1) * (RBE.char === 'radio' ? (G.mon.up ? 1 / 1.4 : 1.25) : 1); if (k !== 1 && G.t > t0) G.t = t0 + (G.t - t0) / k;
+      if (RBE.char === 'guard' && !G.powerOut && G.power < p0) { const own = Math.max(0, (G.drain || 0) * dt * 1.3 * (G.modPow || 1)), used = Math.max(0, p0 - G.power - own); G.power = G.usage <= 1 ? Math.min(p0, G.power + used) : Math.max(0, G.power - used * 0.6); }
+      if (RBE.char === 'hazmat' && G.mask.on && !G.powerOut) G.power = Math.min(G.powerMax || 100, G.power + 1 * dt);
       const mult = (1.3) * (G.modPow || 1), dk = (RBE.doorK || 1) - 1, shut = ['L', 'R'].filter((s) => G.door[s].closed && !G.laser).length;
       let extra = shut * 0.13 * dk; if (RBE.barr && G.door[RBE.barr.s].closed) extra -= 0.13 * (RBE.doorK || 1);
-      if (RBE.char === 'electrician' && G.fan) extra += 0.15;
       if (extra && !G.powerOut) G.power = Math.max(0, G.power - extra * dt * mult);
       if (G.vent && !G.powerOut && G.vent.t < v0 && (RBE.monBlocked() || G.ents.some((x) => !x.sleep && ((x.id === 'hazmat' && x.st.gas >= 0) || (x.id === 'elevator' && x.st.on && (x.st.open >= 0 || x.st.f < 3)))))) G.vent.t = v0; // no air clock while you can't reach the monitor for a threat
-      if (G.vent && (RBE.char === 'hazmat' || RBE.char === 'diver') && G.vent.t < v0) G.vent.t += (v0 - G.vent.t) * (RBE.char === 'hazmat' ? 0.3 : 0.35);
+      if (G.vent && RBE.char === 'diver' && G.vent.t < v0) G.vent.t -= (v0 - G.vent.t) * 0.4;
       if (RBE.char === 'camcorder' && G.mon.up) G.mon.stat = Math.max(G.mon.stat, 0.22);
       if (RBE.barr) { RBE.barr.t -= dt; G.door[RBE.barr.s].closed = true; if (RBE.barr.t <= 0) { RBE.barr = null; G.toast('THE BARRICADE GIVES', 1.4); AU.play('rb_wood', { gain: 0.6 }); } }
       ['f', 'b'].forEach((a) => (RBE.ab[a] = Math.max(0, (RBE.ab[a] || 0) - dt)));
@@ -273,7 +296,7 @@ const RB = (() => {
   };
   // abilities: F (camera flash), B (barricade), Q (noclip)
   const act0 = act; act = function (k) { // eslint-disable-line no-global-assign
-    if (RB.on && rbRun() && G.state === 'playing' && G.paralyze <= 0) {
+    if (RB.on && rbLive() && G.state === 'playing' && G.paralyze <= 0) {
       const c = RBE.char;
       if (k === 'f' && c === 'camcorder') { RB.flash(); return; }
       if (k === 'b' && c === 'salesman') { RB.barricade(); return; }
@@ -283,7 +306,7 @@ const RB = (() => {
   };
   RB.flash = () => {
     if (RBE.ab.f > 0) { G.toast('FLASH RECHARGING · ' + Math.ceil(RBE.ab.f) + 's', 1); return; } if (G.powerOut) return;
-    RBE.ab.f = 40; G.power = Math.max(0.5, G.power - 4); G.flickerPulse(1); G.blind = Math.max(G.blind, 0.4);
+    RBE.ab.f = 30; G.power = Math.max(0.5, G.power - 4); G.flickerPulse(1); G.blind = Math.max(G.blind, 0.4);
     const fl = document.createElement('div'); fl.className = 'rbFlashFx'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 700);
     AU.tone({ freq: 3200, slide: 600, dur: 0.25, gain: 0.08, type: 'sine' }); AU.noise({ dur: 0.2, gain: 0.12, filter: { type: 'highpass', freq: 3000 } });
     let n = 0;
@@ -295,7 +318,8 @@ const RB = (() => {
       if ((e.id === 'bonethief' || e.id === 'mother') && e.st.on) { e.st.on = 0; if (G.busy.window === e) G.busy.window = null; G.pull = 0; e.model.visible = false; UI_rm('low'); e.st.cd = H.lv(e, 40, 18); n++; }
       if (['dentists', 'mib', 'bellhopper'].includes(e.id) && e.st.on) { e.st.t = Math.max(e.st.t || 0, 2); }
     });
-    G.toast(n ? 'FLASH! IT BACKED OFF' : 'FLASH!', 1.2);
+    const R = E.on && E.run; if (n && R) { R.money += 8 * n; R.earned = (R.earned || 0) + 8 * n; }
+    G.toast(n ? 'FLASH! IT BACKED OFF' + (R ? ' · +$' + 8 * n : '') : 'FLASH!', 1.2);
   };
   const UI_rm = (k) => RBE.UI.rm(k);
   RB.barricade = () => {
@@ -314,7 +338,7 @@ const RB = (() => {
     return td0.apply(this, arguments);
   };
   // stats from play
-  const uw0 = useWater; useWater = function () { const w = G.water; const r = uw0.apply(this, arguments); if (RB.on && G.water < w) { bump('waters'); checkUnlocks(); } return r; }; // eslint-disable-line no-global-assign
+  const uw0 = useWater; useWater = function () { const w = G.water; const r = uw0.apply(this, arguments); if (RB.on && G.water < w && RBE.char === 'nurse' && G.state === 'playing') { G.temp = Math.max(0, G.temp - 15); G.power = Math.min(G.powerMax || 100, G.power + 3); } if (RB.on && G.water < w) { bump('waters'); checkUnlocks(); } return r; }; // eslint-disable-line no-global-assign
   const em0 = G.emit; G.emit = (type, data) => { if (RB.on && type === 'phone' && G.ents.some((x) => x.id === 'spokeslady' && x.st.ring)) { bump('hang'); checkUnlocks(); } return em0(type, data); };
   const buy0 = E.buy; E.buy = function () { const R = E.run, m = R && R.money; const r = buy0.apply(this, arguments); if (R && R.rb && R.money < m) { bump('buys'); setMax('maxCash', R.money); checkUnlocks(); } return r; };
   // phone threats: the Radio Operator gets 50% more time
@@ -332,13 +356,16 @@ const RB = (() => {
 
   const won0 = E.won; E.won = function () {
     const R = E.run; if (!R || !R.rb) return won0.apply(this, arguments);
-    const pw = Math.round(Math.max(0, G.power) / 2), base0 = 70 + 15 * R.round + (R.up.includes('overtime') ? 40 : 0), pay = Math.round((base0 + pw) * (1 + 0.25 * (R.lv.hazard || 0)));
+    const pw = Math.round(Math.max(0, G.power) / 2), base0 = 70 + 15 * R.round + (R.up.includes('overtime') ? 40 : 0), pay = Math.round((base0 + pw) * (1 + 0.25 * (R.lv.hazard || 0))); // what Endless is about to pay
     const powLeft = G.power, survived = R.round, door = R.door;
+    let want = nightPay(R, door), coin = ''; // computed before won0 moves the round on
+    if (R.char === 'gambler') { const win = Math.random() < 0.5; want = Math.round(want * (win ? 2 : 0.5) / 5) * 5; coin = win ? ' · COIN: DOUBLE!' : ' · COIN: HALF'; }
+    if (R.char !== 'salesman' && R.char !== 'broker') want += Math.round(Math.max(0, powLeft) / 4); // a little for the power you saved
     const r = won0.apply(this, arguments);
-    const dm = sumMods(door); let k = DIFF[R.diff].pay * (1 + (dm.pay || 0)) * (R.char === 'broker' ? 1.25 : 1) * (R.char === 'megscout' ? 0.85 : 1) * (R.char === 'salesman' ? 0.9 : 1) * (RBE.has('wallet') ? 1.15 : 1);
-    let coin = '';
-    if (R.char === 'gambler') { const win = Math.random() < 0.5; k *= win ? 2 : 0.5; coin = win ? ' · COIN: DOUBLE!' : ' · COIN: HALF'; }
-    const extra = Math.round(pay * (k - 1)); R.money = Math.max(0, R.money + extra); R.earned = (R.earned || 0) + extra;
+    const dm = sumMods(door);
+    const extra = want - pay; R.money = Math.max(0, R.money + extra); R.earned = (R.earned || 0) + extra;
+    if (survived % 3 === 0 && R.char === 'intern') { const p = perkPool(R, 1)[0]; if (p) { R.rbp = (R.rbp || []).concat(p); coin += ' · FREE PERK: ' + PKBY[p].n.toUpperCase(); } }
+    if (survived % 3 === 0 && R.char === 'noclipper') { R.tok.banish = (R.tok.banish || 0) + 1; coin += ' · +1 BANISH'; }
     R.priceK = 1 + (dm.price || 0); R.door = null; R.doorDone = false; R.picked1 = true; X.save();
     const s = bump('nights'); setMax('best', survived); bump('earned', Math.max(0, pay + extra)); setMax('maxCash', R.money);
     if (powLeft >= 50) setMax('power50', 1); if (survived >= 5 && ['hard', 'vhard', 'extreme'].includes(R.diff)) setMax('hardR5', 1);
@@ -487,6 +514,7 @@ const RB = (() => {
     AU.init();
     const n = endingsDone();
     if (!skipWarn && n < 4) { warn(n); return; }
+    if (RB.home && !RB.toChars) { RB.home(); return; }
     TITLE.hide(); TITLE.menu = null; q$('#title').hidden = true;
     const last = U.store.get('rbLast', null) || {};
     if (!sel || !RB.CHBY[sel]) sel = last.char && RB.unlocked(RB.CHBY[last.char]) ? last.char : 'halvard';
@@ -518,7 +546,7 @@ const RB = (() => {
         <div class="rbRole">${unl ? esc(c.role) : 'LOCKED'}</div><h3>${unl ? esc(c.n) : '???'}</h3>
         ${unl ? `<p class="ab"><i>✦</i>${esc(c.d)}</p>${c.down ? `<p class="dn"><i>▼</i>${esc(c.down)}</p>` : ''}` : `<p class="dn"><i>🔒</i>${esc(c.u.t)} <b>${prog}</b></p>`}
         <div class="rbDiffL">DIFFICULTY</div><div class="rbDiff">${dbtn}</div><p class="rbDd">${esc(DIFF[diff].d)}</p>
-        <div class="rbGo"><button type="button" class="btn" data-a="back">◄ BACK</button><button type="button" class="begin" data-a="play" ${unl ? '' : 'disabled'}>${unl ? 'DESCEND ►' : 'LOCKED'}</button></div>
+        <div class="rbGo"><button type="button" class="btn" data-a="back">◄ THE LIFT</button><button type="button" class="begin" data-a="play" ${unl ? '' : 'disabled'}>${unl ? 'DESCEND ►' : 'LOCKED'}</button></div>
         ${sv ? `<button type="button" class="rbCont" data-a="cont">CONTINUE RUN · ${esc(RB.CHBY[sv.char].n.toUpperCase())} · ${DIFF[sv.diff].n} · ROUND ${sv.round} · $${sv.money}</button>` : ''}
       </aside></div>
       <p class="keys">KEYS · ARROWS PICK · 1–5 DIFFICULTY · ENTER DESCEND · ESC BACK${sv ? ' · (STARTING A NEW RUN REPLACES YOUR SAVED ONE)' : ''}</p>`;
@@ -528,7 +556,8 @@ const RB = (() => {
     el.querySelector('[data-a="play"]').onclick = () => { if (!RB.unlocked(RB.CHBY[sel])) return; if (RB.saved()) U.store.set('rbRun', null); AU.sting(0.2); FADE.to(1, 0.6).then(() => RB.start(sel, diff)); };
     const ct = el.querySelector('[data-a="cont"]'); if (ct) ct.onclick = () => { const s = RB.saved(); if (!s) return; FADE.to(1, 0.5).then(() => RB.start(s.char, s.diff, s)); };
   }
-  function back() { const el = q$('#rbScr'); if (el) el.hidden = true; E.music(false); TITLE.backTo = null; TITLE.show(); }
+  function back() { const el = q$('#rbScr'); if (el) el.hidden = true; if (RB.home) { RB.home(); return; } E.music(false); TITLE.backTo = null; TITLE.show(); }
+  RB.chars = () => { RB.toChars = true; try { RB.open(true); } finally { RB.toChars = false; } };
   addEventListener('keydown', (ev) => {
     const el = q$('#rbScr'); if (!el || el.hidden || q$('#rbWarn') || E.on) return; const k = ev.key;
     const i = CH.findIndex((c) => c.id === sel), cols = Math.max(1, Math.round(el.querySelector('.rbChars').clientWidth / (el.querySelector('.rbc').clientWidth + 8)));
@@ -556,9 +585,11 @@ const RB = (() => {
     if (!Array.isArray(R.doorOffer) || !R.doorOffer.length) R.doorOffer = RB.roll(R);
     X.save();
     const el = ov('rbDoors'), hide = R.char === 'gambler';
+    R.doorOffer.forEach((d) => { if (d.pay == null) d.pay = RB.doorBase(d); });
+    const payTag = (d) => { const t = RB.tierOf(d.pay); return hide ? '<em class="rbPay t-fair">PAYS $??? <small>READ IT AFTER</small></em>' : (R.char === 'broker' ? `<em class="rbPay t-${t.k}"><i>${t.n}</i>NO PAY <small>BROKERS LIVE ON SAVINGS</small></em>` : `<em class="rbPay t-${t.k}"><i>${t.n}</i>PAYS $${RB.nightPay(R, d)} <small>${R.char === 'salesman' ? 'NO POWER BONUS' : '+ POWER BONUS'}</small></em>`); };
     el.innerHTML = `<div class="ehd"><div><div class="k">ROCK BOTTOM · ${DIFF[R.diff].n} · ROUND ${R.round}</div><h2>${R.doorOffer.length === 4 ? 'FOUR' : 'THREE'} DOORS</h2></div><div class="cash">$${R.money}</div></div>
-      <p class="sub">The hall ends in doors. Each one leads somewhere a little different tonight. ${hide ? '<b>You can\'t read them.</b> Pick one and hope.' : 'Pick the one you can live with.'}</p>
-      <div class="rbDoors n${R.doorOffer.length}">${R.doorOffer.map((d, i) => `<button type="button" class="rbdr" data-i="${i}" style="--g:${RB.DOORS[d.style].g};--a:${RB.DOORS[d.style].a}">${doorSvg(d.style, d.plain, i)}<div class="rbdt"><b>${esc(d.n)}</b>${d.plain ? '<span class="pl">Nothing written on it. Nothing changes tonight.</span>' : hide ? '<span class="hid">? ? ?</span>' : d.mods.map((m) => `<span class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(RB.modTxt(m))}</span>`).join('')}</div><kbd>${i + 1}</kbd></button>`).join('')}</div>
+      <p class="sub">The hall ends in doors. Each one leads somewhere a little different tonight, and the worse the night behind it, the more it pays. ${hide ? '<b>You can\'t read them.</b> Pick one and hope.' : 'Pick the one you can live with.'}</p>
+      <div class="rbDoors n${R.doorOffer.length}">${R.doorOffer.map((d, i) => `<button type="button" class="rbdr" data-i="${i}" style="--g:${RB.DOORS[d.style].g};--a:${RB.DOORS[d.style].a}">${doorSvg(d.style, d.plain, i)}<div class="rbdt"><b>${esc(d.n)}</b>${payTag(d)}${d.plain ? '<span class="pl">Nothing written on it. Nothing changes tonight.</span>' : hide ? '<span class="hid">? ? ?</span>' : d.mods.map((m) => `<span class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(RB.modTxt(m))}</span>`).join('')}</div><kbd>${i + 1}</kbd></button>`).join('')}</div>
       <div class="ebtns"><button type="button" class="btn" data-a="quit">SAVE & QUIT</button></div><p class="keys">KEYS · 1–${R.doorOffer.length} OPEN A DOOR</p>`;
     el.querySelectorAll('.rbdr').forEach((b) => (b.onclick = () => open(+b.dataset.i)));
     el.querySelector('[data-a="quit"]').onclick = () => E.quit();
@@ -570,7 +601,7 @@ const RB = (() => {
       const dm = RB.sumMods(d); let note = '';
       if (dm.cash) { R.money = Math.max(0, R.money + dm.cash); note += (dm.cash > 0 ? '+$' : '−$') + Math.abs(dm.cash) + ' '; }
       if (dm.perk) { const p = RB.perkPool(R, 1)[0]; if (p) { R.rbp = (R.rbp || []).concat(p); note += 'PERK: ' + RB.PK.find((x) => x.id === p).n.toUpperCase(); } }
-      if (hide && d.mods.length) b.querySelector('.rbdt').innerHTML = `<b>${esc(d.n)}</b>` + d.mods.map((m) => `<span class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(RB.modTxt(m))}</span>`).join('');
+      if (hide && d.mods.length) b.querySelector('.rbdt').innerHTML = `<b>${esc(d.n)}</b><em class="rbPay t-${RB.tierOf(d.pay).k}"><i>${RB.tierOf(d.pay).n}</i>PAYS $${RB.nightPay(R, d)} <small>THEN THE COIN</small></em>` + d.mods.map((m) => `<span class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(RB.modTxt(m))}</span>`).join('');
       if (note) { const t = document.createElement('div'); t.className = 'rbNote'; t.textContent = note.trim(); b.appendChild(t); }
       X.save(); setTimeout(() => FADE.to(1, 0.5).then(() => { el.hidden = true; el.classList.remove('chosen'); if (E.on) E.pick(); }), hide ? 1500 : 900);
     }
@@ -591,7 +622,7 @@ const RB = (() => {
       return `<button type="button" class="epc rbl${on ? ' on' : ''}" data-id="${id}" data-how="${id}" style="animation-delay:${i * 0.04}s"><div class="rbli"><img src="${portraits[id] || ''}" alt=""><span class="ai">AI ${ai}</span>${on ? '<i class="ck">✓</i>' : ''}</div><div class="nm">${esc(d.name)}</div><div class="wh">${esc(d.where || '')}</div><div class="ds">${esc(scout ? d.how : d.desc)}</div><div class="rf">${esc(d.ref || '')}</div></button>`; };
     const chips = R.roster.map((id) => `<button type="button" class="chip${R.tok.banish ? ' can' : ''}" data-ban="${id}" data-how="${id}"><img src="${portraits[id] || ''}" alt=""></button>`).join('');
     el.innerHTML = `<div class="ehd"><div><div class="k">ROCK BOTTOM · ${DIFF[R.diff].n} · ROUND ${R.round} · ${esc(RB.CHBY[R.char].n.toUpperCase())}</div><h2>${need === 1 ? 'CHOOSE ONE' : 'CHOOSE ' + need} OF ${n}</h2></div><div class="cash">$${R.money}</div></div>
-      ${dm.length ? `<div class="rbDm"><b>${esc(R.door.n)}</b>${dm.map((m) => `<span class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(RB.modTxt(m))}</span>`).join('')}</div>` : ''}
+      ${R.door ? `<div class="rbDm"><b>${esc(R.door.n)}</b><span class="py">TONIGHT PAYS $${RB.nightPay(R, R.door)}${R.char === 'gambler' ? ' · THEN THE COIN' : ''}</span>${dm.map((m) => `<span class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(RB.modTxt(m))}</span>`).join('')}</div>` : ''}
       <p class="sub">Whatever you choose joins tonight at AI ${ai} and stays for the rest of the run. <span class="dim">(Hover or tap a card to see how to survive it.)</span></p>
       <div class="rbGrid" style="--c:${colsFor(n)};--cs:${colsSmall(n)}">${R.offer.map(card).join('')}</div>
       <div class="eroster"><span class="k">YOUR ROSTER · ${R.roster.length}${R.tok.banish ? ' · CLICK ONE TO BANISH (' + R.tok.banish + ')' : ''}${(R.rbp || []).length ? ' · PERKS: ' + R.rbp.map((p) => esc((RB.PK.find((x) => x.id === p) || {}).n || p)).join(', ') : ''}</span><div class="chips">${chips || '<em>empty</em>'}</div></div>
@@ -744,6 +775,9 @@ const RB = (() => {
 .rbdr.open .rbLeaf{transform:perspective(600px) rotateY(-78deg)}.rbdr.open{border-color:var(--g);box-shadow:0 0 40px var(--g)}.rbDoors.chosen .rbdr:not(.open){opacity:.25;filter:grayscale(1);transition:opacity .5s}
 .rbGlowP{animation:rbGlow 2.4s ease-in-out infinite}
 .rbdt{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;border-top:3px solid var(--a);text-align:left;min-height:96px}.rbdt b{font-weight:400;font-size:22px;letter-spacing:1px;color:var(--g)}
+.rbdt .rbPay{font-style:normal;font-family:var(--osd);font-size:19px;letter-spacing:1px;color:#ffe27a;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 2px}.rbdt .rbPay i{font-style:normal;font-size:13px;letter-spacing:2px;padding:1px 7px;border:1px solid currentColor;border-radius:3px}.rbdt .rbPay small{font-size:12px;color:#a89a7a;letter-spacing:.5px}
+.rbdt .t-safe i{color:#8ad8ff}.rbdt .t-fair i{color:#e8dcb0}.rbdt .t-risky i{color:#ff8a6a;background:rgba(255,80,40,.12)}
+#endPick .rbDm .py{color:#ffe27a;letter-spacing:1px}
 .rbdt span{font-family:var(--osd);font-size:16px;letter-spacing:.5px}.rbdt .gd{color:#8aff8a}.rbdt .bd{color:#ff8a7a}.rbdt .pl{font-family:var(--doc);font-size:13px;color:#a89a7a}.rbdt .hid{font-size:26px;letter-spacing:8px;color:#c8bca0}
 .rbdr kbd{position:absolute;left:8px;top:8px;font-family:var(--osd);font-size:16px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.4);padding:0 6px}
 .rbNote{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);border:1px solid var(--g);color:#fff;font-size:18px;padding:4px 10px;white-space:nowrap;animation:rise .3s ease-out}

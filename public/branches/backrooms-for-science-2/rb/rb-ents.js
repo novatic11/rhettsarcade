@@ -622,7 +622,7 @@
       if (!e.st.on) { if ((e.st.cd -= dt) <= 0) { e.st.on = 1; e.st.t = 10; const R = ENDLESS.run, pay = (40 + 10 * ((R && R.round) || 1)) * (P('kinglink') ? 2 : 1); e.st.pay = pay;
         const el = UI.el('king', 'rbKing', `<div class="crest">♛</div><b>YOU ARE INVITED</b><p>The King requests your company at dinner tonight.</p><div class="kb"><button type="button" data-k="y">ACCEPT · +$${pay}</button><button type="button" data-k="n">DECLINE</button></div><div class="kt"><i></i></div>`);
         const done = () => { e.st.on = 0; UI.rm('king'); e.st.cd = H.lv(e, 55, 28) * U.rand(0.7, 1.3); };
-        el.querySelector('[data-k="y"]').onclick = () => { if (G.state !== 'playing') return; if (ENDLESS.run) ENDLESS.run.money += pay; boost(2, 0, e); G.toast('+$' + pay + ' · THE GUESTS ARE HUNGRY (+2 AI)', 2.4); AU.chime(); done(); };
+        el.querySelector('[data-k="y"]').onclick = () => { if (G.state !== 'playing') return; if (ENDLESS.on && ENDLESS.run) ENDLESS.run.money += pay; boost(2, 0, e); G.toast('+$' + pay + ' · THE GUESTS ARE HUNGRY (+2 AI)', 2.4); AU.chime(); done(); };
         el.querySelector('[data-k="n"]').onclick = () => { if (G.state !== 'playing') return; AU.tone({ freq: 200, dur: 0.2, gain: 0.05, type: 'triangle' }); done(); };
         bell(0); } return; }
       const el = document.getElementById('rbx-king'); UI.vis(el, monUp()); if (el) el.querySelector('.kt i').style.width = (e.st.t * 10) + '%';
@@ -894,7 +894,7 @@
     desc: 'A hotel bellhop whose face never quite settles. A bell dings, and he waits in your doorway with his hand out.',
     how: 'Press T (or click TIP) to tip him from your run cash before he loses patience. Stiff him and he helps himself to an item, an almond water, or your power.',
     init(e) { e.st.cd = H.lv(e, 50, 24) + 12; e.st.on = 0; },
-    tip(e) { const R = ENDLESS.run; if (!e.st.on || !R) return; if (R.money < e.st.amt) { G.toast('NOT ENOUGH CASH', 1.2); return; } R.money -= e.st.amt; AU.chime(); G.toast('TIPPED $' + e.st.amt, 1.4); leave(e); },
+    tip(e) { const R = ENDLESS.on && ENDLESS.run; if (!e.st.on) return; if (R) { if (R.money < e.st.amt) { G.toast('NOT ENOUGH CASH', 1.2); return; } R.money -= e.st.amt; } /* a custom night has no wallet: the tip is on the house */ AU.chime(); G.toast('TIPPED $' + e.st.amt, 1.4); leave(e); },
     update(e, dt, t) {
       const m = e.model;
       if (!e.st.on) { m.visible = false; UI.rm('tip'); if ((e.st.cd -= dt) <= 0) { e.st.on = 1; e.st.side = rside(); e.st.t = 8; const R = ENDLESS.run; e.st.amt = Math.round((15 + 5 * ((R && R.round) || 1)) * (P('tipjar') ? 0.5 : 1)); bell(sideP(e.st.side)); const el = UI.el('tip', 'rbTip', `<small>THE BELLHOPPER · ${SIDE[e.st.side]} DOOR</small><button type="button">TIP $${e.st.amt} (T)</button><div class="kt"><i></i></div>`); el.querySelector('button').onclick = () => this.tip(e); } return; }
@@ -1011,7 +1011,7 @@
     cleanup(e) { const el = document.getElementById('rbSunky'); if (el) el.remove(); const mk = document.getElementById('rbMilk'); if (mk) mk.remove(); clearInterval(e._skw); },
   }, { style: 'reveal', pitch: 1.4, fx: 'none' }, 80);
   function sunkyIn(e) {
-    e.st.on = 1; e.st.h = 0; e.st.T = e.st.t = H.lv(e, 15, 8); e.st.cr = 0;
+    e.st.on = 1; e.st.h = 0; e.st.T = e.st.t = H.lv(e, 15, 8) * 1.3; /* 19.5 s at AI 1 down to 10.4 s at AI 20 */ e.st.cr = 0;
     let el = document.getElementById('rbSunky'); if (el) el.remove();
     el = document.createElement('div'); el.id = 'rbSunky';
     el.innerHTML = '<div class="sm"><div class="lbl">HOLD ON SUNKY</div><div class="bar"><b></b></div><div class="tl"><i></i></div></div><img src="rb/sunky.png" alt="Sunky eating cereal" draggable="false">';
