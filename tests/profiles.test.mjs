@@ -37,8 +37,8 @@ test('usernames are checked for length, characters and manners',()=>{
  assert.match(usernameProblem('sh1thead'),/friendlier/);assert.equal(usernameProblem('ClassicGamer'),'');assert.equal(usernameProblem('Bassist'),'');
 });
 test('every shop item and catalog reward is defined',()=>{
- // 100 themes in all (6 free + 94 in the Shop) and 500 profile pictures to buy.
- assert.equal(SHOP.filter(i=>i.kind==='theme').length+6,100);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,500);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
+ // 300 themes in all (6 free + 294 in the Shop) and 1500 profile pictures to buy, each its own subject.
+ assert.equal(SHOP.filter(i=>i.kind==='theme').length+6,300);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,1500);assert.equal(new Set(SHOP.filter(i=>i.kind==='pfp').map(i=>i.name)).size,1500);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
  assert.ok(SHOP.some(i=>i.name==='Liminal'));
  for(const item of SHOP.filter(i=>i.kind==='pfp'))assert.ok(fs.existsSync(new URL('../public/pfps/'+item.pfp+'.svg',import.meta.url)),item.pfp);
  assert.ok(catalogs.achievements.has('first-launch'));assert.ok(catalogs.achievements.size>60);assert.ok(catalogs.quests.size>20);
@@ -94,6 +94,12 @@ test('profiles: usernames, rewards once, quest limits, shop and avatars',async()
  const after=(await profile('me',null,a.cookie)).data.profile;assert.equal(after.tokens,total-cheap.price);assert.deepEqual(after.items,[cheap.id]);
  assert.equal((await profile('avatar',{avatar:pic},a.cookie)).data.profile.avatar,pic);
  assert.equal((await profile('buy',{item:'theme:nope'},a.cookie)).status,404);
+ // A picture retired as a style copy still counts: its owner gets the kept picture instead.
+ const vaultId=DB.sql.prepare('SELECT vault_id FROM arcade_profile_items LIMIT 1').get().vault_id;
+ DB.sql.prepare('INSERT INTO arcade_profile_items (vault_id,item_id,price,created_at) VALUES (?,?,?,?)').run(vaultId,'pfp:neon-kitty',120,Date.now());
+ const kept=(await profile('me',null,a.cookie)).data.profile;assert.ok(kept.items.includes('pfp:sticker-cat'));assert.ok(!kept.items.includes('pfp:neon-kitty'));
+ assert.equal((await profile('avatar',{avatar:'neon-kitty'},a.cookie)).data.profile.avatar,'sticker-cat');
+ if(inStock('pfp:sticker-cat'))assert.equal((await profile('buy',{item:'pfp:sticker-cat'},a.cookie)).status,409);
  // Other origins can't use the profile API.
  const r=await handleProfile(new Request(origin+'/api/saves/profile/me',{headers:{origin:'https://evil.example',cookie:a.cookie}}),env,catalogs);assert.equal(r.status,403);
  DB.sql.close();

@@ -82,7 +82,7 @@ const ids=new Set();
 for(const s of THEMES){
  if(ids.has(s.id))throw new Error('duplicate '+s.id);ids.add(s.id);
  const v=tokens(s);
- for(const [fg,bg,label] of [[v['--text'],s.bg,'text/bg'],[v['--text'],v['--surface'],'text/surface'],[v['--primary-text'],v['--primary-bg'],'primary']])if(contrast(fg,bg)<4.5)console.warn(`contrast ${s.id} ${label} ${contrast(fg,bg).toFixed(2)}`);
+ for(const [fg,bg,label] of [...(s.panelMain?[]:[[v['--text'],s.bg,'text/bg']]),[v['--text'],v['--surface'],'text/surface'],[v['--primary-text'],v['--primary-bg'],'primary']])if(contrast(fg,bg)<4.5)console.warn(`contrast ${s.id} ${label} ${contrast(fg,bg).toFixed(2)}`);
  fs.writeFileSync(path.join(out,s.id+'.css'),css(s));
 }
 for(const f of fs.readdirSync(out))if(f.endsWith('.css')&&!ids.has(f.slice(0,-4)))fs.unlinkSync(path.join(out,f));

@@ -1,5 +1,18 @@
 [
   {
+    "id": "shop-tripled",
+    "gameId": null,
+    "date": "2026-12-13T18:15:57.263Z",
+    "title": "Three times the Shop",
+    "summary": "The Shop now has 300 themes and 1,500 profile pictures, and every picture is an original of its own.",
+    "changes": [
+      "200 new original themes, from Tide Pool and Night Market to Felt Board, Rose Window and Bioluminescent Bay.",
+      "Over 1,300 new profile pictures: creatures, robots, planets, starships, crests, masks, potions and gems, each one of a kind.",
+      "No more look-alikes: 327 pictures that were the same subject in another style are retired. If you owned one, you now own the version that stayed, and your profile picture switched over by itself.",
+      "Two new picture styles, Flat vector and Papercut."
+    ]
+  },
+  {
     "id": "cargo-swing-refresh",
     "gameId": "cargo-swing",
     "date": "2026-12-10T22:36:21.505Z",

@@ -191,7 +191,7 @@ export function renderShop({root}){
  themeSection.append(themeGrid);root.append(themeSection);
  // Today's profile pictures.
  const pfpSection=el('section','shop-section shop-pfp-section');
- pfpSection.append(el('h2','','Today’s profile pictures'),el('p','shop-section-note','Ten pictures to show off in the online list. Pictures you own are always on your Profile.'));
+ pfpSection.append(el('h2','','Today’s profile pictures'),el('p','shop-section-note','Twenty pictures to show off in the online list. Pictures you own are always on your Profile.'));
  const grid=el('div','shop-grid shop-pfps');
  for(const item of stock.pfps.map(shopItem).filter(Boolean)){
   const box=el('article','shop-card'+(p?.items.includes(item.id)?' shop-owned-card':'')),img=el('img','shop-pfp');img.src=pfpSrc(item.pfp);img.alt=item.name+' profile picture';img.width=160;img.height=160;img.loading='lazy';
