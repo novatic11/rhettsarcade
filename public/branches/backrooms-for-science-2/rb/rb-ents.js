@@ -40,9 +40,18 @@
   const busyPhone = (e) => G.ents.some((x) => x !== e && !x.sleep && x.st.ring); // one phone threat at a time
   const note = (why, e) => { if (RBE.log) RBE.log.push({ t: G.t, why, id: e && e.id }); };
   RBE.note = note;
-  // temporary AI boosts that undo themselves exactly
-  const boost = (n, secs, except) => { const list = []; G.ents.forEach((x) => { if (x === except) return; const d = Math.max(0, Math.min(n, 20 - x.ai)); x.ai += d; list.push([x, d]); }); if (secs > 0) RBE.after(secs, () => list.forEach(([x, d]) => { if (G.ents.includes(x)) x.ai = Math.max(1, x.ai - d); })); return list; };
+  // temporary AI boosts that undo themselves exactly. While an entity is Awakened its real AI waits in x._awk,
+  // so a boost that lands (or wears off) during the window changes the real AI, not the borrowed 20.
+  const aiOf = (x) => x._awk || x;
+  const boost = (n, secs, except) => { const list = []; G.ents.forEach((x) => { if (x === except) return; const o = aiOf(x), d = Math.max(0, Math.min(n, 20 - o.ai)); o.ai += d; list.push([x, d]); }); if (secs > 0) RBE.after(secs, () => list.forEach(([x, d]) => { if (G.ents.includes(x)) { const o = aiOf(x); o.ai = Math.max(1, o.ai - d); } })); return list; };
   RBE.boost = boost;
+  // Awakened (tgochi starving): everything but `except` runs at AI 20 for `secs`. Awakening again while it lasts restarts the clock.
+  const awaken = (secs, except) => {
+    const tok = (RBE.awk = (RBE.awk || 0) + 1);
+    G.ents.forEach((x) => { if (x === except) return; if (!x._awk) x._awk = { ai: x.ai }; x.ai = 20; });
+    RBE.after(secs, () => { if (RBE.awk !== tok) return; G.ents.forEach((x) => { if (x._awk) { x.ai = x._awk.ai; delete x._awk; } }); });
+  };
+  RBE.awaken = awaken;
 
   /* ---------------------------------------------------------------- an overlay layer for screen-space threats */
   const UI = (RBE.UI = {
@@ -766,7 +775,7 @@
       },
       cleanup() { UI.rm('simon'); if (G.mon) G.mon.locked = 0; },
     }, { style: 'lunge', pitch: 1.5, fx: 'giggle' }, 80);
-    function end(e, ok) { e.st.on = 0; UI.rm('simon'); G.mon.locked = 0; e.st.cd = H.lv(e, 60, 26) * U.rand(0.7, 1.3); if (ok) { G.power = Math.min(G.powerMax || 100, G.power + 5); G.toast('SOLVED · +5% POWER', 1.8); AU.chime(); } else { G.ents.forEach((x) => (x.ai = Math.min(20, x.ai + 1))); G.toast('WRONG · EVERYTHING IS 1 AI ANGRIER', 2.2); AU.sting(0.2); } }
+    function end(e, ok) { e.st.on = 0; UI.rm('simon'); G.mon.locked = 0; e.st.cd = H.lv(e, 60, 26) * U.rand(0.7, 1.3); if (ok) { G.power = Math.min(G.powerMax || 100, G.power + 5); G.toast('SOLVED · +5% POWER', 1.8); AU.chime(); } else { boost(1, 0, null); G.toast('WRONG · EVERYTHING IS 1 AI ANGRIER', 2.2); AU.sting(0.2); } }
   })();
 
   /* CHRONO-WISPS (Entity 78) · if one reaches you, it takes time back */
@@ -830,7 +839,7 @@
   D({
     id: 'tgochi', name: 'tgochi.exe', ref: 'Entity 106 · Backrooms Wiki', where: 'Monitor',
     desc: 'A pocket virtual pet that lives on your monitor and insults you. It never dies. It just gets everything else angry when it is hungry.',
-    how: 'Feed it on the monitor before its hunger bar empties (about every 35 seconds). If it starves, everything is 2 AI angrier for 25 seconds.',
+    how: 'Feed it on the monitor before its hunger bar empties (about every 35 seconds). If it starves, everything else is Awakened: AI 20 for 25 seconds.',
     SAY: ['feed me, idiot', 'u smell like carpet', 'im STARVING', 'nobody is coming for u', 'lol ur power is low', 'FOOD. NOW.'],
     init(e) {
       e.st.h = 100; e.st.say = 0;
@@ -844,7 +853,7 @@
       const el = e.ui; UI.vis(el, monUp()); el.querySelector('.hb b').style.width = Math.max(0, e.st.h) + '%'; el.classList.toggle('hot', e.st.h < 30);
       if ((e.st.say -= dt) <= 0) { e.st.say = 5; el.querySelector('span').textContent = e.st.h < 40 ? U.pick(this.SAY.slice(0, 3)) : U.pick(this.SAY); }
       if (e.st.h < 25 && Math.floor(t * 2) !== Math.floor((t - dt) * 2) && !monUp()) AU.tone({ freq: 2093, dur: 0.05, gain: 0.025, type: 'square' });
-      if (e.st.h <= 0) { e.st.h = 60; boost(2, 25, e); G.toast('TGOCHI STARVED · EVERYTHING IS ANGRIER', 2.2); [1046, 784, 523].forEach((f, i) => AU.tone({ freq: f, dur: 0.15, gain: 0.05, type: 'square', delay: i * 0.12 })); }
+      if (e.st.h <= 0) { e.st.h = 60; awaken(25, e); G.toast('TGOCHI STARVED · EVERYTHING IS AWAKENED (AI 20)', 2.6); el.querySelector('span').textContent = 'they r AWAKE now'; e.st.say = 5; [1046, 784, 523].forEach((f, i) => AU.tone({ freq: f, dur: 0.15, gain: 0.05, type: 'square', delay: i * 0.12 })); }
     },
     cleanup() { UI.rm('pet'); },
   }, { style: 'lunge', pitch: 2.0, fx: 'squeak' }, 70);
