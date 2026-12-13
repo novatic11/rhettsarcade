@@ -648,10 +648,16 @@
         bell(0); } return; }
       const el = document.getElementById('rbx-king'); UI.vis(el, monUp()); if (el) el.querySelector('.kt i').style.width = (e.st.t * 10) + '%';
       if (!monUp() && Math.floor(e.st.t) !== Math.floor(e.st.t - dt) && e.st.t < 6) AU.tone({ freq: 1568, dur: 0.1, gain: 0.02, type: 'sine' });
-      if ((e.st.t -= tkm(dt)) <= 0) { e.st.on = 0; UI.rm('king'); G.power = Math.max(0.5, G.power - 10); G.toast('THE KING IS INSULTED · −10% POWER', 2.2); e.st.cd = H.lv(e, 55, 28) * U.rand(0.7, 1.3); }
+      if ((e.st.t -= kingCovered(el) ? 0 : tkm(dt)) <= 0) { e.st.on = 0; UI.rm('king'); G.power = Math.max(0.5, G.power - 10); G.toast('THE KING IS INSULTED · −10% POWER', 2.2); e.st.cd = H.lv(e, 55, 28) * U.rand(0.7, 1.3); }
     },
     cleanup() { UI.rm('king'); },
   }, { style: 'reveal', pitch: 0.5, fx: 'rumble' }, 90);
+
+  // the King's clock waits while another panel (the puzzle, the hotel ad) sits on top of both of his buttons
+  function kingCovered(el) {
+    if (!el || !monUp() || el.hidden || el.style.display === 'none') return false;
+    return [...el.querySelectorAll('[data-k]')].every((b) => { const r = b.getBoundingClientRect(); if (!r.width) return false; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && !el.contains(hit); });
+  }
 
   /* THE MEMORY WYRM (Entity 42) · when it surfaces, every sound you make counts */
   D({

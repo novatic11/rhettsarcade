@@ -529,11 +529,25 @@ const RB = (() => {
       <div class="rbwEnd">${['THE AFTERMATH', 'THE GAME MASTER', 'THE PHONE', 'THE BREACH'].map((t, i) => `<span class="${i < n ? 'on' : ''}">${i < n ? '■' : '□'}</span>`).join('')}<em>${n} / 4 ENDINGS</em></div>
       <div class="rbwBtns"><button type="button" class="btn" data-w="abort">ABORT</button><button type="button" class="begin" data-w="go">CONTINUE ANYWAY</button></div></div>`;
     q$('#app').appendChild(w); blip(330);
-    const close = () => w.remove();
+    let close = () => w.remove();
     w.querySelector('[data-w="abort"]').onclick = () => { close(); blip(400); };
     w.querySelector('[data-w="go"]').onclick = () => { close(); blip(880); RB.open(true); };
     setTimeout(() => w.querySelector('[data-w="go"]').focus(), 30);
-    w.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } }, true);
+    // the dialog owns the keyboard: Esc aborts, ← → / Tab move between the two buttons, Enter/Space press the focused one natively.
+    // Nothing reaches the title menu behind it (which used to reopen this warning on Enter, and moved its cursor on the arrows).
+    const bs = [...w.querySelectorAll('button')];
+    const onKey = (ev) => {
+      if (!document.body.contains(w)) { removeEventListener('keydown', onKey, true); return; }
+      ev.stopPropagation();
+      if (ev.key === 'Escape') { ev.preventDefault(); close(); blip(400); return; }
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'a', 'd', 'A', 'D'].includes(ev.key)) {
+        ev.preventDefault(); const i = bs.indexOf(document.activeElement); const back = ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' || ev.key === 'a' || ev.key === 'A' || (ev.key === 'Tab' && ev.shiftKey);
+        bs[(i < 0 ? bs.length - 1 : i + (back ? -1 : 1) + bs.length) % bs.length].focus(); blip(600); return;
+      }
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); const b = bs.includes(document.activeElement) ? document.activeElement : bs[bs.length - 1]; b.click(); }
+    };
+    addEventListener('keydown', onKey, true);
+    const close0 = close; close = () => { removeEventListener('keydown', onKey, true); close0(); };
   }
   function render() {
     const el = ov('rbScr'), st = RB.stats(), sv = RB.saved(), c = RB.CHBY[sel], unl = RB.unlocked(c, st);
@@ -616,7 +630,7 @@ const RB = (() => {
   const colsSmall = (n) => (n % 3 === 0 ? 3 : n % 2 === 0 ? 2 : 1);
   RB.colsFor = colsFor;
   RB.renderPick = (pk) => {
-    const R = E.run, el = X.overlay('endPick'), scout = !!R.lv.scout, need = R.need, done = pk.length >= need, n = R.offer.length, ai = RB.aiNow(R), keepY = el.scrollTop; E._sel = pk;
+    const R = E.run, el = X.overlay('endPick'), scout = !!R.lv.scout, need = R.need, done = pk.length >= need, n = R.offer.length, ai = RB.aiNow(R), okey = R.round + ':' + R.offer.join(), keepY = el.dataset.okey === okey ? el.scrollTop : 0; el.dataset.okey = okey; E._sel = pk;
     const dm = (R.door && R.door.mods) || [];
     const card = (id, i) => { const d = RB.DEF[id] || ENT.find((x) => x.id === id), on = pk.includes(id);
       return `<button type="button" class="epc rbl${on ? ' on' : ''}" data-id="${id}" data-how="${id}" style="animation-delay:${i * 0.04}s"><div class="rbli"><img src="${portraits[id] || ''}" alt=""><span class="ai">AI ${ai}</span>${on ? '<i class="ck">✓</i>' : ''}</div><div class="nm">${esc(d.name)}</div><div class="wh">${esc(d.where || '')}</div><div class="ds">${esc(scout ? d.how : d.desc)}</div><div class="rf">${esc(d.ref || '')}</div></button>`; };
@@ -712,7 +726,7 @@ const RB = (() => {
     const R = E.run; E.phase = 'rbwake'; const el = ov('rbWake');
     const st = RB.bump('ends'); RB.checkUnlocks(); const by = st.endBy || {}; by[R.char] = (by[R.char] || 0) + 1; const s2 = RB.stats(); s2.endBy = by; U.store.set('rbStats', s2);
     if (typeof ACH !== 'undefined') { ACH.give('rbbottom'); if (R.diff === 'vhard' || R.diff === 'extreme') ACH.give('rbhard'); }
-    const names = R.roster.map((id) => esc((RB.DEF[id] || {}).name || id)).join(' · ');
+    const names = R.roster.map((id) => esc((RB.DEF[id] || ENT.find((x) => x.id === id) || {}).name || id)).join(' · ');
     const nu = RB.fresh.splice(0).map((id) => RB.CHBY[id].n.toUpperCase());
     el.innerHTML = `<div class="wkScene">${sceneSvg()}</div><div class="wkLid t"></div><div class="wkLid b"></div>
       <div class="wkTx"><p class="l1">You wake up on the grass.</p><p class="l2">It's morning. Birds. Cold dew on your face. The hum is gone.</p><p class="l3">Behind you, Halvard Lab 4 looks exactly the way you left it.</p></div>

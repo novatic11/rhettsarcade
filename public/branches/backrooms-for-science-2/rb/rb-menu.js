@@ -310,6 +310,15 @@
 .rhPlaque{margin-left:auto;padding:6px 10px;border-radius:3px;background:#e8dcb0;color:#3a2a10;font:10px/1.25 var(--doc);letter-spacing:1.5px;text-align:center;box-shadow:inset 0 0 0 1px #8a7a4a,0 1px 2px rgba(0,0,0,.5);transform:rotate(-2deg)}.rhPlaque b{font-size:13px;color:#8a1a10}
 .rhKeys{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font:12px var(--doc);letter-spacing:3px;color:rgba(232,216,170,.45)}
 @media (max-height:720px){.rhT,.rhT span{font-size:46px}.rhDial{width:170px}.rhB .lb small{display:none}.rhPanel{padding:16px 24px}}
+@supports (height:100dvh){.rhPanel{max-height:calc(100dvh - 54px)}}
+/* phones: the whole lift fits on one screen, SURFACE included, and the keyboard hint goes away */
+@media (max-width:520px){.rhPanel{padding:14px 16px;max-height:calc(100vh - 20px)}.rhDial{width:150px}.rhDialL{font-size:10px;letter-spacing:2px}
+  .rhT{margin-top:6px;letter-spacing:3px}.rhT,.rhT span{font-size:44px}.rhSub{margin:6px 0 12px;font-size:9.5px;letter-spacing:1.5px}
+  .rhBtns{gap:8px}.rhB{gap:10px}.rhB .cap{flex-basis:46px;height:46px}.rhB .cap i{width:30px;height:30px}.rhB .lb{padding:8px 11px}.rhB .lb b{font-size:17px;letter-spacing:3px}.rhB .lb small{font-size:11.5px}
+  .rhFoot{margin-top:12px;padding-top:10px;gap:10px}.rhStop{flex-basis:54px;height:54px}.rhStop span{width:36px;height:36px}.rhPlaque{font-size:9px;padding:4px 7px}}
+@media (max-width:520px) and (max-height:760px){.rhB .lb small{display:none}}
+@supports (height:100dvh){@media (max-width:520px){.rhPanel{max-height:calc(100dvh - 20px)}}}
+@media (hover:none),(max-width:520px){.rhKeys{display:none}}
 /* the logbook */
 .rbLog{z-index:29;display:grid;place-items:center;background:rgba(0,0,0,.6);animation:rlIn .3s ease-out}@keyframes rlIn{from{opacity:0}to{opacity:1}}
 .rlBook{display:grid;grid-template-columns:1fr 1fr;width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 30px);overflow:auto;border-radius:6px;background:#3a2410;padding:12px;box-shadow:0 30px 80px #000;transform:rotate(-1deg)}
