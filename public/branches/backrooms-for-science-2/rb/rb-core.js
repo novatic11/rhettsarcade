@@ -232,7 +232,7 @@ const RB = (() => {
       R.need += (dm.pick || 0) + (R.char === 'noclipper' ? 1 : 0);
       if (R.char === 'director') R.need = Math.max(1, R.need - 1);
     }
-    const pool = IDS.filter((id) => !R.roster.includes(id));
+    const pool = ENT.map((d) => d.id).filter((id) => !R.roster.includes(id)); /* the 43 Rock Bottom entities and the original roster */
     if (!R.offer || !R.offer.length) {
       const size = R.round === 1 && !R.picked1 ? 12 : 4 + (R.char === 'megscout' ? 1 : 0) - (R.char === 'cartographer' ? 1 : 0) + (R.lv.wide || 0) + (dm.offer || 0);
       let n = Math.min(pool.length, Math.max(size, R.need + 2));
