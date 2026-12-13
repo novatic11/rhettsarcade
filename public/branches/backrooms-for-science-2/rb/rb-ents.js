@@ -351,24 +351,36 @@
   /* ATHENIAN DUCKS (Entity 27) · they waddle in through open doors and stay */
   D({
     id: 'ducks', name: 'Athenian Ducks', ref: 'Entity 27 · Backrooms Wiki', where: 'Either door',
-    desc: 'Small white ducks in bronze helmets. One quacks at a doorway every so often. If that door is open, it waddles in, costs you 5% power, and settles in to stay.',
-    how: 'Close the door when you hear quacking at it. Shine your flashlight on a duck in the office to shoo it out.',
-    init(e) { e.pool = [e.model]; for (let i = 1; i < 4; i++) { const m = MD.build('ducks'); m.visible = false; W.scene.add(m); e.pool.push(m); } e.st.cd = H.lv(e, 28, 11) + 6; e.inn = []; e.st.at = null; },
+    desc: 'Small white ducks in bronze helmets. One waddles up to a doorway and quacks. Leave that door open and it walks in, costs you 5% power, and pecks at your wiring (a little extra drain) until it gets bored and leaves, or you shoo it.',
+    how: 'Close the door or shine your light on a quacking duck to send it off. A duck in the office walks back out by itself after about half a minute, or straight away if you hold your flashlight on it.',
+    init(e) { e.pool = [e.model]; for (let i = 1; i < 3; i++) { const m = MD.build('ducks'); m.visible = false; W.scene.add(m); e.pool.push(m); } e.st.cd = H.lv(e, 28, 11) + 6; e.inn = []; e.st.at = null; },
     update(e, dt, t) {
       const free = () => e.pool.filter((m) => !e.inn.some((d) => d.m === m));
+      /* only spots in front of the desk: every duck in the office can be reached with the flashlight */
+      const spots = W.floorSpots.filter((p) => p.z < 0.6);
       if (e.st.at) {
-        const a = e.st.at, m = free()[0]; a.t -= dt; if (m) { const sp = W.nodes[H.doorNode(a.s)].slots[0]; m.position.copy(sp.p); m.rotation.set(0, sp.rot, 0); m.visible = true; }
+        const a = e.st.at, m = free()[0], sp = W.nodes[H.doorNode(a.s)].slots[0]; a.t -= dt;
+        if (m) { m.position.copy(sp.p); m.rotation.set(0, sp.rot, Math.sin(t * 9) * 0.1); m.visible = true; }
         if ((a.q -= dt) <= 0) { a.q = 1.1; quack(sideP(a.s)); }
-        if (a.t <= 0) { if (!H.closed(a.s) && m && !P('whistle')) { const p = U.pick(W.floorSpots).clone(); e.inn.push({ m, p, ph: Math.random() * 6, hit: 0 }); G.power = Math.max(0.5, G.power - 5); G.toast('A DUCK WADDLED IN · −5% POWER', 2); } else quack(sideP(a.s) * 0.6, 0.3); e.st.at = null; e.st.cd = H.lv(e, 30, 12) * U.rand(0.7, 1.3); }
-      } else if ((e.st.cd -= dt) <= 0 && e.inn.length < 4) { e.st.at = { s: rside(), t: H.lv(e, 5, 3), q: 0 }; }
+        const lit = m && H.beam(sp.p.clone().setY(0.35), 0.6, a.s);
+        if (lit) a.lit = (a.lit || 0) + dt;
+        if (H.closed(a.s) || (a.lit || 0) > 0.5) { quack(sideP(a.s) * 0.6, 0.3); e.st.at = null; e.st.cd = H.lv(e, 30, 12) * U.rand(0.7, 1.3); }
+        else if (a.t <= 0) {
+          if (m && !P('whistle')) { e.inn.push({ m, from: sp.p.clone(), p: U.pick(spots).clone(), w: 0, ph: Math.random() * 6, hit: 0, life: U.rand(24, 38) }); G.power = Math.max(0.5, G.power - 5); G.toast('A DUCK WADDLED IN · −5% POWER', 2); }
+          e.st.at = null; e.st.cd = H.lv(e, 30, 12) * U.rand(0.7, 1.3);
+        }
+      } else if ((e.st.cd -= dt) <= 0 && e.inn.length < 2) { e.st.at = { s: rside(), t: H.lv(e, 5, 3), q: 0 }; }
       e.inn = e.inn.filter((d) => {
-        const p = d.p.clone().add(V(Math.sin(t * 0.7 + d.ph) * 0.15, 0, Math.cos(t * 0.5 + d.ph) * 0.1)); stand(d.m, p); d.m.rotation.z = Math.sin(t * 9 + d.ph) * 0.12; G.drain += 0.018;
+        d.w = Math.min(1, d.w + dt / 2.2); /* it waddles from the doorway to its spot, where you can see it */
+        const home = d.from.clone().lerp(d.p, d.w), p = home.add(V(Math.sin(t * 0.7 + d.ph) * 0.15 * d.w, 0, Math.cos(t * 0.5 + d.ph) * 0.1 * d.w));
+        stand(d.m, p); d.m.rotation.z = Math.sin(t * 9 + d.ph) * 0.12; d.m.visible = true; G.drain += 0.018;
         if ((d.q = (d.q || 0) - dt) <= 0) { d.q = U.rand(4, 9); quack(p.x / 3); }
-        if (H.beam(p.clone().setY(0.3), 0.35)) { d.hit += dt; if (d.hit > 0.8) { d.m.visible = false; quack(p.x / 3); return false; } }
+        if (H.beam(p.clone().setY(0.3), 0.6)) d.hit += dt; else d.hit = Math.max(0, d.hit - dt * 0.5);
+        if (d.hit > 0.6 || (d.life -= dt) <= 0) { d.m.visible = false; quack(p.x / 3, 0.3); G.toast(d.hit > 0.6 ? 'SHOO! THE DUCK LEFT' : 'THE DUCK GOT BORED AND LEFT', 1.4); return false; }
         return true;
       });
-      free().forEach((m) => { if (!e.st.at || m !== free()[0]) m.visible = false; });
-      e.pool = e.pool; e.model.visible = e.inn.some((d) => d.m === e.model) || (e.st.at && free()[0] === e.model);
+      const door = e.st.at ? free()[0] : null;
+      free().forEach((m) => { if (m !== door) m.visible = false; });
     },
     cleanup(e) { (e.pool || []).slice(1).forEach((m) => W.scene.remove(m)); },
   }, { style: 'swarm', pitch: 1.8, fx: 'squeak' }, 60);

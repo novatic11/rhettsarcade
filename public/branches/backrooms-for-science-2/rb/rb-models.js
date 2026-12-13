@@ -58,6 +58,16 @@
     S.faceAt = hc.clone().add(V(0, 0, 0.1 * k)); S.faceK = k * 1.1;
     return H;
   }
+  // a hat on head bone b: a flat brim and a flat-topped crown, with an optional band
+  function hatOn(S, top, o) {
+    const { k, b = 'head', c = 0x141418, brim = 0.17, crown = 0.1, h = 0.07, band = null, pinch = false, tilt = 0 } = o;
+    S.ell(top.clone().add(V(0, 0.004 * k, 0)), [brim * k, 0.011 * k, brim * 0.94 * k], { b, c, k: 0.004 * k, r: 0.75, mt: 'cloth', rot: [tilt, 0, 0], late: true });
+    const cc = top.clone().add(V(0, h * 0.5 * k, 0));
+    S.box(cc, [crown * k, h * 0.5 * k, crown * 0.92 * k], { b, c, round: 0.03 * k, k: 0.006 * k, r: 0.75, mt: 'cloth', late: true });
+    if (pinch) [-1, 1].forEach((q) => S.ell(cc.clone().add(V(q * crown * 0.8 * k, h * 0.2 * k, crown * 0.55 * k)), [0.02 * k, 0.03 * k, 0.03 * k], { sub: true, b, c, k: 0.008 * k }));
+    S.ell(cc.clone().add(V(0, h * 0.5 * k, 0)), [crown * 0.7 * k, 0.012 * k, crown * 0.6 * k], { sub: true, b, c: shade(c, 0.8), k: 0.006 * k }); // the dent in the top
+    if (band) { const n = 48; for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, col = Array.isArray(band) ? band[Math.floor(i / 3) % band.length] : band; S.paint(col, 'box', [top.clone().add(V(Math.sin(a) * crown * 1.0 * k, 0.024 * k, Math.cos(a) * crown * 0.92 * k)), [0.012 * k, 0.014 * k, 0.03 * k]], { rot: [0, a, 0] }); } }
+  }
   // a glossy round eye with no lids, glowing a little
   const glowEye = (S, c, r, col, b, ei = 2) => { S.sph(c, r, { b, c: col, e: col, ei, r: 0.1, mt: 'gloss', late: true, k: 0.002 }); S.paint(0x050505, 'sph', [c.clone().add(V(0, 0, r * 0.8)), r * 0.42], { e: 0 }); };
   // a curved limb from a list of points with tapering radius
@@ -225,19 +235,27 @@
 
   // TRANSPORTERS (Entity 13) · a floating black coat and pork-pie hat, one eye under the brim, arms far too long
   B.transporter = (key) => {
-    const S = new Sculpt({ mat: { r: 0.7 } }); const coat = 0x0e0e12;
-    const H = human(S, { h: 2.0, skin: 0x080808, shirt: coat, pants: coat, sleeve: coat, longSleeve: true, forearm: coat, dress: true, lift: 0.35, armLen: 1.7, thin: 0.86, collar: true, collarC: 0x161620, handC: 0x1a1a1a, n: 0.2 });
-    const k = H.k, hc = H.hc;
-    S.ell(hc, [0.1 * k, 0.12 * k, 0.1 * k], { b: 'head', c: 0x030303, k: 0.02 * k, r: 0.9 });
-    // the hat
-    const top = hc.clone().add(V(0, 0.09 * k, 0));
-    S.cap(top, top.clone().add(V(0, 0.008 * k, 0)), 0.19 * k, 0.19 * k, { b: 'head', c: 0x18161c, k: 0.004 * k, r: 0.7, mt: 'cloth' });
-    S.cap(top.clone().add(V(0, 0.01 * k, 0)), top.clone().add(V(0, 0.075 * k, 0)), 0.11 * k, 0.1 * k, { b: 'head', c: 0x18161c, k: 0.01 * k, r: 0.7, mt: 'cloth' });
-    welt(S, surfRing(S, top.clone().add(V(0, 0.025 * k, 0)), V(0, 1, 0), 0, PI * 2, 18, 0.002 * k, V(0, 0, 1), 0.2), 0.008 * k, { b: 'head', c: 0x3a1a1a });
-    S.ell(top.clone().add(V(0, 0.08 * k, 0)), [0.09 * k, 0.012 * k, 0.08 * k], { sub: true, b: 'head', c: 0x101014, k: 0.01 * k });
-    glowEye(S, hc.clone().add(V(0, 0.01 * k, 0.085 * k)), 0.03 * k, 0xf0f0e8, 'head', 0.8);
-    // the coat hem trails away into wisps instead of legs
-    const R = rng(13); for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2, b0 = V(Math.cos(a) * 0.16 * k, 0.42 * k, Math.sin(a) * 0.13 * k); limb(S, [b0, b0.clone().add(V(Math.cos(a) * 0.04 * k, -0.15 * k - R() * 0.1 * k, Math.sin(a) * 0.04 * k)), b0.clone().add(V(Math.cos(a) * 0.05 * k, -0.3 * k - R() * 0.12 * k, Math.sin(a) * 0.05 * k))], 0.03 * k, 0.004 * k, { b: 'hips', c: coat, k: 0.02 * k }); }
+    // Entity 13: a light-swallowing black silhouette hovering 1.5 m up, no legs, one big black eye, arms ~3 m long
+    // with extra joints and spindly fingers, a long fraying coat and a pork-pie hat with a yellow-and-black check band
+    const S = new Sculpt({ mat: { r: 0.85 } }); const coat = 0x0b0b0e, skin = 0x050506, R = rng(13);
+    const H = human(S, { h: 2.0, skin, shirt: coat, pants: coat, sleeve: coat, longSleeve: true, forearm: coat, lift: 0.35, armLen: 1.75, thin: 0.8, legLen: 0.7, collar: true, collarC: 0x121216, handC: skin, fingers: 1.6, n: 0.15, plain: true, barefoot: true });
+    const k = H.k, hc = H.hc, hipY = H.hipY;
+    // the coat: from the chest it falls past where legs would be, wider at the bottom, the hem torn into strips
+    const hemY = 0.3 * k;
+    S.cap(V(0, hipY + 0.25 * k, 0), V(0, hipY, -0.01 * k), 0.17 * k, 0.17 * k, { b: 'hips', c: coat, k: 0.04 * k, mt: 'cloth' });
+    S.cap(V(0, hipY, -0.01 * k), V(0, hemY + 0.06 * k, -0.04 * k), 0.17 * k, 0.24 * k, { b: 'hips', c: coat, k: 0.05 * k, mt: 'cloth' });
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * PI * 2, rr = 0.23 * k, b0 = V(Math.sin(a) * rr, hemY + 0.08 * k, Math.cos(a) * rr * 0.85 - 0.04 * k), len = (0.1 + R() * 0.2) * k; limb(S, [b0, b0.clone().add(V(Math.sin(a) * 0.02 * k, -len * 0.55, Math.cos(a) * 0.02 * k)), b0.clone().add(V(Math.sin(a) * 0.035 * k + (R() - 0.5) * 0.03 * k, -len, Math.cos(a) * 0.03 * k))], 0.034 * k, 0.003 * k, { b: 'hips', c: coat, k: 0.012 * k, mt: 'cloth' }); }
+    // lapels down the front
+    [-1, 1].forEach((q) => S.cap(H.tor(q * 0.03 * k, H.torsoL * 0.95, 0.1 * k), V(q * 0.06 * k, hipY - 0.05 * k, 0.17 * k), 0.012 * k, 0.008 * k, { b: 'torso', c: 0x16161c, k: 0.006 * k, mt: 'cloth', late: true }));
+    // extra elbow joints on the overlong arms
+    ['armL', 'armR'].forEach((n) => { const fb = n === 'armL' ? 'foreL' : 'foreR'; [0.33, 0.66].forEach((t) => S.sph(lerpV(H.el[n], H.wr[n], t), 0.026 * k, { b: fb, c: skin, k: 0.008 * k })); });
+    // the head: smooth and black, one large glossy black eye with a dim red rim so it reads in the dark
+    S.ell(hc, [0.085 * k, 0.11 * k, 0.09 * k], { b: 'head', c: skin, k: 0.02 * k, r: 0.9 });
+    const eye = hc.clone().add(V(0, 0.005 * k, 0.07 * k));
+    S.ell(eye, [0.052 * k, 0.046 * k, 0.03 * k], { b: 'head', c: 0x3a0606, e: 0x8a1010, ei: 2.6, k: 0.004 * k, late: true });
+    S.ell(eye.clone().add(V(0, 0, 0.006 * k)), [0.038 * k, 0.034 * k, 0.03 * k], { b: 'head', c: 0x010101, r: 0.04, mt: 'gloss', k: 0.002 * k, late: true });
+    S.paint(0x9a9aa0, 'sph', [eye.clone().add(V(-0.012 * k, 0.012 * k, 0.033 * k)), 0.006 * k], { r: 0.05 });
+    hatOn(S, hc.clone().add(V(0, 0.062 * k, -0.005 * k)), { k, c: 0x0e0e12, brim: 0.16, crown: 0.095, h: 0.065, band: [0xe0b818, 0x0a0a0a] });
     S.faceAt = hc.clone().add(V(0, 0, 0.08 * k)); S.faceK = k;
     return S.build(key);
   };
@@ -262,18 +280,34 @@
 
   // ATHENIAN DUCKS (Entity 27) · a white duck in a little bronze crested helmet; they come in flocks
   B.ducks = (key) => {
-    const S = new Sculpt({ mat: { r: 0.8 }, smooth: 0.3 });
-    S.bone('torso', 'root', 0, 0.18, 0); S.bone('head', 'torso', 0, 0.3, 0.1);
-    S.set({ b: 'torso', c: 0xf4f2ea, k: 0.04, n: 0.15, mt: 'cloth' });
-    S.ell(V(0, 0.18, 0), [0.11, 0.1, 0.16]); S.ell(V(0, 0.2, -0.15), [0.06, 0.05, 0.07], { rot: [0.5, 0, 0] }); // body + tail
-    S.cap(V(0, 0.22, 0.1), V(0, 0.33, 0.13), 0.045, 0.04);
-    S.sph(V(0, 0.36, 0.13), 0.055, { b: 'head' });
-    S.ell(V(0, 0.35, 0.2), [0.03, 0.012, 0.04], { b: 'head', c: 0xf09a2a, r: 0.4, k: 0.01, mt: null });
-    [-1, 1].forEach((s) => { S.paint(0x101010, 'sph', [V(s * 0.04, 0.375, 0.165), 0.008]); S.ell(V(s * 0.09, 0.2, -0.01), [0.03, 0.06, 0.12], { rot: [0, 0, s * 0.3], k: 0.02, c: 0xe8e4d8 }); S.cap(V(s * 0.04, 0.1, 0.01), V(s * 0.04, 0.0, 0.03), 0.012, 0.01, { c: 0xf09a2a, mt: null, r: 0.5 }); S.ell(V(s * 0.04, 0.005, 0.06), [0.03, 0.006, 0.035], { c: 0xf09a2a, mt: null, r: 0.5 }); });
-    // the helmet and its crest
-    S.ell(V(0, 0.39, 0.12), [0.06, 0.04, 0.065], { b: 'head', c: 0xb07a2a, r: 0.25, mt: 'metal', k: 0.006, late: true });
-    S.ell(V(0, 0.45, 0.1), [0.008, 0.04, 0.08], { b: 'head', c: 0xb81a1a, n: 0.4, r: 0.9, k: 0.01, late: true });
-    S.faceAt = V(0, 0.36, 0.16); S.faceK = 0.35;
+    // Entity 27: small white ducks wearing bronze Athenian (Corinthian) helmets with a horsehair crest
+    const S = new Sculpt({ mat: { r: 0.8 }, smooth: 0.3 }); const white = 0xf4f2ea, bill = 0xe8902a, bronze = 0xa8742a;
+    S.bone('torso', 'root', 0, 0.16, 0); S.bone('head', 'torso', 0, 0.3, 0.12);
+    S.set({ b: 'torso', c: white, k: 0.04, n: 0.15, mt: 'cloth' });
+    // a long low duck body, breast forward, tail swept up
+    S.ell(V(0, 0.16, 0), [0.1, 0.085, 0.165]); S.ell(V(0, 0.15, 0.09), [0.085, 0.08, 0.08]);
+    S.ell(V(0, 0.21, -0.16), [0.05, 0.03, 0.06], { rot: [0.6, 0, 0] });
+    S.cap(V(0, 0.2, 0.12), V(0, 0.29, 0.13), 0.042, 0.036); // neck
+    S.sph(V(0, 0.33, 0.14), 0.048, { b: 'head' });
+    // a broad flat bill
+    S.ell(V(0, 0.315, 0.205), [0.03, 0.011, 0.045], { b: 'head', c: bill, r: 0.45, k: 0.012, mt: null });
+    S.ell(V(0, 0.307, 0.2), [0.026, 0.006, 0.04], { b: 'head', c: shade(bill, 0.85), r: 0.45, k: 0.004, mt: null });
+    [-1, 1].forEach((q) => {
+      S.paint(0x101010, 'sph', [V(q * 0.036, 0.342, 0.168), 0.0075]);
+      S.ell(V(q * 0.085, 0.18, -0.01), [0.028, 0.055, 0.12], { rot: [0.1, 0, q * 0.3], k: 0.02, c: 0xe6e2d6 }); // folded wings
+      S.cap(V(q * 0.04, 0.09, 0.02), V(q * 0.04, 0.0, 0.03), 0.011, 0.009, { c: bill, mt: null, r: 0.5 });
+      S.ell(V(q * 0.04, 0.005, 0.06), [0.032, 0.005, 0.038], { c: bill, mt: null, r: 0.5 }); // webbed foot
+    });
+    // the Corinthian helmet: a bronze shell over the crown and cheeks, a nose guard, eye openings
+    S.ell(V(0, 0.352, 0.125), [0.056, 0.048, 0.056], { b: 'head', c: bronze, r: 0.25, mt: 'metal', k: 0.006, late: true });
+    [-1, 1].forEach((q) => S.ell(V(q * 0.046, 0.318, 0.14), [0.014, 0.028, 0.03], { b: 'head', c: bronze, r: 0.25, mt: 'metal', k: 0.006, late: true })); // cheek guards
+    S.box(V(0, 0.345, 0.182), [0.005, 0.016, 0.005], { b: 'head', c: bronze, r: 0.25, mt: 'metal', round: 0.003, late: true }); // nose guard
+    [-1, 1].forEach((q) => S.ell(V(q * 0.036, 0.342, 0.172), [0.014, 0.01, 0.014], { sub: true, b: 'head', c: 0x101010, k: 0.003 }));
+    S.paint(0xd8a850, 'ell', [V(0, 0.385, 0.16), [0.03, 0.01, 0.03]], { r: 0.2 }); // a highlight on the bronze
+    // the horsehair crest: a stiff dark brush from brow to nape, not a comb
+    for (let i = 0; i < 15; i++) { const t = i / 14, z = 0.18 - t * 0.12, y = 0.392 + Math.sin(t * PI) * 0.012; S.cap(V(0, y, z), V(0, y + 0.05 + Math.sin(t * PI) * 0.015, z - 0.012), 0.0055, 0.0035, { b: 'head', c: 0x3a1a10, r: 0.95, n: 0.4, k: 0.004, late: true }); }
+    S.box(V(0, 0.395, 0.12), [0.006, 0.006, 0.06], { b: 'head', c: shade(bronze, 0.8), mt: 'metal', round: 0.003, late: true }); // crest holder
+    S.faceAt = V(0, 0.33, 0.17); S.faceK = 0.35;
     return S.build(key);
   };
 
@@ -433,17 +467,17 @@
 
   // MEN IN BLACK (Entity 190) · shapeshifters wearing the same black suit, sunglasses and a polite face
   B.mib = (key) => {
-    const S = new Sculpt({ mat: { r: 0.55 } }); const skin = 0xe0c4ae, suit = 0x0a0a0e;
+    // Entity 190: men in brand-new dark suits, sunglasses and fedoras; up close, wrongly smooth and cadaverous
+    const S = new Sculpt({ mat: { r: 0.55 } }); const skin = 0xd8c4b4, suit = 0x0a0a0e;
     const H = human(S, { h: 1.86, skin, shirt: suit, pants: suit, shoes: 0x050505, longSleeve: true, cuff: 0xffffff, collar: true, collarC: 0xffffff, tucked: true, shoulderW: 1.08, chest: 1.05 });
     face(S, H, { skin, iris: 0x2a2a2a, mouthW: 0.95 });
-    hairCap(S, H, 0x1a1410, { h: 0.85 });
     const k = H.k;
-    // sunglasses: two dark glossy lenses and a bridge
-    [-1, 1].forEach((s) => S.ell(fp(H, s * 0.034 * k, 0.012 * k, 0.01 * k), [0.026 * k, 0.017 * k, 0.008 * k], { b: 'head', c: 0x050508, r: 0.04, mt: 'gloss', late: true }));
+    [-1, 1].forEach((q) => S.ell(fp(H, q * 0.034 * k, 0.012 * k, 0.01 * k), [0.026 * k, 0.017 * k, 0.008 * k], { b: 'head', c: 0x050508, r: 0.04, mt: 'gloss', late: true }));
     S.cap(fp(H, -0.01 * k, 0.018 * k, 0.014 * k), fp(H, 0.01 * k, 0.018 * k, 0.014 * k), 0.003 * k, 0.003 * k, { b: 'head', c: 0x101010, late: true });
     { const p = S.surf(H.tor(0, H.torsoL * 0.74, 0), V(0, 0, 1), 0.3); if (p) { S.paint(0xffffff, 'ell', [p.clone().add(V(0, 0.02 * k, 0)), [0.04 * k, 0.11 * k, 0.06 * k]], { r: 0.6 }); S.paint(0x050505, 'ell', [p.clone().add(V(0, -0.005 * k, 0)), [0.012 * k, 0.1 * k, 0.07 * k]], { r: 0.45 }); } }
-    // an earpiece with its coiled wire
     { const e = H.hc.clone().add(V(-H.hr[0] * 0.95, -0.01 * k, 0)); S.sph(e, 0.009 * k, { b: 'head', c: 0xd8d0c8, late: true }); groove(S, [e, e.clone().add(V(-0.01 * k, -0.08 * k, -0.02 * k)), e.clone().add(V(-0.02 * k, -0.16 * k, -0.04 * k))], 0.002 * k, { b: 'head', c: 0xd8d0c8, sub: false }); }
+    // the fedora, pinched at the front, a black band
+    hatOn(S, H.hc.clone().add(V(0, H.hr[1] * 0.42, -0.006 * k)), { k, c: 0x101014, brim: 0.15, crown: 0.095, h: 0.075, band: 0x020202, pinch: true, tilt: -0.08 });
     return S.build(key);
   };
 
@@ -661,16 +695,30 @@
 
   // THE SCARECROWS (Entity 126) · thin scarecrows, a blank white mask for a face; they always face you
   B.scarecrows = (key) => {
-    const S = new Sculpt({ mat: { r: 0.9 } }); const sack = 0xb8a070, R = rng(126);
-    const H = human(S, { h: 1.95, skin: sack, shirt: 0x8a3a2a, pants: 0x3a4a6a, shoes: 0x3a2a1a, longSleeve: true, thin: 0.7, armOut: 0.6, n: 0.5, noHands: true });
+    // Entity 126: ordinary straw-stuffed scarecrows (a burlap-sack head, old patched clothes, straw at every opening)
+    // wearing a blank white mask whose eye holes are dark pits; a straw hat on top
+    const S = new Sculpt({ mat: { r: 0.9 } }); const sack = 0xa89064, straw = 0xd8b85a, R = rng(126);
+    const H = human(S, { h: 1.95, skin: sack, shirt: 0x7a3426, pants: 0x4a5a72, shoes: sack, sole: sack, longSleeve: true, thin: 0.68, armOut: 0.62, n: 0.6, noHands: true, barefoot: true, plain: true });
     const k = H.k, hc = H.hc;
-    S.ell(hc, [0.12 * k, 0.14 * k, 0.12 * k], { b: 'head', c: sack, n: 0.5, k: 0.02 * k, mt: 'cloth' });
-    welt(S, surfRing(S, hc.clone().add(V(0, -0.1 * k, 0)), V(0, 1, 0), 0, PI * 2, 16, 0, V(0, 0, 1), 0.2), 0.008 * k, { b: 'head', c: 0x6a5030 });
-    S.ell(hc.clone().add(V(0, 0.01 * k, 0.1 * k)), [0.085 * k, 0.11 * k, 0.035 * k], { b: 'head', c: 0xf2f0ea, r: 0.25, mt: 'gloss', k: 0.006 * k, late: true });
-    const tufts = [[H.wr.armL, 'foreL', -0.2], [H.wr.armR, 'foreR', -0.2], [H.an.legL, 'shinL', -1], [H.an.legR, 'shinR', -1], [hc.clone().add(V(0, -0.12 * k, 0)), 'head', -0.6]];
-    tufts.forEach(([c0, b, dy]) => { for (let i = 0; i < 9; i++) { const d = V(R() - 0.5, dy + (R() - 0.5) * 0.4, R() - 0.5).normalize(); S.cap(c0, c0.clone().addScaledVector(d, (0.06 + R() * 0.06) * k), 0.004 * k, 0.002 * k, { b, c: 0xe0c060, r: 0.8, k: 0.003 * k }); } });
-    for (let i = 0; i < 12; i++) { const p = S.surf(H.tor((R() - 0.5) * 0.25 * k, H.torsoL * R(), 0), V(R() - 0.5, 0, 1), 0.3); if (p) S.paint(i % 2 ? 0x6a2a1a : 0xc0a050, 'box', [p, [0.03 * k, 0.03 * k, 0.02 * k]], { rot: [0, 0, R()] }); }
-    S.faceAt = hc.clone().add(V(0, 0, 0.1 * k));
+    // the sack head: lumpy, cinched at the neck with twine
+    S.ell(hc, [0.115 * k, 0.135 * k, 0.115 * k], { b: 'head', c: sack, n: 0.7, k: 0.02 * k, mt: 'cloth' });
+    for (let i = 0; i < 6; i++) S.ell(hc.clone().add(V((R() - 0.5) * 0.12 * k, (R() - 0.5) * 0.14 * k, -0.03 * k)), [0.04 * k, 0.04 * k, 0.04 * k], { b: 'head', c: shade(sack, 0.95), n: 0.7, k: 0.03 * k, mt: 'cloth' });
+    welt(S, surfRing(S, hc.clone().add(V(0, -0.11 * k, 0)), V(0, 1, 0), 0, PI * 2, 16, 0, V(0, 0, 1), 0.2), 0.008 * k, { b: 'head', c: 0x5a4024 });
+    // the mask: smooth and white, two deep black pits for eyes, no mouth
+    const mc = hc.clone().add(V(0, 0.01 * k, 0.095 * k));
+    S.ell(mc, [0.085 * k, 0.11 * k, 0.04 * k], { b: 'head', c: 0xeeeae0, r: 0.3, mt: 'gloss', k: 0.006 * k, late: true });
+    [-1, 1].forEach((q) => { const e = mc.clone().add(V(q * 0.032 * k, 0.018 * k, 0.03 * k)); S.ell(e, [0.017 * k, 0.012 * k, 0.05 * k], { sub: true, b: 'head', c: 0x000000, k: 0.004 * k }); S.paint(0x000000, 'ell', [e, [0.019 * k, 0.014 * k, 0.06 * k]], { r: 1 }); });
+    // a crack across the mask
+    S.paint(0x8a8478, 'cap', [mc.clone().add(V(0.02 * k, 0.07 * k, 0.04 * k)), mc.clone().add(V(0.045 * k, -0.02 * k, 0.035 * k)), 0.002 * k, 0.0015 * k]);
+    // a floppy straw hat
+    hatOn(S, hc.clone().add(V(0, 0.105 * k, -0.01 * k)), { k, c: 0xc8a450, brim: 0.2, crown: 0.1, h: 0.06, band: 0x6a2a1a, tilt: 0.1 });
+    // patches on the shirt and trousers, a rope belt
+    for (let i = 0; i < 6; i++) { const p = S.surf(H.tor((R() - 0.5) * 0.22 * k, H.torsoL * (0.2 + R() * 0.7), 0), V(R() - 0.5, 0, 1), 0.3); if (p) S.paint([0x3a5a3a, 0x8a7a4a, 0x5a3a6a][i % 3], 'box', [p, [0.035 * k, 0.03 * k, 0.03 * k]], { rot: [0, 0, R()] }); }
+    welt(S, surfRing(S, V(0, H.hipY + 0.03 * k, 0), V(0, 1, 0), 0, PI * 2, 20, 0.004 * k, V(0, 0, 1), 0.3), 0.009 * k, { b: 'hips', c: 0xb89a5a, r: 0.95 });
+    // straw bursting from the cuffs, the trouser legs, the neck and the sleeves' seams
+    const tufts = [[H.wr.armL, 'foreL', -0.2, 14], [H.wr.armR, 'foreR', -0.2, 14], [H.an.legL, 'shinL', -1, 14], [H.an.legR, 'shinR', -1, 14], [hc.clone().add(V(0, -0.13 * k, 0)), 'head', -0.5, 16]];
+    tufts.forEach(([c0, b, dy, n]) => { for (let i = 0; i < n; i++) { const d = V(R() - 0.5, dy + (R() - 0.5) * 0.5, R() - 0.5).normalize(); S.cap(c0, c0.clone().addScaledVector(d, (0.07 + R() * 0.08) * k), 0.0045 * k, 0.0018 * k, { b, c: R() < 0.5 ? straw : shade(straw, 0.8), r: 0.85, k: 0.003 * k }); } });
+    S.faceAt = mc.clone().add(V(0, 0, 0.02 * k));
     return S.build(key);
   };
 
@@ -740,18 +788,33 @@
 
   // JUNKHUNKS (Entity 776) · a rusted-out sedan with flat tyres, one live headlight and a saw bolted to the hood
   B.junkhunk = (key) => {
-    const S = new Sculpt({ mat: { r: 0.7, m: 0.35 }, smooth: 0.2 }); const paint = 0x3a5a6a, rust = 0x7a3a14, R = rng(776);
+    // Entity 776: a rusted-out late-1900s car that hunts: flat tyres, one headlight smashed, the windscreen cracked,
+    // dents everywhere, and the saw blades it hides folded out of the hood and the wheel arches
+    const S = new Sculpt({ mat: { r: 0.75, m: 0.35 }, smooth: 0.2 }); const paint = 0x5e6a5c, rust = 0x7a3a14, R = rng(776);
     S.bone('torso', 'root', 0, 0.6, 0); S.bone('head', 'torso', 0, 0.8, 1.2);
-    S.set({ b: 'torso', c: paint, k: 0.03, r: 0.55, mt: 'metal' });
+    S.set({ b: 'torso', c: paint, k: 0.03, r: 0.6, mt: 'metal' });
     S.box(V(0, 0.55, 0), [0.62, 0.22, 1.45], { round: 0.08 }); S.box(V(0, 0.92, -0.15), [0.56, 0.2, 0.62], { round: 0.1 });
     S.box(V(0.0, 0.95, -0.15), [0.57, 0.12, 0.45], { sub: true, c: 0x0a1014, round: 0.05 });
-    [-1, 1].forEach((s) => S.box(V(0, 0.95, -0.15 + s * 0.5), [0.5, 0.13, 0.02], { c: 0x1a2a30, r: 0.1, mt: 'gloss', round: 0.03, late: true }));
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([s, z]) => { const c = V(s * 0.58, 0.25, z * 0.95); S.cap(c.clone().add(V(-0.1 * s, 0, 0)), c.clone().add(V(0.06 * s, 0, 0)), 0.26, 0.26, { c: 0x141414, r: 0.9, mt: 'leather' }); S.ell(c.clone().add(V(0, -0.2, 0)), [0.12, 0.06, 0.24], { c: 0x141414, r: 0.9, mt: 'leather' }); S.cap(c.clone().add(V(0.05 * s, 0, 0)), c.clone().add(V(0.08 * s, 0, 0)), 0.12, 0.12, { c: 0x6a6a6a, r: 0.4 }); });
-    S.cap(V(-0.38, 0.62, 1.42), V(-0.38, 0.62, 1.47), 0.1, 0.1, { b: 'head', c: 0xfff4c0, e: 0xffe8a0, ei: 6, late: true }); S.cap(V(0.38, 0.62, 1.42), V(0.38, 0.62, 1.46), 0.1, 0.1, { b: 'head', c: 0x1a1a1a, r: 0.9 });
-    S.box(V(0, 0.48, 1.46), [0.55, 0.06, 0.04], { b: 'head', c: 0x8a8a8a, round: 0.02 });
-    const sc = V(0, 0.95, 1.0); S.cap(sc.clone().add(V(-0.01, 0, 0)), sc.clone().add(V(0.01, 0, 0)), 0.32, 0.32, { b: 'head', c: 0xb8bcc0, r: 0.2, late: true }); for (let i = 0; i < 24; i++) { const a = (i / 24) * PI * 2; S.cap(sc.clone().add(V(0, Math.sin(a) * 0.32, Math.cos(a) * 0.32)), sc.clone().add(V(0, Math.sin(a + 0.12) * 0.37, Math.cos(a + 0.12) * 0.37)), 0.012, 0.002, { b: 'head', c: 0xd8dcdf, r: 0.15, late: true }); }
+    [-1, 1].forEach((q) => S.box(V(0, 0.95, -0.15 + q * 0.5), [0.5, 0.13, 0.02], { c: 0x1a2a30, r: 0.1, mt: 'gloss', round: 0.03, late: true }));
+    // cracks across the windscreen
+    for (let i = 0; i < 7; i++) { const c0 = V(-0.1, 0.98, 0.35), a = R() * PI * 2; S.paint(0xc8d0d0, 'cap', [c0.clone().add(V(0, 0, 0.012)), c0.clone().add(V(Math.cos(a) * 0.3, Math.sin(a) * 0.1, 0.012)), 0.004, 0.002], { r: 0.2 }); }
+    // dents punched into the body
+    for (let i = 0; i < 9; i++) { const p = V((R() < 0.5 ? -1 : 1) * 0.62, 0.45 + R() * 0.2, (R() - 0.5) * 2.4); S.sph(p, 0.06 + R() * 0.05, { sub: true, c: shade(paint, 0.7), k: 0.03 }); }
+    // flat tyres sagging onto the floor, bare rims
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([q, z]) => { const c = V(q * 0.58, 0.24, z * 0.95); S.ell(c.clone().add(V(-0.02 * q, 0, 0)), [0.09, 0.22, 0.24], { c: 0x141414, r: 0.9, mt: 'leather', k: 0.02 }); S.ell(c.clone().add(V(-0.02 * q, -0.17, 0)), [0.12, 0.05, 0.27], { c: 0x141414, r: 0.9, mt: 'leather', k: 0.03 }); /* a flat tyre: a thick disc, its bottom squashed out */ S.ell(c.clone().add(V(0.07 * q, 0, 0)), [0.02, 0.12, 0.12], { c: 0x5a4a3a, r: 0.6, k: 0.004 }); });
+    // one headlight still burning, the other smashed in; a bent bumper
+    S.cap(V(-0.38, 0.62, 1.42), V(-0.38, 0.62, 1.47), 0.1, 0.1, { b: 'head', c: 0xfff4c0, e: 0xffe8a0, ei: 6, late: true });
+    S.cap(V(0.38, 0.62, 1.4), V(0.38, 0.62, 1.44), 0.1, 0.1, { b: 'head', c: 0x0a0a0a, r: 0.9 });
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; S.cap(V(0.38, 0.62, 1.45), V(0.38 + Math.cos(a) * 0.09, 0.62 + Math.sin(a) * 0.09, 1.46), 0.006, 0.002, { b: 'head', c: 0xb0b8b8, r: 0.2, late: true }); }
+    S.box(V(0.02, 0.46, 1.47), [0.58, 0.05, 0.04], { b: 'head', c: 0x6a5a4a, round: 0.02, rot: [0, 0, 0.06] });
+    // the main saw blade, rusted at the rim, unfolded out of the hood
+    const saw = (c, ax, r, b) => { const n = 28; S.ell(c, [0.012, r, r], { b, c: 0x9a9ea0, r: 0.3, mt: 'metal', k: 0.002, late: true }); const u = Math.abs(ax.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), w = new THREE.Vector3().crossVectors(ax, u).normalize(), v2 = new THREE.Vector3().crossVectors(ax, w).normalize(); for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, a2 = a + 0.13; const p0 = c.clone().addScaledVector(w, Math.cos(a) * r).addScaledVector(v2, Math.sin(a) * r), p1 = c.clone().addScaledVector(w, Math.cos(a2) * r * 1.15).addScaledVector(v2, Math.sin(a2) * r * 1.15); S.cap(p0, p1, 0.011, 0.002, { b, c: i % 3 ? 0xc8ccd0 : rust, r: 0.2, late: true }); } S.sph(c, r * 0.15, { b, c: 0x3a3a3a, late: true }); };
+    saw(V(0, 0.95, 1.0), V(1, 0, 0), 0.32, 'head');
+    // two smaller blades out of the front wheel arches
+    [-1, 1].forEach((q) => saw(V(q * 0.7, 0.42, 0.95), V(1, 0, 0), 0.16, 'head'));
     S.box(V(0, 0.8, 0.85), [0.06, 0.12, 0.06], { b: 'head', c: 0x2a2a2a, round: 0.01 });
-    for (let i = 0; i < 46; i++) { const p = S.surf(V(0, 0.65, (R() - 0.5) * 2.4), V(R() - 0.5, R() - 0.2, R() - 0.5), 1.2); if (p) S.paint(R() < 0.6 ? rust : 0x4a2208, 'sph', [p, 0.03 + R() * 0.07], { r: 0.95, mt: 'leather' }); }
+    // rust: most of the paint is gone
+    for (let i = 0; i < 90; i++) { const p = S.surf(V(0, 0.65, (R() - 0.5) * 2.4), V(R() - 0.5, R() - 0.2, R() - 0.5), 1.2); if (p) S.paint(R() < 0.55 ? rust : R() < 0.5 ? 0x4a2208 : 0x8a5a2a, 'sph', [p, 0.04 + R() * 0.1], { r: 0.95, mt: 'leather' }); }
     S.faceAt = V(0, 0.7, 1.45); S.faceK = 1.4;
     return S.build(key);
   };
