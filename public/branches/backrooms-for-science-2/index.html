@@ -989,8 +989,10 @@ select:hover{border-color:var(--wall-dim)}
       <h3>ENTITIES &amp; LORE</h3><p>Entity designs and descriptions are adapted from the <b>Backrooms Wiki</b> and its contributors. Wiki content is shared under <b>CC BY-SA 3.0</b>; this game's adapted entity text follows the same license.</p>
       <p><b>The Bacteria</b> comes from Kane Pixels' <i>The Backrooms</i> series and is used here as fan tribute. Its 3D model and animations are the community model <i>Accurate Backrooms Bacteria V2 (with animations)</i>, credit to its original creator.</p>
       <p><b>The Partypooper</b>'s look follows community fan art of the Level Fun Partypooper. Credit to the original artists.</p>
-      <h3>INSPIRATION</h3><p><i>Five Nights at Freddy's</i> by Scott Cawthon · <i>Five Nights at Frickbears 3</i> (luring) · <i>Undertale</i> by Toby Fox (text boxes).</p>
-      <h3>TECHNOLOGY</h3><p>three.js (MIT License) · fonts VT323, Courier Prime and Patrick Hand (SIL Open Font License) · furniture and clutter from Poly Haven (CC0) · first-person hand from "fps arms" by para on OpenGameArt (CC0, made with MakeHuman) · sound effects from CC0 packs on OpenGameArt by rubberduck, qubodup and others, including an old elevator door for the office shutters · all other models, textures and sounds are generated procedurally in the browser.</p>
+      <p><b>Rock Bottom</b>'s entities are adapted from Kane Pixels' <i>The Backrooms</i> series (the Still Lifes, the Green Light, the Growth, the Furniture Crab) and from the entity pages of the Backrooms Wiki, used here as fan tribute.</p>
+      <p><b>Sunky</b> is the <i>Sunky.MPEG</i> fan character. His picture is the "Sunky eating cereal" image as shared on Imgflip, mirrored; credit to its original creator.</p>
+      <h3>INSPIRATION</h3><p><i>Five Nights at Freddy's</i> by Scott Cawthon · <i>Five Nights at Frickbears 3</i> (luring, and Rock Bottom's one-of-a-kind threats) · <i>Undertale</i> by Toby Fox (text boxes).</p>
+      <h3>TECHNOLOGY</h3><p>three.js (MIT License) · fonts VT323, Courier Prime and Patrick Hand (SIL Open Font License) · furniture and clutter from Poly Haven (CC0) · first-person hand from "fps arms" by para on OpenGameArt (CC0, made with MakeHuman) · sound effects from CC0 packs on OpenGameArt by rubberduck, qubodup and others, including an old elevator door for the office shutters and Rock Bottom's knocks, glass, bells, roars and engines · all other models, textures and sounds are generated procedurally in the browser.</p>
     </div>
     <div class="row"><button class="begin" id="crBack" type="button">BACK</button></div></div></div>
   <div id="title" hidden>
@@ -4226,6 +4228,9 @@ const MD = {};
   MD.cached = (id) => !!GEO[id] || !!GLB[id] || id === 'bacteria';
 
   MD.build = (id) => { const g = B[id](); g.userData.id = id; return g; };
+  // Rock Bottom (rb/rb-models.js) sculpts its entities with the same kit; its builders key the cache by their own hash
+  MD.def = (id, fn) => { B[id] = fn; }; MD.hasGeo = (k) => !!GEO[k];
+  MD.K = { Sculpt, V, P3, shade, lerpV, clamp, human, face, hairCap, teeth, eyeball, hand, foot, fp, limbFrame, ellF, ellB, boxB, rotXY, arc, surfRing, surfLine, surfPath, groove, welt, stitches, strap, rivets, buttons, layer, wear, mLimb, aLeg, bolt, wound, rng, skinFrame };
   MD.ids = Object.keys(B).filter((k) => k !== 'miniMoth');
   MD.kit = { glowMat(color, k = 2.5) { const m = new THREE.MeshBasicMaterial({ color }); m.color.multiplyScalar(k); return m; } };
   MD.resetPose = (m) => {
@@ -7222,6 +7227,7 @@ const TITLE = {
     this.menu = rpgMenu(q$('#tItems'), [
       { label: 'NEW GAME', go: 'new', desc: 'Start a fresh rotation at Outpost 7. Watch the cameras, survive each night until 6 AM, and lure specimens back from the expeditions.' },
       { label: 'CONTINUE', sub: s ? `${s.phase === 'boss' ? 'FINALE' : 'NIGHT ' + s.night}${s.phase === 'trip' ? ' · EXPEDITION' : ''} · ${s.diff.toUpperCase()}` : 'NO TAPE FOUND', disabled: !s, go: 'cont', desc: s ? 'Pick your tape back up exactly where you left it.' : 'No saved tape yet. Start a new game first.' },
+      { label: 'ROCK BOTTOM', sub: '★ NEW · THE ROGUELIKE', go: 'rb', desc: 'The roguelike. Pick a researcher, pick your doors, survive the deep end: 43 entities you have never met, 30 shops and something waiting at round 10.' },
       { label: 'GAMEMODES', sub: 'ENDLESS · DAILY · BOSS BUILDER', go: 'modes', desc: 'Endless nights with a shop between rounds, the daily challenge, and the Boss Builder.' },
       { label: 'EXTRAS', sub: Object.keys(ACH.got()).length + ' / ' + ACH.LIST.length + ' ★', go: 'extras', prog: Object.keys(ACH.got()).length / ACH.LIST.length, desc: 'The gallery, your achievements, the bestiary, custom nights, boss replays and free roam.' },
       { label: 'SETTINGS', go: 'set', desc: 'Volume, controls, picture quality, sound cues and flashing.' },
@@ -7231,6 +7237,7 @@ const TITLE = {
       else if (it.go === 'cont') { this.menu = null; ST.continueGame(); }
       else if (it.go === 'extras') this.extras();
       else if (it.go === 'modes') this.modes();
+      else if (it.go === 'rb') { if (typeof RB !== 'undefined') RB.open(); }
       else if (it.go === 'cred') { this.hide(); q$('#creditsInfo').hidden = false; }
       else this.settings();
     });
@@ -12137,9 +12144,9 @@ const RELEASE = (() => {
    ================================================================== */
 const ENDLESS = (() => {
   const E = { on: false, phase: null };
-  const RATE = { easy: 1, normal: 1.5, hard: 2 };
+  const RATE = { easy: 1, normal: 1.5, hard: 2, vhard: 2, extreme: 2 };
   const START = { easy: 3, normal: 4, hard: 5 }; // specimens picked before round 1
-  const DNAME = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD' };
+  const DNAME = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', vhard: 'VERY HARD', extreme: 'EXTREME' };
   // endless-only upgrades (lv = permanent levels; tok = consumable tokens)
   const G_ = (inner) => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3ad0"/><stop offset="1" stop-color="#1c0f3a"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="10" fill="url(#eg)" stroke="#ffd84a" stroke-width="1.5"/>${inner}</svg>`;
   const ST_ = 'fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
@@ -12160,15 +12167,15 @@ const ENDLESS = (() => {
 
   /* ---------------------------------------------------------------- run state */
   function fresh(diff) { return { v: 1, diff, round: 1, roster: [], money: 100, inv: [], up: [], lv: {}, tok: {}, acc: 0, deals: null }; }
-  const save = () => { if (E.run) U.store.set('endlessRun', E.run); };
+  const save = () => { if (E.run) U.store.set(E.run.rb ? 'rbRun' : 'endlessRun', E.run); };
   const best = (d) => (U.store.get('endlessBest', {}) || {})[d] || 0;
-  const setBest = (d, n) => { const b = U.store.get('endlessBest', {}) || {}; if (n > (b[d] || 0)) { b[d] = n; U.store.set('endlessBest', b); return true; } return false; };
-  const DAI = { easy: -1, normal: 0, hard: 2 };
+  const setBest = (d, n) => { if (E.run && E.run.rb) return false; const b = U.store.get('endlessBest', {}) || {}; if (n > (b[d] || 0)) { b[d] = n; U.store.set('endlessBest', b); return true; } return false; };
+  const DAI = { easy: -2, normal: 0, hard: 2, vhard: 4, extreme: 6 };
   const ai = (r) => U.clamp(Math.round(6 + r * 1.7) + (DAI[E.run.diff] || 0) - (E.run.lv.calm || 0), 1, 20); // round 1: AI 8 on Normal, maxed by round 8
   // a 2-hour night needs a harsher clock: power drains faster and the office heats faster every round
   const pressure = (r) => ({ pow: Math.min(3.4, 2.2 + 0.12 * (r - 1)), heat: Math.min(1.9, 1.25 + 0.06 * (r - 1)) });
 
-  E.saved = () => { const r = U.store.get('endlessRun', null); return r && r.v === 1 && RATE[r.diff] && Array.isArray(r.roster) ? r : null; };
+  E.saved = () => { const r = U.store.get('endlessRun', null); return r && r.v === 1 && !r.rb && RATE[r.diff] && Array.isArray(r.roster) ? r : null; };
   E.best = best;
   E.start = async (diff, resume) => {
     AU.init(); AU.setVolume(G.opts.vol); ST.reset(); ST.on = false; G.story = false; E.on = true;
@@ -12244,7 +12251,7 @@ const ENDLESS = (() => {
     const R = E.run; const lives = R.tok.life || 0;
     q$('#dNight').textContent = 'ENDLESS · ' + DNAME[R.diff] + ' · ROUND ' + R.round + ' · ' + hourStr();
     if (lives > 0) { E.phase = 'dead2'; q$('#dTitle').textContent = 'SECOND CHANCE'; q$('#dRetry').textContent = 'USE SECOND CHANCE (' + lives + ')'; q$('#dMenu').textContent = 'SAVE & QUIT'; return; }
-    E.phase = 'dead'; const reached = R.round - 1; setBest(R.diff, reached); U.store.set('endlessRun', null);
+    E.phase = 'dead'; const reached = R.round - 1; setBest(R.diff, reached); U.store.set(R.rb ? 'rbRun' : 'endlessRun', null);
     q$('#dTitle').textContent = 'RUN OVER'; q$('#dNight').textContent = 'ENDLESS · ' + DNAME[R.diff] + ' · SURVIVED ' + reached + (reached === 1 ? ' ROUND' : ' ROUNDS') + ' · BEST ' + best(R.diff);
     q$('#dRetry').textContent = 'NEW RUN'; q$('#dMenu').textContent = 'GAMEMODES';
     const names = R.roster.map((id) => esc(ENT.find((x) => x.id === id).name.replace(/\s*=\)$/, ''))).join(' · ');
@@ -12919,7 +12926,7 @@ const ESHOP = (() => {
       voice: [70, [400, 800], 0.3], music: { bpm: 70, meter: 4, scale: 'phryg', root: 45, prog: [0, 0, 1, 0, 0, 0, 6, 1], dens: 0.18, lo: 7, hi: 16, lead: { type: 'sine', g: 0.008, oct: 1, echo: 0.6, leg: 0.5 }, bass: { pat: 'drone', g: 0.018, type: 'sawtooth', filt: 160, oct: -1 }, drums: { k: 'x.x.....', g: 0.006 } } },
   ];
   const BY = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
-  S.SHOPS = SHOPS; S.BY = BY;
+  S.SHOPS = SHOPS; S.BY = BY; S.ext = {}; S.xw = null;
 
   /* ---------------------------------------------------------------- what they say */
   const L = {
@@ -13044,6 +13051,7 @@ const ESHOP = (() => {
       acc: ['(The grin splits wider than any face should allow.)', '(Somewhere in the dark, something laughs without a sound.)'],
     },
   };
+  S.L = L; S.ART = ART; S.BACK = BACK; S.kit = { LG, RG, SHINE, sh, hand, eye, back, glowDot, theme: (s) => theme(s), rwTxt: (rw) => rwTxt(rw) };
   const line = (id, k) => { const s = id === 'partypooper' ? Object.assign({}, X.SAY, { acc: ['Good luck. Seriously.'] }) : L[id] || {}; const arr = s[k] || X.SAY[k] || s.buy; return U.pick(arr); };
 
   /* ---------------------------------------------------------------- prices and wares */
@@ -13053,6 +13061,7 @@ const ESHOP = (() => {
   const pickN = (arr, n) => U.shuffle(arr.slice()).slice(0, n);
   const base = (key, R) => {
     const [k, id] = key.split(':');
+    if (k === 'r' && S.xw) return S.xw.base(id, R);
     if (k === 'c') return consP(id); if (k === 'u') return UPGBY[id].p; if (k === 'e') return X.eupPrice(X.EUPBY[id], R); if (k === 'b') return BUFF[id].p;
     if (k === 'm') return r10(consP(id) * 0.7); if (k === 'g') return 45; if (k === 'free') return 0;
     if (k === 'f') return id === 'forget' ? r10(110 + 15 * R.round) : 0; return 100;
@@ -13063,6 +13072,7 @@ const ESHOP = (() => {
   // name / desc / icon for a ware
   S.info = (key, R) => {
     const [k, id] = key.split(':'), D = R.deals || {};
+    if (k === 'r' && S.xw) return S.xw.info(id, R);
     if (k === 'c') return { icon: ITEMICON(id), n: CONS[id].n, d: CONS[id].d, badge: CONS[id].uses ? CONS[id].uses + ' USES' : '' };
     if (k === 'u') return { icon: UPICON(id), n: UPGBY[id].n, d: UPGBY[id].d };
     if (k === 'e') { const u = X.EUPBY[id], lv = R.lv[id] || 0; return { icon: TILE(u.ic, ...(UPFAM[{ wide: 'vision', calm: 'defense', late: 'power', hazard: 'money', interest: 'money', scout: 'vision', reroll: 'lamp', banish: 'defense', life: 'body' }[id]] || UPFAM.money)), n: u.n, d: u.d, badge: u.tok ? (R.tok[id] ? 'HAVE ' + R.tok[id] : '') : u.max > 1 ? 'LV ' + lv + '/' + u.max : '' }; }
@@ -13077,6 +13087,7 @@ const ESHOP = (() => {
   // can this be bought right now? true | 'full' | 'max' | 'own' | 'have' | 'taken' | 'none'
   S.can = (key, R) => {
     const [k, id] = key.split(':'), D = R.deals || {};
+    if (k === 'r' && S.xw) return S.xw.can(id, R);
     if (k === 'c' || k === 'g' || k === 'free') { if (k === 'free' && D.freeUsed) return 'taken'; return R.inv.length < INV_MAX ? true : 'full'; }
     if (k === 'u') return R.up.includes(id) ? 'own' : true;
     if (k === 'e') { const u = X.EUPBY[id]; return !u.tok && (R.lv[id] || 0) >= u.max ? 'max' : true; }
@@ -13090,6 +13101,7 @@ const ESHOP = (() => {
   const feed = (R) => { const pool = ['repel', 'bank', 'laser', 'doc', 'resin', 'clock'], c = U.pick(pool); const plus = Math.random() < 0.25 && c !== 'clock'; const id = plus ? c + '+' : c; R.inv.push(id); return id; };
   S.give = (key, R) => {
     const [k, id] = key.split(':'), D = R.deals;
+    if (k === 'r' && S.xw) return S.xw.give(id, R);
     if (k === 'c' || k === 'free') { R.inv.push(id); if (k === 'free') D.freeUsed = true; return; }
     if (k === 'u') { R.up.push(id); return; }
     if (k === 'e') { const u = X.EUPBY[id]; if (u.tok) R.tok[id] = (R.tok[id] || 0) + 1; else R.lv[id] = (R.lv[id] || 0) + 1; return; }
@@ -13114,6 +13126,7 @@ const ESHOP = (() => {
     if (s.id === 'memory') out.push(chal('memory', 'fame', 'SELL YOUR FAME', 'It pays $' + r10(140 + 20 * rd) + ' right now. In return everything in the dark learns your name: ' + RULE.angry.d.toLowerCase(), ['angry'], RW.cash(140 + 20 * rd), { paid: true }));
     if (s.id === 'husks') { const has = R.roster.includes('partygoer'); out.push(chal('husks', 'crashers', 'PARTY CRASHERS', has ? 'Your Partygoers are 4 AI angrier tonight. Survive them and the Husks build you a free upgrade.' : 'A Partygoer crashes tonight\'s shift, 3 AI angrier than the rest. Survive it and the Husks build you a free upgrade.', [], RW.up(), { extra: ['partygoer'], aiPlus: has ? 4 : 3 })); }
     if (s.id === 'smiler') { const has = R.roster.includes('smiler'); out.push(chal('smiler', 'smile', 'A SMILE FOR A SMILE', has ? 'Your Smilers grin wider tonight: 4 AI angrier. Survive and it pays you.' : 'A Smiler follows you home tonight, 2 AI angrier than the rest. Survive and it pays you.', [], RW.cash(150 + 30 * rd), { extra: ['smiler'], aiPlus: has ? 4 : 2 })); }
+    if (S.ext[s.id] && S.ext[s.id].offers) S.ext[s.id].offers(out, R, { chal, RW, pickN });
     return out;
   };
 
@@ -13137,12 +13150,13 @@ const ESHOP = (() => {
     else if (s.id === 'memory') { D.list = ['f:sell', 'f:forget']; const own = R.up.filter((id) => UPGBY[id]); D.memUp = own.length ? U.pick(own) : null; D.memPay = D.memUp ? r10(UPGBY[D.memUp].p * 1.25) : 0; D.memEnt = R.roster.length ? U.pick(R.roster) : null; }
     else if (s.id === 'husks') D.list = ['c:laser'].concat(ups(['battery', 'doors', 'hydro', 'saver', 'lowmon', 'led', 'reserve', 'second'], 3));
     else if (s.id === 'smiler') D.list = pickN(['c:repel+', 'c:bank+', 'c:laser+', 'c:resin+', 'c:doc+'], 3);
+    if (S.ext[s.id] && S.ext[s.id].deals) S.ext[s.id].deals(D, R, { up, ups, pickN });
     R.deals = D; X.save(); return D;
   };
 
   /* ---------------------------------------------------------------- the four doors */
   const SEEN = () => U.store.get('endShopsSeen', []) || [];
-  const draw = (R) => { let pool = SHOPS.map((s) => s.id).filter((id) => id !== R.last); return pickN(pool, 4); };
+  const draw = (R) => { let pool = SHOPS.filter((s) => !s.rb || R.rb).map((s) => s.id).filter((id) => id !== R.last); return pickN(pool, 4); };
   const theme = (s) => { const [a1, a2, b1, b2, acc, c1, c2] = s.th; return `--aw1:${a1};--aw2:${a2};--bg1:${b1};--bg2:${b2};--acc:${acc};--ct1:${c1};--ct2:${c2}`; };
   E.shops = () => {
     const R = E.run; E.phase = 'shops'; G.state = 'endless'; R.at = 'shops'; R.shopAt = null;
@@ -13171,7 +13185,7 @@ const ESHOP = (() => {
   S.enter = (id) => {
     const R = E.run; if (!BY[id] || E.phase !== 'shops') return; AU.init();
     R.shopAt = id; R.last = id; R.deals = null; deals(BY[id], R);
-    const seen = SEEN(); if (!seen.includes(id)) { seen.push(id); U.store.set('endShopsSeen', seen); if (seen.length >= SHOPS.length && typeof ACH !== 'undefined') ACH.give('shops15'); }
+    const seen = SEEN(); if (!seen.includes(id)) { seen.push(id); U.store.set('endShopsSeen', seen); if (SHOPS.filter((x) => !x.rb).every((x) => seen.includes(x.id)) && typeof ACH !== 'undefined') ACH.give('shops15'); }
     AU.tone({ freq: 220, slide: 330, dur: 0.3, gain: 0.05, type: 'triangle' }); AU.noise({ dur: 0.4, gain: 0.03, filter: { type: 'bandpass', freq: 700 } });
     FADE.to(1, 0.3).then(() => E.on && E.shop());
   };
@@ -17946,6 +17960,10 @@ BRX.OFFICE = (() => {
 
 </script>
 
+<script src="rb/rb-models.js?v=2"></script>
+<script src="rb/rb-ents.js?v=2"></script>
+<script src="rb/rb-shops.js?v=2"></script>
+<script src="rb/rb-core.js?v=2"></script>
 <script>
 // keep the UI pass stylesheet last in <head>, after the per-feature sheets that get added while the game boots
 (() => { const s = document.getElementById('uiPass'); if (!s) return; const keep = () => { if (document.head.lastElementChild !== s) document.head.appendChild(s); }; keep(); new MutationObserver(keep).observe(document.head, { childList: true }); })();
