@@ -1,6 +1,6 @@
 // Profile and Shop pages.
 import {account,avatarNode} from './account.js';
-import {levelInfo,xpForLevel,SHOP,TIERS,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,pfpSrc,shopItem,dailyStock,nextRestock} from './rewards-model.js';
+import {levelInfo,xpForLevel,SHOP,TIERS,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,pfpSrc,shopItem,stockFor,nextRestock,REROLL_PRICE} from './rewards-model.js';
 import {statsOverview} from './stats-dashboard-model.js';
 import {questRows} from './quests-model.js';
 import {STATS_KEY,readJSON,timeLabel} from './arcade-model.js';
@@ -141,7 +141,7 @@ let confirming=null,shopMessage='',restockTimer=null;
 function restockLabel(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m':s+'s';}
 export function renderShop({root}){
  clearInterval(restockTimer);
- const s=account.state,p=s.profile,themes=window.arcadeThemes,stock=dailyStock(),restockAt=nextRestock();root.replaceChildren();root.classList.add('shop-page');
+ const s=account.state,p=s.profile,themes=window.arcadeThemes,stock=stockFor(p?.reroll),restockAt=nextRestock();root.replaceChildren();root.classList.add('shop-page');
  const head=el('header','hub-heading shop-heading'),copy=el('div');
  copy.append(el('p','eyebrow','SPEND YOUR TOKENS'),el('h1','','Shop'),el('p','hub-description','Today’s stock: six themes and twenty profile pictures. Everything changes at midnight Central Time, and nothing stays on the shelf two days in a row.'));
  const clock=el('div','quest-clock shop-clock'),count=el('strong','quest-countdown');clock.append(el('span','','Restocks in'),count);
@@ -153,6 +153,14 @@ export function renderShop({root}){
  if(previewing){const bar=el('div','shop-preview-bar');bar.append(el('span','','Previewing '+themes.list().find(t=>t.id===previewing).name+'. It goes back when you leave the Shop.'),button('Stop preview','secondary-action',()=>{themes.endPreview();rerender();}));root.append(bar);}
 
  const rerender=()=>renderShop({root});
+ if(p){
+  const bar=el('div','shop-reroll'+(stock.rerolled?' shop-rerolled':'')),txt=el('div');
+  txt.append(el('strong','',stock.rerolled?'You rerolled today’s shelf.':'Not feeling today’s shelf?'),el('span','',stock.rerolled?'This shelf is just for you until midnight. Reroll again for a different one.':'Reroll it for a brand new shelf. It’s just for your account, and everything still restocks at midnight.'));
+  bar.append(txt);
+  if(confirming==='reroll'){const ask=el('div','shop-confirm');ask.append(el('span','','Reroll for '+n(REROLL_PRICE)+' Tokens?'),button('Yes, reroll','primary',async e=>{e.currentTarget.disabled=true;try{await account.reroll();shopMessage='Fresh shelf! Here’s your new stock.';}catch(err){shopMessage=err.message;}confirming=null;rerender();}),button('Cancel','details-link',()=>{confirming=null;rerender();}));bar.append(ask);}
+  else{const b=button('','secondary-action shop-reroll-btn',()=>{confirming='reroll';rerender();});b.append(document.createTextNode((stock.rerolled?'Reroll again':'Reroll shop')+' · '),el('span','token-coin','◆'),document.createTextNode(' '+n(REROLL_PRICE)));if(p.tokens<REROLL_PRICE){b.disabled=true;b.title='You need '+n(REROLL_PRICE-p.tokens)+' more Tokens';}bar.append(b);}
+  root.append(bar);
+ }
  async function buy(item){
   try{await account.buy(item.id);shopMessage='You bought '+item.name+'!'+(item.kind==='theme'?' Turn it on below or in Settings.':' Equip it below.');confirming=null;}
   catch(e){shopMessage=e.message;confirming=null;}

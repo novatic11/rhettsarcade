@@ -1137,6 +1137,10 @@ html[data-profile-new] .profile-nav{background:#e01b2f1f;border-color:#e01b2f66}
 .shop-signin strong{color:var(--heading)}
 .shop-signin span{color:var(--text-muted);font-size:14px}
 .shop-signin .primary{margin-left:auto}
+.shop-reroll{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin:0 0 26px;padding:14px 18px;border:var(--border-w) dashed var(--line-strong);border-radius:var(--radius);background:var(--surface-bg)}
+.shop-reroll>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.shop-reroll strong{color:var(--heading)}.shop-reroll span{color:var(--text-muted);font-size:14px}.shop-reroll .shop-confirm span{color:var(--text)}
+.shop-rerolled{border-style:solid;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface-bg))}
+.shop-reroll-btn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .shop-status{min-height:22px;margin:-10px 0 12px;font-weight:600;color:var(--accent-text)}
 .shop-preview-bar{position:sticky;top:calc(var(--topbar-h) + 10px);z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding:12px 16px;border:2px solid var(--accent);border-radius:var(--radius);background:var(--dialog-bg);box-shadow:var(--shadow);font-weight:600}
 .shop-section{margin-bottom:34px}
@@ -1265,3 +1269,22 @@ html[data-profile-new] .profile-nav{background:#e01b2f1f;border-color:#e01b2f66}
 @media (max-width:640px){.trophy-head{grid-template-columns:1fr auto}.trophy-cover{display:none}.trophy-row{grid-template-columns:32px 1fr;}.trophy-medal{width:32px;height:32px}.trophy-pay{grid-column:2;justify-items:start;grid-auto-flow:column;gap:8px}}
 .quest-sync{margin:-6px 0 18px;padding:10px 14px;border:1px dashed var(--line-strong);border-radius:var(--radius-sm);color:var(--text-muted);font-size:13px}
 .quest-sync.quest-synced{border-style:solid;border-color:#4ad07a55;color:var(--text)}
+
+/* Account prompt: shown once per visit to people without an account */
+.account-prompt{width:min(460px,calc(100vw - 28px));padding:0;overflow:hidden;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-lg);background:var(--dialog-bg);box-shadow:var(--shadow-lg)}
+.account-prompt[open]{animation:account-prompt-in .45s var(--ease-spring,ease-out) both}
+@keyframes account-prompt-in{from{opacity:0;transform:translateY(24px) scale(.94)}}
+.account-prompt-close{position:absolute;top:12px;right:12px;z-index:2}
+.account-prompt-art{display:flex;justify-content:center;padding:30px 20px 18px;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--accent) 40%,transparent),transparent 70%),var(--surface-sunken)}
+.account-prompt-art img{width:64px;height:64px;margin:0 -9px;border:3px solid var(--dialog-bg);border-radius:50%;background:var(--surface-bg);box-shadow:var(--shadow-sm);animation:account-prompt-pop .5s var(--ease-spring,ease-out) both}
+.account-prompt-art img:nth-child(2){animation-delay:.05s;transform:translateY(-6px)}.account-prompt-art img:nth-child(3){animation-delay:.1s;width:76px;height:76px;margin-top:-8px;z-index:1}.account-prompt-art img:nth-child(4){animation-delay:.15s;transform:translateY(-6px)}.account-prompt-art img:nth-child(5){animation-delay:.2s}
+@keyframes account-prompt-pop{from{opacity:0;transform:translateY(16px) scale(.6)}}
+.account-prompt-body{display:flex;flex-direction:column;gap:12px;padding:20px 26px 24px;text-align:center}
+.account-prompt-body h2{font-size:calc(var(--ds,1) * 26px)}
+.account-prompt-body p{color:var(--text-muted)}
+.account-prompt-perks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0;padding:0;list-style:none}
+.account-prompt-perks li{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font-size:13px;font-weight:600}
+.account-prompt-perks span{color:var(--accent-text)}
+.account-prompt-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:6px}
+.account-prompt-actions .primary{min-height:46px}
+.account-prompt-actions .details-link{align-self:center}

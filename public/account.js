@@ -58,6 +58,12 @@ export const account={
  /** Plays one Casino round. The balance only updates when commit() is called (after the animation). */
  async casino(game,input){const {result,profile}=await api('casino',{game,...input});return {result,profile,commit:()=>setProfile(profile)};},
  async equip(avatar){const {profile}=await api('avatar',{avatar});setProfile(profile);return profile;},
+ /** Pays for a personal Shop reroll that lasts until midnight. */
+ async reroll(){const {profile}=await api('reroll',{});setProfile(profile);return profile;},
+ // Trading Cards: Gems wallet and binder.
+ cards:()=>api('cards'),
+ openPack:(pack,variant)=>api('open-pack',{pack,variant}),
+ async sellCards(uids,currency){const result=await api('sell-cards',{uids,currency});if(result.profile)setProfile(result.profile);return result;},
  syncRewards:()=>syncRewards()
 };
 window.arcadeAccount=account;

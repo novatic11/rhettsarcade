@@ -1939,6 +1939,17 @@ export function dailyStock(day=shopDay()){
  stockCache=cur;
  return {day:cur.day,themes:[...cur.themes],pfps:[...cur.pfps]};
 }
+// ---------- Personal reroll ----------
+// A profile can pay to reroll its own Shop for the rest of the day. The rerolled shelf is dealt
+// from everything not on today's normal shelf, and it still goes back to normal at midnight.
+export const REROLL_PRICE=750;
+export function rerolledStock(day,seed){
+ const base=dailyStock(day),random=seeded('reroll:'+base.day+':'+seed);
+ return {day:base.day,rerolled:true,themes:pick(THEME_IDS.filter(id=>!base.themes.includes(id)),SHOP_THEMES_PER_DAY,random),pfps:pick(PFP_IDS.filter(id=>!base.pfps.includes(id)),SHOP_PFPS_PER_DAY,random)};
+}
+/** The shelf a profile sees right now: today's reroll if it has one, otherwise the daily stock. */
+export function stockFor(reroll,now=Date.now()){const day=shopDay(now);return reroll&&reroll.day===day&&typeof reroll.seed==='string'&&reroll.seed?rerolledStock(day,reroll.seed):dailyStock(day);}
+export function inStockFor(id,reroll,now=Date.now()){const s=stockFor(reroll,now);return s.themes.includes(id)||s.pfps.includes(id);}
 /** Whether an item is on sale right now. */
 export function inStock(id,now=Date.now()){const s=dailyStock(shopDay(now));return s.themes.includes(id)||s.pfps.includes(id);}
 

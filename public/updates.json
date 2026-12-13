@@ -1,5 +1,20 @@
 [
   {
+    "id": "trading-cards",
+    "gameId": null,
+    "date": "2026-12-13T19:42:00.231Z",
+    "title": "Trading Cards",
+    "summary": "A new Rewards tab: spend Gems on packs of six cards starring characters from across the arcade.",
+    "changes": [
+      "Seven packs: Square Off 2, Backrooms, Rustbound, Arcade, Ducks vs. Dogs, Archives and Undercroft, with nearly 500 cards between them.",
+      "Every card has its own pull rate, from Common up to Secret. Vortrox is far rarer than a regular square.",
+      "Any card can turn up Holo, Gold, Full Art or Shiny, and they can stack. Guarantee one of them per pack for a much higher price.",
+      "Gems refill over five hours, and you start with a full wallet. Sell cards for Gems at a fair rate, or for Tokens at a poor one.",
+      "The Shop now has a 750-Token reroll that gives you a new shelf of your own until midnight.",
+      "Visiting without an account? A quick popup helps you make a password or sign in."
+    ]
+  },
+  {
     "id": "shop-tripled",
     "gameId": null,
     "date": "2026-12-13T18:15:57.263Z",
