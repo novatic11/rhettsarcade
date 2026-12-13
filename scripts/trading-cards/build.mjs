@@ -51,35 +51,61 @@ function add(pack,game,name,tier,art,text,sub=''){
 }
 
 // ================= Backrooms: For Science =================
+// The famous entities, Rock Bottom's researchers, the best-known levels and liminal places.
 {
- const SHAPES={partygoer:'party',skinstealer:'tall',hound:'crawl',smiler:'smile',deathmoths:'moth',clump:'clump',dullers:'arm',jerry:'bird',facelings:'faceless',bursters:'blob',crawlers:'crawl',wretches:'tall',windows:'window',gentleman:'suit',deathrats:'rat',camocrawlers:'arm',animations:'puppet',dollface:'doll',dunks:'box',goblins:'goblin',leggers:'tall',balloons:'balloon',tvheads:'tv',seers:'jelly',mimic:'door',volts:'scrap',housekeeper:'suit',wraiths:'wisp',stalkers:'faceless',childwalls:'faceless',xeroxes:'box',tagalongs:'wisp',drowners:'tall',watch:'faceless',nightstalker:'tall',screameaters:'moth',wranglers:'tall',shocker:'tall',husks:'party'};
- const COLORS={party:'#f4d23c',smile:'#f6f2e0',moth:'#cfc6a0',window:'#9fd4ff',suit:'#4b3a2e',rat:'#6b2f2f',bird:'#2f62d6',balloon:'#ff5a7a',tv:'#7a7f86',doll:'#e7a1b0',jelly:'#c8eef0',door:'#8a6a4a',scrap:'#8f949c',wisp:'#d8e4ff',box:'#9c8e6a',goblin:'#2b2630',clump:'#c79a8a',arm:'#6a6e72',blob:'#7fae4a',puppet:'#b38b6d',crawl:'#5e5048',tall:'#3d3a36',faceless:'#d9cdb8'};
+ const SHAPES={partygoer:'party',skinstealer:'tall',hound:'crawl',smiler:'smile',deathmoths:'moth',clump:'clump',dullers:'arm',jerry:'bird',facelings:'faceless',bursters:'blob',crawlers:'crawl',wretches:'tall',windows:'window',deathrats:'rat'};
+ const COLORS={party:'#f4d23c',smile:'#f6f2e0',moth:'#cfc6a0',window:'#9fd4ff',rat:'#6b2f2f',bird:'#2f62d6',blob:'#7fae4a',crawl:'#5e5048',tall:'#3d3a36',faceless:'#d9cdb8',clump:'#c79a8a',arm:'#6a6e72'};
+ const iconic={facelings:'c',deathmoths:'c',wretches:'c',deathrats:'c',bursters:'c',crawlers:'c',hound:'u',clump:'u',dullers:'u',smiler:'r',skinstealer:'r',jerry:'r',partygoer:'e',windows:'e'};
  const src=read('public/games/backrooms-for-science/index.html');
  const re=/id: '([\w-]+)', name: '((?:[^'\\]|\\.)*)', ref: '([^']*)', where: '([^']*)',\s*desc: '((?:[^'\\]|\\.)*)'/g;
- const tiers={partygoer:'e',smiler:'r',hound:'u',skinstealer:'r',deathmoths:'c',clump:'u',dullers:'u',jerry:'r',facelings:'c',bursters:'c',crawlers:'c',wretches:'c',windows:'e',gentleman:'l',deathrats:'c',housekeeper:'l',childwalls:'l',mimic:'e',xeroxes:'r',balloons:'u',tvheads:'u',dollface:'r',volts:'r',wraiths:'u',tagalongs:'r',drowners:'u',seers:'u',animations:'e',goblins:'c',dunks:'c',leggers:'u',stalkers:'c',camocrawlers:'u',watch:'r',nightstalker:'e',screameaters:'u',wranglers:'u',shocker:'r'};
  let m,n=0;
  while((m=re.exec(src))){
-  n++;const [,key,name,ref,where,desc]=m,shape=SHAPES[key]||'tall';
-  add('bfs','backrooms-for-science',unq(name).replace(/ =\)$/,''),tiers[key]||'u',{k:'ent',s:shape,c:COLORS[shape]},desc,ref.replace(/ · .*/,'')+' · '+where);
+  const [,key,name,ref,where,desc]=m;if(!iconic[key])continue;n++;const shape=SHAPES[key];
+  add('bfs','backrooms-for-science',unq(name).replace(/ =\)$/,''),iconic[key],{k:'ent',s:shape,c:COLORS[shape]},desc,ref.replace(/ · .*/,'')+' · '+where);
  }
- if(n<36)throw Error('Backrooms entities: '+n);
- const lore=/id: '([\w-]+)', n: (?:'([^']*)'|"([^"]*)"), who: '([^']*)', where: (?:'([^']*)'|"([^"]*)"), src: '([^']*)', lore: '((?:[^'\\]|\\.)*)'/g;
- const traders={meg:['M.E.G. Quartermaster','r','suit'],bntg:['B.N.T.G. Exchange Clerk','r','suit'],moley:['Moley','e','bunny'],blanche:['Blanche','l','lady'],catmaster:['The Catmaster','m','cat'],wheelfolk:['The Wheelfolk','r','wheel'],mail:['The Mail Carrier','e','suit'],messengers:['Masked Messenger','e','bird'],blubcats:['Blub Cats','e','blub'],facelings:['Faceling Cashier','u','faceless'],malt:['Malt Marter','u','faceless'],memory:['The Memory Merchant','m','star'],smiler:['The Merchant Smiler','s','smile']};
- const TC={bunny:'#d9c7a8',lady:'#f3f0ea',cat:'#17141c',wheel:'#5a6a7a',blub:'#b9a3e8',star:'#e04ad8',suit:'#3a3f4a',bird:'#3c9bd6',faceless:'#d9cdb8',smile:'#f6f2e0'};
- n=0;
- while((m=lore.exec(src))){const t=traders[m[1]];if(!t)continue;n++;add('bfs','backrooms-for-science',t[0],t[1],{k:'ent',s:t[2],c:TC[t[2]]},m[8],m[7].replace(/ · .*/,'')+' · Trader');}
- if(n!==13)throw Error('Backrooms traders: '+n);
- // Rock Bottom (the Backrooms branch) entities from the Backrooms Wiki.
+ if(n!==14)throw Error('Backrooms entities: '+n);
+ // Kane Pixels' headliners, as Rock Bottom plays them.
  const rb=read('public/branches/backrooms-for-science-2/rb/rb-ents.js');
- const rbShape={transporter:'box',anna:'faceless',ducks:'bird',spokeslady:'tv',chupavidas:'goblin',leechadders:'snake',scramby:'clump',elevator:'door',headlesshunter:'tall',dentists:'tall',snatcher:'weed',mib:'suit',reviooks:'bird',mother:'lady',king:'king',memorywyrm:'snake',livingsheds:'box',numbed:'tall',xmastree:'tree',mangled:'clump',puzzlemaker:'suit',chronowisp:'wisp',snail:'snail',realitybugs:'moth',bonethief:'tall',scarecrows:'scarecrow',centipede:'snake',bellhopper:'suit',cuddlemare:'blub',frostboars:'boar',junkhunk:'scrap'};
- const rbTier={king:'m',mother:'l',memorywyrm:'l',puzzlemaker:'e',chronowisp:'e',snail:'e',bellhopper:'e',mib:'r',elevator:'r',cuddlemare:'r',xmastree:'r',junkhunk:'r',bonethief:'r',anna:'r'};
- const RC={snake:'#6f8f3a',weed:'#3f7a3a',king:'#d9a520',tree:'#2f6b3a',snail:'#e8cf4a',scarecrow:'#a8854a',boar:'#a9d4ea',lady:'#e9dfd0',blub:'#d48ab8'};
- const rre=/id: '([\w-]+)', name: '((?:[^'\\]|\\.)*)', ref: '([^']*)', where: '([^']*)',\s*desc: '((?:[^'\\]|\\.)*)'/g;n=0;
- while((m=rre.exec(rb))){
-  const [,key,name,ref,,desc]=m;if(!ref.includes('Backrooms Wiki')||!rbShape[key]||/\.exe$/.test(name))continue;n++;
-  const shape=rbShape[key];add('bfs','backrooms-for-science',unq(name),rbTier[key]||'u',{k:'ent',s:shape,c:RC[shape]||COLORS[shape]||TC[shape]||'#555'},desc,ref.replace(/ · .*/,'')+' · Rock Bottom');
+ const kp={furniturecrab:['r','crab'],greenlight:['l','greenlight'],growth:['e','growth']};
+ const kre=/id: '([\w-]+)', name: '((?:[^'\\]|\\.)*)', ref: "([^"]*)", where: '([^']*)',\s*desc: '((?:[^'\\]|\\.)*)'/g;n=0;
+ while((m=kre.exec(rb))){const t=kp[m[1]];if(!t)continue;n++;add('bfs','backrooms-for-science',unq(m[2]),t[0],{k:'obj',s:t[1],bg:'bfs'},m[5],'Kane Pixels · Rock Bottom');}
+ if(n!==3)throw Error('Kane Pixels entities: '+n);
+ // Rock Bottom's researchers, drawn from their own looks.
+ const core=read('public/branches/backrooms-for-science-2/rb/rb-core.js');
+ const rt={halvard:'c',hazmat:'c',intern:'c',megscout:'u',guard:'u',electrician:'u',nurse:'u',radio:'u',broker:'r',cartographer:'r',salesman:'r',gambler:'r',diver:'r',camcorder:'e',funsurvivor:'e',stilllife:'e',director:'l',noclipper:'m'};
+ const flavor={halvard:'A lab assistant from Halvard Lab 4 who signed up for one night shift. Still here.',hazmat:'Sealed head to toe in yellow. Whatever is out there, it isn’t getting in.',intern:'First week at the Async Research Institute, and already a clipboard full of questions.',megscout:'Major Explorer Group, field division. Knows which doors to open and which to leave alone.',guard:'Outpost 7 security. One flashlight, one chair and a very long night.',electrician:'Level 2 maintenance. When the lights go out, this is who you call.',nurse:'Outpost 7 infirmary. Never short on almond water or bandages.',radio:'M.E.G. comms. Hears everything on the line, including things that aren’t callers.',broker:'Nonaligned trade, nonaligned morals. Everything has a price, including your way out.',cartographer:'Maps levels that refuse to stay mapped.',salesman:'Backrooms Encyclopedias, Inc. Has knocked on every door down here. Some knocked back.',gambler:'A regular at the B.N.T.G. card table. Bets the whole night on a coin flip.',diver:'Came back from Level 7 with a survey, a wetsuit and a new fear of water.',camcorder:'Still filming. The footage is the only proof any of this happened.',funsurvivor:'Escaped the party. Still finding confetti in strange places.',stilllife:'A copy of a researcher. It remembers being the original.',director:'Async Oversight Board. Signs off on every night, and on every loss.',noclipper:'Fell out of reality twice. The second time, on purpose.'};
+ const role=s=>s.split(' ').map((w,i)=>/^(M\.E\.G\.|B\.N\.T\.G\.|BNTG|·|\d+)$/.test(w)?w:i&&/^(THE|OF|A|AN)$/.test(w)?w.toLowerCase():w.replace(/[A-Z]+/,x=>x[0]+x.slice(1).toLowerCase())).join(' ');
+ const pre=/\{ id: '([a-z0-9]+)', n: '((?:[^'\\]|\\.)*)', role: '([^']*)'[\s\S]*?look: (\{[^}]*\})/g;n=0;
+ while((m=pre.exec(core))){
+  const [,key,name,r,look]=m;if(!rt[key])continue;n++;
+  add('bfs','backrooms-for-science',unq(name),rt[key],{k:'per',look:Function('return '+look)(),bg:'bfs'},flavor[key],(x=>/researcher/i.test(x)?x:x+' · Researcher')(role(r.replace(/,/g,''))));
  }
- if(n<25)throw Error('Rock Bottom entities: '+n);
+ if(n!==18)throw Error('Rock Bottom researchers: '+n);
+ // The levels everybody knows, and the places that feel like them.
+ const LEVELS=[
+  ['The Lobby','e','lobby','Level 0','Damp carpet, mono-yellow wallpaper and the hum of lights that never turn off. Everyone starts here.'],
+  ['Habitable Zone','u','habitable','Level 1','A concrete warehouse that goes on forever. Supply crates turn up where you least expect them.'],
+  ['Pipe Dreams','c','pipes','Level 2','Hot, narrow tunnels lined with rusted pipes. Keep moving and keep your hands off the walls.'],
+  ['Electrical Station','u','electrical','Level 3','Humming machinery, tangled cables and red warning lights in every direction.'],
+  ['Abandoned Office','c','office','Level 4','Empty cubicles under flickering panels. The water cooler still works.'],
+  ['Terror Hotel','r','hotel','Level 5','Grand halls and a thousand locked rooms. Somewhere, a party is still going.'],
+  ['Lights Out','u','dark','Level 6','No light at all. If something is breathing next to you, don’t answer it.'],
+  ['Thalassophobia','r','ocean','Level 7','An endless ocean under a low ceiling. The only way out is a door at the bottom.'],
+  ['Cave System','c','cave','Level 8','Damp rock, narrow passages and the feeling of being followed through both.'],
+  ['The Suburbs','u','suburbs','Level 9','A neighborhood frozen at midnight. The lights are on, but nobody is home.'],
+  ['Field of Wheat','c','wheat','Level 10','Golden wheat under an overcast sky. Calm, open and far too quiet.'],
+  ['The Endless City','u','city','Level 11','Skyscrapers in every direction and not a single car on the road.'],
+  ['The Poolrooms','e','pool','Level 37','Warm water, white tiles and soft light. The calmest place you’ll ever feel uneasy.'],
+  ['Level Fun =)','e','fun','Level Fun','Balloons, confetti and a party you never RSVP’d to. Do not accept the cake.'],
+  ['Run For Your Life!','m','run','Level !','Red lights, one long hallway and something right behind you. Run.'],
+  ['Courtyard of Windows','r','courtyard','Level 188','A quiet courtyard boxed in by a thousand windows. Some of them are watching.'],
+  ['Empty Mall','c','mall','Liminal space','Every store closed, every fountain running. It’s 3 AM and the music is still on.'],
+  ['Indoor Playground','u','playground','Liminal space','Tubes, slides and a ball pit, with no children anywhere in earshot.'],
+  ['School Hallway','c','school','Liminal space','Rows of lockers after the last bell. The bell never rings again.'],
+  ['Parking Garage','c','parking','Liminal space','Level P3, under buzzing lights. Your car was right here.'],
+  ['Abandoned Waterpark','r','waterpark','Liminal space','Dry slides under the moon. Somebody forgot to drain the pool.'],
+  ['The First Photo','s','firstphoto','Where it began','One grainy picture of a yellow room. The whole Backrooms grew out of it.']];
+ for(const [name,tier,s,sub,text]of LEVELS)add('bfs','backrooms-for-science',name,tier,{k:'lvl',s},text,sub);
  add('bfs','backrooms-for-science','Almond Water','c',{k:'gl',g:'⚱',c:'#f2e6c4',bg:'bfs'},'The good stuff. Calms the nerves and keeps you going one more night.','Supply');
  add('bfs','backrooms-for-science','The Office','u',{k:'gl',g:'▣',c:'#e8d56a',bg:'bfs'},'Two doors, one window, a desk phone and far too many cameras.','Place · Level 0');
 }
@@ -134,23 +160,91 @@ function add(pack,game,name,tier,art,text,sub=''){
 }
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');}
 
-// ================= Arcade (Car Spleef, Crazy Sort, Deep Signal) =================
+// ================= Arcade: every main-library game without a pack of its own =================
 {
+ const A=(game,list)=>{for(const [name,tier,art,text,sub]of list)add('arc',game,name,tier,art,text,sub);};
  const cars=[['You','u','#9cdcff','The blue car. Yours. Drift wide and leave the others nowhere to stand.'],['Ember','c','#ef8f64','An orange rival who loves cutting corners. Literally.'],['Violet','c','#a294d4','Patient and sneaky. Waits for you to run out of floor.'],['Lime','c','#92be53','Fast, reckless and always the first to fall.'],['Blaze','u','#ff6b6b','A Car Spleef 3D rival with a hot engine and no brakes.'],['Sunny','u','#ffd166','Bright, bouncy and somehow always in your way.'],['Moss','r','#7ee787','The calmest driver in 3D. Somehow still dangerous.']];
  for(const [name,tier,c,text]of cars)add('arc',name==='Blaze'||name==='Sunny'||name==='Moss'?'car-spleef-3d':'car-spleef',name==='Moss'?'Moss the Driver':name,tier,{k:'car',c},text,name==='You'?'Car Spleef · Player car':'Car Spleef · Rival');
  const eng=read('public/games/car-spleef/engine.js'),arenas=[...eng.matchAll(/name:'([^']*)',tile:/g)].map(m=>m[1]);
- if(arenas.length<20)throw Error('Car Spleef arenas: '+arenas.length);
- const at={'The Racetrack':'r','Swiss Grid':'r','Keyhole Park':'r','The Diamond':'u','Roundabout':'u','Hourglass':'u','Lattice':'u','Clover Circuit':'u','Four Leaf':'u'};
- for(const name of arenas)add('arc','car-spleef',name,at[name]||'c',{k:'arena',c:pick(['#9cdcff','#ef8f64','#a294d4','#92be53'],name)},pick(['Every tile you drive over crumbles behind you.','Last car standing wins the arena.','Plan your route. The floor won’t wait.','Drift across the corners and cut them off.','Watch the gaps. They grow fast.'],name),'Car Spleef · Arena');
+ const at={'The Racetrack':'r','Swiss Grid':'u','Keyhole Park':'u','Roundabout':'c'};
+ for(const name of Object.keys(at)){if(!arenas.includes(name))throw Error('Car Spleef arena missing: '+name);add('arc','car-spleef',name,at[name],{k:'arena',c:pick(['#9cdcff','#ef8f64','#a294d4','#92be53'],name)},pick(['Every tile you drive over crumbles behind you.','Last car standing wins the arena.','Plan your route. The floor won’t wait.','Drift across the corners and cut them off.','Watch the gaps. They grow fast.'],name),'Car Spleef · Arena');}
  const cs=read('public/games/crazy-sort/index.html'),blobs=[...cs.matchAll(/name: '(\w+)',\s*color: '([^']*)', dark: '([^']*)', light: '([^']*)', face: '(\w+)'/g)];
  if(blobs.length!==6)throw Error('Crazy Sort blobs: '+blobs.length);
- const bt={Blitz:'e',Jinx:'r',Taffy:'r',Glub:'u',Zest:'u',Moss:'u'},bl={Blitz:'Always angry. Sort it fast or it sorts you.',Glub:'A droopy, soggy little blob who just wants to go home.',Zest:'Grinning from ear to ear, even mid-sort.',Moss:'Too sleepy to care which bin it ends up in.',Jinx:'One big eye. One big attitude.',Taffy:'The cutest thing on the belt, and it knows it.'};
+ const bt={Blitz:'e',Jinx:'r',Taffy:'u',Glub:'c',Zest:'c',Moss:'u'},bl={Blitz:'Always angry. Sort it fast or it sorts you.',Glub:'A droopy, soggy little blob who just wants to go home.',Zest:'Grinning from ear to ear, even mid-sort.',Moss:'Too sleepy to care which bin it ends up in.',Jinx:'One big eye. One big attitude.',Taffy:'The cutest thing on the belt, and it knows it.'};
  for(const [,name,c,d,l,f]of blobs)add('arc','crazy-sort',name==='Moss'?'Moss the Blob':name,bt[name],{k:'blob',c,d,l,f},bl[name],'Crazy Sort · Blob');
- add('arc','crazy-sort','Chaos Mode','e',{k:'gl',g:'✸',c:'#ff5b3a',bg:'arc'},'The belt speeds up and the rules stop making sense.','Crazy Sort · Mode');
  add('arc','crazy-sort','Hyperchaos','s',{k:'gl',g:'✺',c:'#ff2fb4',bg:'arc'},'For players who found Chaos too relaxing.','Crazy Sort · Mode');
- const sea=[['The Diver','r','diver','#ffd166','Alone at the bottom with a sonar, a lamp and a shrinking air tank.','Deep Signal · You'],['Submarine','e','sub','#ffb347','Home base above the dive. It refills your air on every descent.','Deep Signal · Vehicle'],['Hunter','r','hunter','#ff6b6b','It follows the light. Make sure the light isn’t you.','Deep Signal · Creature'],['Eel','u','eel','#8fd16b','Long, quick and hidden in the rocks until it isn’t.','Deep Signal · Creature'],['Jelly','c','jelly','#e0a0ff','Drifts. Stings. Drifts some more.','Deep Signal · Creature'],['Sea Mine','c','mine','#c0c6cc','Left over from a war nobody down here remembers.','Deep Signal · Hazard'],['Thermal Vent','c','vent','#ff8a4a','Hot water rising from the deep. Mind your air.','Deep Signal · Hazard'],['Current','c','current','#7ad7ff','Swim with it or fight it. Your air decides.','Deep Signal · Hazard'],['Relic Cache','e','relic','#f0bd89','Something old and precious, buried in the silt.','Deep Signal · Salvage'],['Cargo Cache','c','cargo','#c0a070','Lost cargo. Worth the trip down.','Deep Signal · Salvage'],['Sunken Wreck','u','wreck','#687077','Steel sleeps. The water does not.','Deep Signal · Salvage'],['Sonar Ping','u','sonar','#90e7d5','Send a ping. See what pings back.','Deep Signal · Tool'],
-  ['The Sunken Shelf','u','biome','#90e7d5','Broken coral. Lost cargo.','Deep Signal · Biome'],['The Kelp Cathedral','r','biome','#b4e4b1','Something moves between the fronds.','Deep Signal · Biome'],['The Drowned Fleet','l','biome','#f0bd89','Steel sleeps. The water does not.','Deep Signal · Biome'],['The Midnight Rift','m','biome','#b9b8f0','Follow the light. Watch what follows you.','Deep Signal · Biome']];
+ const sea=[['The Diver','u','diver','#ffd166','Alone at the bottom with a sonar, a lamp and a shrinking air tank.','Deep Signal · You'],['Submarine','r','sub','#ffb347','Home base above the dive. It refills your air on every descent.','Deep Signal · Vehicle'],['Hunter','r','hunter','#ff6b6b','It follows the light. Make sure the light isn’t you.','Deep Signal · Creature'],['Eel','c','eel','#8fd16b','Long, quick and hidden in the rocks until it isn’t.','Deep Signal · Creature'],['Jelly','c','jelly','#e0a0ff','Drifts. Stings. Drifts some more.','Deep Signal · Creature'],['Relic Cache','e','relic','#f0bd89','Something old and precious, buried in the silt.','Deep Signal · Salvage'],['The Drowned Fleet','l','biome','#f0bd89','Steel sleeps. The water does not.','Deep Signal · Biome'],['The Midnight Rift','m','biome','#b9b8f0','Follow the light. Watch what follows you.','Deep Signal · Biome']];
  for(const [name,tier,s,c,text,sub]of sea)add('arc','deep-signal',name,tier,{k:'sea',s,c},text,sub);
+ A('square-off',[
+  ['The Square','u',{k:'sq',b:'#4aa8ff',d:'#2a6ac0',o:'#ffd23f',p:'#f4ead5',j:'#23395b',a:'so1-square'},'Build your arsenal one round at a time, then survive one more.','Square Off · You'],
+  ['The Big Square','e',{k:'boss',m:'final',c:'#ff7a3a'},'The first boss. Every round, you choose how it evolves.','Square Off · Boss'],
+  ['Enemy Upgrade','c',{k:'gl',g:'▲',c:'#ff5b5b',bg:'so2'},'Pick an upgrade for yourself, then pick one for your enemy.','Square Off · Twist'],
+  ['Slide Sideways','c',{k:'gl',g:'⇄',c:'#22d3c5',bg:'so2'},'The first trick the tutorial teaches. Still the most useful one.','Square Off · Move']]);
+ A('meridian-space-program',[
+  ['Colossus Lifter','u',{k:'obj',s:'rocket',c:'#d04a3a',bg:'space'},'The heavy lifter. Big enough to get almost anything off the ground.','Meridian · Rocket part'],
+  ['Ark Command Module','r',{k:'obj',s:'capsule',c:'#3a7ad0',bg:'space'},'A crew capsule built for the long trips.','Meridian · Crew module'],
+  ['Daedalus Pulse Engine','l',{k:'obj',s:'engine',c:'#7ad7ff',bg:'space'},'Late-game propulsion that turns the outer planets into a weekend trip.','Meridian · Engine'],
+  ['Deep Field Telescope','r',{k:'obj',s:'telescope',bg:'space'},'Point it anywhere and science comes back.','Meridian · Science'],
+  ['Mars','c',{k:'pl',c:'#c8643a',c2:'#6a2a12',t:'rock',bg:'space'},'The red one. A favorite first landing.','Meridian · Planet'],
+  ['Jupiter','u',{k:'pl',c:'#d8a46a',c2:'#7a4a2a',t:'giant',bg:'space'},'Huge, striped and very hard to leave once you’re close.','Meridian · Planet']]);
+ A('slide-between',[
+  ['Slide Racer','c',{k:'obj',s:'robot',c:'#4ad0ff'},'Built for one thing: getting down the slide first.','Slide Between · Racer'],
+  ['Rival Bot','u',{k:'obj',s:'robot',c:'#ff7a3a'},'Takes every shortcut it can find, and a few it can’t.','Slide Between · Rival'],
+  ['Floating Doors','c',{k:'obj',s:'doors'},'Doors drift beside the slide, going nowhere in particular.','Slide Between · Course'],
+  ['The Shortcut','r',{k:'obj',s:'slide'},'Jump off, land lower, win big. Or miss and start over.','Slide Between · Trick']]);
+ A('neon-slip',[
+  ['Original','c',{k:'obj',s:'ship',c:'#ff5bb0',bg:'space'},'The ship you start with. Plenty of players never trade it in.','Neon Slip · Ship'],
+  ['Dragonfly','r',{k:'obj',s:'wings',c:'#6aff9a',bg:'space'},'Light, quick and twitchy in all the right ways.','Neon Slip · Ship'],
+  ['Dreadnought','e',{k:'obj',s:'heavyship',c:'#b46bff',bg:'space'},'Heavy plating and a presence that clears the lane.','Neon Slip · Ship'],
+  ['Wrecking Balls','u',{k:'obj',s:'wrecking',c:'#ffd34a',bg:'space'},'Watch the swing, then slip through the gap.','Neon Slip · Obstacle'],
+  ['Lock-On Laser','u',{k:'obj',s:'laser',c:'#ff3a5a',bg:'space'},'It aims first and fires second. Be gone by then.','Neon Slip · Obstacle'],
+  ['Comet Rain','c',{k:'obj',s:'asteroid',c:'#ff9a3a',bg:'space'},'Rocks from above, sparks everywhere.','Neon Slip · Obstacle']]);
+ A('stellar-forge',[
+  ['Aurora Frost','c',{k:'pl',c:'#bfe8ff',c2:'#4a7aa8',t:'rock',bg:'space'},'A polar world wrapped in ice under green skies.','Stellar Forge · World'],
+  ['Azure Depths','u',{k:'pl',c:'#3a8ad8',c2:'#0a2a5a',t:'rock',bg:'space'},'An ocean world, blue from pole to pole.','Stellar Forge · World'],
+  ['Blue Inferno','r',{k:'pl',c:'#6ab8ff',c2:'#1a4aa8',t:'star',bg:'space'},'A star burning so hot it turned blue.','Stellar Forge · Star'],
+  ['Golden Asteroid','e',{k:'obj',s:'asteroid',c:'#ffd34a',bg:'space'},'Rare, shiny and worth chasing across the whole system.','Stellar Forge · Find'],
+  ['Black Hole Farm','l',{k:'pl',c:'#b46bff',c2:'#120a20',t:'worm',bg:'space'},'Harvesting energy from the edge of nothing.','Stellar Forge · Build']]);
+ A('arcade-tycoon',[
+  ['Corner Arcade','c',{k:'obj',s:'storefront',c:'#ff5bb0',bg:'floor'},'Where every empire starts: a few cabinets and a dream.','Arcade Tycoon · Venue'],
+  ['Claw Machine','c',{k:'obj',s:'claw',c:'#ff7a3a',bg:'floor'},'The prize is right there. It’s always right there.','Arcade Tycoon · Attraction'],
+  ['Pinball Table','u',{k:'obj',s:'pinball',bg:'floor'},'Flippers, bumpers and a crowd watching every ball.','Arcade Tycoon · Attraction'],
+  ['Prize Counter','u',{k:'obj',s:'counter',c:'#3a7ad0',bg:'floor'},'Where the tickets go, and the kids follow.','Arcade Tycoon · Attraction'],
+  ['The Mascot','r',{k:'obj',s:'mascot',c:'#ffb347',bg:'floor'},'Waves, poses for photos and keeps the visitors smiling.','Arcade Tycoon · Staff'],
+  ['The Grand Arcade','l',{k:'obj',s:'grand',c:'#ffd34a',bg:'floor'},'The final venue. Six locations later, your corner arcade made it.','Arcade Tycoon · Venue']]);
+ A('cargo-swing',[
+  ['The Crane','c',{k:'obj',s:'crane',c:'#3a7ad0',bg:'dock'},'Swing, drop, and hope the ship holds still.','Cargo Swing · Crane'],
+  ['Container Ship','u',{k:'obj',s:'cargoship',bg:'dock'},'It keeps moving. Your stack needs to keep up.','Cargo Swing · Ship'],
+  ['Heavy Machinery','r',{k:'obj',s:'container',c:'#e8b020',bg:'dock'},'The heaviest load. Put it in the wrong spot and everything tips.','Cargo Swing · Cargo'],
+  ['Perfect Stack','e',{k:'obj',s:'stack',bg:'dock'},'Balanced, tall and somehow still aboard.','Cargo Swing · Feat']]);
+ A('pocket-heist',[
+  ['Security Guard','c',{k:'per',look:{skin:'#c68a62',hair:'#222',hs:'cap',top:'#2a3a5a',col:'shirt',acc:'flashlight',capC:'#1e2a44'},bg:'museum'},'Walks the same route every night. Learn it.','Pocket Heist · Guard'],
+  ['Security Camera','c',{k:'obj',s:'camera',bg:'museum'},'Sweeping left, then right. Time it.','Pocket Heist · Hazard'],
+  ['Laser Grid','u',{k:'obj',s:'lasers',c:'#ff3a3a',bg:'museum'},'Red lines, tight gaps and no room for mistakes.','Pocket Heist · Hazard'],
+  ['Guard Dog','u',{k:'obj',s:'dog',bg:'museum'},'Hears everything. Who let the dogs in?','Pocket Heist · Hazard'],
+  ['The Thief','r',{k:'per',look:{skin:'#e0aa82',hair:'#1a1a1a',hs:'hood',top:'#22222a',col:'hoodie',acc:'none'},bg:'museum'},'Soft shoes, quick hands and a plan for every job.','Pocket Heist · You'],
+  ['The Vault','e',{k:'obj',s:'vault',bg:'museum'},'Crack it quietly and the job is yours.','Pocket Heist · Target'],
+  ['The Masterpiece','l',{k:'obj',s:'painting',bg:'museum'},'The big one. Every heist has been leading here.','Pocket Heist · Target']]);
+ A('ricochet-club',[
+  ['The Marble','c',{k:'obj',s:'marble',c:'#d04a6a',bg:'felt'},'One shot, a few rails and every star on the table.','Ricochet Club · Marble'],
+  ['The Felt Room','c',{k:'obj',s:'table',bg:'felt'},'The first club. Bank shots start here.','Ricochet Club · Club'],
+  ['Glass House','u',{k:'obj',s:'glass',bg:'felt'},'Glass walls that break after one hit.','Ricochet Club · Club'],
+  ['Portal Parlor','r',{k:'obj',s:'portal',bg:'felt'},'In one side, out the other, still rolling.','Ricochet Club · Club'],
+  ['Gravity Lounge','e',{k:'obj',s:'gravity',c:'#b46bff',bg:'felt'},'Gravity wells bend every shot around them.','Ricochet Club · Club']]);
+ A('parcel-panic',[
+  ['Delivery Van','c',{k:'obj',s:'van',c:'#d04a3a',bg:'warehouse'},'Pack it tight. Every row you fill gets dispatched.','Parcel Panic · Van'],
+  ['Parcel','c',{k:'obj',s:'box',bg:'warehouse'},'Fragile? Probably. Handle with care anyway.','Parcel Panic · Parcel'],
+  ['Box Cutter','u',{k:'obj',s:'cutter',bg:'warehouse'},'A handy tool when a parcel just won’t fit.','Parcel Panic · Tool'],
+  ['Forklift','r',{k:'obj',s:'forklift',c:'#e8b020',bg:'warehouse'},'Moves the big stuff so you don’t have to.','Parcel Panic · Tool'],
+  ['Full Row','e',{k:'obj',s:'grid',bg:'warehouse'},'Every slot filled, one clean dispatch.','Parcel Panic · Feat']]);
+ A('odd-hours',[
+  ['Camera Feed','c',{k:'obj',s:'monitor',bg:'museum'},'Eight cameras, seven nights. Spot what changed.','Odd Hours · Monitor'],
+  ['Portrait Gallery','c',{k:'obj',s:'room',v:'gallery'},'Count the portraits. Then count them again.','Odd Hours · Room'],
+  ['Natural History','u',{k:'obj',s:'room',v:'fossil'},'The skeleton was facing the other way last night.','Odd Hours · Room'],
+  ['Planetarium','u',{k:'obj',s:'room',v:'planetarium'},'The stars are fine. It’s the extra planet that worries you.','Odd Hours · Room'],
+  ['Sculpture Hall','r',{k:'obj',s:'room',v:'sculpture'},'Statues don’t move. Write it down if they do.','Odd Hours · Room'],
+  ['Intruder','e',{k:'obj',s:'intruder'},'Someone who shouldn’t be here. File the report.','Odd Hours · Anomaly'],
+  ['Something Watching','s',{k:'obj',s:'eyes'},'Not an object, not a person. Just eyes in the dark.','Odd Hours · Anomaly']]);
 }
 
 // ================= Ducks vs. Dogs =================
