@@ -152,16 +152,20 @@
   const load = () => { const c = U.store.get(CNK, null) || {}; const ch = c.char && RB.CHBY[c.char] && RB.unlocked(RB.CHBY[c.char]) ? c.char : 'halvard'; return { ai: c.ai || {}, char: ch, last: c.last || 10 }; };
   const saveCn = () => U.store.set(CNK, cn);
   let cn = load();
-  const picked = () => RB.IDS.filter((id) => (cn.ai[id] || 0) > 0);
+  // every specimen: the 43 Rock Bottom entities first, then the original roster
+  const OLD = () => ENT.filter((d) => !d.rb).map((d) => d.id);
+  const ALL = () => RB.IDS.concat(OLD());
+  const def = (id) => RB.DEF[id] || ENT.find((d) => d.id === id);
+  const picked = () => ALL().filter((id) => (cn.ai[id] || 0) > 0);
   const pts = () => picked().reduce((a, id) => a + cn.ai[id] * 10, 0);
   RB.board = async () => {
     cn = load(); hideOwn(); RB.hideMenu(); RB.splice(true); ambOn();
     const lb = q$('#rbCn'); if (lb) lb.hidden = true;
-    await ensureModels(RB.IDS, 'DEVELOPING THE PHOTOS'); if (E.on || (G.state === 'playing')) return;
+    await ensureModels(ALL(), 'DEVELOPING THE PHOTOS'); if (E.on || (G.state === 'playing')) return;
     renderBoard(); FADE.to(0, 0.5);
   };
   function cardHtml(id, i) {
-    const d = RB.DEF[id], a = cn.ai[id] || 0, rot = (((i * 37) % 9) - 4) * 0.7, pin = ['#c8281e', '#2a6ac8', '#e8b820', '#2a9a4a', '#c8c8c8'][i % 5];
+    const d = def(id), a = cn.ai[id] || 0, rot = (((i * 37) % 9) - 4) * 0.7, pin = ['#c8281e', '#2a6ac8', '#e8b820', '#2a9a4a', '#c8c8c8'][i % 5];
     return `<div class="pol${a ? ' on' : ''}" style="--r:${rot}deg;--pin:${pin}" data-id="${id}"><b class="pin"></b>
       <button type="button" class="ph" data-t="${id}" aria-pressed="${a ? 'true' : 'false'}" aria-label="${esc(d.name)}: AI ${a}"><img src="${portraits[id] || ''}" alt=""><i class="x">NOT ON SHIFT</i></button>
       <div class="nm">${esc(d.name)}</div>
@@ -184,14 +188,14 @@
   function renderBoard() {
     const el = ov('rbCn', 'rbCn');
     el.innerHTML = `<div class="cnWall"></div><div class="cnFrame"><div class="cnPlank">SPECIMEN BOARD · ROCK BOTTOM CUSTOM NIGHT</div>
-      <div class="cnMain"><div class="cnBoard"><div class="cnGrid">${RB.IDS.map(cardHtml).join('')}</div></div><aside class="cnSide">${sideHtml()}</aside></div></div>
+      <div class="cnMain"><div class="cnBoard"><div class="cnGrid"><h3 class="cnSec">ROCK BOTTOM · ${RB.IDS.length}</h3>${RB.IDS.map(cardHtml).join('')}<h3 class="cnSec">THE ORIGINAL ROSTER · ${OLD().length}</h3>${OLD().map((id, i) => cardHtml(id, i + RB.IDS.length)).join('')}</div></div><aside class="cnSide">${sideHtml()}</aside></div></div>
       <p class="cnKeys">CLICK A PHOTO TO PIN IT · + / − ON ITS TAG FOR AI · ENTER CLOCK IN · ESC THE LIFT</p>`;
     wire(el);
   }
   const refreshSide = () => { const s = q$('#rbCn .cnSide'); if (!s) return; s.innerHTML = sideHtml(); wireSide(q$('#rbCn')); };
-  const refreshCard = (id) => { const c = q$('#rbCn .pol[data-id="' + id + '"]'); if (!c) return; const a = cn.ai[id] || 0; c.classList.toggle('on', a > 0); c.querySelector('.tag span').textContent = a; const ph = c.querySelector('.ph'); ph.setAttribute('aria-pressed', a ? 'true' : 'false'); ph.setAttribute('aria-label', RB.DEF[id].name + ': AI ' + a); };
+  const refreshCard = (id) => { const c = q$('#rbCn .pol[data-id="' + id + '"]'); if (!c) return; const a = cn.ai[id] || 0; c.classList.toggle('on', a > 0); c.querySelector('.tag span').textContent = a; const ph = c.querySelector('.ph'); ph.setAttribute('aria-pressed', a ? 'true' : 'false'); ph.setAttribute('aria-label', def(id).name + ': AI ' + a); };
   const setAi = (id, v) => { const a = U.clamp(Math.round(v), 0, 20); cn.ai[id] = a; if (a) cn.last = a; saveCn(); refreshCard(id); refreshSide(); };
-  const info = (id) => { const d = RB.DEF[id], box = q$('#rbCn .cbInfo'); if (box && d) box.innerHTML = `<b>${esc(d.name)}</b><span class="wh">${esc(d.where || '')}</span>${esc(d.how || d.desc || '')}`; };
+  const info = (id) => { const d = def(id), box = q$('#rbCn .cbInfo'); if (box && d) box.innerHTML = `<b>${esc(d.name)}</b><span class="wh">${esc(d.where || '')}</span>${esc(d.how || d.desc || '')}`; };
   function wire(el) {
     el.querySelectorAll('.ph').forEach((b) => { b.onclick = () => { const id = b.dataset.t, a = cn.ai[id] || 0; setAi(id, a ? 0 : cn.last || 10); (a ? AU.tone({ freq: 380, slide: 240, dur: 0.08, gain: 0.04, type: 'triangle' }) : (AU.play('rb_knock', { gain: 0.35 }) || tick())); info(id); }; });
     el.querySelectorAll('.tag button').forEach((b) => { b.onclick = (ev) => { const id = b.dataset.id; setAi(id, (cn.ai[id] || 0) + (+b.dataset.d) * (ev.shiftKey ? 5 : 1)); tick(); }; });
@@ -202,9 +206,9 @@
     const ok = RB.CH.filter((c) => RB.unlocked(c)).map((c) => c.id);
     el.querySelectorAll('.cbArr').forEach((b) => { b.onclick = () => { const i = ok.indexOf(cn.char), j = (Math.max(0, i) + (+b.dataset.c) + ok.length) % ok.length; cn.char = ok[j]; saveCn(); refreshSide(); tick(); }; });
     el.querySelectorAll('.cbPre button').forEach((b) => { b.onclick = () => {
-      const v = b.dataset.p; if (v === 'r') { RB.IDS.forEach((id) => (cn.ai[id] = 0)); U.shuffle(RB.IDS.slice()).slice(0, 5).forEach((id) => (cn.ai[id] = U.randInt ? U.randInt(6, 16) : 6 + Math.floor(Math.random() * 11))); }
-      else RB.IDS.forEach((id) => (cn.ai[id] = +v));
-      saveCn(); RB.IDS.forEach(refreshCard); refreshSide(); AU.noise({ dur: 0.2, gain: 0.03, filter: { type: 'bandpass', freq: 1200 } }); }; });
+      const v = b.dataset.p; if (v === 'r') { ALL().forEach((id) => (cn.ai[id] = 0)); U.shuffle(ALL()).slice(0, 5).forEach((id) => (cn.ai[id] = U.randInt ? U.randInt(6, 16) : 6 + Math.floor(Math.random() * 11))); }
+      else ALL().forEach((id) => (cn.ai[id] = +v));
+      saveCn(); ALL().forEach(refreshCard); refreshSide(); AU.noise({ dur: 0.2, gain: 0.03, filter: { type: 'bandpass', freq: 1200 } }); }; });
     el.querySelector('[data-a="back"]').onclick = () => { clunk(0.4); FADE.to(1, 0.4).then(() => { hideOwn(); RB.splice(false); RB.home(); }); };
     el.querySelector('[data-a="go"]').onclick = () => { if (picked().length) RB.cnStart(); };
   }
@@ -336,7 +340,7 @@
 .cnPlank{align-self:center;margin:-4px 0 10px;padding:5px 22px;font:700 14px var(--doc);letter-spacing:4px;color:#f0e0b8;background:#2a1a0a;border-radius:3px;box-shadow:inset 0 1px 3px #000}
 .cnMain{flex:1;min-height:0;display:flex;gap:12px}
 .cnBoard{flex:1;min-width:0;overflow:auto;border-radius:3px;padding:14px;background:#a8743e;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");box-shadow:inset 0 0 40px rgba(40,20,0,.55)}
-.cnGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 12px}
+.cnGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 12px}.cnSec{grid-column:1/-1;margin:6px 0 -4px;font-weight:700;font-size:13px;line-height:1.2;letter-spacing:.18em;color:#f3e6b8;text-shadow:0 1px 0 #000;border-bottom:1px dashed rgba(243,230,184,.35);padding-bottom:4px}
 .pol{position:relative;background:#f4f0e6;padding:7px 7px 6px;border-radius:2px;box-shadow:0 6px 10px rgba(30,14,0,.45);transform:rotate(var(--r));transition:transform .15s,box-shadow .15s;filter:saturate(.25) brightness(.82)}
 .pol.on{filter:none;box-shadow:0 8px 16px rgba(30,14,0,.55),0 0 0 2px rgba(200,40,30,.55)}.pol:hover,.pol:focus-within{transform:rotate(0) scale(1.06);z-index:2;filter:none}
 .pol .pin{position:absolute;left:50%;top:-7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--pin) 45%,#000 120%);box-shadow:0 3px 3px rgba(0,0,0,.5);opacity:0;transition:opacity .15s;z-index:1}.pol.on .pin{opacity:1}
