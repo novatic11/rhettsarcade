@@ -1321,3 +1321,52 @@ html[data-profile-new] .profile-nav{background:#e01b2f1f;border-color:#e01b2f66}
 .account-prompt-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:6px}
 .account-prompt-actions .primary{min-height:46px}
 .account-prompt-actions .details-link{align-self:center}
+
+/* Trailers & Teasers */
+.trailers-page [hidden]{display:none!important}
+.trailer-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.trailer-chips button{min-height:36px;padding:7px 14px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-pill);background:var(--surface-bg);color:var(--text);font:700 13px/1 var(--font-body);cursor:pointer}
+.trailer-chips button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text)}
+.trailer-stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:22px;margin-bottom:28px;padding:18px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm)}
+.trailer-screen{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:var(--radius);background:#000}
+.trailer-screen :is(video,iframe){position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}
+.trailer-info{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.trailer-info h2{margin:0;font:var(--display-weight) calc(var(--ds) * 26px)/1.15 var(--font-display);color:var(--heading);overflow-wrap:anywhere}
+.trailer-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--text-muted)}
+.trailer-description{margin:0;font-size:14px;line-height:1.6;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.trailer-play{margin-top:auto}
+.trailer-kind{display:inline-block;padding:4px 9px;border-radius:var(--radius-pill);font:800 10.5px/1 var(--font-body);letter-spacing:var(--label-tracking);background:var(--accent-soft);color:var(--accent-text)}
+.trailer-kind.kind-teaser{background:color-mix(in srgb,#f4b51f 22%,transparent);color:color-mix(in srgb,#b97d00 70%,var(--heading))}
+.trailer-status{min-height:20px;margin:0 0 12px;font-size:14px;color:var(--text-muted)}
+.trailer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.trailer-card{display:flex;flex-direction:column;padding:0;overflow:hidden;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm);color:inherit;text-align:left;font:inherit;cursor:pointer;transition:transform .25s var(--ease-out),border-color .2s,box-shadow .25s}
+.trailer-card:hover{transform:translateY(-2px);border-color:var(--line-strong);box-shadow:var(--shadow-md,var(--shadow-sm))}
+.trailer-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.trailer-card.is-current{border-color:var(--accent)}
+.trailer-thumb{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,var(--accent-soft),var(--surface-2,#0002))}
+.trailer-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.trailer-playicon{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:46px;height:46px;padding-left:3px;border-radius:50%;background:#000000a6;color:#fff;font-size:17px;transform:translate(-50%,-50%);transition:transform .25s var(--ease-out),background .2s;backdrop-filter:blur(4px)}
+.trailer-card:hover .trailer-playicon{transform:translate(-50%,-50%) scale(1.1);background:var(--accent)}
+.trailer-time{position:absolute;right:8px;bottom:8px;padding:3px 7px;border-radius:6px;background:#000000b8;color:#fff;font:700 12px/1 var(--font-body);font-variant-numeric:tabular-nums}
+.trailer-card-text{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px 16px}
+.trailer-card-text strong{font-size:16px;color:var(--heading);overflow-wrap:anywhere}
+.trailer-card-text small{font-size:12px;color:var(--text-muted)}
+.trailer-admin{margin-top:30px;padding:26px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm)}
+.trailer-admin h2{font-size:calc(var(--ds) * 24px)}
+.trailer-form{margin-top:10px}
+.trailer-kind-pick{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 14px;padding:0;border:0}
+.trailer-kind-pick legend{margin-bottom:8px;font-size:14px;font-weight:600;color:var(--heading)}
+.trailer-form .trailer-kind-pick label{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600;white-space:nowrap}
+.trailer-form .trailer-kind-pick input{display:inline-block;width:auto;min-height:0;margin:0;padding:0;accent-color:var(--accent)}
+.trailer-form select{display:block;width:100%;margin-top:8px;min-height:40px;padding:8px 10px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-sm);background:var(--input-bg,var(--surface-bg));color:var(--heading);font:500 14px/1.2 var(--font-body)}
+.trailer-form label small{font-weight:500;color:var(--text-muted)}
+.trailer-preview img{max-width:280px;width:100%;margin:6px 0 10px;border-radius:var(--radius-sm);border:1px solid var(--line)}
+.trailer-progress{display:block;width:100%;height:8px;margin:6px 0 12px;accent-color:var(--accent)}
+.trailer-admin-sub{margin:26px 0 8px;font:700 12px/1 var(--font-body);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--text-muted)}
+.trailer-admin-row{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.trailer-admin-row .trailer-thumb{border-radius:var(--radius-sm)}
+.trailer-admin-row div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.trailer-admin-row strong{color:var(--heading);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.trailer-admin-row small{font-size:12px;color:var(--text-muted)}
+@media (max-width:860px){.trailer-stage{grid-template-columns:1fr;padding:12px}}
+@media (max-width:640px){.trailer-admin{padding:18px}.trailer-admin-row{grid-template-columns:80px minmax(0,1fr)}.trailer-admin-row button{grid-column:2;justify-self:start}}

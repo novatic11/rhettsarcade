@@ -1,6 +1,6 @@
 // Admin tab lock and login log. The Admin tab opens with a password; the server checks it on
 // every admin request (X-Arcade-Admin header). It's kept for this browser tab session only.
-const KEY='rhetts-admin-key-v1',ADMIN_API=['/api/requests/','/api/teasers/','/api/login-log','/api/playtest-access/'];
+const KEY='rhetts-admin-key-v1',ADMIN_API=['/api/requests/','/api/teasers/','/api/login-log','/api/playtest-access/','/api/trailers/'];
 const q=s=>document.querySelector(s);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const read=()=>{try{return sessionStorage.getItem(KEY)||'';}catch{return '';}};
