@@ -386,6 +386,13 @@ const tier=i=>Math.max(0,Math.floor((i-1)/3));
 const prices=[25,60,140,300,650,1400];
 const profile={amber:0,owned:[0],equipped:0};
 try{Object.assign(profile,JSON.parse(localStorage.guanlongCloset||'{}'))}catch{}
+// Reuse the closet save so records travel with arcade save codes.
+const records={distance:0,chain:0,gates:0,smashes:0};
+for(const key of Object.keys(records)){
+ const value=profile.records?.[key];
+ if(Number.isSafeInteger(value)&&value>=0)records[key]=value
+}
+profile.records=records;
 function save(){try{localStorage.guanlongCloset=JSON.stringify(profile)}catch{}}
 let preview=profile.equipped,rolling=false,banked=0;
 const gear=group(head),aura=glow(0xffffff),armor=glow(0xffffff),trail=[];
@@ -457,7 +464,12 @@ function openCase(min){
  }
  spin()
 }
-function bank(){profile.amber+=coins-banked;banked=coins;save()}
+function bank(){
+ profile.amber+=coins-banked;banked=coins;
+ records.distance=Math.max(records.distance,Math.floor(distance));
+ records.chain=Math.max(records.chain,bestChain);
+ save()
+}
 $('cases').onclick=e=>{const i=e.target.dataset.case;if(i!==undefined)openCase(+i)};
 $('left').onclick=()=>cycle(-1);$('right').onclick=()=>cycle(1);
 $('equip').onclick=()=>{if(!rolling&&profile.owned.includes(preview)){profile.equipped=preview;save();shopView();tone(550)}};
@@ -575,7 +587,7 @@ function step(dt){
    jump=duck=0;spanRun=Math.min(24,12+o.at*.02)*1.33;
    flight=o.at+spanRun;o.done=true;spray(mint,18);tone(250,.38,1270)
   }else if(type==='H'){
-   if(flight){o.done=true;p.visible=false;coins+=10;announce('SKY GATE  +10');spray(gold,24);tone(980,.28,1550)}
+   if(flight){o.done=true;p.visible=false;records.gates++;coins+=10;announce('SKY GATE  +10');spray(gold,24);tone(980,.28,1550)}
   }else if(type==='o'){
    if(!magnet&&Math.abs(pos.y+.87-p.position.y)>1.04)continue;
    o.done=true;p.visible=false;coins+=double?2:1;reward(o);
@@ -584,7 +596,7 @@ function step(dt){
   }else if(powers[type]){
    o.done=true;p.visible=false;power(type)
   }else if(rush||grace||dash){
-   if(dash){coins+=3;spray(mint,14);tone(130,.12,55)}
+   if(dash){records.smashes++;coins+=3;spray(mint,14);tone(130,.12,55)}
    o.done=true;p.visible=false
   }else if(!('SI'.includes(type)&&duck>0)&&!('JL'.includes(type)&&pos.y>.88)){
    if(!hasShield)return end(type);
