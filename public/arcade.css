@@ -643,11 +643,25 @@ a.card-art::after{content:'';position:absolute;left:50%;top:50%;width:58px;heigh
 .playtest-branches-head .hub-description{margin:0}
 .branch-card .card-meta{color:var(--accent)}
 .branch-note{margin:10px 0 0;font-size:13px;color:var(--text-muted)}
-.playtest-gate{max-width:480px;padding:26px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass)}
+.playtest-gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;max-width:980px;align-items:start}
+.playtest-gate-card{position:relative;padding:26px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass)}
+.playtest-gate-icon{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;border-radius:var(--radius);background:var(--accent-soft);font-size:22px}
 .playtest-gate h2{margin:0 0 8px;font-size:20px}
-.playtest-gate>p{font-size:14px;color:var(--text-muted)}
+.playtest-gate-card>p{font-size:14px;line-height:1.55;color:var(--text-muted)}
 .playtest-gate label{display:block;margin:16px 0;font-size:14px;font-weight:600;color:var(--heading)}
-.playtest-gate input{display:block;width:100%;margin-top:8px}
+.playtest-gate label small{font-weight:500;color:var(--text-muted)}
+.playtest-gate input,.playtest-gate textarea{display:block;width:100%;margin-top:8px}
+.playtest-gate textarea{min-height:110px;padding:10px 12px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-sm);background:var(--input-bg,var(--surface-bg));color:var(--heading);font:500 15px/1.5 var(--font-body);resize:vertical}
+.playtest-gate textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.playtest-gate .playtest-count{display:block;margin-top:6px;text-align:right;font-size:12px;font-weight:500;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.playtest-app-badge{display:inline-block;margin-bottom:12px;padding:4px 10px;border-radius:var(--radius-pill);font:800 11px/1 var(--font-body);letter-spacing:var(--label-tracking);background:color-mix(in srgb,#f4b51f 22%,transparent);color:color-mix(in srgb,#b97d00 70%,var(--heading))}
+.playtest-application.status-approved .playtest-app-badge{background:color-mix(in srgb,var(--success) 16%,transparent);color:var(--success)}
+.playtest-application:is(.status-denied,.status-revoked) .playtest-app-badge{background:color-mix(in srgb,var(--danger,#e5484d) 16%,transparent);color:var(--danger,#e5484d)}
+.playtest-application.status-pending{border-style:dashed}
+.playtest-app-note{margin:14px 0;padding:10px 14px;border-left:3px solid var(--accent);border-radius:var(--radius-sm);background:var(--accent-soft);font-size:14px;color:var(--heading)}
+.playtest-gate .playtest-app-meta{font-size:12px}
+.playtest-app-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.playtest-app-status{min-height:18px;margin:10px 0 0;font-size:13px;color:var(--text-muted)}
 .playtest-gate [role=status],.playtest-status{margin:14px 0 0;font-size:14px;line-height:1.6;color:var(--text-muted)}
 .playtest-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
 .playtest-library .game-grid{margin-top:14px}
@@ -1224,6 +1238,25 @@ html[data-profile-new] .profile-nav{background:#e01b2f1f;border-color:#e01b2f66}
 .login-log-time{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
 .login-log-time strong{color:var(--heading);font-size:14px}
 .login-log-more{margin-top:14px}
+.pt-apps{margin-top:30px;padding:26px;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-bg);box-shadow:var(--shadow-sm)}
+.pt-apps-count{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-left:8px;padding:0 7px;border-radius:var(--radius-pill);background:var(--accent);color:var(--accent-contrast,#fff);font:800 13px/1 var(--font-body);vertical-align:middle}
+.pt-apps-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.pt-apps-tabs button{min-height:34px;padding:6px 12px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-pill);background:transparent;color:var(--text);font:700 13px/1 var(--font-body);cursor:pointer}
+.pt-apps-tabs button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text)}
+.pt-app{display:grid;gap:10px;padding:16px;margin-top:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2,var(--surface-bg))}
+.pt-app-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.pt-app-head strong{font-size:16px;color:var(--heading)}
+.pt-app-head small{font-size:12px;color:var(--text-muted)}
+.pt-app-head .playtest-app-badge{margin:0 0 0 auto}
+.pt-app.status-approved .playtest-app-badge{background:color-mix(in srgb,var(--success) 16%,transparent);color:var(--success)}
+.pt-app:is(.status-denied,.status-revoked) .playtest-app-badge{background:color-mix(in srgb,var(--danger,#e5484d) 16%,transparent);color:var(--danger,#e5484d)}
+.pt-app-reason{margin:0;padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface-bg);font-size:14px;line-height:1.55;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.pt-app-contact{margin:0;font-size:13px;color:var(--text-muted);overflow-wrap:anywhere}
+.pt-app-note{width:100%;min-height:38px;padding:8px 12px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-sm);background:var(--input-bg,var(--surface-bg));color:var(--heading);font:500 14px/1.4 var(--font-body)}
+.pt-app-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pt-app-actions .approve{border-color:var(--success);color:var(--success)}
+.pt-app-actions .deny{border-color:var(--danger,#e5484d);color:var(--danger,#e5484d)}
+@media (max-width:640px){.pt-apps{padding:18px}}
 @media (max-width:640px){.login-log{padding:18px}.login-log-entry{grid-template-columns:36px minmax(0,1fr) auto}.login-log-kind{grid-column:2;justify-self:start}.login-log-time{grid-row:1;grid-column:3}}
 
 /* Trophy button beside the favorite heart, and the per-game achievements panel */

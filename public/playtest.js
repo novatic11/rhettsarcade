@@ -6,8 +6,14 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const page=el('section','playtest-page');
 const heading=el('header','hub-heading');
 heading.append(el('p','eyebrow','EARLY ACCESS'),el('h1','','Playtest'),el('p','hub-description','Try unfinished games before they reach the arcade.'));
-const gate=el('form','playtest-gate');
-gate.innerHTML='<h2>Playtest is locked</h2><p>Enter the Playtest password to play and send feedback.</p><label>Playtest password<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label><button class="primary" type="submit">Unlock Playtest</button><p role="status"></p>';
+// The gate: unlock with the password, or apply for access and wait for Rhett to approve it.
+const gate=el('div','playtest-gate');
+const passForm=el('form','playtest-gate-card playtest-pass');
+passForm.innerHTML='<span class="playtest-gate-icon" aria-hidden="true">🔑</span><h2>Have the password?</h2><p>Enter the Playtest password to play and send feedback.</p><label>Playtest password<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label><button class="primary" type="submit">Unlock Playtest</button><p role="status"></p>';
+const applyForm=el('form','playtest-gate-card playtest-apply');
+applyForm.innerHTML='<span class="playtest-gate-icon" aria-hidden="true">✉️</span><h2>Ask for access</h2><p>No password? Tell Rhett who you are and why you should playtest. If he approves, Playtest unlocks in this browser.</p><label>Name or username<input name="name" required maxlength="40" autocomplete="nickname"></label><label>How Rhett can reach you <small>(optional)</small><input name="contact" maxlength="100" placeholder="Discord, school email, or say “ask me in person”"></label><label>Why should you get access?<textarea name="reason" required minlength="20" maxlength="1000" rows="5" placeholder="Which games you play, what you’d test, bugs you’ve found…"></textarea><small class="playtest-count" aria-live="polite">0 / 1000</small></label><button class="primary" type="submit">Send application</button><p role="status"></p>';
+const applyCard=el('section','playtest-gate-card playtest-application');applyCard.hidden=true;applyCard.setAttribute('aria-live','polite');
+gate.append(passForm,applyForm,applyCard);
 const ownerSignIn=el('a','secondary-action','Owner sign-in for release scheduling');
 ownerSignIn.href='/signin-with-chatgpt?return_to=%2F%3Fview%3Dplaytest';
 ownerSignIn.target='_top';
@@ -18,7 +24,10 @@ branchHead.append(el('h2','','Test Branches'),el('p','hub-description','Upcoming
 branches.append(branchHead,branchGrid);branches.hidden=true;branches.setAttribute('aria-label','Test Branches');
 lockStatus.setAttribute('role','status');toolbar.append(add,lock,ownerSignIn);library.append(toolbar,lockStatus,grid,branches);library.hidden=true;
 page.append(heading,gate,library);
-const field=q('input',gate),submit=q('button',gate),message=q('[role=status]',gate),dialog=q('#secret-dialog');
+const field=q('input',passForm),submit=q('button',passForm),message=q('[role=status]',passForm),dialog=q('#secret-dialog');
+const applyMessage=q('[role=status]',applyForm),applyButton=q('button',applyForm),reasonField=q('textarea',applyForm),counter=q('.playtest-count',applyForm);
+const TICKET='rhetts-playtest-ticket-v1';
+const ticket={get(){try{return localStorage.getItem(TICKET)||'';}catch{return '';}},set(v){try{if(v)localStorage.setItem(TICKET,v);else localStorage.removeItem(TICKET);}catch{}}};
 let games=[],panels=[],editing=null,unlocked=false,owner=false,revision=0;
 async function api(action,body){
  const response=await fetch('/api/playtest/'+action,{cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
@@ -77,9 +86,53 @@ function show(data){
 async function open(){
  const stamp=++revision;
  try{const data=await api('catalog');if(stamp===revision){show(data);message.textContent='';}}
- catch(error){if(stamp===revision){show(null);message.textContent=error.status===401?'':error.message;}}
+ catch(error){if(stamp===revision){show(null);message.textContent=error.status===401?'':error.message;if(error.status===401)checkApplication(stamp);}}
 }
-gate.onsubmit=async event=>{
+// ---------- Access applications ----------
+async function accessApi(action,body){
+ const response=await fetch('/api/playtest-access/'+action,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(data.message||'Something went wrong. Try again.'),{status:response.status,data});return data;
+}
+const STATUS={pending:['Waiting for Rhett','Your application is in. Rhett will read it soon. Come back to this page any time: Playtest unlocks here by itself once he approves it.'],denied:['Not this time','Rhett didn’t approve this application.'],revoked:['Access ended','Rhett turned off your Playtest access.'],approved:['Approved!','You’re in. Opening Playtest…']};
+function paintApplication(app){
+ applyForm.hidden=!!app;applyCard.hidden=!app;applyCard.replaceChildren();if(!app)return;
+ const [title,text]=STATUS[app.status]||STATUS.pending;
+ applyCard.className='playtest-gate-card playtest-application status-'+app.status;
+ applyCard.append(el('span','playtest-app-badge',app.status.toUpperCase()),el('h2','',title),el('p','',text));
+ if(app.note){const note=el('blockquote','playtest-app-note');note.append(el('strong','','Note from Rhett: '),document.createTextNode(app.note));applyCard.append(note);}
+ if(app.createdAt)applyCard.append(el('p','playtest-app-meta','Sent as '+app.name+' · '+new Date(app.createdAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})));
+ const actions=el('div','playtest-app-actions'),status=el('p','playtest-app-status');status.setAttribute('role','status');
+ if(app.status==='pending'){
+  const again=el('button','secondary-action','Check again');again.type='button';again.onclick=async()=>{again.disabled=true;status.textContent='Checking…';await checkApplication(++revision);};
+  const withdraw=el('button','secondary-action','Withdraw');withdraw.type='button';withdraw.onclick=async()=>{withdraw.disabled=true;try{await accessApi('withdraw',{ticket:ticket.get()});}catch{}ticket.set('');paintApplication(null);};
+  actions.append(again,withdraw);
+ }else if(app.status!=='approved'){
+  const fresh=el('button','secondary-action','Apply again');fresh.type='button';fresh.onclick=async()=>{try{await accessApi('withdraw',{ticket:ticket.get()});}catch{}ticket.set('');paintApplication(null);q('input',applyForm).focus();};
+  actions.append(fresh);
+ }
+ applyCard.append(actions,status);
+}
+async function checkApplication(stamp){
+ const saved=ticket.get();if(!saved){paintApplication(null);return;}
+ try{
+  const data=await accessApi('status',{ticket:saved});if(stamp!==revision)return;
+  paintApplication(data.application);
+  if(data.application.status==='approved'&&data.games)show(data);
+ }catch(error){
+  if(stamp!==revision)return;
+  if(error.status===404){ticket.set('');paintApplication(null);applyMessage.textContent=error.message;}
+  else if(error.data?.application){paintApplication(error.data.application);applyCard.querySelector('.playtest-app-status').textContent=error.message;}
+  else{paintApplication({status:'pending',name:'',note:''});applyCard.querySelector('.playtest-app-status').textContent=error.message;}
+ }
+}
+reasonField.oninput=()=>{counter.textContent=reasonField.value.length+' / 1000';};
+applyForm.onsubmit=async event=>{
+ event.preventDefault();const form=new FormData(applyForm);applyButton.disabled=true;applyMessage.textContent='Sending…';
+ try{const data=await accessApi('apply',{name:form.get('name'),contact:form.get('contact'),reason:form.get('reason')});ticket.set(data.ticket);applyForm.reset();counter.textContent='0 / 1000';applyMessage.textContent='';paintApplication(data.application);}
+ catch(error){applyMessage.textContent=error.message;}
+ finally{applyButton.disabled=false;}
+};
+passForm.onsubmit=async event=>{
  event.preventDefault();const stamp=++revision;submit.disabled=field.disabled=true;message.textContent='Checking password…';
  try{const data=await api('unlock',{password:field.value});if(stamp===revision){field.value='';message.textContent='';show(data);}}
  catch(error){if(stamp===revision)message.textContent=error.message||'Could not unlock Playtest. Try again.';}
