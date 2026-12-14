@@ -3,13 +3,14 @@
    The 42 Rock Bottom entities, sculpted with the game's own kit (MD.K, see models.js): blended round cones,
    ellipsoids and boxes, carved and painted, then polygonised into one skinned mesh per entity.
    Each builder caches its mesh under a key hashed from this whole file, so any change here re-sculpts them.
-   Sources: Kane Pixels' Backrooms wiki (Still Lifes, Furniture Crabs, the Green Light, the Growth) and the
+   Sources: Kane Pixels' Backrooms (the Green Light, the Growth), the A24 film (the Still Lifes, the Caveman) and the
    Backrooms wikidot (entity numbers in the comments).
    ================================================================== */
 (function rbModels() {
   'use strict';
   const K = MD.K; if (!K) { console.warn('Rock Bottom: the sculpt kit is missing'); return; }
   const { Sculpt, V, shade, lerpV, human, face, hairCap, teeth, eyeball, hand, fp, groove, welt, rivets, buttons, surfRing, surfLine, rng, boxB, stitches, wear, arc } = K;
+  const { clipBox } = K;
   const hs = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const VER = hs(rbModels.toString());
   const KEY = {}; const B = {};
@@ -153,23 +154,6 @@
     return S.build(key);
   };
 
-  // FOUND FOOTAGE STILL LIFE · the camera operator's copy: one leg shorter, a misshapen head, still filming
-  B.cameraman = (key) => {
-    const S = new Sculpt({ mat: { r: 0.6 } }); const skin = 0xcfae90;
-    const H = stillLife(S, { h: 1.8, skin, shirt: 0x3a4a5a, pants: 0x4a4a3a, shoes: 0x2a2018, belt: 0x201810, head: [0.95, 1.26, 1.05], hunch: 0.18, hair: 0x2a2018, seed: 31, eyeOff: [[0.01, 0.022], [-0.006, -0.012]], face: { iris: 0x3a2a1a, mouth: 'open', mouthW: 0.7, mouthH: 0.5 } });
-    const k = H.k, hc = H.hc;
-    S.ell(hc.clone().add(V(0.05 * k, 0.08 * k, -0.02 * k)), [0.07 * k, 0.06 * k, 0.07 * k], { b: 'head', c: skin, k: 0.04 * k, n: 0.3 }); // the lump
-    S.ell(hc.clone().add(V(-0.06 * k, -0.06 * k, 0.03 * k)), [0.04 * k, 0.05 * k, 0.04 * k], { b: 'head', c: skin, k: 0.03 * k });
-    // the camcorder in the right hand, up at the face, its REC lamp lit
-    const w = H.wr.armR, cam = w.clone().add(V(0.02 * k, 0.05 * k, 0.06 * k));
-    S.box(cam, [0.04 * k, 0.05 * k, 0.09 * k], { b: 'foreR', c: 0x1c1c20, r: 0.35, round: 0.012 * k, k: 0.004 });
-    S.cap(cam.clone().add(V(0, 0.005 * k, 0.08 * k)), cam.clone().add(V(0, 0.005 * k, 0.13 * k)), 0.028 * k, 0.03 * k, { b: 'foreR', c: 0x101012, r: 0.25, k: 0.004 });
-    S.sph(cam.clone().add(V(0, 0.005 * k, 0.132 * k)), 0.022 * k, { b: 'foreR', c: 0x2a4a6a, r: 0.05, mt: 'gloss', late: true });
-    S.sph(cam.clone().add(V(0.025 * k, 0.04 * k, 0.05 * k)), 0.006 * k, { b: 'foreR', c: 0xff2020, e: 0xff2020, ei: 4, late: true });
-    S.box(cam.clone().add(V(-0.05 * k, 0.02 * k, 0)), [0.006 * k, 0.03 * k, 0.04 * k], { b: 'foreR', c: 0x2a2a30, round: 0.004 * k }); // flip-out screen
-    return S.build(key);
-  };
-
   // ASYNC HAZMAT STILL LIFE · stretched far past human height, the suit twisted around a body that is not there
   B.hazmat = (key) => {
     const S = new Sculpt({ mat: { r: 0.6 } });
@@ -179,47 +163,145 @@
     return S.build(key);
   };
 
-  // HEADLESS HAZMAT · an Async suit with nothing in the hood: it hangs open down the back, stuffing at the collar
-  B.hazmatheadless = (key) => {
-    const S = new Sculpt({ mat: { r: 0.6 } });
-    const H = hazmat(S, { h: 1.85, headless: true, headR: 0.55, armLen: 1.18, hunch: 0.1, seed: 22, suit: 0xd8d4c4 });
-    const k = H.k, nt = H.nt;
-    // the empty hood hangs down the back, its visor staring at the floor
-    const hood = H.tor(0, H.torsoL * 0.82, -0.14 * k);
-    S.ell(hood, [0.13 * k, 0.16 * k, 0.07 * k], { b: 'torso', c: 0xd8d4c4, k: 0.04 * k, r: 0.65, mt: 'cloth' });
-    S.ell(hood.clone().add(V(0, -0.02 * k, -0.05 * k)), [0.09 * k, 0.07 * k, 0.03 * k], { b: 'torso', c: 0x0c1014, k: 0.01 * k, r: 0.08, mt: 'gloss', late: true });
-    S.ell(nt, [0.08 * k, 0.04 * k, 0.07 * k], { sub: true, b: 'torso', c: 0x151515, k: 0.02 * k });
-    stuffing(S, nt.clone().add(V(0, -0.01 * k, 0)), V(0, 1, 0.2), k * 1.3, 'torso', rng(8));
-    stuffing(S, lerpV(H.el.armL, H.wr.armL, 0.9), V(1, -0.5, 0), k * 0.7, 'foreL', rng(9));
-    S.faceAt = nt.clone().add(V(0, -0.02 * k, 0.05 * k)); S.faceK = 1;
+  // a seated figure's lap and shins, for a human() built with noLegs and a short legLen (the hips at chair height)
+  function seatedLegs(S, H, c, shoe, o = {}) {
+    const k = H.k, y = H.hipY - 0.02 * k, kz = (o.kneeZ || 0.42) * k;
+    [-1, 1].forEach((s) => {
+      const hp = V(s * 0.085 * k, y, 0), kn = V(s * 0.1 * k, y + 0.01 * k, kz), an = V(s * 0.1 * k, 0.09 * k, kz + 0.03 * k);
+      S.cap(hp, kn, 0.082 * k, 0.062 * k, { b: 'hips', c, k: 0.03 * k, r: 0.8, mt: 'cloth' });
+      if (o.noShins) return;
+      S.cap(kn, an, 0.056 * k, 0.042 * k, { b: 'hips', c, k: 0.02 * k, r: 0.8, mt: 'cloth' });
+      S.box(V(s * 0.1 * k, 0.04 * k, kz + 0.08 * k), [0.045 * k, 0.04 * k, 0.11 * k], { b: 'hips', c: shoe, round: 0.03 * k, k: 0.02 * k, r: 0.4, mt: 'leather' });
+    });
+  }
+
+  // ARCHIBALD LELAND SUTTER · the Still Life fused to a wheelchair and a lamp, found by Async (Backrooms, A24 2026).
+  // From film stills: slick black hair, glasses on an uneven, lopsided face; a drab olive suit jacket, white shirt and
+  // black tie; a standing lamp with a fringed red shade rising out of the chair behind him and hanging over his head.
+  B.cameraman = (key) => {
+    const S = new Sculpt({ mat: { r: 0.6 } }); const skin = 0xc49a7c, suit = 0x4a4630, R = rng(31);
+    const H = stillLife(S, { h: 1.78, skin, shirt: suit, longSleeve: true, pants: suit, shoes: 0x141010, legLen: 0.52, noLegs: true, hunch: 0.16, thin: 0.95, head: [0.9, 1.12, 1.0], hair: 0x0e0c0c, hairO: { h: 1.0 }, seed: 31, eyeOff: [[0.012, 0.02], [-0.008, -0.01]], face: { iris: 0x2a1a10, mouthW: 1.15, mouthH: 0.3, nose: 1.25 } });
+    const k = H.k, hc = H.hc, fwd = H.tor(0, 0, 1).sub(H.tor(0, 0, 0)).normalize();
+    // lopsided: one cheek dragged down, the jaw wide and skewed
+    S.ell(fp(H, 0.045 * k, -0.05 * k, -0.02 * k), [0.03 * k, 0.04 * k, 0.026 * k], { b: 'head', c: skin, k: 0.025 * k });
+    S.ell(fp(H, -0.02 * k, -0.1 * k, -0.035 * k), [0.05 * k, 0.025 * k, 0.03 * k], { b: 'jaw', c: skin, k: 0.025 * k });
+    // glasses: thin dark rims and a bridge, sitting crooked
+    [-1, 1].forEach((s) => { const c = fp(H, s * 0.034 * k, (0.012 + s * 0.004) * k, 0.012 * k), n = 14, pts = []; for (let i = 0; i <= n; i++) { const a = (i / n) * PI * 2; pts.push(c.clone().add(V(Math.cos(a) * 0.024 * k, Math.sin(a) * 0.018 * k, 0))); } welt(S, pts, 0.0028 * k, { b: 'head', c: 0x1a1612, r: 0.3, late: true }); S.cap(c.clone().add(V(s * 0.024 * k, 0, 0)), c.clone().add(V(s * 0.05 * k, 0.004 * k, -0.08 * k)), 0.0025 * k, 0.0025 * k, { b: 'head', c: 0x1a1612, late: true }); });
+    S.cap(fp(H, -0.01 * k, 0.012 * k, 0.014 * k), fp(H, 0.01 * k, 0.016 * k, 0.014 * k), 0.0025 * k, 0.0025 * k, { b: 'head', c: 0x1a1612, late: true });
+    // white shirt collar and a black tie down the front, lapels either side
+    const tieTop = S.surf(H.tor(0, H.torsoL * 0.9, 0), fwd, 0.3) || H.tor(0, H.torsoL * 0.9, 0.1 * k);
+    S.ell(H.tor(0, H.torsoL * 0.78, 0.06 * k), [0.05 * k, 0.1 * k, 0.04 * k], { b: 'torso', c: 0xe8e4da, k: 0.01 * k, r: 0.8, mt: 'cloth', late: true, clip: clipBox(H.tor(0, H.torsoL * 0.78, 0.09 * k), [0.05 * k, 0.11 * k, 0.05 * k]) });
+    S.chain([tieTop, S.surf(H.tor(0, H.torsoL * 0.6, 0), fwd, 0.3) || tieTop, S.surf(H.tor(0, H.torsoL * 0.36, 0), fwd, 0.3) || tieTop].map((p) => p.clone().add(fwd.clone().multiplyScalar(0.008 * k))), [0.012 * k, 0.018 * k, 0.02 * k], { b: 'torso', c: 0x0c0c0e, k: 0.004 * k, r: 0.5, late: true });
+    [-1, 1].forEach((s) => welt(S, surfLine(S, H.tor(s * 0.05 * k, H.torsoL * 0.9, 0), H.tor(s * 0.035 * k, H.torsoL * 0.42, 0), fwd, 6, 0.004 * k), 0.012 * k, { b: 'torso', c: shade(suit, 0.8), r: 0.8, mt: 'cloth' }));
+    seatedLegs(S, H, suit, 0x141010, { kneeZ: 0.38, noShins: true }); // the legs end in the chair: the seat has grown over them
+    // the wheelchair: seat, back, two big wheels with push rims, footplate, front casters
+    const mtl = { b: 'hips', c: 0x8a8c90, r: 0.25, mt: 'metal', k: 0.004 * k }, seatY = H.hipY - 0.1 * k;
+    S.box(V(0, seatY, 0.14 * k), [0.24 * k, 0.03 * k, 0.24 * k], { b: 'hips', c: 0x1c1a1a, round: 0.02 * k, r: 0.5, mt: 'leather', k: 0.03 * k }); // seat, flowing into his lap
+    S.box(V(0, seatY + 0.28 * k, -0.15 * k), [0.23 * k, 0.24 * k, 0.02 * k], { b: 'hips', c: 0x1c1a1a, round: 0.015 * k, r: 0.5, mt: 'leather', k: 0.01 * k });
+    [-1, 1].forEach((s) => {
+      const wc = V(s * 0.3 * k, 0.3 * k, 0.04 * k), n = 28, ring = [], rim = [];
+      for (let i = 0; i <= n; i++) { const a = (i / n) * PI * 2; ring.push(wc.clone().add(V(0, Math.cos(a) * 0.29 * k, Math.sin(a) * 0.29 * k))); rim.push(wc.clone().add(V(s * 0.03 * k, Math.cos(a) * 0.25 * k, Math.sin(a) * 0.25 * k))); }
+      welt(S, ring, 0.018 * k, { b: 'hips', c: 0x161616, r: 0.6 }); welt(S, rim, 0.007 * k, Object.assign({}, mtl));
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; S.cap(wc, wc.clone().add(V(0, Math.cos(a) * 0.28 * k, Math.sin(a) * 0.28 * k)), 0.003 * k, 0.003 * k, mtl); }
+      S.sph(wc, 0.03 * k, mtl);
+      S.cap(V(s * 0.24 * k, seatY, -0.12 * k), V(s * 0.24 * k, seatY + 0.55 * k, -0.17 * k), 0.012 * k, 0.012 * k, mtl); // back post + handle
+      S.cap(V(s * 0.24 * k, seatY + 0.55 * k, -0.17 * k), V(s * 0.24 * k, seatY + 0.56 * k, -0.28 * k), 0.016 * k, 0.016 * k, { b: 'hips', c: 0x141414, k: 0.004 * k });
+      S.cap(V(s * 0.24 * k, seatY, 0.36 * k), V(s * 0.2 * k, 0.12 * k, 0.5 * k), 0.011 * k, 0.011 * k, mtl); // front leg down to the footplate
+      S.cap(V(s * 0.24 * k, seatY + 0.2 * k, -0.12 * k), V(s * 0.24 * k, seatY + 0.2 * k, 0.3 * k), 0.011 * k, 0.011 * k, mtl); // armrest
+      S.cap(V(s * 0.22 * k, 0.12 * k, 0.4 * k), V(s * 0.22 * k, 0.05 * k, 0.42 * k), 0.008 * k, 0.008 * k, mtl);
+      S.cap(V(s * 0.22 * k, 0.05 * k, 0.39 * k), V(s * 0.22 * k, 0.05 * k, 0.45 * k), 0.05 * k, 0.05 * k, { b: 'hips', c: 0x161616, k: 0.004 * k }); // caster
+    });
+    S.box(V(0, 0.12 * k, 0.52 * k), [0.2 * k, 0.012 * k, 0.07 * k], Object.assign({}, mtl, { round: 0.006 * k }));
+    // the lamp: a brass pole grown out of the chair back, a red bell shade with a long fringe hanging over his head
+    const pole0 = V(0.06 * k, seatY + 0.3 * k, -0.18 * k), pole1 = V(0.04 * k, hc.y + 0.32 * k, -0.12 * k), sc = V(0.02 * k, hc.y + 0.3 * k, 0.02 * k);
+    S.cap(pole0, pole1, 0.014 * k, 0.012 * k, { b: 'hips', c: 0x8a6a30, r: 0.3, mt: 'metal', k: 0.006 * k });
+    S.cap(pole1, sc.clone().add(V(0, 0.08 * k, 0)), 0.01 * k, 0.01 * k, { b: 'hips', c: 0x8a6a30, r: 0.3, mt: 'metal', k: 0.006 * k });
+    S.cap(sc.clone().add(V(0, 0.08 * k, 0)), sc.clone().add(V(0, -0.02 * k, 0)), 0.06 * k, 0.15 * k, { b: 'hips', c: 0x8a1418, k: 0.03 * k, r: 0.8, mt: 'cloth' });
+    S.cap(sc.clone().add(V(0, 0.06 * k, 0)), sc.clone().add(V(0, -0.04 * k, 0)), 0.05 * k, 0.13 * k, { sub: true, b: 'hips', c: 0xffd890, k: 0.02 * k });
+    S.sph(sc.clone().add(V(0, 0.0, 0)), 0.035 * k, { b: 'hips', c: 0xfff0c0, e: 0xffd890, ei: 3, late: true });
+    for (let i = 0; i < 40; i++) { const a = (i / 40) * PI * 2, p = sc.clone().add(V(Math.cos(a) * 0.145 * k, -0.025 * k, Math.sin(a) * 0.145 * k)); S.cap(p, p.clone().add(V(Math.cos(a) * 0.01 * k, -(0.08 + R() * 0.03) * k, Math.sin(a) * 0.01 * k)), 0.006 * k, 0.003 * k, { b: 'hips', c: i % 3 ? 0x7a1016 : 0xa02a20, k: 0.002 * k, r: 0.8, mt: 'hair' }); }
+    S.faceAt = hc; S.faceK = k;
     return S.build(key);
   };
 
-  // FURNITURE CRAB · a purple end table that walks on four jointed legs, a drawer for a mouth (it does not bleed)
+  // BEARDED STILL LIFE · the copy of a heavy, grey-bearded man found motionless at a dinner table (Backrooms, A24 2026).
+  // From film stills: thick grey-white beard, short grey hair, a light blue work shirt over a big frame, a weathered
+  // face with too many eyes; cut open he is white and foamy inside. He comes with his table, plate and chair.
+  B.hazmatheadless = (key) => {
+    const S = new Sculpt({ mat: { r: 0.6 } }); const skin = 0xd29a80, shirt = 0x8aa4bc, grey = 0xb8b4ac, R = rng(22);
+    const H = stillLife(S, { h: 1.84, skin, shirt, longSleeve: true, pants: 0x3a3a40, shoes: 0x2a1e16, legLen: 0.54, noLegs: true, chest: 1.18, belly: 1.4, chestD: 1.15, thin: 1.25, shoulderW: 1.1, head: [0.98, 1.05, 1.02], hair: grey, hairO: { h: 1.0 }, seed: 22, eyeOff: [[0.004, 0.006], [-0.004, -0.004]], face: { iris: 0x3a4a5a, eyeR: 0.9, nose: 1.3, mouthW: 0.9 } });
+    const k = H.k, hc = H.hc, fwd = H.tor(0, 0, 1).sub(H.tor(0, 0, 0)).normalize();
+    // two more pairs of eyes, one above the brow and one down in the cheeks, all looking at you
+    [[0.058, 0.03], [-0.022, 0.026]].forEach(([y, x]) => [-1, 1].forEach((s) => { const p = fp(H, s * x * 2 * k, y * k, -0.006 * k); S.ell(p, [0.019 * k, 0.012 * k, 0.016 * k], { sub: true, b: 'head', c: shade(skin, 0.5), k: 0.004 * k }); eyeball(S, p.clone().add(V(0, 0, -0.001 * k)), 0.0105 * k, { b: 'head', iris: 0x3a4a5a, dir: V(0, 0, 1) }); }));
+    // a thick grey-white beard from the cheeks down over the chest, a moustache over the mouth
+    const bd = { b: 'jaw', c: 0xd8d4cc, n: 0.55, r: 0.9, mt: 'hair' };
+    S.ell(fp(H, 0, -0.11 * k, 0.0), [0.085 * k, 0.095 * k, 0.065 * k], Object.assign({ k: 0.03 * k }, bd));
+    S.ell(fp(H, 0, -0.19 * k, 0.0), [0.065 * k, 0.06 * k, 0.05 * k], Object.assign({ k: 0.03 * k }, bd));
+    [-1, 1].forEach((s) => S.cap(fp(H, s * 0.07 * k, -0.01 * k, -0.03 * k), fp(H, s * 0.055 * k, -0.11 * k, -0.005 * k), 0.028 * k, 0.04 * k, Object.assign({ k: 0.02 * k }, bd)));
+    S.cap(fp(H, -0.032 * k, -0.045 * k, 0.004 * k), fp(H, 0.032 * k, -0.045 * k, 0.004 * k), 0.01 * k, 0.01 * k, Object.assign({}, bd, { b: 'head', c: grey, k: 0.008 * k }));
+    for (let i = 0; i < 30; i++) { const p = fp(H, (R() - 0.5) * 0.12 * k, (-0.04 - R() * 0.12) * k, 0.01 * k); S.paint(i % 2 ? 0xeeeae2 : 0x9a968e, 'cap', [p.clone().add(V(0, 0, 0.03 * k)), p.clone().add(V((R() - 0.5) * 0.01 * k, -0.04 * k, 0.03 * k)), 0.004 * k, 0.003 * k]); } // streaks
+    // shirt: open collar, button placket, a chest pocket; rolled-up cuffs
+    groove(S, surfLine(S, H.tor(0, H.torsoL * 0.82, 0), H.tor(0, H.torsoL * 0.1, 0), fwd, 8), 0.003 * k, { b: 'torso', c: shade(shirt, 0.7) });
+    buttons(S, [0.7, 0.52, 0.34, 0.16].map((y) => S.surf(H.tor(0.008 * k, H.torsoL * y, 0), fwd, 0.3)), 0.007 * k, { b: 'torso', c: 0xe8e8e0 });
+    { const p = S.surf(H.tor(-0.07 * k, H.torsoL * 0.66, 0), V(-0.2, 0, 1), 0.3); if (p) S.box(p, [0.04 * k, 0.045 * k, 0.006 * k], { b: 'torso', c: shade(shirt, 0.95), round: 0.004 * k, k: 0.004 * k, late: true }); }
+    // the foam: where the shirt is torn at the side he is white and foamy inside
+    for (let i = 0; i < 16; i++) { const p = S.surf(H.tor(0.13 * k, H.torsoL * (0.3 + R() * 0.25), 0.02 * k), V(1, 0, 0.3), 0.3); if (p) S.sph(p, (0.012 + R() * 0.012) * k, { b: 'torso', c: 0xf4f2ea, n: 0.5, k: 0.008 * k, r: 0.95, late: true }); }
+    seatedLegs(S, H, 0x3a3a40, 0x2a1e16, { kneeZ: 0.44 });
+    // his chair and the dinner table in front of him: a cloth, a plate, a fork
+    const wood = 0x5a3a22, seatY = H.hipY - 0.1 * k;
+    S.box(V(0, seatY, 0.1 * k), [0.24 * k, 0.025 * k, 0.24 * k], { b: 'hips', c: wood, round: 0.01 * k, k: 0.004 * k, r: 0.6 });
+    S.box(V(0, seatY + 0.35 * k, -0.17 * k), [0.22 * k, 0.32 * k, 0.02 * k], { b: 'hips', c: wood, round: 0.01 * k, k: 0.004 * k, r: 0.6 });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => S.cap(V(x * 0.21 * k, seatY, (0.1 + z * 0.21) * k), V(x * 0.21 * k, 0, (0.1 + z * 0.21) * k), 0.016 * k, 0.014 * k, { b: 'hips', c: wood, k: 0.004 * k }));
+    const tY = 0.76 * k, tZ = 0.62 * k;
+    S.box(V(0, tY, tZ), [0.5 * k, 0.025 * k, 0.32 * k], { b: 'hips', c: 0xe8e2d2, round: 0.01 * k, k: 0.004 * k, r: 0.85, mt: 'cloth' });
+    S.box(V(0, tY - 0.06 * k, tZ), [0.51 * k, 0.05 * k, 0.33 * k], { b: 'hips', c: 0xe0d8c6, round: 0.02 * k, k: 0.01 * k, r: 0.85, mt: 'cloth' }); // the cloth's drop
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => S.box(V(x * 0.44 * k, tY * 0.45, tZ + z * 0.26 * k), [0.025 * k, tY * 0.45, 0.025 * k], { b: 'hips', c: wood, round: 0.006 * k, k: 0.004 * k }));
+    S.cap(V(0, tY + 0.028 * k, tZ - 0.12 * k), V(0, tY + 0.034 * k, tZ - 0.12 * k), 0.11 * k, 0.11 * k, { b: 'hips', c: 0xf4f4f0, r: 0.15, mt: 'gloss', k: 0.002 * k, late: true });
+    S.ell(V(0.01 * k, tY + 0.045 * k, tZ - 0.12 * k), [0.05 * k, 0.015 * k, 0.04 * k], { b: 'hips', c: 0x8a5a3a, n: 0.4, k: 0.01 * k, late: true }); // something on the plate
+    S.box(V(0.14 * k, tY + 0.03 * k, tZ - 0.12 * k), [0.008 * k, 0.003 * k, 0.08 * k], { b: 'hips', c: 0xb8bcc0, r: 0.2, mt: 'metal', late: true });
+    S.faceAt = hc; S.faceK = k;
+    return S.build(key);
+  };
+
+  // THE CAVEMAN · the life-size cardboard caveman cut-out that greets Clark when he first enters the Backrooms
+  // (Backrooms, A24 2026): a printed caveman with a club on a cardboard stand, a tape recorder strapped to its back
+  // looping the Voyager record's greetings in 55 languages. The entity smashes it.
   B.furniturecrab = (key) => {
-    const S = new Sculpt({ mat: { r: 0.55 }, smooth: 0.25 }); const wood = 0x5a2a6a, R = rng(44);
-    S.bone('torso', 'root', 0, 0.62, 0); S.bone('head', 'torso', 0, 0.62, 0.22);
-    S.set({ b: 'torso', c: wood, k: 0.01, r: 0.45, mt: 'leather' });
-    S.box(V(0, 0.7, 0), [0.42, 0.03, 0.3], { round: 0.02 }); // the top
-    S.box(V(0, 0.58, 0), [0.36, 0.09, 0.24], { round: 0.025, c: shade(wood, 0.85) }); // the apron / body
-    for (let i = 0; i < 9; i++) groove(S, [V(-0.4, 0.73, -0.28 + i * 0.07), V(0.4, 0.73, -0.27 + i * 0.07 + (R() - 0.5) * 0.02)], 0.0025, { b: 'torso', c: shade(wood, 0.6) }); // grain
-    // the drawer, pulled open as a mouth with rows of flat teeth, and two glossy eyes peeking from the gap
-    S.box(V(0, 0.57, 0.25), [0.2, 0.055, 0.03], { sub: true, b: 'head', c: 0x1a0a1a, round: 0.01 });
-    S.box(V(0, 0.5, 0.32), [0.19, 0.012, 0.05], { b: 'head', c: shade(wood, 1.1), round: 0.006, late: true });
-    teeth(S, Array.from({ length: 9 }, (_, i) => V(-0.16 + i * 0.04, 0.6, 0.26)), 0.035, 0.009, { dir: V(0, -1, 0.1), b: 'head', c: 0xe8e0d0 });
-    teeth(S, Array.from({ length: 8 }, (_, i) => V(-0.14 + i * 0.04, 0.53, 0.27)), 0.028, 0.008, { dir: V(0, 1, 0.1), b: 'head', c: 0xe8e0d0 });
-    [-1, 1].forEach((s) => glowEye(S, V(s * 0.09, 0.66, 0.26), 0.022, 0xe8e0a0, 'head', 0.6));
-    S.sph(V(0, 0.57, 0.31), 0.014, { b: 'head', c: 0xd8b048, r: 0.2, mt: 'metal' }); // the knob
-    // four crab legs, wood outside and soft pink flesh at the joints
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
-      const nm = 'leg' + i; const a = V(sx * 0.32, 0.56, sz * 0.2); S.bone(nm, 'torso', a);
-      const b = V(sx * 0.6, 0.74, sz * 0.34), c = V(sx * 0.72, 0.36, sz * 0.42), d = V(sx * 0.66, 0.0, sz * 0.36);
-      limb(S, [a, b], 0.045, 0.036, { b: nm, c: wood, k: 0.02 }); limb(S, [b, c], 0.034, 0.028, { b: nm, c: wood, k: 0.02 }); limb(S, [c, d], 0.026, 0.008, { b: nm, c: shade(wood, 0.8), k: 0.01 });
-      [b, c].forEach((p) => S.sph(p, 0.04, { b: nm, c: 0xc87a8a, k: 0.02, r: 0.4, mt: 'skin', n: 0.3 }));
-    });
-    S.faceAt = V(0, 0.6, 0.26); S.faceK = 0.7;
+    const S = new Sculpt({ mat: { r: 0.85 }, smooth: 0.15 }); const card = 0xb89868, R = rng(44), Z = 0.012;
+    S.bone('torso', 'root', 0, 0.8, 0); S.bone('head', 'torso', 0, 1.4, 0);
+    // the board: a silhouette built from flat pieces, all 1.2 cm thick
+    const flat = (c, h, rot, col, b = 'torso') => S.box(c, [h[0], h[1], Z], { b, c: col, rot: [0, 0, rot || 0], round: 0.004, k: 0.01, r: 0.85 });
+    const fl = (c, r, col, rot, b = 'torso') => S.ell(c, [r[0], r[1], Z], { b, c: col, rot: [0, 0, rot || 0], k: 0.01, r: 0.85 });
+    fl(V(0, 1.47, 0), [0.12, 0.15], 0x3a2414, 0, 'head'); // hair mass
+    fl(V(0, 1.43, 0.004), [0.085, 0.11], 0xc08a60, 0, 'head'); // face
+    fl(V(0, 1.34, 0.006), [0.1, 0.1], 0x3a2414, 0, 'head'); // beard
+    fl(V(0, 1.03, 0), [0.21, 0.27], 0x7a5228); // fur tunic
+    flat(V(0, 1.22, 0), [0.24, 0.07], 0, 0xc08a60); // shoulders
+    flat(V(-0.29, 1.0, 0), [0.05, 0.22], -0.15, 0xc08a60); // left arm
+    flat(V(0.3, 1.08, 0), [0.05, 0.18], 0.6, 0xc08a60); // right arm up, holding the club
+    S.cap(V(0.38, 0.94, 0), V(0.5, 1.5, 0), 0.03, 0.06, { b: 'torso', c: 0x6a4424, k: 0.01, r: 0.85 }); // club (printed, flat)
+    [-1, 1].forEach((s) => { flat(V(s * 0.09, 0.5, 0), [0.06, 0.28], s * 0.06, 0xc08a60); fl(V(s * 0.11, 0.21, 0.01), [0.09, 0.04], 0xb08058); });
+    // the print: a zigzag tunic hem, spots on the fur, a face drawn in black
+    for (let i = 0; i < 8; i++) S.paint(0x4a3018, 'box', [V(-0.18 + i * 0.05, 0.78, 0.02), [0.018, 0.018, 0.03]], { rot: [0, 0, PI / 4] });
+    S.paint(0x7a5228, 'ell', [V(0, 1.03, 0.02), [0.21, 0.27, 0.03]]);
+    for (let i = 0; i < 14; i++) S.paint(0x4a2e14, 'sph', [V((R() - 0.5) * 0.32, 0.85 + R() * 0.38, 0.02), 0.018 + R() * 0.012]);
+    [-1, 1].forEach((s) => { S.paint(0x101010, 'sph', [V(s * 0.032, 1.45, 0.025), 0.011]); S.paint(0x101010, 'box', [V(s * 0.035, 1.475, 0.025), [0.022, 0.005, 0.03]], { rot: [0, 0, -s * 0.2] }); });
+    S.paint(0x101010, 'box', [V(0, 1.375, 0.025), [0.035, 0.006, 0.03]]);
+    S.paint(0x8a6a48, 'box', [V(0, 0.07, 0.02), [0.3, 0.07, 0.03]]); // the printed ground strip at the base
+    flat(V(0, 0.07, 0), [0.3, 0.07], 0, 0xc0a070);
+    // a crease and a torn corner, scuffs on the edges
+    groove(S, [V(-0.24, 0.62, 0.014), V(0.22, 0.66, 0.014)], 0.003, { b: 'torso', c: shade(card, 0.7) });
+    // the stand behind: a folded cardboard easel
+    S.box(V(0, 0.55, -0.2), [0.12, 0.52, 0.006], { b: 'torso', c: card, rot: [-0.38, 0, 0], round: 0.003, k: 0.004, r: 0.9 });
+    // the tape recorder taped to its back, a red light on
+    const tr = V(0, 1.05, -0.05);
+    S.box(tr, [0.12, 0.07, 0.035], { b: 'torso', c: 0x24242a, round: 0.01, k: 0.004, r: 0.35 });
+    [-1, 1].forEach((s) => { S.cap(tr.clone().add(V(s * 0.05, 0.01, -0.036)), tr.clone().add(V(s * 0.05, 0.01, -0.04)), 0.025, 0.025, { b: 'torso', c: 0x101010, late: true }); S.cap(tr.clone().add(V(s * 0.05, 0.01, -0.04)), tr.clone().add(V(s * 0.05, 0.01, -0.042)), 0.008, 0.008, { b: 'torso', c: 0xd8d8d8, late: true }); });
+    S.sph(tr.clone().add(V(0.1, 0.05, -0.036)), 0.007, { b: 'torso', c: 0xff2020, e: 0xff2020, ei: 4, late: true });
+    [-1, 1].forEach((s) => S.box(V(s * 0.13, 1.05, -0.02), [0.02, 0.09, 0.04], { b: 'torso', c: 0xc8c0a0, round: 0.003, r: 0.4, late: true })); // tape strips
+    S.faceAt = V(0, 1.43, 0.03); S.faceK = 0.8;
     const g = S.build(key); const Bn = S.B;
-    g.userData.anim = (t, k2 = 1) => { for (let i = 0; i < 4; i++) { const b = Bn['leg' + i]; if (b) { b.rotation.x = Math.sin(t * 9 + i * 1.6) * 0.25 * k2; b.rotation.z = Math.cos(t * 9 + i * 1.6) * 0.12 * k2; } } };
+    g.userData.anim = (t, k2 = 1) => { const b = Bn.torso; if (b) { b.rotation.z = Math.sin(t * 7) * 0.05 * k2; b.rotation.x = Math.sin(t * 3.3) * 0.03 * k2; } };
     return g;
   };
 

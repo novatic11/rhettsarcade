@@ -150,10 +150,10 @@
     }, { style: 'lunge', side: 1, pitch: 1.25, fx: 'whisper' }, 130);
   })();
 
-  /* FOUND FOOTAGE STILL LIFE · a CAM REC feed on your monitor; the footage creeps closer until you stop it */
+  /* ARCHIBALD LELAND SUTTER · a CAM REC feed on your monitor; his wheelchair creeps closer until you stop the tape */
   D({
-    id: 'cameraman', name: 'Found Footage Still Life', ref: "Still Life · Kane Pixels' The Backrooms", where: 'Window (CAM REC)',
-    desc: "The camera operator's copy, still filming. A CAM REC panel shows up on your monitor, and the footage gets closer every second it runs.",
+    id: 'cameraman', name: 'Archibald Leland Sutter', ref: 'Still Life · Backrooms (A24, 2026)', where: 'Window (CAM REC)',
+    desc: 'A Still Life fused to a wheelchair and a fringed red lamp. A CAM REC panel shows up on your monitor, and every second the tape runs, the wheelchair has rolled a little closer.',
     how: 'Open the monitor and hit STOP on the CAM REC panel: the tape rewinds and it backs off. If the footage reaches 100%, it is at your window.',
     init(e) {
       e.st.p = 0; e.st.cd = 0;
@@ -198,11 +198,11 @@
     }, { style: 'lunge', pitch: 0.65, fx: 'hiss' }, 140);
   })();
 
-  /* HEADLESS HAZMAT · stands in a corner of your office; looking at it is the mistake */
+  /* BEARDED STILL LIFE · sits at his dinner table in a corner of your office; looking at him is the mistake */
   D({
-    id: 'hazmatheadless', name: 'Headless Hazmat', ref: "Async Still Life · Kane Pixels' The Backrooms", where: 'Office corner',
-    desc: 'An Async suit with nothing inside the hood. It appears in a front corner of your office, perfectly still, while the lights stutter.',
-    how: 'Do not look at it. Turn your view away (or hide in the monitor) for about 6 seconds until it is gone. A couple of seconds of staring and it is on you.',
+    id: 'hazmatheadless', name: 'Bearded Still Life', ref: 'Still Life · Backrooms (A24, 2026)', where: 'Office corner',
+    desc: 'The copy of a heavy, grey-bearded man with too many eyes, still sitting at his dinner table. Table and all, he appears in a front corner of your office while the lights stutter, perfectly still.',
+    how: 'Do not look at him. Turn your view away (or hide in the monitor) for about 6 seconds until he is gone. A couple of seconds of staring and he is on you.',
     SPOTS: [V(-2.5, 0, -0.35), V(2.5, 0, -0.35), V(-1.85, 0, -0.62), V(1.85, 0, -0.62)],
     init(e) { e.st.cd = H.lv(e, 42, 15) * U.rand(0.6, 1.2) + 8; e.st.on = 0; },
     update(e, dt, t) {
@@ -215,11 +215,11 @@
     },
   }, { style: 'lunge', pitch: 0.8, fx: 'static' }, 120);
 
-  /* FURNITURE CRAB · a side table that was never a side table; it scuttles to your desk to steal */
+  /* THE CAVEMAN · the cardboard cut-out, dragged across your floor; whatever follows its recording takes from your desk */
   D({
-    id: 'furniturecrab', name: 'Furniture Crab', ref: "Kane Pixels' The Backrooms", where: 'Office floor',
-    desc: 'One of the purple side tables in your office was never a side table. It scuttles toward your desk to steal what it can carry.',
-    how: 'Hold the flashlight on it until it scuttles off. If it reaches the desk it takes an almond water or an item. With nothing left to take, it bites.',
+    id: 'furniturecrab', name: 'The Caveman', ref: 'Backrooms (A24, 2026)', where: 'Office floor',
+    desc: 'The cardboard caveman Async left at the way in, its tape recorder still looping hello in 55 languages. Something drags it across your office floor toward your desk, and whatever follows the voice takes what it finds there.',
+    how: 'Hold the flashlight on it until it is dragged back. If it reaches the desk, an almond water or an item is gone. With nothing left to take, it takes you.',
     init(e) { e.st.cd = H.lv(e, 40, 14) * U.rand(0.7, 1.2) + 10; e.st.on = 0; },
     update(e, dt, t) {
       const m = e.model;
@@ -229,8 +229,8 @@
       if (H.beam(p.clone().setY(0.6), 0.5)) { e.st.hit += dt; if (e.st.hit > H.lv(e, 1.0, 1.7)) { e.st.on = 0; m.visible = false; e.st.cd = H.lv(e, 38, 13) * U.rand(0.7, 1.3); AU.skitter(p.x / 3, 0.3); return; } } else e.st.hit = Math.max(0, e.st.hit - dt);
       if (e.st.k >= 1) {
         e.st.on = 0; m.visible = false; e.st.cd = H.lv(e, 36, 12) * U.rand(0.7, 1.3); snd('eat', { gain: 0.8 });
-        if (G.water > 0) { G.water--; G.toast('THE FURNITURE CRAB TOOK AN ALMOND WATER', 2.2); }
-        else if (G.inv.length) { const i = U.randi(0, G.inv.length - 1), id = G.inv[i]; G.inv.splice(i, 1); renderInv(); G.toast('THE FURNITURE CRAB TOOK YOUR ' + ((CONS[id] && CONS[id].n) || 'ITEM').toUpperCase(), 2.2); }
+        if (G.water > 0) { G.water--; G.toast('SOMETHING BEHIND THE CAVEMAN TOOK AN ALMOND WATER', 2.2); }
+        else if (G.inv.length) { const i = U.randi(0, G.inv.length - 1), id = G.inv[i]; G.inv.splice(i, 1); renderInv(); G.toast('SOMETHING BEHIND THE CAVEMAN TOOK YOUR ' + ((CONS[id] && CONS[id].n) || 'ITEM').toUpperCase(), 2.2); }
         else { m.visible = true; G.kill(e); }
       }
     },
@@ -238,7 +238,7 @@
 
   /* THE GREEN LIGHT · glowing cracks spread over a side wall until the door on that side shorts open */
   D({
-    id: 'greenlight', name: 'The Green Light', ref: "Kane Pixels' The Backrooms", where: 'Office walls',
+    id: 'greenlight', name: 'The Green Light', ref: "Kane Pixels' The Backrooms (Found Footage)", where: 'Office walls',
     desc: 'Glowing green cracks open in one of your side walls and spread. When they cover the wall, the door on that side is forced open and shorts out for 10 seconds.',
     how: 'Burn the cracks back with your flashlight. The longer the beam stays on them, the further they shrink.',
     init(e) { e.st.cd = H.lv(e, 30, 10) + 6; e.st.g = 0; e.st.on = 0; },

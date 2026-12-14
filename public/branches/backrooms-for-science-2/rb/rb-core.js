@@ -114,7 +114,7 @@ const RB = (() => {
     { id: 'cheat', n: 'Puzzle Cheat Sheet', p: 80, d: "The Puzzle Maker's patterns are one shorter and you get 4 more seconds." },
     { id: 'rewinder', n: 'VHS Rewinder', p: 100, d: 'STOP on the CAM REC panel rewinds 60% instead of 40%.' },
     { id: 'torch', n: 'Blowtorch', p: 70, d: 'Burning the Growth costs 1% power instead of 2%.' },
-    { id: 'shades', n: 'Welding Goggles', p: 140, d: 'Staring threats (Headless Hazmat, Mother) take 50% longer to get you.' },
+    { id: 'shades', n: 'Welding Goggles', p: 140, d: 'Staring threats (Bearded Still Life, Mother) take 50% longer to get you.' },
     { id: 'horn', n: 'Air Horn', p: 110, d: 'The Junkhunk revs once more before it charges, and the Dentists give you an extra second.' },
     { id: 'frames', n: 'Reinforced Frames', p: 130, d: 'Frost Boars need 4 dents to break a door, Pirate Clark needs 5 knocks.' },
     { id: 'salt', n: 'Rock Salt', p: 60, d: 'The Snail in Yellow crawls 40% slower.' },
