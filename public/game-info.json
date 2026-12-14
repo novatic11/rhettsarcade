@@ -395,5 +395,16 @@
       "WASD · Mouse · Shift · Space · M for map",
       "Progress saves automatically on this device and travels with your save password."
     ]
+  },
+  "guanlong-rush": {
+    "session": "1–5 min",
+    "features": [
+      "Follow every gem in a trail to build a combo. Hit a turquoise pad to fly through a sky gate.",
+      "Spend amber on 18 skins, from Coral to Solar Flare."
+    ],
+    "controls": [
+      "Swipe or use the arrows or WASD to change lanes, jump and slide.",
+      "Collect 12 amber, then tap Dash or press Shift to smash obstacles. Press P to pause."
+    ]
   }
 }

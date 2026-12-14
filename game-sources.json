@@ -251,5 +251,12 @@
     "mode": "bundled",
     "source": "public/games/backrooms-for-science",
     "originalSource": "Playtest build playtest/games/backrooms-for-science, released 2026-11-20"
+  },
+  {
+    "id": "guanlong-rush",
+    "title": "Guanlong Rush",
+    "mode": "bundled",
+    "source": "public/games/guanlong-rush",
+    "originalSource": "Playtest build playtest/games/guanlong-rush"
   }
 ]

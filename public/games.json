@@ -372,5 +372,24 @@
     "updatedAt": "2026-10-23T17:15:21.089Z",
     "releasedAt": "2026-10-23T17:15:21.089Z",
     "mobileFriendly": true
+  },
+  {
+    "id": "guanlong-rush",
+    "title": "Guanlong Rush",
+    "choiceQuote": "",
+    "genre": "Action",
+    "status": "released",
+    "description": "Ride launch pads through golden hoops, chain perfect amber trails and smash stone idols across three shifting biomes.",
+    "controls": "Arrows or WASD to dodge, jump and slide · Shift to dash · P to pause · Swipe or tap on mobile",
+    "number": "22",
+    "color": "#55ded0",
+    "accent": "#ffbf39",
+    "url": "games/guanlong-rush/",
+    "cover": "games/guanlong-rush/cover.svg",
+    "coverAlt": "A turquoise Guanlong with a blazing red crest races through sunlit jungle ruins.",
+    "mobileFriendly": true,
+    "releasedAt": "2026-12-14T04:21:05.369Z",
+    "updatedAt": "2026-12-14T04:21:05.369Z",
+    "buildSha256": "f6efc3861b1c8e183ef728e50846bcaa5dc30565f48631d1557ffe2214f60b02"
   }
 ]

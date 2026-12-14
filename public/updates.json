@@ -1,5 +1,17 @@
 [
   {
+    "id": "guanlong-rush-launch",
+    "gameId": "guanlong-rush",
+    "date": "2026-12-14T04:21:05.369Z",
+    "title": "Guanlong Rush is here",
+    "summary": "Run through the Sunken Jungle, Frost Pass and Cinder Rift as a crested Guanlong.",
+    "changes": [
+      "Line up with launch pads to fly through sky gates. Collect complete amber trails for a growing bonus.",
+      "Charge your dash with 12 amber and break through stone idols. Each smashed obstacle earns 3 amber.",
+      "Unlock 18 skins and keep your Playtest collection on the same device."
+    ]
+  },
+  {
     "id": "trading-cards",
     "gameId": null,
     "date": "2026-12-13T19:42:00.231Z",

@@ -38,6 +38,11 @@ export function gameRecord(id,storage){
   if(id==='laserline')return {label:'Circuits cleared',value:Math.min(6,n(prototype.cleared))+' / 6',extra:'Best score '+n(prototype.best).toLocaleString()};
   return {label:id==='midnight-kitchen'?'Best shift earnings':'Best score',value:n(prototype.best).toLocaleString(),extra:''};
  }
+ if(id==='guanlong-rush'){
+  const best=storage.getItem('guanlongBest'),closet=readJSON(storage,'guanlongCloset');
+  if(best===null&&!closet)return null;
+  return {label:'Best distance',value:n(Number(best)).toLocaleString()+' m',extra:n(closet?.amber)+' amber'};
+ }
  if(id==='square-off'||id==='neon-slip'){const value=storage.getItem(id+'-best');return value===null?null:{label:id==='square-off'?'Boss rounds won':'Best score',value:n(Number(value)).toLocaleString(),extra:''};}
  const keys={'ducks-vs-dogs-2':'ducks-vs-dogs-2-save-v1','meridian-space-program':'meridian_space_program_v1','crazy-sort':'crazysort.v1','car-spleef-3d':'rhettsArcade.carSpleef3d','rustbound':'rustbound-save-v1','rustbound-2':'rustbound-2-demo-v1','the-undercroft':'undercroft-save','car-spleef':'car-spleef-stats-v1','arcade-tycoon':'arcade-tycoon-prototype-v1','ducks-vs-dogs':'ducks-vs-dogs-save-v1','switchyard':'switchyard-stats-v1','stardust-foundry':'stardust-foundry-v1','frontier':'frontier-save-v1','squircle-siege':'squircle-siege-v1'};
  const data=keys[id]?readJSON(storage,keys[id]):null;if(data){

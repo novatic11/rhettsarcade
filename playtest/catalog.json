@@ -1,16 +1,5 @@
 [
   {
-    "id": "guanlong-rush",
-    "title": "Guanlong Rush",
-    "genre": "Action",
-    "description": "Race through jungle ruins, ice gates and lava fields. Grab magnets, double amber and stampede boosts, then spend amber on 18 collectible Guanlong skins.",
-    "controls": "Swipe, tap the on-screen arrows or use WASD / arrow keys · Space to jump · P to pause",
-    "mobileFriendly": true,
-    "cover": "/api/playtest/game/guanlong-rush/cover.png",
-    "coverAlt": "A green Guanlong with a scarlet crest on a sunlit temple causeway.",
-    "url": "/api/playtest/game/guanlong-rush/index.html"
-  },
-  {
     "id": "rustbound-2-colonies",
     "title": "Rustbound 2",
     "genre": "Building",

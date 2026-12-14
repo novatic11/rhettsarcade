@@ -134,5 +134,9 @@
   "rustbound-2-helios": {
     "src": "covers/rustbound-2-helios.webp",
     "alt": "Rustbound Unused cover art: a patched rusty rocket fires its engine beside a blazing star, heading for a planet with outpost lights on its night side."
+  },
+  "guanlong-rush": {
+    "src": "previews/guanlong-rush.png",
+    "alt": "A Guanlong approaches a launch pad and an airborne ring of amber in the Sunken Jungle."
   }
 }

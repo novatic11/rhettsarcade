@@ -19,6 +19,7 @@ export const SAVE_GROUPS=[
   {id:'afterimage',title:'Afterimage',keys:['afterimage-prototype-v1']},
   {id:'midnight-kitchen',title:'Midnight Kitchen',keys:['midnight-kitchen-prototype-v1']},
   {id:'square-off',title:'Square Off',keys:['square-off-best','square-off-sound','square-off-music','square-off-tutorial-v1']},
+  {id:'guanlong-rush',title:'Guanlong Rush',keys:['guanlongBest','guanlongCloset']},
   {id:'neon-slip',title:'Neon Slip',keys:['neon-slip-best','neon-slip-classic-best','neon-slip-muted','neon-slip-medals','neon-slip-collection-v1']},
   {id:'rustbound',title:'Rustbound',keys:['rustbound-save-v1','rustbound-import-backup']},
   {id:'rustbound-2',title:'Rustbound Legacy',keys:['rustbound-2-demo-v1','rustbound-2-settings-v1','rustbound-2-demo-v1-backup','rustbound-2-demo-v1-recovery','rustbound-2-solar-v1','rustbound-2-solar-v1-backup','rustbound-2-solar-v1-recovery']},
