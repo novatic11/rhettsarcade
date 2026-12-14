@@ -860,3 +860,169 @@ const RB = (() => {
   img.src = 'rb/sunky.png';
   const em = ensureModels; ensureModels = function () { return em.apply(this, arguments).then((r) => { if (sp) portraits.sunky = sp; return r; }); };
 })();
+
+// Guard Gas Mask — shared by the campaign and Rock Bottom.
+(() => {
+  const id = 'guardgas';
+  const item = CONS[id] = {
+    n: 'Guard Gas Mask', p: 280,
+    d: 'Breaks halfway through a jumpscare to save you. Grants 3 seconds of immunity. Single use.'
+  };
+  CONFAM[id] = ['#378276', '#082523'];
+  const mask = '<svg viewBox="0 0 32 32" aria-hidden="true">' +
+    '<g stroke="#061719" stroke-width="1.5" stroke-linejoin="round">' +
+    '<path fill="#89b5a0" d="M4 16V9Q5 2 16 2T28 9V16L21 27H11Z"/>' +
+    '<path fill="#30504b" d="M4 11L16 8L28 11L24 20L16 26L8 20Z"/>' +
+    '<g fill="#85ffeb"><circle cx="10" cy="12" r="4.5"/><circle cx="22" cy="12" r="4.5"/></g>' +
+    '<path stroke="#fff" d="M8 12L10 10M20 12L22 10"/>' +
+    '<path fill="#ebb965" d="M1 19L7 16L11 24L5 27ZM31 19L25 16L21 24L27 27Z"/>' +
+    '<circle cx="16" cy="24" r="6" fill="#c8d9cc"/><path d="M13 22H19M12 24H20M13 26H19"/></g></svg>';
+  const icon = ICON;
+  ICON = function (key) { return key === id ? mask : icon.apply(this, arguments); };
+
+  // Use the existing delegated purchase handler and all campaign discounts.
+  const render = SHOP.render;
+  SHOP.render = function () {
+    const result = render.apply(this, arguments);
+    if (this.tab === 'cons') {
+      const clock = document.querySelector('#shop [data-cons="clock"]')?.closest('.sc');
+      if (clock && !document.querySelector('#shop [data-cons="guardgas"]')) {
+        clock.insertAdjacentHTML('beforebegin', SHOPUI.card({
+          icon: ITEMICON(id), name: item.n, badge: 'AUTO', desc: item.d,
+          btn: SHOPUI.buy(this.price(item.p), ST.money, 'data-cons="guardgas"', { full: ST.inv.length >= INV_MAX })
+        }));
+      }
+    }
+    return result;
+  };
+  for (const seller of ['partypooper', 'catmaster', 'guides', 'cranes', 'facelings', 'robo', 'clark']) {
+    const ext = ESHOP.ext[seller] ||= {};
+    const deals = ext.deals;
+    ext.deals = function (D, R, k) {
+      if (deals) deals.call(this, D, R, k);
+      if (!R.rb || D.list.includes('c:' + id)) return;
+      const at = D.list.indexOf('c:clock');
+      if (at >= 0 || seller === 'partypooper') D.list.splice(at < 0 ? 4 : at, 0, 'c:' + id);
+    };
+  }
+  const drawInv = renderInv, use = useItem;
+  renderInv = function () {
+    drawInv.apply(this, arguments);
+    (G.inv || []).forEach((key, i) => {
+      if (key !== id) return;
+      const slot = document.querySelector('#hInv [data-i="' + i + '"]');
+      if (slot) { slot.classList.add('auto'); slot.insertAdjacentHTML('beforeend', '<em>AUTO</em>'); }
+    });
+  };
+  useItem = function (i) {
+    if (G.inv?.[i] !== id) return use.apply(this, arguments);
+    if (G.state === 'playing' && !G.freeze) G.toast('GUARD GAS MASK · ACTIVATES DURING A JUMPSCARE');
+  };
+
+  let pending = null, remaining = 0, badge;
+  function countdown() {
+    if (!remaining) { badge?.remove(); badge = null; return; }
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.style.cssText = 'position:absolute;top:16%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:6px 14px;background:#06211ef2;border:1px solid #87ffdc;border-radius:5px;color:#abffe6;font:bold 15px monospace;letter-spacing:1px;pointer-events:none;white-space:nowrap';
+      badge.innerHTML = mask + '<span></span>';
+      badge.firstChild.style.width = '32px';
+      $('#hud').appendChild(badge);
+    }
+    badge.lastChild.textContent = 'IMMUNE · ' + (Math.ceil(remaining * 10) / 10).toFixed(1) + 's';
+  }
+  const start = startNight;
+  startNight = function () {
+    pending = null; remaining = 0; countdown();
+    return start.apply(this, arguments);
+  };
+
+  // The scare borrows live scene objects. Restore them before resuming play.
+  function snapshot(m) {
+    const parent = m.parent, pos = m.position.clone(), rot = m.quaternion.clone(), scale = m.scale.clone();
+    const head = m.userData.parts?.head, size = head?.scale.clone(), glow = m.userData.emK?.value;
+    return () => {
+      if (m.parent !== parent) { m.parent?.remove(m); if (parent) parent.add(m); }
+      m.position.copy(pos); m.quaternion.copy(rot); m.scale.copy(scale);
+      if (head) head.scale.copy(size);
+      if (glow != null) m.userData.emK.value = glow;
+      m.updateMatrixWorld(true);
+    };
+  }
+  const kill = G.kill;
+  G.kill = function (e) {
+    if (remaining > 0) return;
+    if (G.state !== 'playing' || !G.inv?.includes(id) || !e?.model) return kill.apply(this, arguments);
+    const pool = e.rats?.map(r => r.m) || (Array.isArray(e.pool) ? e.pool : null) || e.moths?.map(o => o.m) || [];
+    const restore = [W.camera, e.model, ...pool.filter(m => m && m !== e.model).slice(0, 9)].map(snapshot);
+    const fov = W.camera.fov;
+    const result = kill.apply(this, arguments);
+    if (G.state === 'dying' && G.js) pending = { j: G.js, e, restore, fov };
+    return result;
+  };
+  function repel(e) {
+    if (!e.st || !G.ents.includes(e)) return;
+    try { e.def.cleanup?.(e); } catch (err) { console.warn(err); }
+    H.move(e, null);
+    for (const k of Object.keys(G.busy || {})) if (G.busy[k] === e) G.busy[k] = null;
+    for (const door of [G.door.L, G.door.R]) {
+      if (door.block === e) door.block = null;
+      if (door.mimic === e) door.mimic = null;
+    }
+    e.st = {}; e.bx = null; e.haste = 0;
+    try { e.def.init(e); } catch (err) { console.warn(err); }
+  }
+  const scare = jumpscare;
+  jumpscare = function (dt, t) {
+    scare.apply(this, arguments);
+    // The normal death cut is 1.45 seconds after each style's impact.
+    if (!pending || pending.j !== G.js || G.state !== 'dying' || G.js.t < (G.js.ti + 1.45) / 2) return;
+    const { j, e, restore, fov } = pending;
+    pending = null;
+    const slot = G.inv.indexOf(id);
+    if (slot < 0) return;
+    remaining = 3;
+    G.inv.splice(slot, 1);
+    // A retry must not return a broken mask.
+    const snap = G.inv === ST.inv ? ST.invSnap : G.inv === ENDLESS.run?.inv ? ENDLESS.invSnap : null;
+    if (snap && snap !== G.inv && snap.includes(id)) snap.splice(snap.indexOf(id), 1);
+    j.m.visible = false;
+    j.extra.forEach(x => { x.m.visible = false; });
+    MD.resetPose(j.m);
+    restore.forEach(fn => fn());
+    W.camera.fov = fov; W.camera.updateProjectionMatrix();
+    W.flicker = 1; W.lights.fx.intensity = 0;
+    G.js = G.killer = G.passT = G.passBy = null;
+    G.blind = G.paralyze = G.gas = G.rash = G.seer = G.shake = 0;
+    if (G.powerOut) G.poT = 0;
+    G.state = 'playing';
+    AU.stopAll();
+    repel(e);
+    G.hum = AU.loop('hum'); G.hum.set(G.powerOut ? 0 : 0.05); G.fanSnd = AU.loop('fan');
+    G.breath = AU.loop('breath'); G.stat = AU.loop('static');
+    AU.noise({ dur: 0.42, gain: 0.18, filter: { type: 'bandpass', freq: 1600 } });
+    $('#hud').hidden = false;
+    renderInv(); countdown(); G.toast('GUARD GAS MASK BROKE', 2);
+  };
+
+  // Only gameplay ticks spend protection. Let the clock and controls run.
+  const tick = step;
+  step = function (dt, t) {
+    if (!remaining || G.state !== 'playing') return tick.apply(this, arguments);
+    const awake = G.ents.filter(e => !e.sleep);
+    for (const e of awake) e.sleep = true;
+    const heat = G.temp, air = G.vent?.t, blackout = G.poT;
+    G.temp = Math.min(heat, 99);
+    if (G.vent) G.vent.t = Math.max(air, 1);
+    try { return tick.apply(this, arguments); }
+    finally {
+      for (const e of awake) e.sleep = false;
+      G.temp = Math.min(heat, G.temp);
+      if (G.vent && air != null) G.vent.t = Math.max(air, G.vent.t);
+      if (G.powerOut && blackout != null) G.poT = blackout;
+      if (!G.pick && !G.freeze) remaining -= dt;
+      if (remaining < 1e-8) remaining = 0;
+      countdown();
+    }
+  };
+})();
