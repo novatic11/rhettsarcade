@@ -980,3 +980,122 @@
   const c0 = MD.cached; MD.cached = (id) => (id === 'sunky' ? true : KEY[id] ? MD.hasGeo(KEY[id]) : c0(id));
   MD.RBKEY = KEY; MD.RBIDS = Object.keys(B);
 })();
+
+// Entity 10 | SECOND SHIFT. Load after the base MD module.
+(() => {
+ if (!MD.K || !MD.RBKEY) return;
+ // The branch's fetch and cached hooks both resolve this key. Leave the base roster intact.
+ const key = MD.RBKEY.skinstealer = 'skinstealer_second_shift_v1';
+ const {Sculpt,V,human,fp,detailHead,welt,stitches,surfLine,surfRing,rng,lerpV,shade,limbFrame}=MD.K;
+ MD.def('skinstealer',()=>{
+ const S=new Sculpt({mat:{r:.63},res:175}), R=rng(109);
+ const wax=0xc4b370, hide=0xb77156, edge=0x662b24, black=0x170f13, cloth=0x303937, thread=0x201819;
+ const H=human(S,{h:2.4,skin:wax,thin:.78,muscle:.94,shoulderW:1.12,belly:.76,neckT:.85,skeletal:false,armLen:1.31,hunch:.21,head:[.96,1.24,1.02],fingers:1.52,claw:.024,nail:0x443028,handK:1.36,n:.38,pants:cloth,barefoot:true,shoes:wax,toeClaw:.014});
+ const k=H.k,F=(x,y,z=0)=>fp(H,x*k,y*k,z*k), C=(x,y,z)=>H.hc.clone().add(V(x*k,y*k,z*k));
+ const cap=(a,b,r,t,c,bone='head',blend=.003)=>S.cap(a,b,r*k,t*k,{b:bone,c,k:blend*k});
+ const ell=(p,x,y,z,c,b='head',extra={})=>S.ell(p,[x*k,y*k,z*k],{b,c,k:.004*k,...extra});
+ S.bone('jaw','head',F(0,-.04,-.06));S.bone('brow','head',F(0,.034,-.02));
+ // Tanned hide dragged across one shoulder. The raised seam follows the underlying rib cage.
+ const up=H.tor(0,1,0).sub(H.tor(0,0,0)).normalize(),fw=H.tor(0,0,1).sub(H.tor(0,0,0)).normalize();
+ const T=(x,y)=>H.tor(x*k,y*H.torsoL,0);
+ const seam=(pts,b,r=.007)=>{
+   pts=pts.filter(Boolean);welt(S,pts,r*k,{b,c:edge,k:.002*k});
+   stitches(S,pts.map(p=>p.clone().addScaledVector(S.norm(p),r*k*.72)),.016*k,.0036*k,{b,c:thread});
+ };
+ const front=(x,y)=>S.surf(T(x,y),fw,.32);
+ for(let s of [-1,1]){
+   cap(T(.04*s,.85),T(.18*s,.84),.078,.052,s<0?hide:wax,'torso',.026);
+   cap(T(.024*s,.94),T(.169*s,.86),.055,.055,s<0?hide:wax,'torso',.032);
+ }
+ for(let j=0;j<29;j++){
+   const u=j/28,x=-.165+u*.29,y=.31+.35*u+.034*Math.sin(u*9);
+   S.paint(shade(hide,.94+R()*.09),'cap',[T(x,y+.05),T(x,.91-.07*u),.042*k,.056*k],{b:'torso'});
+   let line=surfLine(S,T(x,y),T(x,.94-.09*u),fw,12);
+   for(let p of line) S.paint(shade(hide,.93+R()*.11),'sph',[p,.019*k],{b:'torso'});
+ }
+ let cut=Array.from({length:16},(_,i)=>{let u=i/15;return front(-.16+.282*u,.31+.35*u+.034*Math.sin(u*9))});
+ seam(cut,'torso');
+ for(let s of [-1,1]){
+   const pts=surfLine(S,T(.012,.58),T(.065*s,.94),fw,13,.003);
+   pts.push(T(.063*s,.98).addScaledVector(fw,.077),T(.057*s,1.008),T(.046*s,.95).addScaledVector(fw,-.092));
+   welt(S,pts,.008,{b:'torso',c:0x38241a});
+   welt(S,pts.map(p=>p.clone().addScaledVector(fw,.005)),.0035,{b:'torso',c:0xde8c39});
+ }
+ const badge=front(.012,.56);
+ if(badge){
+   const X=V(.98,.18,0),Y=up.clone().add(V(-.18,0,0)).normalize();
+   const plate=(x,y,z,w,h,d,c)=>MD.K.boxB(S,badge.clone().addScaledVector(X,x).addScaledVector(Y,y).addScaledVector(fw,z),X,Y,[w,h,d],{c,b:'torso',k:.001});
+   plate(0,-.037,.024,.049,.063,.011,0x211d1b);
+   plate(0,-.037,.038,.044,.057,.009,0xc9bda1);
+   plate(0,.009,.047,.043,.01,.006,0xb34921);
+   plate(-.018,-.029,.047,.015,.018,.006,0x4a4340);
+   for(let i=0;i<3;i++)plate(.019,-.015-i*.012,.047,.014,.003,.006,0x392f29);
+   plate(0,-.071,.047,.036,.007,.006,0x2c2926);
+ }
+ for(let i of [2,3,7,10,11])if(cut[i]){
+  let p=cut[i];cap(p,p.clone().add(V(.012,-(.036+R()*.095),.009)),.013,.002,hide,'torso');
+ }
+ for(let s of [-1,1]){
+   let a=s>0?'armL':'armR',b=s>0?'foreL':'foreR',sh=H.sh[a],el=H.el[a],wr=H.wr[a],fr=limbFrame(sh,el);
+   if(s<0){
+    cap(sh,lerpV(sh,el,.5),.071,.047,hide,a,.013);
+    seam(surfRing(S,lerpV(sh,el,.53),fr.al,0,6.283,14,0,fr.f,.15),a);
+   }
+   for(let q of [-1,0,1])cap(lerpV(el,wr,.17).add(V(q*.022,0,.043)),lerpV(el,wr,.94).add(V(q*.011,0,.02)),.007,.003,0xab9059,b);
+   for(let i=0;i<7;i++){
+     let p=S.surf(lerpV(el,wr,.23+i*.078),V(s*.55,0,1).normalize(),.16);
+     if(p){S.sph(p,.011,{b,c:0xa1814a,k:.004});S.sph(p.clone().addScaledVector(S.norm(p),.008),.006,{b,c:edge,sub:true,k:.001});}
+   }
+ }
+ // Worn work trousers and a fraying belt
+ for(let i=0;i<3;i++)welt(S,surfRing(S,T(0,.095+i*.023),up,0,6.284,25,0,fw,.4).filter(Boolean),.011,{b:'hips',c:0x271f1b});
+ // Face: one half is a collapsed human mask, the other a bare orbital ridge.
+ for(let s of [-1,1]){
+  let c=s<0?hide:wax;
+  cap(C(.01*s,.041,.086),C(.078*s,.023,.061),.018,.016,c,'brow',.013);
+  cap(C(.078*s,-.012,.06),C(.047*s,-.033,.082),.022,.013,c,'head',.015);
+  cap(C(.075*s,-.028,.034),C(.034*s,-.127,.086),.017,.021,c,'jaw',.012);
+ }
+ ell(C(0,-.126,.086),.048,.025,.029,wax,'jaw');
+ for(let j=0;j<17;j++){
+  let y=.105-j*.011,x=.019-j*.003;
+  for(let i=0;i<10;i++){
+    let q=x-(x+.083)*i/10;
+    if((q/.101)**2+(y/.13)**2<.94)ell(F(q,y,-.004),.018,.018,.011,hide,undefined,{k:.01});
+  }
+ }
+ const scar=Array.from({length:10},(_,i)=>F(.021-i*.005+.004*Math.sin(i*2),.107-i*.017,.009));
+ seam(scar,'head',.005);
+ cap(C(-.026,.016,.109),C(-.034,-.026,.13),.01,.012,0xca886a);
+ ell(C(-.041,-.026,.124),.009,.007,.01,hide);
+ const mark=S.ops.length;for(let s of [-1,1]){
+  let x=s*.046,y=s<0?.002:.011,z=.098;
+  ell(C(x,y,z),.036,.031,.038,0x3a1e17,'head',{sub:true});
+  ell(C(x,y,.075),.032,.027,.022,black);
+  ell(C(x,y,.093),.009,.01,.009,0xfff9da,'head',{e:0xfff6dc,ei:1.2,k:.0005,r:.2});
+  for(let j=0;j<2;j++){
+    const lid=Array.from({length:13},(_,i)=>{let u=i/6-1;return C(x+u*.033,y+(j?-1:1)*(.004+(s<0?.013:.022)*Math.sqrt(1-u*u))+.007*u,.104-.011*u*u-.017*s*u)});
+    welt(S,lid,.005*k,{b:'head',c:s<0?0x894331:0x85633d});
+  }
+  for(let i=0;i<3;i++)cap(C(x+s*(.01+i*.006),y-.021,.09-i*.004),C(x+s*(.004+i*.008),y-.035-R()*.018,.091-i*.005),.003,.001,edge);
+ }
+ // Two staggered arches. Individual teeth stay on their respective jaw bones.
+ const arch=(u,low)=>C(.073*u,(low?-.116:-.054)+(low?.068:.026)*u*u+.01*u,.111-.045*u*u);
+ ell(C(0,-.078,.1),.078,.053,.057,black,'head',{sub:true});
+ ell(C(0,-.077,.069),.074,.056,.03,black);
+ for(let low of [false,true]){
+  let b=low?'jaw':'head',n=low?16:17;
+  welt(S,Array.from({length:24},(_,i)=>arch(i/11.5-1,low)),.011,{b,c:edge});
+  for(let i=0;i<n;i++){
+   let u=i/(n-1)*2-1,p=arch(u,low).add(V(0,0,.008)),len=(.017+R()*.015)*(1-.58*u*u);
+   cap(p,p.clone().add(V(-u*.007+R()*.004,(low?1:-1)*len,.006)),.0047,.0015,shade(0xf4dfac,.63+R()*.36),b,.0006);
+  }
+ }
+ for(let i=0;i<18;i++){
+  let x=-.022-R()*.059,p=C(x,.119+x*.47,.022-R()*.07);
+  S.chain([p,C(-.096-R()*.009,.038,p.z-H.hc.z),C(-.114,-.065,.008),C(-.107-R()*.024,-.11-R()*.117,.033+R()*.031)],[.009,.008,.005,.001],{b:'head',c:shade(0x35211d,.52+R()*.68),k:.002});
+ }
+ for(let o of S.ops.slice(mark))o.late=true; S.faceAt=F(0,-.01);S.faceK=k;detailHead(S,H);
+ return S.build(key);
+ });
+})();
