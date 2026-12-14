@@ -1,3 +1,4 @@
+import {gameAchievementReward} from './game-achievements.js';
 export const STATS_KEY='rhetts-arcade-stats-v1',SETTINGS_KEY='rhetts-arcade-settings-v1';
 const number=(n,max=1e10)=>Number.isFinite(n)?Math.max(0,Math.min(max,n)):0;
 // Weak devices (low memory, two cores or Data Saver) start on the light profile until the player picks one.
@@ -10,7 +11,7 @@ export function validSettings(raw){return {family:raw?.family===true||raw?.famil
 export function validStats(raw,now=Date.now()){
  const result={v:1,since:Number.isFinite(raw?.since)&&raw.since>0&&raw.since<=now?raw.since:now,games:Object.create(null),unlocked:Object.create(null)};
  for(const [id,row]of Object.entries(raw?.games||{}).slice(0,256))if(/^[a-z][a-z0-9-]{0,63}$/.test(id)&&row&&typeof row==='object')result.games[id]={seconds:number(row.seconds),launches:Math.floor(number(row.launches,1e9)),lastPlayed:number(row.lastPlayed,now)};
- for(const [id,at]of Object.entries(raw?.unlocked||{}).slice(0,128))if(/^[a-z][a-z0-9-]{0,63}$/.test(id)&&Number.isFinite(at)&&at>0&&at<=now)result.unlocked[id]=at;
+ for(const [id,at]of Object.entries(raw?.unlocked||{}).slice(0,512))if((/^[a-z][a-z0-9-]{0,63}$/.test(id)||gameAchievementReward(id))&&Number.isFinite(at)&&at>0&&at<=now)result.unlocked[id]=at;
  return result;
 }
 export function addSession(raw,id,seconds=0,launch=false,now=Date.now()){

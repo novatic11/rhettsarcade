@@ -20,7 +20,7 @@ function updateChoiceClock(now=Date.now()){
   if(games.length&&featuredDay!==schedule.day)renderFeatured(now);
 }
 function renderFeatured(now=Date.now()){
-  const choices=games.filter(game=>typeof game.choiceQuote==='string'&&game.choiceQuote.trim());
+  const choices=games.filter(game=>typeof game.description==='string'&&game.description.trim());
   $('.choice-header').hidden=!choices.length;
   $('.featured').hidden=!choices.length;
   if(!choices.length)return;
@@ -30,7 +30,7 @@ function renderFeatured(now=Date.now()){
   const image=$('.feature-background');image.src=game.cover;image.alt=game.title+' cover';
   const title=$('#featured-title');title.replaceChildren(document.createTextNode(game.title),element('span','','.'));
   $('.feature-category').textContent=game.genre.toUpperCase();
-  $('.choice-quote').textContent='“'+game.choiceQuote+'”';
+  $('.choice-quote').textContent=game.description;
   $('.feature-hint').textContent=game.controls;
   $('.feature-number').textContent=String(index+1).padStart(2,'0')+' / '+String(choices.length).padStart(2,'0');
   const play=$('.feature-actions .primary');

@@ -30,7 +30,26 @@ const swy=s=>obj(s.json('switchyard-stats-v1'));
 const sqProgress=s=>obj(s.obj('squircle-siege-v1').progress);
 const frontier=s=>obj(s.obj('frontier-save-v1').colony);
 
+// Guanlong Rush banks run records alongside the closet. Older saves still have distance and skin IDs.
+const rushRecord=key=>s=>num(obj(s.obj('guanlongCloset').records)[key]);
+const rushDistance=s=>Math.max(s.num('guanlongBest'),rushRecord('distance')(s));
+const rushSkins=s=>new Set(list(s.obj('guanlongCloset').owned).filter(id=>Number.isInteger(id)&&id>=1&&id<=18)).size;
+
 export const GAME_ACHIEVEMENTS={
+ 'guanlong-rush':[
+  ['footprints','First Tracks','Run 100 m in one run.',20,s=>[rushDistance(s),100]],
+  ['frost','Cold Feet','Reach Frost Pass at 300 m.',40,s=>[rushDistance(s),300]],
+  ['cinder','Out of the Ice','Reach Cinder Rift at 600 m.',75,s=>[rushDistance(s),600]],
+  ['lap','Full Circle','Return to Sunken Jungle at 900 m.',110,s=>[rushDistance(s),900]],
+  ['endurance','Twice Around','Run 1,800 m in one run.',200,s=>[rushDistance(s),1800]],
+  ['perfect','Every Last Drop','Collect every amber pickup in a single trail.',30,s=>[rushRecord('chain')(s),1]],
+  ['chain','Keep the Streak','Complete five perfect trails in a row.',100,s=>[rushRecord('chain')(s),5]],
+  ['sky','Clear for Takeoff','Fly through a golden sky gate.',35,s=>[rushRecord('gates')(s),1]],
+  ['flight','Frequent Flyer','Fly through 25 sky gates across your runs.',120,s=>[rushRecord('gates')(s),25]],
+  ['dash','Breakthrough','Smash 10 obstacles while dashing across your runs.',80,s=>[rushRecord('smashes')(s),10]],
+  ['skin','New Scales','Unlock your first non-starter skin.',30,s=>[rushSkins(s),1]],
+  ['collection','Full Plumage','Unlock all 18 non-starter skins.',220,s=>[rushSkins(s),18]]
+ ],
  'backrooms-for-science':[
   ['clocked-in','Clocked In','Survive your first night in Security Office 7.',25,brAch('n1')],
   ['rotation','Rotation Complete','Finish the five-night campaign on any difficulty.',120,s=>['easy','normal','hard'].some(d=>br(s,'beat_'+d)===true)],
