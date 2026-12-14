@@ -1,6 +1,6 @@
 // Trading Cards page: Gems, the Card Shop, pack opening and your collection.
 import {account} from './account.js';
-import {CARD,PACKS,PACK,TIERS,TIER_KEYS,VARIANTS,VARIANT_KEYS,GEM_CAP,MS_PER_GEM,PACK_SIZE,BINDER_MAX,gemsNow,gemsFullIn,packPrice,cardOdds,rarityScore,variantList,cardValue,tokenValue,cardNumber,packCards,GEMS_PER_TOKEN} from './cards-model.js';
+import {CARD,PACKS,PACK,TIERS,TIER_KEYS,VARIANTS,VARIANT_KEYS,GEM_CAP,MS_PER_GEM,PACK_SIZE,BINDER_MAX,gemsNow,gemsFullIn,packPrice,cardOdds,rarityScore,variantList,cardValue,tokenValue,cardNumber,packCards,GEMS_PER_TOKEN,GEM_BUNDLES} from './cards-model.js';
 import {artSVG,silhouetteSVG} from './cards-art.js';
 import {SETTINGS_KEY,readJSON} from './arcade-model.js';
 
@@ -115,7 +115,7 @@ function render(){
  else if(state.status==='idle')load();
  const head=el('header','tc-heading'),copy=el('div');
  copy.append(el('p','eyebrow','COLLECT THEM ALL'),el('h1','','Trading Cards'),el('p','hub-description','Spend Gems on packs of six cards from the games in the arcade. Every card has its own pull rate, and any card can turn up Holo, Full Art, Shiny or Gold.'));
- head.append(copy,ready?walletBox():el('span'));root.append(head);
+ head.append(copy,ready?walletArea():el('span'));root.append(head);
  if(!ready){root.append(gate(s));root.append(shop(false));return;}
  if(state.status==='error'){const box=el('div','tc-gate');box.append(el('strong','',state.error||'Cards could not be loaded.'),btn('Try again','primary',()=>{state.status='idle';render();}));root.append(box);return;}
  root.append(shop(true));
@@ -138,6 +138,33 @@ function walletBox(){
  const box=el('div','tc-wallet'),icon=gemIcon('tc-wallet-gem'),body=el('div','tc-wallet-body'),line=el('div','tc-wallet-line'),count=el('strong','tc-wallet-count','—'),cap=el('span','',' / '+n(GEM_CAP)+' Gems'),bar=el('div','tc-wallet-bar'),fill=el('i'),note=el('small','tc-wallet-note');
  count.setAttribute('aria-live','off');bar.append(fill);line.append(count,cap);body.append(line,bar,note);box.append(icon,body);box.title='Gems refill from empty to '+n(GEM_CAP)+' over five hours.';
  return box;
+}
+// Gem bundles paid for with Tokens. The first tap asks, the second pays.
+function walletArea(){const col=el('div','tc-wallet-col');col.append(walletBox(),gemShop());return col;}
+let gemConfirm='',buying=false;
+function gemShop(){
+ const tokens=account.state.profile?.tokens??0,box=el('div','tc-gemshop'),head=el('div','tc-gemshop-head'),bal=el('span','tc-gemshop-bal'),row=el('div','tc-gemshop-row');
+ bal.append(el('span','token-coin','◆'),document.createTextNode(' '+n(tokens)+(tokens===1?' Token':' Tokens')));
+ head.append(el('span','tc-gemshop-label','Buy Gems with Tokens'),bal);
+ for(const b of GEM_BUNDLES){
+  const sure=gemConfirm===b.id,x=btn('','tc-gembuy'+(sure?' tc-sure':''),()=>buyGems(b));
+  if(sure)x.append(el('b','','Pay '+b.tokens+' Tokens?'),el('small','','Tap again to confirm'));
+  else{const cost=el('small');cost.append(el('span','token-coin','◆'),document.createTextNode(' '+n(b.tokens)));x.append(gemAmount(b.gems),cost);}
+  x.setAttribute('aria-label',sure?'Confirm: pay '+b.tokens+' Tokens for '+n(b.gems)+' Gems':'Buy '+n(b.gems)+' Gems for '+b.tokens+' Tokens');
+  if(tokens<b.tokens&&!buying){x.disabled=true;x.title='You need '+n(b.tokens-tokens)+' more Tokens';}
+  if(buying)x.disabled=true;
+  row.append(x);
+ }
+ box.append(head,row);return box;
+}
+function redrawGemShop(){const old=state.root?.querySelector('.tc-gemshop');if(old)old.replaceWith(gemShop());}
+async function buyGems(b){
+ if(buying)return;
+ if(gemConfirm!==b.id){gemConfirm=b.id;sound('flip');redrawGemShop();state.root?.querySelector('.tc-gembuy.tc-sure')?.focus();return;}
+ gemConfirm='';buying=true;redrawGemShop();
+ try{const r=await account.buyGems(b.id);setWallet(r.wallet,r.serverNow);sound('sell');notice('Bought '+n(r.gems)+' Gems for '+r.tokens+' Tokens.');}
+ catch(e){notice(e.message);}
+ finally{buying=false;redrawGemShop();tickWallet();}
 }
 let lastGems=-1;
 function tickWallet(){

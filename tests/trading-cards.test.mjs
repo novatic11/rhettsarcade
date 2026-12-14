@@ -6,7 +6,7 @@ import {handleVault} from '../lib/save-vault.mjs';
 import {handleProfile,profileCatalogs} from '../lib/profiles.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
 import {SHOP,dailyStock,shopDay,rerolledStock,stockFor,REROLL_PRICE} from '../public/rewards-model.js';
-import {CARDS,PACKS,PACK,TIERS,VARIANTS,GEM_CAP,GEM_REFILL_MS,PACK_SIZE,gemsNow,packPrice,cardOdds,rollPack,cardValue,tokenValue,rarityScore,variantList} from '../public/cards-model.js';
+import {CARDS,PACKS,PACK,TIERS,VARIANTS,GEM_CAP,GEM_REFILL_MS,PACK_SIZE,gemsNow,packPrice,cardOdds,rollPack,cardValue,tokenValue,rarityScore,variantList,GEM_BUNDLES,GEMS_PER_TOKEN} from '../public/cards-model.js';
 
 const read=file=>JSON.parse(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
 const catalogs=profileCatalogs(read('public/games.json'),read('public/junkyard-games.json'),read('playtest/catalog.json'));
@@ -105,6 +105,28 @@ test('server: open packs with Gems, need an account, sell for Gems or Tokens',as
  else{assert.equal(swap.status,200);assert.equal(swap.data.tokens,tokens);assert.equal(swap.data.profile.tokens,before+tokens);assert.ok(tokens*20<gems);}
  assert.equal((await profile('sell-cards',{uids:['zz'],currency:'gems'},cookie)).status,400);
  assert.equal((await profile('sell-cards',{uids:[uid],currency:'gold'},cookie)).status,400);
+});
+
+test('server: buy Gem bundles with Tokens, never for free, never at a profit',async()=>{
+ const {DB,profile,cookie,vaultId,give}=await player();
+ await profile('cards',null,cookie);
+ DB.sql.prepare('UPDATE arcade_card_wallets SET gems=100,updated_at=? WHERE vault_id=?').run(Date.now(),vaultId);
+ const [small,mid]=GEM_BUNDLES;
+ for(const b of GEM_BUNDLES)assert.ok(b.gems/b.tokens<GEMS_PER_TOKEN,'buying back must cost more than selling pays');
+ // Not enough Tokens: nothing changes.
+ const poor=await profile('buy-gems',{bundle:small.id},cookie);assert.equal(poor.status,402);assert.match(poor.data.message,/more Tokens/);
+ assert.equal(Math.floor((await profile('cards',null,cookie)).data.wallet.now),100);
+ assert.equal((await profile('buy-gems',{bundle:'free'},cookie)).status,404);
+ give(small.tokens+mid.tokens+5);
+ const before=(await profile('me',null,cookie)).data.profile;
+ const r=await profile('buy-gems',{bundle:small.id},cookie);assert.equal(r.status,200);
+ assert.equal(r.data.gems,small.gems);assert.equal(r.data.profile.tokens,before.tokens-small.tokens);
+ assert.ok(Math.abs(r.data.wallet.now-(100+small.gems))<1);
+ // Spending Tokens on Gems doesn't lower Tokens earned.
+ assert.ok(before.earned>0);assert.equal(r.data.profile.earned,before.earned);
+ const r2=await profile('buy-gems',{bundle:mid.id},cookie);assert.equal(r2.status,200);assert.equal(r2.data.profile.tokens,5);
+ assert.equal((await profile('buy-gems',{bundle:small.id},cookie)).status,402);
+ const cardsDone=(await profile('cards',null,cookie)).data.wallet.now;assert.ok(Math.abs(cardsDone-(100+small.gems+mid.gems))<1);
 });
 
 test('server: an account with no username can’t open packs',async()=>{

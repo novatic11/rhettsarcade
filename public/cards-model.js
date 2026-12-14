@@ -113,4 +113,7 @@ export function cardValue(id,flags=0){
 /** Selling for Tokens is deliberately a poor deal: one Token per 30 Gems of value, rounded down. */
 export const GEMS_PER_TOKEN=30;
 export const tokenValue=gems=>Math.floor(Math.max(0,gems)/GEMS_PER_TOKEN);
+/** Gem bundles bought with Tokens: 10 Gems per Token. Selling pays 1 Token per 30 Gems, so the round trip always loses. */
+export const GEM_BUNDLES=[{id:'g150',tokens:15,gems:150},{id:'g500',tokens:50,gems:500},{id:'g1200',tokens:120,gems:1200}];
+export const GEM_BUNDLE=Object.fromEntries(GEM_BUNDLES.map(b=>[b.id,b]));
 export const validFlags=f=>Number.isInteger(f)&&f>=0&&f<16;

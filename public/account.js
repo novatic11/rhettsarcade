@@ -64,6 +64,7 @@ export const account={
  cards:()=>api('cards'),
  openPack:(pack,variant)=>api('open-pack',{pack,variant}),
  async sellCards(uids,currency){const result=await api('sell-cards',{uids,currency});if(result.profile)setProfile(result.profile);return result;},
+ async buyGems(bundle){const result=await api('buy-gems',{bundle});if(result.profile)setProfile(result.profile);return result;},
  syncRewards:()=>syncRewards()
 };
 window.arcadeAccount=account;
