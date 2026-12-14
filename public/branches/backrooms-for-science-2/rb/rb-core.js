@@ -248,8 +248,176 @@ const RB = (() => {
 
   // AI, prices, the night and what it pays
   const am0 = S.aiMod; S.aiMod = (R) => { let m = am0(R); if (R && R.rb) { const dm = sumMods(R.door); m += dm.ai || 0; if (R.char === 'funsurvivor') m -= 1; if (R.char === 'stilllife') m += Math.max(0, 2 - (R.tok.life || 0)); if (R.char === 'director') m += 3; } return m; };
-  const pr0 = S.price; S.price = (key, R) => { const p = pr0(key, R); if (!R || !R.rb) return p; let k = DIFF[R.diff].price * (R.priceK || 1) * (1 + 0.03 * Math.max(0, (R.round || 1) - 1)); if (R.char === 'broker') k *= 0.75; if (R.char === 'salesman') k *= 0.8;
-    if (R.char === 'gambler') { const h = [...(key + '|' + (R.shopAt || '') + '|' + R.round)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17) % 3; k *= h === 0 ? 0.5 : h === 1 ? 1.5 : 1; } /* loaded dice */ return Math.max(0, Math.round((p * k) / 5) * 5); };
+  // Four reliable shops. Rotate the original staff, backgrounds and songs,
+  // independently of stock, so saving or backing out cannot reroll prices.
+  const counters = {
+    cereal: ['sunky'], earplugs: ['memorywyrm'], antivirus: ['ballexe', 'tgochi'],
+    tipjar: ['bellhopper'], heater: ['chupavidas'], shears: ['snatcher', 'livingsheds'],
+    cheat: ['puzzlemaker'], rewinder: ['cameraman'], torch: ['growth'],
+    shades: ['hazmatheadless', 'mother'], horn: ['junkhunk', 'dentists'],
+    frames: ['frostboars', 'pirateclark'], salt: ['snail'], bugspray: ['realitybugs'],
+    musicbox: ['cuddlemare'], hourglass: ['chronowisp'], whistle: ['ducks'],
+    stopwatch: ['dentists', 'junkhunk', 'cuddlemare', 'frostboars'], kinglink: ['king']
+  };
+  const stalls = [
+    {
+      name: 'Power Workshop', staff: ['steel', 'robo', 'knight', 'squires', 'husks', 'clark', 'async'],
+      lore: 'Cut power drain, reinforce doors or install a bigger battery.',
+      tags: ['POWER', 'DOORS'], hello: 'A full battery helps. Efficient doors make it last.',
+      stock: { 'b:earl': 25, 'b:charge': 40, 'u:led': 45, 'u:lowmon': 65, 'u:reserve': 70,
+        'u:hydro': 85, 'u:doors': 95, 'u:second': 115, 'u:saver': 135, 'u:battery': 170 },
+      perks: { frames: 65, torch: 35, rewinder: 50, shears: 45 }
+    },
+    {
+      name: 'Field Clinic', staff: ['wheelfolk', 'blanche', 'moley', 'wayne', 'scits', 'blubcats', 'hearse', 'jazz'],
+      lore: 'Keep the vents clear, control heat and restock almond water.',
+      tags: ['WATER', 'RECOVERY'], hello: 'Drinks last one night. Equipment stays for the whole run.',
+      stock: { 'b:vent': 20, 'b:water': 25, 'b:chill': 25, 'u:purifier': 50, 'u:qmask': 60,
+        'u:lamp': 75, 'u:water': 90, 'c:resin': 45, 'c:doc': 65, 'e:life': 320 },
+      perks: { heater: 45, shades: 65, earplugs: 45, cereal: 40, bugspray: 45 }
+    },
+    {
+      name: 'Control Room', staff: ['meg', 'guides', 'messengers', 'memory', 'wanderer', 'catmaster', 'cranes'],
+      lore: 'Improve cameras, widen the lineup or shorten every shift.',
+      tags: ['CAMERAS', 'LINEUP'], hello: 'Scout before you pick. Banishment papers remove an existing threat.',
+      stock: { 'e:reroll': 25, 'b:calm': 45, 'e:scout': 45, 'u:qmon': 55, 'u:nightcam': 65,
+        'u:motion': 90, 'e:wide': [80, 115, 155], 'u:lurepro': 50, 'e:late': [180, 260], 'e:banish': 240 },
+      perks: { cheat: 45, antivirus: 50, hourglass: 55, horn: 60, stopwatch: 85 }
+    },
+    {
+      name: 'Supply Depot', staff: ['partypooper', 'bntg', 'mail', 'facelings', 'malt', 'smiler', 'swindle', 'comedian'],
+      lore: 'Stock up on emergency gear or invest in higher pay.',
+      tags: ['SUPPLIES', 'INCOME'], hello: 'The Guard Gas Mask breaks mid-scare. Keep it in your pocket.',
+      stock: { 'b:slow': 35, 'u:wide': 55, 'c:laser': 65, 'c:bank': 85, 'u:discount': 100,
+        'c:repel': 125, 'u:care': 135, 'u:overtime': 150, 'c:guardgas': 280, 'c:clock': 300 },
+      perks: { tipjar: 30, kinglink: 50, musicbox: 50, salt: 35, whistle: 40 }
+    }
+  ];
+  const byKeeper = new Map(), rates = {};
+  for (const stall of stalls) {
+    for (const id of stall.staff) byKeeper.set(id, stall);
+    Object.assign(rates, stall.stock);
+    for (const [id, cost] of Object.entries(stall.perks)) rates['r:' + id] = cost;
+  }
+  const price0 = S.price;
+  S.price = (key, R) => {
+    if (!R?.rb || !Object.hasOwn(rates, key)) return price0(key, R);
+    const rate = rates[key];
+    const p = Array.isArray(rate) ? rate[Math.min(rate.length - 1, R.lv[key.slice(2)] || 0)] : rate;
+    // $100 opening budget and $100 first plain door. Fixed prices let the
+    // round multiplier on payouts buy stronger equipment later in the run.
+    let k = DIFF[R.diff].price * (R.priceK || 1);
+    if (R.up.includes('discount')) k *= 0.85;
+    if (R.char === 'broker') k *= 0.75;
+    if (R.char === 'salesman') k *= 0.8;
+    if (R.char === 'gambler') {
+      const h = [...(key + '|' + (R.shopAt || '') + '|' + R.round)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17) % 3;
+      k *= [0.5, 1.5, 1][h];
+    }
+    return Math.max(5, Math.round(p * k / 5) * 5);
+  };
+  const info0 = S.info;
+  S.info = (key, R) => {
+    const info = info0(key, R);
+    if (!R?.rb) return info;
+    if (key === 'u:discount') info.d = 'Save 15% on every purchase in all four shops for the rest of this run.';
+    if (key.startsWith('u:')) info.badge = 'REST OF RUN';
+    if (key.startsWith('r:')) info.badge = 'ON YOUR ROSTER';
+    if (key === 'c:guardgas') info.badge = 'AUTO';
+    return info;
+  };
+  const redundant = {
+    diver: ['u:lamp', 'b:chill', 'c:resin'], hazmat: ['u:qmask'], radio: ['u:lurepro'],
+    intern: ['u:water', 'b:water'], broker: ['u:overtime'], megscout: ['e:scout']
+  };
+  function inventory(stall, R) {
+    const skip = redundant[R.char] || [];
+    const keys = Object.keys(stall.stock).filter(key => {
+      if (skip.includes(key)) return false;
+      if (key === 'e:banish' && !R.roster.length) return false;
+      if (key === 'u:overtime' && !R.endless && R.round >= 7) return false;
+      if (key === 'u:discount' && !R.endless && R.round >= 6) return false;
+      if (key === 'u:care' && !R.endless && R.round >= 7) return false;
+      return !['own', 'max', 'have'].includes(S.can(key, R));
+    });
+    const matched = Object.keys(stall.perks).filter(id =>
+      counters[id].some(enemy => R.roster.includes(enemy)) && !(R.rbp || []).includes(id));
+    return matched.map(id => 'r:' + id).concat(keys.sort((a, b) => S.price(a, R) - S.price(b, R)));
+  }
+  function stock(D, R) {
+    Object.assign(D, { market: 1, list: inventory(byKeeper.get(D.id), R), pm: {}, off: [] });
+  }
+  // Construct the visit before opening the shared renderer. It will reuse
+  // R.deals instead of rolling legacy stock, trades and challenge payouts.
+  const enter0 = S.enter;
+  S.enter = function (id) {
+    const R = E.run;
+    if (!R?.rb) return enter0.apply(this, arguments);
+    if (E.phase !== 'shops' || !R.shops.includes(id) || R.shopAt) return;
+    AU.init();
+    R.shopAt = R.last = id;
+    R.at = 'shop';
+    R.deals = { id, spent: 0 };
+    stock(R.deals, R);
+    X.save();
+    const seen = U.store.get('endShopsSeen', []) || [];
+    if (!seen.includes(id)) {
+      U.store.set('endShopsSeen', seen.concat(id));
+      if (typeof ACH !== 'undefined' && S.SHOPS.every(s => s.rb || s.id === id || seen.includes(s.id))) ACH.give('shops15');
+    }
+    AU.tone({ freq: 220, slide: 330, dur: 0.3, gain: 0.05, type: 'triangle' });
+    FADE.to(1, 0.3).then(() => { if (E.on && E.run === R && R.shopAt === id) E.shop(); });
+  };
+  function staffForRound(R) {
+    if (!R.staffOrder) R.staffOrder = stalls.map(s => U.shuffle(s.staff.slice()));
+    R.shops = R.staffOrder.map(order => order[(R.round - 1) % order.length]);
+  }
+  const shops0 = E.shops, shop0 = E.shop;
+  E.shops = function () {
+    if (E.run?.rb) staffForRound(E.run);
+    return shops0.apply(this, arguments);
+  };
+  E.shop = function (say) {
+    const R = E.run;
+    if (!R?.rb || !R.shopAt) return shop0.apply(this, arguments);
+    const stall = byKeeper.get(R.shopAt);
+    if (!stall) return E.shops();
+    // Preserve spending, purchases and already accepted jobs on older saves.
+    if (!R.deals || R.deals.id !== R.shopAt) R.deals = { id: R.shopAt, spent: 0 };
+    if (!R.deals.market) stock(R.deals, R);
+    return shop0.call(this, say || stall.hello);
+  };
+  // The shared renderer reads metadata synchronously. Supply Rock Bottom
+  // copy for this render only, leaving Endless and the original art intact.
+  function marketView(render) {
+    return function () {
+      const R = E.run;
+      if (!R?.rb) return render.apply(this, arguments);
+      const ids = R.shopAt ? [R.shopAt] : R.shops;
+      const originals = new Map();
+      try {
+        for (const id of ids) {
+          const s = S.BY[id], stall = byKeeper.get(id);
+          if (!s || !stall) continue;
+          originals.set(id, s);
+          if (R.shopAt) {
+            S.BY[id] = { ...s, n: stall.name, ctr: [s.who], src: stall.lore };
+            continue;
+          }
+          const visit = { ...R, shopAt: id, deals: null };
+          const available = inventory(stall, visit).filter(key => S.can(key, visit) === true);
+          const lowest = Math.min(...available.map(key => S.price(key, visit)));
+          S.BY[id] = { ...s, n: stall.name, where: s.who, lore: stall.lore,
+            tags: stall.tags, src: Number.isFinite(lowest) ? 'FROM $' + lowest : 'SOLD OUT' };
+        }
+        return render.apply(this, arguments);
+      } finally {
+        for (const [id, s] of originals) S.BY[id] = s;
+      }
+    };
+  }
+  S.renderDoors = marketView(S.renderDoors);
+  E.renderShop = marketView(E.renderShop);
   const ns0 = S.nightSetup; S.nightSetup = (R) => { const r = ns0(R); if (R && R.rb) rbSetup(R); return r; };
   function rbSetup(R) {
     const dm = sumMods(R.door), c = R.char;
@@ -895,16 +1063,6 @@ const RB = (() => {
     }
     return result;
   };
-  for (const seller of ['partypooper', 'catmaster', 'guides', 'cranes', 'facelings', 'robo', 'clark']) {
-    const ext = ESHOP.ext[seller] ||= {};
-    const deals = ext.deals;
-    ext.deals = function (D, R, k) {
-      if (deals) deals.call(this, D, R, k);
-      if (!R.rb || D.list.includes('c:' + id)) return;
-      const at = D.list.indexOf('c:clock');
-      if (at >= 0 || seller === 'partypooper') D.list.splice(at < 0 ? 4 : at, 0, 'c:' + id);
-    };
-  }
   const drawInv = renderInv, use = useItem;
   renderInv = function () {
     drawInv.apply(this, arguments);
