@@ -1997,7 +1997,7 @@ case 'furniturecrab':
   dentists:[1.56,.33,1.23],ballexe:[1.32,.34,.67],snatcher:[1.62,.25,.56],
   mib:[1.72,.15,1.27],reviooks:[.81,.91,.74],mother:[1.74,.16,.97],king:[1.95,.235,1],
   memorywyrm:[1.91,.84,.57],livingsheds:[.23,.25,1.49],numbed:[1.60,.35,1.29],
-  xmastree:[1.04,.66,.35],mangled:[1.92,.56,.70],puzzlemaker:[1.35,.16,1.26],
+  xmastree:[1.04,.66,.35],mangled:[2.20,.61,.70],puzzlemaker:[1.35,.16,1.26],
   chronowisp:[1.39,.21,.70],snail:[.18,.29,1.47],realitybugs:[1.27,.35,.59],
   tgochi:[1.26,.12,.81],bonethief:[1.74,.55,.69],scarecrows:[1.80,.22,1.2],
   centipede:[.76,.65,1.33],bellhopper:[1.56,.17,1.29],cuddlemare:[1.13,.29,.88],
