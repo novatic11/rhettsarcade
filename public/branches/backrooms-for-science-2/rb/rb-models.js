@@ -9,13 +9,18 @@
 (function rbModels() {
   'use strict';
   const K = MD.K; if (!K) { console.warn('Rock Bottom: the sculpt kit is missing'); return; }
-  const { Sculpt, V, shade, lerpV, human, face, hairCap, teeth, eyeball, hand, fp, groove, welt, rivets, buttons, surfRing, surfLine, rng, boxB, stitches, wear } = K;
+  const { Sculpt, V, shade, lerpV, human, face, hairCap, teeth, eyeball, hand, fp, groove, welt, rivets, buttons, surfRing, surfLine, rng, boxB, stitches, wear, arc } = K;
   const hs = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const VER = hs(rbModels.toString());
   const KEY = {}; const B = {};
   const PI = Math.PI;
 
   /* ---------------------------------------------------------------- shared pieces */
+  // a flared skirt or coat hem hanging from the hips: stacked ovals widening as they fall, pleats pressed in
+  function skirt(S, H, c, len, flare = 1.25, o = {}) {
+    const k = H.k, n = 5; for (let i = 0; i <= n; i++) { const t = i / n; S.ell(V(0, H.hipY + 0.02 * k - t * len * k, (o.dz || 0) * k * t), [(0.15 + t * 0.05 * flare) * k * (o.w || 1), 0.05 * k, (0.115 + t * 0.04 * flare) * k], { b: 'hips', c, k: 0.05 * k, r: 0.8, mt: 'cloth' }); }
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; const p = S.surf(V(0, H.hipY - len * k * 0.85, 0), V(Math.sin(a), 0, Math.cos(a)), 0.4); if (p) S.cap(p, p.clone().add(V(0, len * k * 0.5, 0)), 0.004 * k, 0.002 * k, { sub: true, b: 'hips', c: shade(c, 0.7), k: 0.004 * k }); }
+  }
   // white polyester stuffing bursting out of a split seam (every Still Life is stuffed, not bled)
   function stuffing(S, c, dir, k = 1, b = 'torso', R = rng(5)) {
     const d = dir.clone().normalize();
@@ -40,7 +45,7 @@
   }
   // a hazmat suit: baggy, taped at the wrists and ankles, a hood with a big dark visor
   function hazmat(S, o) {
-    const suitC = o.suit || 0xe0b818;
+    const suitC = o.suit || 0xd4b02a; // Async's mustard-yellow hazmat suits, as in the film
     const H = human(S, Object.assign({ skin: 0x1a1a1a, shirt: suitC, pants: suitC, sleeve: suitC, longSleeve: true, forearm: suitC, shoes: 0x141414, sole: 0x0a0a0a, handC: 0x1c1c1c, chest: 1.15, belly: 1.12, n: 0.25, noNavel: true }, o));
     const k = H.k, hc = H.hc;
     ['armL', 'armR'].forEach((n) => { const fb = n === 'armL' ? 'foreL' : 'foreR'; welt(S, surfRing(S, lerpV(H.el[n], H.wr[n], 0.82), H.wr[n].clone().sub(H.el[n]), 0, PI * 2, 14, 0.004 * k, V(0, 0, 1), 0.1 * k), 0.012 * k, { b: fb, c: 0x2a2a2a, r: 0.5 }); });
@@ -50,7 +55,7 @@
     if (o.headless) { H.nt = behead(S, H, 0x151515); return H; }
     // the hood: a rounded dome over the head with a dark curved visor
     S.ell(hc.clone().add(V(0, 0.01 * k, -0.01 * k)), [0.15 * k, 0.17 * k, 0.15 * k], { b: 'head', c: suitC, k: 0.03 * k, r: 0.6, mt: 'cloth' });
-    S.ell(hc.clone().add(V(0, 0.0, 0.1 * k)), [0.11 * k, 0.085 * k, 0.06 * k], { b: 'head', c: 0x0c1014, k: 0.01 * k, r: 0.08, mt: 'gloss', late: true });
+    S.ell(hc.clone().add(V(0, 0.005 * k, 0.1 * k)), [0.105 * k, 0.12 * k, 0.065 * k], { b: 'head', c: 0x08090b, k: 0.01 * k, r: 0.08, mt: 'gloss', late: true });
     S.paint(0x6a8aa0, 'ell', [hc.clone().add(V(-0.04 * k, 0.04 * k, 0.15 * k)), [0.03 * k, 0.012 * k, 0.02 * k]], { r: 0.05 });
     // respirator canisters
     [-1, 1].forEach((s) => { const p = hc.clone().add(V(s * 0.07 * k, -0.11 * k, 0.11 * k)); S.cap(p, p.clone().add(V(s * 0.04 * k, -0.02 * k, 0.03 * k)), 0.028 * k, 0.026 * k, { b: 'head', c: 0x2a2a2a, k: 0.006 * k, r: 0.4 }); });
@@ -75,47 +80,76 @@
 
   /* ================================================================ KANE PIXELS */
 
-  // PIRATE CLARK · a 7'7" Still Life copy of the Cap'n Clark mascot: the costume distorted, its face doubled
+  // PIRATE CLARK · the towering Still Life of Clark in his Cap'n Clark furniture-commercial costume (Backrooms, A24 2026;
+  // played by Robert Bobroczkyi). From film stills: a dark tricorn, a mustard-yellow laced tunic flaring into a skirt below
+  // the belt, sea-green shirt sleeves, a wide black belt with a gold buckle, a purple sash knotted at the hip, dark brown
+  // breeches, a peg leg; Clark's own face (short black beard) on a body stretched too tall and thin, eyes held wide.
   B.pirateclark = (key) => {
-    const S = new Sculpt({ mat: { r: 0.6 } }); const skin = 0xd9c2a2, coat = 0x8e1c1c, R = rng(71);
-    const H = stillLife(S, { h: 2.3, skin, shirt: coat, pants: 0x1e1a26, shoes: 0x14100c, longSleeve: true, cuff: 0xece4cf, collar: true, collarC: 0xece4cf, belt: 0x2a1a0e, buckle: 0xd8b040, thin: 0.9, hunch: 0.14, armLen: 1.14, n: 0.25, seed: 71, face: { mouth: 'open', mouthW: 1.4, mouthH: 0.8, iris: 0x2a3e5e } });
-    const k = H.k, hc = H.hc;
-    // the doubled face: a second nose and a third eye, a little too low
-    S.cap(fp(H, 0.026 * k, 0.004 * k, -0.012 * k), fp(H, 0.03 * k, -0.026 * k, 0.012 * k), 0.008 * k, 0.012 * k, { b: 'head', c: skin, k: 0.01 * k });
-    { const p = fp(H, -0.012 * k, -0.012 * k, -0.008 * k); S.ell(p, [0.017 * k, 0.012 * k, 0.015 * k], { sub: true, b: 'head', c: 0x5a4030, k: 0.006 * k }); eyeball(S, p.clone().add(V(0, 0, -0.004 * k)), 0.0098 * k, { b: 'head', iris: 0x2a3e5e, dir: V(-0.3, -0.2, 1) }); }
-    // eye patch and its strap
-    S.ell(fp(H, 0.034 * k, 0.014 * k, 0.004 * k), [0.02 * k, 0.017 * k, 0.008 * k], { b: 'head', c: 0x0c0c0c, k: 0.003 * k, r: 0.4, late: true });
-    groove(S, surfLine(S, fp(H, 0.05 * k, 0.03 * k), hc.clone().add(V(0.08 * k, 0.05 * k, -0.06 * k)), V(1, 0.3, 0), 5, 0.002 * k, 0.2), 0.004 * k, { b: 'head', c: 0x0c0c0c, sub: false });
-    // a huge tricorn hat with gold trim and a skull
-    const top = hc.clone().add(V(0, H.hr[1] * 0.82, -0.005 * k));
-    S.set({ b: 'head', c: 0x111016, k: 0.02 * k, r: 0.75, mt: 'cloth' });
-    S.ell(top, [0.2 * k, 0.026 * k, 0.17 * k]);
-    [[0, 0.15], [0.14, -0.08], [-0.14, -0.08]].forEach(([x, z]) => S.ell(top.clone().add(V(x * k, 0.05 * k, z * k)), [0.1 * k, 0.06 * k, 0.035 * k], { rot: [0.25, Math.atan2(x, z), 0], k: 0.03 * k }));
-    S.ell(top.clone().add(V(0, 0.07 * k, 0)), [0.12 * k, 0.08 * k, 0.11 * k], { k: 0.035 * k });
-    S.paint(0xe0b848, 'cap', [top.clone().add(V(-0.1 * k, 0.07 * k, 0.17 * k)), top.clone().add(V(0.1 * k, 0.07 * k, 0.17 * k)), 0.007 * k, 0.007 * k], { r: 0.25, mt: 'metal' });
-    { const sk = top.clone().add(V(0, 0.07 * k, 0.185 * k)); S.sph(sk, 0.022 * k, { c: 0xeeeadc, k: 0.004 * k, late: true }); [-1, 1].forEach((s) => S.sph(sk.clone().add(V(s * 0.008 * k, 0.003 * k, 0.018 * k)), 0.006 * k, { sub: true, c: 0x111111, k: 0.002 })); S.cap(sk.clone().add(V(-0.03 * k, -0.03 * k, 0.005 * k)), sk.clone().add(V(0.03 * k, -0.01 * k, 0.005 * k)), 0.005 * k, 0.005 * k, { c: 0xeeeadc, k: 0.002 }); S.cap(sk.clone().add(V(0.03 * k, -0.03 * k, 0.005 * k)), sk.clone().add(V(-0.03 * k, -0.01 * k, 0.005 * k)), 0.005 * k, 0.005 * k, { c: 0xeeeadc, k: 0.002 }); }
-    // a lace jabot, gold buttons, long coat tails and a split seam with stuffing
-    S.set({ b: 'torso', mt: null });
-    for (let i = 0; i < 4; i++) { const p = S.surf(H.tor(0, H.torsoL * (0.8 - i * 0.07), 0), V(0, 0, 1), 0.3); if (p) S.ell(p.clone().add(V(0, 0, 0.012 * k)), [0.035 * k - i * 0.004 * k, 0.018 * k, 0.014 * k], { c: 0xf4eee0, k: 0.008 * k, n: 0.4, r: 0.9 }); }
-    buttons(S, [0.62, 0.48, 0.34, 0.2].map((y) => S.surf(H.tor(0.07 * k, H.torsoL * y, 0), V(0.3, 0, 1), 0.3)), 0.011 * k, { b: 'torso', c: 0xe0b848, mt: 'metal' });
-    [-1, 1].forEach((s) => S.ell(H.tor(s * 0.09 * k, -0.2 * k, -0.06 * k), [0.08 * k, 0.24 * k, 0.04 * k], { b: 'hips', c: coat, k: 0.04 * k, r: 0.8, mt: 'cloth', rot: [0.1, 0, s * 0.08] }));
-    stuffing(S, H.tor(-0.12 * k, H.torsoL * 0.45, 0.05 * k), V(-1, 0, 0.6), k * 1.2, 'torso', R);
-    wear(S, Array.from({ length: 30 }, () => S.surf(H.tor((R() - 0.5) * 0.3 * k, H.torsoL * R(), 0), V(R() - 0.5, 0, 1), 0.3)), R, shade(coat, 0.7), 0.02 * k);
+    const S = new Sculpt({ mat: { r: 0.6 } }); const skin = 0x5a3a28, tunic = 0xc9a63c, teal = 0x4c8a80, breeches = 0x3a2a1c, R = rng(71);
+    const H = stillLife(S, { h: 2.45, skin, shirt: tunic, sleeve: teal, longSleeve: true, pants: breeches, shoes: 0x1c140e, belt: 0x141210, buckle: 0xc8a040, thin: 0.84, hunch: 0.12, armLen: 1.16, legLen: 1.06, head: [0.86, 1.12, 0.98], n: 0.2, seed: 71, eyeOff: [[0.002, 0.004], [-0.002, -0.003]], face: { eyeR: 1.04, iris: 0x2a1a10, sclera: 0xf2ece0, mouth: 'open', mouthW: 0.9, mouthH: 0.45, lips: 0x4a2a20 } });
+    const k = H.k, hc = H.hc, up = H.tor(0, 1, 0).sub(H.tor(0, 0, 0)).normalize(), fwd = H.tor(0, 0, 1).sub(H.tor(0, 0, 0)).normalize();
+    // short black beard and moustache
+    const beard = { b: 'jaw', c: 0x141010, n: 0.5, k: 0.008 * k, r: 0.85, mt: 'hair' };
+    S.ell(fp(H, 0, -0.085 * k, -0.012 * k), [0.04 * k, 0.03 * k, 0.026 * k], beard);
+    [-1, 1].forEach((s) => S.cap(fp(H, s * 0.055 * k, -0.035 * k, -0.03 * k), fp(H, s * 0.025 * k, -0.09 * k, -0.012 * k), 0.012 * k, 0.014 * k, beard));
+    S.cap(fp(H, -0.024 * k, -0.04 * k, 0.003 * k), fp(H, 0.024 * k, -0.04 * k, 0.003 * k), 0.006 * k, 0.006 * k, Object.assign({}, beard, { b: 'head' }));
+    // tricorn: a dark felt brim turned up on three sides around a low crown
+    const top = hc.clone().add(V(0, H.hr[1] * 0.78, -0.005 * k));
+    S.set({ b: 'head', c: 0x15110d, k: 0.02 * k, r: 0.8, mt: 'cloth' });
+    S.ell(top, [0.17 * k, 0.022 * k, 0.15 * k]);
+    [[0, 0.13], [0.12, -0.07], [-0.12, -0.07]].forEach(([x, z]) => S.ell(top.clone().add(V(x * k, 0.045 * k, z * k)), [0.095 * k, 0.055 * k, 0.03 * k], { rot: [0.3, Math.atan2(x, z), 0], k: 0.028 * k }));
+    S.ell(top.clone().add(V(0, 0.06 * k, 0)), [0.1 * k, 0.07 * k, 0.095 * k], { k: 0.03 * k });
+    S.set({ mt: null });
+    // laced front: eyelets down both sides of an opening, brown laces criss-crossing it
+    const lace = 0x5a3a1c, eye = [];
+    for (let i = 0; i < 7; i++) { const y = H.torsoL * (0.82 - i * 0.065); [-1, 1].forEach((s) => { const p = S.surf(H.tor(s * 0.022 * k, y, 0), fwd, 0.3); if (p) eye.push([i, s, p]); }); }
+    groove(S, surfLine(S, H.tor(0, H.torsoL * 0.86, 0), H.tor(0, H.torsoL * 0.4, 0), fwd, 8), 0.004 * k, { b: 'torso', c: shade(tunic, 0.45) });
+    for (let i = 0; i < 6; i++) { const a = eye.find((e) => e[0] === i && e[1] === -1), b = eye.find((e) => e[0] === i + 1 && e[1] === 1), c = eye.find((e) => e[0] === i && e[1] === 1), d = eye.find((e) => e[0] === i + 1 && e[1] === -1); [[a, b], [c, d]].forEach(([u, w]) => { if (u && w) S.cap(u[2], w[2], 0.0026 * k, 0.0026 * k, { b: 'torso', c: lace, k: 0.002 * k, r: 0.6, late: true }); }); }
+    eye.forEach((e) => S.sph(e[2], 0.0045 * k, { b: 'torso', c: 0x2a1a0c, r: 0.4, late: true, k: 0.001 }));
+    // the tunic flares into a skirt below the belt, to mid-thigh, split at the sides
+    const hipY = H.hipY;
+    skirt(S, H, tunic, 0.3, 1.4); // the tunic flares into a skirt to mid-thigh
+    // purple sash: round the waist over the belt, knotted at his left hip with two tails hanging
+    const sash = 0x55284a, wy = H.tor(0, H.torsoL * 0.06, 0).y;
+    welt(S, surfRing(S, V(0, wy, 0), V(0, 1, 0), 0, PI * 2, 20, 0.006 * k, V(0, 0, 1), 0.3), 0.016 * k, { b: 'hips', c: sash, r: 0.75, mt: 'cloth', late: true });
+    const knot = S.surf(V(0, wy, 0), V(1, 0, 0.35), 0.3); if (knot) { S.sph(knot.clone().add(V(0.01 * k, 0, 0)), 0.03 * k, { b: 'hips', c: sash, k: 0.01 * k, r: 0.75, mt: 'cloth', late: true }); [-0.02, 0.025].forEach((dz, i) => S.chain([knot.clone().add(V(0.015 * k, -0.02 * k, dz * k)), knot.clone().add(V(0.03 * k, -0.16 * k, (dz + 0.01) * k)), knot.clone().add(V(0.028 * k, -(0.3 + i * 0.06) * k, (dz + 0.02) * k))], [0.018 * k, 0.02 * k, 0.022 * k], { b: 'hips', c: shade(sash, 0.9 + i * 0.15), k: 0.01 * k, r: 0.75, mt: 'cloth', late: true })); }
+    // the peg leg: his right shin is gone below the breeches; a turned wooden peg takes its place
+    const kn = H.kn.legR, an = H.an.legR; S.ops = S.ops.filter((o) => o.b !== 'shinR');
+    const pk = lerpV(kn, an, 0.05), floor = V(an.x, 0.0, an.z + 0.02 * k);
+    S.cap(lerpV(H.hp ? H.hp.legR || kn : kn, kn, 0.6), pk, 0.062 * k, 0.07 * k, { b: 'legR', c: breeches, k: 0.02 * k, r: 0.8, mt: 'cloth' }); // breeches end, gathered
+    S.cap(pk.clone().add(V(0, -0.02 * k, 0)), lerpV(pk, floor, 0.35), 0.046 * k, 0.03 * k, { b: 'shinR', c: 0x6a4a2a, k: 0.01 * k, r: 0.7, mt: 'leather' });
+    S.cap(lerpV(pk, floor, 0.35), floor.clone().add(V(0, 0.02 * k, 0)), 0.028 * k, 0.02 * k, { b: 'shinR', c: 0x6a4a2a, k: 0.01 * k, r: 0.7, mt: 'leather' });
+    S.cap(floor.clone().add(V(0, 0.022 * k, 0)), floor.clone().add(V(0, 0.004 * k, 0)), 0.024 * k, 0.024 * k, { b: 'shinR', c: 0x2a1c10, k: 0.004 * k, r: 0.5 }); // iron ferrule
+    for (let i = 0; i < 3; i++) welt(S, surfRing(S, lerpV(pk, floor, 0.12 + i * 0.1), pk.clone().sub(floor), 0, PI * 2, 12, 0, V(0, 0, 1), 0.08), 0.004 * k, { b: 'shinR', c: 0x4a3018, k: 0.002 * k }); // turned rings
+    // his other leg: pale stocking under the breeches, down into a buckled boot
+    { const k2 = H.kn.legL, a2 = H.an.legL; S.cap(lerpV(k2, a2, 0.08), lerpV(k2, a2, 0.62), 0.05 * k, 0.04 * k, { b: 'shinL', c: 0xcfc6b0, k: 0.012 * k, r: 0.85, mt: 'cloth' }); S.cap(lerpV(k2, a2, 0.6), a2.clone().add(V(0, -0.02 * k, 0)), 0.046 * k, 0.04 * k, { b: 'shinL', c: 0x1c140e, k: 0.012 * k, r: 0.45, mt: 'leather' }); }
+    wear(S, Array.from({ length: 24 }, () => S.surf(H.tor((R() - 0.5) * 0.3 * k, H.torsoL * R(), 0), V(R() - 0.5, 0, 1), 0.3)), R, shade(tunic, 0.75), 0.02 * k);
     return S.build(key);
   };
 
-  // MARY KLINE STILL LIFE · a quiet copy of a missing woman: cream blouse, long skirt, a bob that is slightly too even
+  // MARY KLINE STILL LIFE · the copy of Dr. Mary Kline found sitting motionless and silent in a copied Async interrogation
+  // room at the end of Backrooms (A24 2026). Mary in the film: long dark brown hair parted in the middle, a pale grey
+  // sleeveless top. The copy's face and hands are misshapen; it does not respond to anything.
   B.marykline = (key) => {
-    const S = new Sculpt({ mat: { r: 0.55 } }); const skin = 0xe6cdb6;
-    const H = stillLife(S, { h: 1.68, skin, shirt: 0xe8dcc0, pants: 0x4a3a5a, shoes: 0x2a1e18, dress: true, longSleeve: true, thin: 0.9, chest: 0.95, hair: 0x5a3a22, hairO: { h: 1.0 }, seed: 12, eyeOff: [[0.006, 0.01], [-0.004, -0.008]], face: { iris: 0x3a5a3a, mouthW: 0.85 } });
+    const S = new Sculpt({ mat: { r: 0.55 } }); const skin = 0xe4c8b2, hair = 0x3a2418, top = 0xcfcac2, R = rng(12);
+    const H = stillLife(S, { h: 1.68, skin, shirt: top, sleeve: skin, forearm: skin, pants: 0x4a4a4e, shoes: 0x2a2420, thin: 0.88, chest: 0.95, muscle: 0.8, fingers: 1.3, handK: 1.12, seed: 12, eyeOff: [[0.009, 0.016], [-0.006, -0.012]], face: { iris: 0x3a2a1a, mouthW: 0.8, eyeR: 0.9 } });
     const k = H.k, hc = H.hc;
-    // a chin-length bob: a shell of hair around the face, cut dead straight
-    [-1, 1].forEach((s) => S.ell(hc.clone().add(V(s * 0.085 * k, -0.03 * k, -0.01 * k)), [0.035 * k, 0.09 * k, 0.085 * k], { b: 'head', c: 0x5a3a22, k: 0.02 * k, n: 0.3, r: 0.6, mt: 'hair' }));
-    S.ell(hc.clone().add(V(0, -0.02 * k, -0.06 * k)), [0.1 * k, 0.1 * k, 0.06 * k], { b: 'head', c: 0x5a3a22, k: 0.03 * k, n: 0.3, r: 0.6, mt: 'hair' });
-    // a cardigan's buttons and a brooch; one sleeve split open with stuffing
-    buttons(S, [0.7, 0.56, 0.42].map((y) => S.surf(H.tor(0, H.torsoL * y, 0), V(0, 0, 1), 0.3)), 0.008 * k, { b: 'torso', c: 0xd8d0c0 });
-    { const p = S.surf(H.tor(0.07 * k, H.torsoL * 0.78, 0), V(0.3, 0, 1), 0.3); if (p) S.sph(p, 0.012 * k, { b: 'torso', c: 0x9a2a4a, e: 0x401020, ei: 1, r: 0.15, mt: 'gloss', late: true }); }
-    stuffing(S, lerpV(H.el.armR, H.wr.armR, 0.4), V(-1, 0, 0.3), k * 0.8, 'foreR');
+    // misshapen: one cheek swollen and low, the jaw pushed off to one side, the brow sliding
+    S.ell(fp(H, -0.05 * k, -0.045 * k, -0.02 * k), [0.03 * k, 0.034 * k, 0.026 * k], { b: 'head', c: skin, k: 0.025 * k });
+    S.ell(fp(H, 0.022 * k, -0.095 * k, -0.03 * k), [0.03 * k, 0.022 * k, 0.026 * k], { b: 'jaw', c: skin, k: 0.022 * k });
+    S.ell(fp(H, 0.04 * k, 0.02 * k, -0.01 * k), [0.022 * k, 0.012 * k, 0.03 * k], { sub: true, b: 'head', c: shade(skin, 0.75), k: 0.02 * k });
+    // the strap top: a sleeveless neckline and thin straps
+    [-1, 1].forEach((s) => S.cap(H.tor(s * 0.06 * k, H.torsoL * 0.9, 0.055 * k), H.tor(s * 0.075 * k, H.torsoL * 0.95, -0.06 * k), 0.012 * k, 0.012 * k, { b: 'torso', c: top, k: 0.01 * k, r: 0.85, mt: 'cloth' }));
+    // long dark hair parted in the middle, hanging past the shoulders in loose, uneven locks
+    hairCap(S, H, hair, { h: 0.95, front: false });
+    groove(S, surfLine(S, hc.clone().add(V(0, H.hr[1] * 0.4, H.hr[2] * 0.6)), hc.clone().add(V(0, H.hr[1] * 0.5, -H.hr[2] * 0.4)), V(0, 1, 0), 6), 0.003 * k, { b: 'head', c: shade(hair, 0.5) });
+    for (let i = 0; i < 34; i++) {
+      const a = PI * (0.2 + 1.6 * (i / 33)), s = Math.sin(a) >= 0 ? 1 : -1, r0 = 1.02;
+      const st = hc.clone().add(V(Math.sin(a) * H.hr[0] * r0, H.hr[1] * (0.2 + R() * 0.25), Math.cos(a) * H.hr[2] * r0 - 0.01 * k));
+      const len = (0.26 + R() * 0.12) * k, out = V(Math.sin(a) * 0.02 * k, 0, Math.cos(a) * 0.02 * k - 0.01 * k);
+      const m1 = st.clone().add(out).add(V(0, -H.hr[1] * 0.9, 0)), m2 = m1.clone().add(V(s * 0.012 * k * R(), -len * 0.5, (Math.cos(a) < -0.2 ? -0.04 : 0.02) * k)), end = m2.clone().add(V((R() - 0.5) * 0.02 * k, -len * 0.5, -0.01 * k));
+      S.chain([st, m1, m2, end], [0.013 * k, 0.013 * k, 0.011 * k, 0.004 * k], { b: 'head', c: i % 4 ? hair : shade(hair, 1.3), k: 0.006 * k, n: 0.3, r: 0.6, mt: 'hair' });
+    }
     return S.build(key);
   };
 
@@ -139,11 +173,8 @@
   // ASYNC HAZMAT STILL LIFE · stretched far past human height, the suit twisted around a body that is not there
   B.hazmat = (key) => {
     const S = new Sculpt({ mat: { r: 0.6 } });
-    const H = hazmat(S, { h: 2.55, thin: 0.72, legLen: 1.22, armLen: 1.5, torsoLen: 1.3, hunch: 0.22, seed: 21 });
+    const H = hazmat(S, { h: 2.55, thin: 0.9, legLen: 1.22, armLen: 1.5, torsoLen: 1.3, hunch: 0.22, seed: 21 });
     const k = H.k;
-    // the ASYNC patch on the chest and a strip of hazard tape
-    { const p = S.surf(H.tor(-0.07 * k, H.torsoL * 0.74, 0), V(-0.3, 0, 1), 0.3); if (p) { S.paint(0x1a1a1a, 'ell', [p, [0.035 * k, 0.018 * k, 0.03 * k]]); S.paint(0xf0f0f0, 'ell', [p.clone().add(V(0, 0, 0.003 * k)), [0.026 * k, 0.006 * k, 0.03 * k]]); } }
-    for (let i = 0; i < 6; i++) { const p = S.surf(H.tor(-0.12 * k + i * 0.045 * k, H.torsoL * 0.2, 0), V(0, 0, 1), 0.3); if (p) S.paint(i % 2 ? 0x101010 : 0xf0c818, 'ell', [p, [0.018 * k, 0.03 * k, 0.03 * k]], { rot: [0, 0, 0.6] }); }
     stuffing(S, H.tor(0.1 * k, H.torsoL * 0.4, 0.06 * k), V(1, 0, 0.5), k, 'torso');
     return S.build(key);
   };
@@ -220,14 +251,33 @@
     return S.build(key);
   };
 
-  // REDHEADED STILL LIFE · red curls, a green cardigan, eyes set far too wide open
+  // RED-HEADED STILL LIFE · from Backrooms (A24 2026; credited "Red-Headed Woman", Rhiannon Roberts), found in a dark room
+  // with a lit Christmas tree. From film stills: straight red hair to the shoulders with a fringe, a maroon blazer with
+  // padded shoulders and lapels over dark tights; a pale face whose lower half is rows of teeth stacked one above another.
   B.redhead = (key) => {
-    const S = new Sculpt({ mat: { r: 0.55 } }); const skin = 0xeed6c4, hair = 0xa83a1a, R = rng(51);
-    const H = stillLife(S, { h: 1.72, skin, shirt: 0x2e5a36, pants: 0x3a3a48, shoes: 0x1a1410, longSleeve: true, hair, hairO: { h: 1.05, up: 1.3 }, seed: 51, eyeOff: [[0, 0.004], [0, 0.004]], face: { eyeR: 1.35, iris: 0x4a7a4a, socketH: 1.4, mouthW: 0.9 } });
-    const k = H.k, hc = H.hc;
-    for (let i = 0; i < 46; i++) { const a = R() * PI * 2, y = (R() - 0.25) * 0.2 * k; const p = S.surf(hc.clone().add(V(0, y, -0.02 * k)), V(Math.cos(a), 0.5 + R() * 0.5, Math.sin(a) * 0.9 - 0.25), 0.3); if (p && p.z < hc.z + 0.06 * k) S.sph(p.clone().add(V(0, 0, 0)), (0.016 + R() * 0.01) * k, { b: 'head', c: i % 3 ? hair : shade(hair, 1.25), n: 0.4, k: 0.006 * k, r: 0.6, mt: 'hair' }); }
-    for (let i = 0; i < 20; i++) { const p = S.surf(H.tor((R() - 0.5) * 0.3 * k, H.torsoL * R(), 0), V(R() - 0.5, 0, 1), 0.3); if (p) S.paint(shade(0x2e5a36, 0.75), 'sph', [p, 0.008 * k]); } // knit flecks
-    buttons(S, [0.66, 0.5, 0.34].map((y) => S.surf(H.tor(0.01 * k, H.torsoL * y, 0), V(0, 0, 1), 0.3)), 0.009 * k, { b: 'torso', c: 0x7a5a2a });
+    const S = new Sculpt({ mat: { r: 0.55 } }); const skin = 0xead6c8, hair = 0x74261a, coat = 0x5a1a1e, R = rng(51);
+    const H = stillLife(S, { h: 1.72, skin, shirt: coat, longSleeve: true, pants: 0x231c20, shoes: 0x120e0e, thin: 0.9, shoulderW: 1.12, seed: 51, eyeOff: [[0.002, 0.004], [-0.002, 0.002]], face: { iris: 0x2a2018, eyeR: 0.85, mouth: false, nose: 0.7, cheeks: false } });
+    const k = H.k, hc = H.hc, fwd = H.tor(0, 0, 1).sub(H.tor(0, 0, 0)).normalize();
+    // the face: from the nose down, four rows of teeth stacked like mouths on top of mouths
+    for (let r = 0; r < 4; r++) {
+      const y = -0.026 - r * 0.026, w = 0.03 + (r === 1 || r === 2 ? 0.006 : 0);
+      S.ell(fp(H, 0, y * k, -0.002 * k), [w * k, 0.0055 * k, 0.02 * k], { sub: true, b: r > 1 ? 'jaw' : 'head', c: 0x2a0a0a, k: 0.003 * k });
+      teeth(S, arc(V(0, 0, 0), w * 0.92 * k, 0.001, PI * 0.95, PI * 0.05, 9).map((p) => fp(H, p.x, (y + 0.006) * k, -0.006 * k)), [0.008 * k, 0.0095 * k, 0.007 * k], 0.0028 * k, { b: r > 1 ? 'jaw' : 'head', dir: V(0, -1, 0.15), c: 0xe2dcc8 });
+      teeth(S, arc(V(0, 0, 0), w * 0.9 * k, 0.001, PI * 0.92, PI * 0.08, 8).map((p) => fp(H, p.x, (y - 0.006) * k, -0.006 * k)), [0.007 * k, 0.008 * k], 0.0026 * k, { b: r > 1 ? 'jaw' : 'head', dir: V(0, 1, 0.15), c: 0xd8d0b8 });
+    }
+    // straight red hair to the shoulders, a blunt fringe across the brow
+    hairCap(S, H, hair, { h: 1.0, front: false });
+    S.ell(fp(H, 0, 0.07 * k, -0.006 * k), [0.072 * k, 0.026 * k, 0.03 * k], { b: 'head', c: hair, k: 0.01 * k, n: 0.3, r: 0.6, mt: 'hair' }); // fringe
+    for (let i = 0; i < 30; i++) {
+      const a = PI * (0.3 + 1.4 * (i / 29)), st = hc.clone().add(V(Math.sin(a) * H.hr[0] * 1.03, H.hr[1] * 0.3, Math.cos(a) * H.hr[2] * 1.03 - 0.008 * k));
+      const end = st.clone().add(V(Math.sin(a) * 0.035 * k, -(0.24 + R() * 0.03) * k, Math.cos(a) * 0.03 * k - 0.02 * k));
+      S.chain([st, lerpV(st, end, 0.5).add(V(Math.sin(a) * 0.015 * k, 0, Math.cos(a) * 0.01 * k)), end], [0.016 * k, 0.015 * k, 0.008 * k], { b: 'head', c: i % 5 ? hair : shade(hair, 1.25), k: 0.007 * k, n: 0.3, r: 0.6, mt: 'hair' });
+    }
+    // the blazer: padded shoulders, notched lapels, two rows of buttons, hem to the upper thigh
+    [-1, 1].forEach((s) => S.ell(H.tor(s * 0.17 * k, H.torsoL * 0.88, -0.005 * k), [0.06 * k, 0.03 * k, 0.06 * k], { b: 'torso', c: coat, k: 0.025 * k, r: 0.8, mt: 'cloth' }));
+    [-1, 1].forEach((s) => { const pts = surfLine(S, H.tor(s * 0.045 * k, H.torsoL * 0.9, 0), H.tor(s * 0.015 * k, H.torsoL * 0.5, 0), fwd, 6, 0.004 * k); welt(S, pts, 0.008 * k, { b: 'torso', c: shade(coat, 0.85), r: 0.8, mt: 'cloth' }); });
+    [-1, 1].forEach((s) => buttons(S, [0.5, 0.38, 0.26].map((y) => S.surf(H.tor(s * 0.045 * k, H.torsoL * y, 0), fwd, 0.3)), 0.008 * k, { b: 'torso', c: 0x2a1410 }));
+    skirt(S, H, coat, 0.2, 0.9);
     return S.build(key);
   };
 

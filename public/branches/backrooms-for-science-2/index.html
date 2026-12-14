@@ -2146,7 +2146,10 @@ const MD = {};
   function sdEll(o, x, y, z) { const [lx, ly, lz] = loc(o, x, y, z); const k0 = Math.sqrt((lx / o.rx) ** 2 + (ly / o.ry) ** 2 + (lz / o.rz) ** 2); const k1 = Math.sqrt((lx / (o.rx * o.rx)) ** 2 + (ly / (o.ry * o.ry)) ** 2 + (lz / (o.rz * o.rz)) ** 2); return k1 === 0 ? -Math.min(o.rx, o.ry, o.rz) : (k0 * (k0 - 1)) / k1; }
   function sdBox(o, x, y, z) { const [lx, ly, lz] = loc(o, x, y, z); const qx = Math.abs(lx) - o.hx, qy = Math.abs(ly) - o.hy, qz = Math.abs(lz) - o.hz; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - o.round; }
   const SD = { rc: sdRC, ell: sdEll, box: sdBox };
-  const sd = (o, x, y, z) => SD[o.t](o, x, y, z) - o.inf;
+  // clip: an add trimmed to a region (o.clip, a bare ell/box), for layers with a clean edge: masks, plates, patches
+  const sd = (o, x, y, z) => { const d = SD[o.t](o, x, y, z) - o.inf; return o.clip ? Math.max(d, SD[o.clip.t](o.clip, x, y, z)) : d; };
+  const clipEll = (c, r, rot) => { c = P3(c); return { t: 'ell', cx: c.x, cy: c.y, cz: c.z, rx: r[0], ry: r[1], rz: r[2], R: rotRows(rot) }; };
+  const clipBox = (c, h, rot) => { c = P3(c); return { t: 'box', cx: c.x, cy: c.y, cz: c.z, hx: h[0], hy: h[1], hz: h[2], round: 0, R: rotRows(rot) }; };
   function rotRows(rot) { if (!rot) return null; const e = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rot[0], rot[1], rot[2])).invert().elements; return [e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]]; }
 
   /* -------------------------------------------------------------- emissive */
@@ -2266,7 +2269,7 @@ const MD = {};
     _op(op, o, lo, hi, minR) {
       const c = this.cur; op.b = o.b || c.b; op.c = o.c != null ? o.c : c.c; op.e = o.e != null ? o.e : c.e; op.ei = o.ei != null ? o.ei : c.ei; op.k = o.k != null ? o.k : c.k; op.n = o.n != null ? o.n : c.n;
       op.r = o.r != null ? o.r : c.r; op.det = o.det != null ? o.det : c.det; op.mt = o.mt != null ? o.mt : c.mt; op.rSet = o.r != null; op.detSet = o.det != null; op.late = !!o.late;
-      op.mode = o.sub ? 'sub' : o.paint ? 'paint' : 'add'; op.inf = 0; op.lo = lo; op.hi = hi; op.minR = o.minR != null ? o.minR : minR;
+      op.mode = o.sub ? 'sub' : o.paint ? 'paint' : 'add'; if (o.clip) op.clip = o.clip; op.inf = 0; op.lo = lo; op.hi = hi; op.minR = o.minR != null ? o.minR : minR;
       this.ops.push(op); return this;
     }
     cap(a, b, r1, r2 = r1, o = {}) {
@@ -2946,15 +2949,53 @@ const MD = {};
     [-1, 1].forEach((s) => stitches(S, surfLine(S, H.tor(s * 0.03 * k, H.torsoL * 0.93, 0), H.tor(s * 0.15 * k, H.torsoL * 0.9, 0), up, 5), 0.011 * k, 0.0021 * k, { b: 'torso', c: thread })); // shoulder seams
     S.paint(0xb67a60, 'ell', [H.tor(0.04 * k, H.torsoL * 0.62, 0.11 * k), [0.012 * k, 0.012 * k, 0.03 * k]]); S.paint(0xb67a60, 'ell', [H.tor(-0.09 * k, H.torsoL * 0.62, 0.1 * k), [0.012 * k, 0.012 * k, 0.03 * k]]); // the previous owner's nipples, off-centre
     wear(S, surfRing(S, H.tor(0, H.torsoL * 0.6, 0), up, -1.3, 1.8, 10, 0, fwd, 0.3), R, 0xb98a70, 0.028 * k, { p: 0.4, r: 0.5, det: 0.5 }); // blotchy, bruised and drying
-    // a stolen face stretched over the left side of the head, held on by stitches
-    S.ell(fp(H, -0.03 * k, -0.02 * k, -0.016 * k), [0.06 * k, 0.09 * k, 0.04 * k], { b: 'head', c: hum, k: 0.005 * k, r: 0.5 });
-    S.ell(fp(H, -0.045 * k, -0.11 * k, -0.026 * k), [0.045 * k, 0.035 * k, 0.03 * k], { b: 'head', c: hum, k: 0.012 * k, r: 0.5 });
-    S.paint(raw, 'box', [fp(H, 0.02 * k, 0, 0), [0.006 * k, 0.1 * k, 0.05 * k]]);
-    face(S, H, { skin: Y, sclera: 0xf4f2e6, iris: false, pupil: false, eyeE: 0xffffff, eyeEi: 0.25, socketH: 1.5, socket: 0x3a3418, nose: 0.6, mouth: 'open', mouthW: 1.4, mouthH: 0.6, mouthC: 0x200808 });
-    [-1, 1].forEach((s) => S.ell(fp(H, s * 0.034 * k, 0.012 * k, -0.012 * k), [0.026 * k, 0.026 * k, 0.03 * k], { sub: true, c: 0x2a2410, k: 0.008 * k, b: 'head' }));
-    stitches(S, [-0.09, -0.06, -0.03, 0, 0.03, 0.06].map((y) => fp(H, 0.02 * k, y * k, 0.002 * k)), 0.009 * k, 0.0026 * k, { b: 'head', c: thread });
-    stitches(S, [-0.085, -0.07, -0.055, -0.04].map((x) => fp(H, x * k, 0.075 * k, 0.0)), 0.009 * k, 0.0026 * k, { b: 'head', c: thread });
-    teeth(S, arc(V(0, 0, 0), 0.03 * k, 0.001, Math.PI, 0, 8).map((p) => fp(H, p.x, -0.049 * k, -0.01 * k)), 0.012 * k, 0.003 * k, { b: 'head', dir: V(0, -1, 0), c: 0xd8cfae });
+    // ---- the head (2.0 remodel): a gaunt yellow skull, heavy brow, deep sockets with small white eyes far back in them,
+    // a lipless gash of a mouth, and a stolen human face: a separate layer of skin laid over the left half, trimmed to a
+    // ragged oval, its own nose, lips and a slit where its eye was, crudely stitched down at the edge
+    const F = (x, y, z = 0) => fp(H, x * k, y * k, z * k), hb = { b: 'head', c: Y };
+    S.bone('jaw', 'head', F(0, -0.04, -0.06)); S.bone('brow', 'head', F(0, 0.034, -0.02));
+    S.cap(F(-0.056, 0.036, -0.014), F(0.056, 0.036, -0.014), 0.017 * k, 0.017 * k, Object.assign({ k: 0.022 * k }, hb)); // brow ridge
+    S.cap(F(0, 0.03, -0.01), F(0, -0.02, 0.004), 0.011 * k, 0.012 * k, Object.assign({ k: 0.016 * k }, hb)); // flat bridge
+    [-1, 1].forEach((s) => {
+      S.ell(F(s * 0.062, -0.014, -0.03), [0.024 * k, 0.015 * k, 0.022 * k], Object.assign({ k: 0.018 * k }, hb)); // cheekbone
+      S.cap(F(s * 0.07, -0.04, -0.05), F(s * 0.03, -0.112, -0.03), 0.017 * k, 0.014 * k, Object.assign({ b: 'jaw', k: 0.022 * k }, hb)); // jawline
+    });
+    S.ell(F(0, -0.118, -0.03), [0.034 * k, 0.026 * k, 0.03 * k], Object.assign({ b: 'jaw', k: 0.02 * k }, hb)); // long chin
+    const dkY = shade(Y, 0.62);
+    [-1, 1].forEach((s) => {
+      S.ell(F(s * 0.052, -0.058, -0.02), [0.02 * k, 0.03 * k, 0.022 * k], { sub: true, b: 'head', c: shade(Y, 0.8), k: 0.026 * k }); // hollow cheek
+      S.ell(H.hc.clone().add(V(s * H.hr[0] * 0.97, H.hr[1] * 0.28, 0.025 * k)), [0.016 * k, 0.034 * k, 0.03 * k], { sub: true, b: 'head', c: shade(Y, 0.85), k: 0.03 * k }); // sunken temple
+      S.ell(F(s * 0.034, 0.012, -0.008), [0.024 * k, 0.02 * k, 0.04 * k], { sub: true, b: 'head', c: 0x1a1608, k: 0.012 * k }); // deep socket
+      eyeball(S, F(s * 0.034, 0.01, -0.036), 0.0085 * k, { b: 'head', sclera: 0xf8f6ea, iris: false, pupil: false, e: 0xffffff, ei: 0.35 }); // small white eye, far back
+      [0, 1].forEach((q) => S.cap(F(s * (0.01 + q * 0.012), 0.004, -0.006), F(s * (0.008 + q * 0.013), -0.02, -0.004), 0.0028 * k, 0.002 * k, { sub: true, b: 'head', c: dkY, k: 0.002 * k })); // wrinkles under the socket
+    });
+    [-1, 1].forEach((s) => S.cap(F(s * 0.006, -0.026, 0.006), F(s * 0.009, -0.032, 0.004), 0.0035 * k, 0.003 * k, { sub: true, b: 'head', c: 0x2a1808, k: 0.002 * k })); // nasal slits
+    // the stolen face: every head form copied a few millimetres proud, in human skin, trimmed to a ragged oval over the left half
+    const mC = V(-0.034 * k, -0.026 * k, 0), clip = clipEll(F(-0.038, -0.03, 0.0), [0.066 * k, 0.104 * k, 0.16 * k], [0, 0, 0.12]);
+    const mask = 0xc07a62, dm = 0.0075 * k, sk = { c: mask, r: 0.5, det: 0.6, mt: 'skin', n: 0, k: 0.012 * k, rSet: true, detSet: true, clip };
+    S.ops.filter((p) => p.mode === 'add' && (p.b === 'head' || p.b === 'jaw') && !p.late).forEach((p) => {
+      if (p.t === 'ell') S.ops.push(Object.assign({}, p, sk, { rx: p.rx + dm, ry: p.ry + dm, rz: p.rz + dm, lo: p.lo.clone().subScalar(dm), hi: p.hi.clone().addScalar(dm) }));
+      else if (p.t === 'rc') S.cap(V(p.ax, p.ay, p.az), V(p.ax + p.bx, p.ay + p.by, p.az + p.bz), p.r1 + dm, p.r2 + dm, Object.assign({}, sk, { b: p.b }));
+    });
+    // its features, slightly too low and too far left: a human nose, a lid slit where the eye was, a sagging cheek, lips
+    S.cap(F(-0.018, 0.012, 0.008), F(-0.02, -0.03, 0.026), 0.007 * k, 0.013 * k, Object.assign({}, sk, { b: 'head', k: 0.008 * k }));
+    S.sph(F(-0.03, -0.036, 0.014), 0.008 * k, Object.assign({}, sk, { b: 'head', k: 0.006 * k })); // nostril wing
+    S.ell(F(-0.05, -0.05, -0.004), [0.024 * k, 0.03 * k, 0.012 * k], Object.assign({}, sk, { b: 'head', k: 0.016 * k })); // slack cheek
+    S.cap(F(-0.05, 0.003, 0.006), F(-0.022, 0.001, 0.006), 0.0055 * k, 0.0055 * k, Object.assign({}, sk, { b: 'head', k: 0.005 * k })); // upper lid
+    S.cap(F(-0.049, -0.009, 0.004), F(-0.023, -0.008, 0.004), 0.005 * k, 0.005 * k, Object.assign({}, sk, { b: 'head', k: 0.005 * k })); // lower lid
+    S.cap(F(-0.048, -0.003, 0.03), F(-0.024, -0.003, 0.03), 0.0032 * k, 0.0032 * k, { sub: true, b: 'head', c: 0x1a1008, k: 0.002 * k }); // the slit between them
+    const lip = new THREE.Color(mask).lerp(new THREE.Color(0x9a3a38), 0.5).getHex();
+    S.cap(F(-0.046, -0.062, 0.006), F(-0.004, -0.058, 0.008), 0.0065 * k, 0.006 * k, Object.assign({}, sk, { b: 'head', c: lip, k: 0.005 * k })); // upper lip
+    S.cap(F(-0.044, -0.076, 0.004), F(-0.004, -0.074, 0.006), 0.0075 * k, 0.0065 * k, Object.assign({}, sk, { b: 'jaw', c: lip, k: 0.005 * k })); // lower lip
+    // the gash: cut through skull and stolen face alike, long teeth top and bottom
+    S.ell(F(0.0, -0.067, -0.006), [0.046 * k, 0.0085 * k, 0.03 * k], { sub: true, b: 'head', c: 0x1a0606, k: 0.004 * k });
+    teeth(S, arc(V(0, 0, 0), 0.038 * k, 0.001, Math.PI * 0.95, Math.PI * 0.05, 11).map((p) => fp(H, p.x, -0.06 * k, -0.012 * k)), [0.012 * k, 0.009 * k, 0.014 * k], 0.0028 * k, { b: 'head', dir: V(0, -1, 0.1), c: 0xd8cfae });
+    teeth(S, arc(V(0, 0, 0), 0.034 * k, 0.001, Math.PI * 0.92, Math.PI * 0.08, 10).map((p) => fp(H, p.x, -0.075 * k, -0.014 * k)), [0.008 * k, 0.011 * k], 0.0026 * k, { b: 'jaw', dir: V(0, 1, 0.1), c: 0xcfc39e });
+    // the ragged edge: a raw red seam of its own flesh peeking out, and big crude stitches pulling the stolen skin down
+    const edge = []; for (let i = 0; i <= 28; i++) { const a = (i / 28) * Math.PI * 2, rr = 1 + Math.sin(i * 2.7) * 0.04; const lx = Math.cos(a) * 0.064 * rr, ly = Math.sin(a) * 0.1 * rr, c12 = Math.cos(0.12), s12 = Math.sin(0.12); edge.push(F(-0.038 + lx * c12 - ly * s12, -0.03 + lx * s12 + ly * c12, 0.002)); }
+    welt(S, edge, 0.0058 * k, { b: 'head', c: raw, r: 0.3, det: 0.3, mt: 'skin', k: 0.003 * k });
+    stitches(S, edge.filter((_, i) => i % 2 === 0), 0.016 * k, 0.0034 * k, { b: 'head', c: thread });
+    S.faceAt = F(0, -0.01, 0); S.faceK = k;
     { for (let i = 0; i < 22; i++) { const top = H.hc.clone().add(V(-0.025 * k - (i % 6) * 0.01 * k, H.hr[1] * (0.7 - (i % 4) * 0.08), (Math.floor(i / 6) - 1.5) * 0.03 * k)); S.chain([top, top.clone().add(V(-0.03 * k, -0.06 * k, 0.01 * k)), top.clone().add(V(-0.04 * k - R() * 0.02 * k, -(0.14 + R() * 0.08) * k, 0.012 * k))], [0.005 * k, 0.004 * k, 0.002 * k], { b: 'head', c: 0x3a2818, k: 0.003, r: 0.5 }); }
       // sucker cups: a raised rim with a pit, scattered over the bare yellow skin
       for (let i = 0; i < 46; i++) { const a = R() * Math.PI * 2; const p = S.surf(H.tor(0, H.torsoL * (0.05 + R() * 0.33), 0), V(Math.cos(a), 0, Math.sin(a)), 0.3); if (!p) continue; S.sph(p, 0.0095 * k, { b: 'torso', c: shade(Y, 0.9), k: 0.003 * k, late: true }); S.sph(p.clone().addScaledVector(S.norm(p), 0.004 * k), 0.0058 * k, { sub: true, c: 0x5a4020, k: 0.002 * k, b: 'torso' }); }
@@ -4240,7 +4281,7 @@ const MD = {};
   MD.build = (id) => { const g = B[id](); g.userData.id = id; return g; };
   // Rock Bottom (rb/rb-models.js) sculpts its entities with the same kit; its builders key the cache by their own hash
   MD.def = (id, fn) => { B[id] = fn; }; MD.hasGeo = (k) => !!GEO[k];
-  MD.K = { Sculpt, V, P3, shade, lerpV, clamp, human, face, hairCap, teeth, eyeball, hand, foot, fp, limbFrame, ellF, ellB, boxB, rotXY, arc, surfRing, surfLine, surfPath, groove, welt, stitches, strap, rivets, buttons, layer, wear, mLimb, aLeg, bolt, wound, rng, skinFrame };
+  MD.K = { Sculpt, clipEll, clipBox, V, P3, shade, lerpV, clamp, human, face, hairCap, teeth, eyeball, hand, foot, fp, limbFrame, ellF, ellB, boxB, rotXY, arc, surfRing, surfLine, surfPath, groove, welt, stitches, strap, rivets, buttons, layer, wear, mLimb, aLeg, bolt, wound, rng, skinFrame };
   MD.ids = Object.keys(B).filter((k) => k !== 'miniMoth');
   MD.kit = { glowMat(color, k = 2.5) { const m = new THREE.MeshBasicMaterial({ color }); m.color.multiplyScalar(k); return m; } };
   MD.resetPose = (m) => {
@@ -18036,7 +18077,7 @@ BRX.OFFICE = (() => {
 
 </script>
 
-<script src="rb/rb-models.js?v=6"></script>
+<script src="rb/rb-models.js?v=7"></script>
 <script src="rb/rb-ents.js?v=7"></script>
 <script src="rb/rb-shops.js?v=3"></script>
 <script src="rb/rb-core.js?v=5"></script>
