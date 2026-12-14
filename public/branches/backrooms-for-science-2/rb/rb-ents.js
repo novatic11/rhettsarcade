@@ -215,11 +215,11 @@
     },
   }, { style: 'lunge', pitch: 0.8, fx: 'static' }, 120);
 
-  /* THE CAVEMAN · the cardboard cut-out, dragged across your floor; whatever follows its recording takes from your desk */
+  /* FURNITURE CRAB · a side table that was never a side table; it walks to your desk to steal */
   D({
-    id: 'furniturecrab', name: 'The Caveman', ref: 'Backrooms (A24, 2026)', where: 'Office floor',
-    desc: 'The cardboard caveman Async left at the way in, its tape recorder still looping hello in 55 languages. Something drags it across your office floor toward your desk, and whatever follows the voice takes what it finds there.',
-    how: 'Hold the flashlight on it until it is dragged back. If it reaches the desk, an almond water or an item is gone. With nothing left to take, it takes you.',
+    id: 'furniturecrab', name: 'Furniture Crab', ref: "Kane Pixels' The Backrooms", where: 'Office floor',
+    desc: 'One of the purple side tables in your office was never a side table. Its legs bend at joints no table has, and it walks toward your desk to take what it can.',
+    how: 'Hold the flashlight on it until it scuttles off. If it reaches the desk it takes an almond water or an item. With nothing left to take, it comes for you.',
     init(e) { e.st.cd = H.lv(e, 40, 14) * U.rand(0.7, 1.2) + 10; e.st.on = 0; },
     update(e, dt, t) {
       const m = e.model;
@@ -229,8 +229,8 @@
       if (H.beam(p.clone().setY(0.6), 0.5)) { e.st.hit += dt; if (e.st.hit > H.lv(e, 1.0, 1.7)) { e.st.on = 0; m.visible = false; e.st.cd = H.lv(e, 38, 13) * U.rand(0.7, 1.3); AU.skitter(p.x / 3, 0.3); return; } } else e.st.hit = Math.max(0, e.st.hit - dt);
       if (e.st.k >= 1) {
         e.st.on = 0; m.visible = false; e.st.cd = H.lv(e, 36, 12) * U.rand(0.7, 1.3); snd('eat', { gain: 0.8 });
-        if (G.water > 0) { G.water--; G.toast('SOMETHING BEHIND THE CAVEMAN TOOK AN ALMOND WATER', 2.2); }
-        else if (G.inv.length) { const i = U.randi(0, G.inv.length - 1), id = G.inv[i]; G.inv.splice(i, 1); renderInv(); G.toast('SOMETHING BEHIND THE CAVEMAN TOOK YOUR ' + ((CONS[id] && CONS[id].n) || 'ITEM').toUpperCase(), 2.2); }
+        if (G.water > 0) { G.water--; G.toast('THE FURNITURE CRAB TOOK AN ALMOND WATER', 2.2); }
+        else if (G.inv.length) { const i = U.randi(0, G.inv.length - 1), id = G.inv[i]; G.inv.splice(i, 1); renderInv(); G.toast('THE FURNITURE CRAB TOOK YOUR ' + ((CONS[id] && CONS[id].n) || 'ITEM').toUpperCase(), 2.2); }
         else { m.visible = true; G.kill(e); }
       }
     },

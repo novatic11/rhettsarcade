@@ -3,7 +3,7 @@
    The 42 Rock Bottom entities, sculpted with the game's own kit (MD.K, see models.js): blended round cones,
    ellipsoids and boxes, carved and painted, then polygonised into one skinned mesh per entity.
    Each builder caches its mesh under a key hashed from this whole file, so any change here re-sculpts them.
-   Sources: Kane Pixels' Backrooms (the Green Light, the Growth), the A24 film (the Still Lifes, the Caveman) and the
+   Sources: Kane Pixels' Backrooms (the Green Light, the Growth), the A24 film (the Still Lifes), the Furniture Crab and the
    Backrooms wikidot (entity numbers in the comments).
    ================================================================== */
 (function rbModels() {
@@ -263,45 +263,40 @@
     return S.build(key);
   };
 
-  // THE CAVEMAN · the life-size cardboard caveman cut-out that greets Clark when he first enters the Backrooms
-  // (Backrooms, A24 2026): a printed caveman with a club on a cardboard stand, a tape recorder strapped to its back
-  // looping the Voyager record's greetings in 55 languages. The entity smashes it.
+  // FURNITURE CRAB · one of the office's purple side tables, and nothing more: a top, an apron with a drawer, four turned
+  // legs. The legs bend at a hidden joint halfway down and walk it across the floor.
   B.furniturecrab = (key) => {
-    const S = new Sculpt({ mat: { r: 0.85 }, smooth: 0.15 }); const card = 0xb89868, R = rng(44), Z = 0.012;
-    S.bone('torso', 'root', 0, 0.8, 0); S.bone('head', 'torso', 0, 1.4, 0);
-    // the board: a silhouette built from flat pieces, all 1.2 cm thick
-    const flat = (c, h, rot, col, b = 'torso') => S.box(c, [h[0], h[1], Z], { b, c: col, rot: [0, 0, rot || 0], round: 0.004, k: 0.01, r: 0.85 });
-    const fl = (c, r, col, rot, b = 'torso') => S.ell(c, [r[0], r[1], Z], { b, c: col, rot: [0, 0, rot || 0], k: 0.01, r: 0.85 });
-    fl(V(0, 1.47, 0), [0.12, 0.15], 0x3a2414, 0, 'head'); // hair mass
-    fl(V(0, 1.43, 0.004), [0.085, 0.11], 0xc08a60, 0, 'head'); // face
-    fl(V(0, 1.34, 0.006), [0.1, 0.1], 0x3a2414, 0, 'head'); // beard
-    fl(V(0, 1.03, 0), [0.21, 0.27], 0x7a5228); // fur tunic
-    flat(V(0, 1.22, 0), [0.24, 0.07], 0, 0xc08a60); // shoulders
-    flat(V(-0.29, 1.0, 0), [0.05, 0.22], -0.15, 0xc08a60); // left arm
-    flat(V(0.3, 1.08, 0), [0.05, 0.18], 0.6, 0xc08a60); // right arm up, holding the club
-    S.cap(V(0.38, 0.94, 0), V(0.5, 1.5, 0), 0.03, 0.06, { b: 'torso', c: 0x6a4424, k: 0.01, r: 0.85 }); // club (printed, flat)
-    [-1, 1].forEach((s) => { flat(V(s * 0.09, 0.5, 0), [0.06, 0.28], s * 0.06, 0xc08a60); fl(V(s * 0.11, 0.21, 0.01), [0.09, 0.04], 0xb08058); });
-    // the print: a zigzag tunic hem, spots on the fur, a face drawn in black
-    for (let i = 0; i < 8; i++) S.paint(0x4a3018, 'box', [V(-0.18 + i * 0.05, 0.78, 0.02), [0.018, 0.018, 0.03]], { rot: [0, 0, PI / 4] });
-    S.paint(0x7a5228, 'ell', [V(0, 1.03, 0.02), [0.21, 0.27, 0.03]]);
-    for (let i = 0; i < 14; i++) S.paint(0x4a2e14, 'sph', [V((R() - 0.5) * 0.32, 0.85 + R() * 0.38, 0.02), 0.018 + R() * 0.012]);
-    [-1, 1].forEach((s) => { S.paint(0x101010, 'sph', [V(s * 0.032, 1.45, 0.025), 0.011]); S.paint(0x101010, 'box', [V(s * 0.035, 1.475, 0.025), [0.022, 0.005, 0.03]], { rot: [0, 0, -s * 0.2] }); });
-    S.paint(0x101010, 'box', [V(0, 1.375, 0.025), [0.035, 0.006, 0.03]]);
-    S.paint(0x8a6a48, 'box', [V(0, 0.07, 0.02), [0.3, 0.07, 0.03]]); // the printed ground strip at the base
-    flat(V(0, 0.07, 0), [0.3, 0.07], 0, 0xc0a070);
-    // a crease and a torn corner, scuffs on the edges
-    groove(S, [V(-0.24, 0.62, 0.014), V(0.22, 0.66, 0.014)], 0.003, { b: 'torso', c: shade(card, 0.7) });
-    // the stand behind: a folded cardboard easel
-    S.box(V(0, 0.55, -0.2), [0.12, 0.52, 0.006], { b: 'torso', c: card, rot: [-0.38, 0, 0], round: 0.003, k: 0.004, r: 0.9 });
-    // the tape recorder taped to its back, a red light on
-    const tr = V(0, 1.05, -0.05);
-    S.box(tr, [0.12, 0.07, 0.035], { b: 'torso', c: 0x24242a, round: 0.01, k: 0.004, r: 0.35 });
-    [-1, 1].forEach((s) => { S.cap(tr.clone().add(V(s * 0.05, 0.01, -0.036)), tr.clone().add(V(s * 0.05, 0.01, -0.04)), 0.025, 0.025, { b: 'torso', c: 0x101010, late: true }); S.cap(tr.clone().add(V(s * 0.05, 0.01, -0.04)), tr.clone().add(V(s * 0.05, 0.01, -0.042)), 0.008, 0.008, { b: 'torso', c: 0xd8d8d8, late: true }); });
-    S.sph(tr.clone().add(V(0.1, 0.05, -0.036)), 0.007, { b: 'torso', c: 0xff2020, e: 0xff2020, ei: 4, late: true });
-    [-1, 1].forEach((s) => S.box(V(s * 0.13, 1.05, -0.02), [0.02, 0.09, 0.04], { b: 'torso', c: 0xc8c0a0, round: 0.003, r: 0.4, late: true })); // tape strips
-    S.faceAt = V(0, 1.43, 0.03); S.faceK = 0.8;
+    const S = new Sculpt({ mat: { r: 0.5 }, smooth: 0.2 }); const wood = 0x5a2a6a, dark = shade(wood, 0.7), R = rng(44);
+    S.bone('torso', 'root', 0, 0.56, 0);
+    S.set({ b: 'torso', c: wood, k: 0.004, r: 0.42, mt: 'leather' });
+    // the top: a slab with a rounded edge and a moulded lip, grain running across it
+    S.box(V(0, 0.6, 0), [0.3, 0.018, 0.24], { round: 0.012 });
+    S.box(V(0, 0.578, 0), [0.29, 0.008, 0.23], { round: 0.006, c: shade(wood, 0.9) });
+    for (let i = 0; i < 14; i++) { const z = -0.22 + i * 0.033 + (R() - 0.5) * 0.01; S.paint(shade(wood, 0.82 + R() * 0.1), 'box', [V(0, 0.618, z), [0.29, 0.002, 0.003 + R() * 0.003]]); }
+    // the apron, with a drawer in the front: a recessed seam all round, a brass knob
+    S.box(V(0, 0.51, 0), [0.25, 0.06, 0.19], { round: 0.008, c: shade(wood, 0.92) });
+    S.box(V(0, 0.51, 0.19), [0.17, 0.042, 0.006], { sub: true, c: 0x1a0a1a, round: 0.003 });
+    S.box(V(0, 0.51, 0.188), [0.165, 0.038, 0.006], { c: shade(wood, 1.05), round: 0.004 });
+    S.sph(V(0, 0.51, 0.205), 0.013, { c: 0xc8a048, r: 0.2, mt: 'metal', late: true }); S.cap(V(0, 0.51, 0.19), V(0, 0.51, 0.2), 0.005, 0.005, { c: 0xa08038, r: 0.2, mt: 'metal' });
+    // four turned legs, each its own two bones: thigh (to a joint hidden in a turned collar) and shin, ending in a small foot
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
+      const top = V(sx * 0.22, 0.47, sz * 0.16), knee = V(sx * 0.235, 0.25, sz * 0.175), foot = V(sx * 0.25, 0.0, sz * 0.19);
+      const up = 'leg' + i, lo = 'shin' + i; S.bone(up, 'torso', top); S.bone(lo, up, knee);
+      S.box(top.clone().add(V(0, 0.01, 0)), [0.026, 0.035, 0.026], { b: up, round: 0.004 }); // square block under the apron
+      S.cap(top, knee, 0.02, 0.017, { b: up, k: 0.006 });
+      [0.3, 0.6].forEach((t) => S.ell(lerpV(top, knee, t), [0.024, 0.009, 0.024], { b: up, k: 0.006 })); // turned beads
+      S.ell(knee, [0.027, 0.018, 0.027], { b: lo, k: 0.005, c: shade(wood, 0.95) }); // collar over the joint
+      groove(S, [knee.clone().add(V(-0.028, 0, 0)), knee.clone().add(V(0.028, 0, 0))], 0.002, { b: lo, c: dark });
+      S.cap(knee, foot.clone().add(V(0, 0.03, 0)), 0.017, 0.011, { b: lo, k: 0.006 });
+      S.ell(lerpV(knee, foot, 0.4), [0.02, 0.008, 0.02], { b: lo, k: 0.006 });
+      S.ell(foot.clone().add(V(0, 0.018, 0)), [0.016, 0.018, 0.016], { b: lo, k: 0.004, c: shade(wood, 0.85) });
+    });
+    // scuffs and worn edges
+    for (let i = 0; i < 18; i++) S.paint(shade(wood, 1.25), 'sph', [V((R() - 0.5) * 0.6, 0.6 + (R() < 0.5 ? 0.018 : -0.018), (R() < 0.5 ? -1 : 1) * 0.24), 0.008 + R() * 0.01]);
+    S.faceAt = V(0, 0.55, 0.2); S.faceK = 0.7;
     const g = S.build(key); const Bn = S.B;
-    g.userData.anim = (t, k2 = 1) => { const b = Bn.torso; if (b) { b.rotation.z = Math.sin(t * 7) * 0.05 * k2; b.rotation.x = Math.sin(t * 3.3) * 0.03 * k2; } };
+    // the walk: diagonal pairs step together; each leg swings from the apron and folds at its joint
+    g.userData.anim = (t, k2 = 1) => { for (let i = 0; i < 4; i++) { const ph = t * 8 + (i === 0 || i === 3 ? 0 : Math.PI), u = Bn['leg' + i], l = Bn['shin' + i]; if (u) { u.rotation.x = Math.sin(ph) * 0.35 * k2; u.rotation.z = (i % 2 ? -1 : 1) * 0.05 * k2; } if (l) l.rotation.x = -Math.max(0, Math.cos(ph)) * 0.55 * k2; } const b = Bn.torso; if (b) { b.position.y = Math.abs(Math.sin(t * 8)) * 0.015 * k2; b.rotation.z = Math.sin(t * 8) * 0.03 * k2; } };
     return g;
   };
 
