@@ -1121,31 +1121,26 @@
  proto.build=function buildArt(key,...args){
   const next=map.get(key)||key,id=ids.get(next);
   if(!id||MD.hasGeo(next))return base.call(this,next,...args);
-  // Prevent coincident sleeves, coat hems and opposite feet of the same colour
-  // from becoming a single rubber sheet. Keep each limb continuous at the elbow/knee.
-  if(id!=='hound')for(const op of this.ops){
-   if(op.mode!=='add'||op.part!=null)continue;
-   const limb=/^(arm2?|fore|leg|shin|hand)(L|R)$/.exec(op.b);
-   if(limb)op.part=(/^(leg|shin)$/.test(limb[1])?'leg':limb[1]==='arm2'?'arm2':'arm')+limb[2]+':'+op.c;
-  }
-  const model=base.call(this,next,...args),geo=model.userData.unified.geometry;
   const names=new Map(Object.entries(this.B).map(([n,b])=>[b,n]));
-  const bones=this.list.map(b=>names.get(b)),pos=Object.fromEntries(bones.map((n,i)=>[n,this.list[i].userData.w.toArray()]));
-  const attr=Object.fromEntries(Object.entries(geo.attributes).map(([n,v])=>[n,v.array]));
-  const data={id,bones,pos,attr,index:geo.index.array};
-  if(finishCreature(data,THREE)){
-   for(const [n,arr] of Object.entries(attr)){
-    const orig=geo.attributes[n];
-    geo.setAttribute(n,new THREE.BufferAttribute(arr,orig.itemSize,orig.normalized));
-   }
+  const bones=this.list.map(b=>names.get(b)),pos=Object.fromEntries(bones.map((n,i)=>[n,this.list[i].userData.w.toArray().map(x=>x*100)]));
+  // The table and Second Shift already have bespoke sculpt builders. For every
+  // other actor the existing builder supplies the animation contract only.
+  const sculpt=id==='skinstealer'||id==='furniturecrab', originalMesh=this.mesh;
+  this.mesh=()=>{
+   const geo=sculpt?originalMesh.call(this):new THREE.BufferGeometry();
+   const attr={},layout={position:[Float32Array,3],normal:[Int8Array,3,true],color:[Uint8Array,3,true],aEm:[Uint8Array,3,true],aMat:[Uint8Array,2,true],skinIndex:[Uint8Array,4],skinWeight:[Uint8Array,4,true]};
+   for(const [n,[Ctor]] of Object.entries(layout))attr[n]=sculpt?geo.attributes[n].array:new Ctor(0);
+   const data={id,bones,pos,attr,index:sculpt?geo.index.array:new Uint32Array(0)};
+   if(!finishCreature(data,THREE))throw Error('No model for '+id);
+   for(const [n,[,size,normalized]] of Object.entries(layout))geo.setAttribute(n,new THREE.BufferAttribute(attr[n],size,!!normalized));
    geo.setIndex(new THREE.BufferAttribute(data.index,1));
    geo.computeBoundingBox();geo.computeBoundingSphere();
-  }
-  return model;
+   return geo;
+  };
+  try{return base.call(this,next,...args)}finally{this.mesh=originalMesh}
  };
  proto.build.playtestArt=stamp;
-// Playtest character art. Centimetres in the rig's rest space, +Z toward the camera.
-// Keep the sculpt as the moving core. Bind all new geometry into its existing draw call.
+ // Centimetres in bind space. The engine's forward axis is +Z.
 function finishCreature(d,T) {
  const {id,bones,attr:a}=d, P=a.position,N=a.normal,C=a.color,J=a.skinIndex,W=a.skinWeight;
  const rnd=(()=>{let n=531;for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619);return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)})();
@@ -1188,15 +1183,64 @@ function finishCreature(d,T) {
   tube(b,c,pts,[r*.65,r,r*.86,r*.54,r*.27,.025],flat,e)
  }
  function eye(b,x,y,z,r,c,e=1){
-  ball(b,ink,x,y,z,r*1.28,r*1.18,r*.69);ball(b,c,x,y,z+r*.46,r*.88,r*.89,r*.49,e);
-  ball(b,ink,x,y,z+r*.9,r*.28,r*.58,r*.11);ball(b,white,x-r*.35,y+r*.38,z+r*.91,r*.15,r*.15,r*.11,2,7)
+  const kind=/^(deathmoths|miniMoth|bulbbugs|nightstalker|scramby|livingsheds|mangled)$/.test(id)?'compound':
+   /^(hound|reviooks|frostboars|king|goblins|deathrats|wretches|leechadders|leggers|redhead)$/.test(id)?'feral':
+   /^(tvheads|watch|volts|cameraman|junkhunk|ballexe|mimic|xmastree)$/.test(id)?'glass':
+   /^(cuddlemare|centipede|scarecrows|snail|ducks|animations)$/.test(id)?'button':'human';
+  const unit=(u,v,w)=>[x+u*r,y+v*r,z+w*r];
+  if(kind==='compound'){
+   ball(b,soot,x,y,z,r*1.22,r*1.28,r);
+   for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+    let u=.28*(i+.5*(j%2)),v=j*.27,k=1-u*u-v*v;
+    if(k>.1)ball(b,shade(c===ink?0x61446a:c,.4+.55*rnd()),...unit(u,v,sqrt(k)),r*.15,r*.15,r*.12,e*.72,6)
+   }
+   return
+  }
+  if(kind==='button'){
+   ball(b,ink,x,y,z,r*1.08,r*1.09,r*.62);ring(b,iron,x,y,z+r*.42,r*.84,r*.84,r*.082);
+   if(/cuddlemare|scarecrows/.test(id))side(s=>line(b,ivory,unit(-.46,s*.42,.65),unit(.46,-s*.42,.65),r*.085));
+   else ball(b,white,...unit(-.27,.31,.59),r*.19,r*.19,r*.12,1);
+   return
+  }
+  const sharp=kind==='feral',glass=kind==='glass',h=sharp?.68:glass?1:.86;
+  ball(b,ink,x,y,z,r*1.32,r*h*1.33,r*.63);
+  ball(b,c,x,y,z+r*.46,r*.93,r*h,r*.46,e,18);
+  if(glass){
+   ring(b,brass,x,y,z+r*.46,r*1.11,r*1.11,r*.1);
+   many(26,(i,t)=>line(b,shade(c,.57),unit(.6*sin(t*tau),.6*cos(t*tau),.84),unit(.95*sin(t*tau),.95*cos(t*tau),.49),r*.023,e));
+  }else{
+   let s=x<0?-1:1,top=pos.brow&&b==='head'?'brow':b;
+   tube(top,sharp?0x38232a:soot,[unit(-s*1.26,.26,.33),unit(-s*.49,h*.7,.76),unit(s*.34,h,.76),unit(s*1.46,sharp?1.21:.37,.12)],[.09*r,.27*r,.23*r,.04*r]);
+   if(!sharp&&c!==ink)ball(b,0x54382a,...unit(.04,0,.86),r*.55,r*.58,r*.145);
+  }
+  ball(b,ink,...unit(.05,0,.95),r*(sharp?.13:glass?.59:.34),r*(sharp?.55:glass?.59:.4),r*.11);
+  ball(b,white,...unit(-.26,.24,1.04),r*.14,r*.14,r*.08,2,8)
  }
  function mouth(b,x,y,z,w,h,n=13,c=wine){
-  ball(b,0x100a12,x,y,z,w,h,w*.22,0,22);
-  ring(b,c,x,y,z,w,h,w*.086);
-  side(s=>many(n,(i,t)=>{let u=(t+.5/n)*1.88-.94,k=sqrt(1-u*u),a=y+s*h*k;
-   spike(b,i%3?ivory:pearl,[x+w*u,a,z+.04*w],[x+w*u*.9,a-s*h*k*(.35+rnd()*.66),z+w*.27],w*.84/n,w*.09)
-  }))
+  const torn=/hound|wretches|redhead|numbed|reviooks|dentists/.test(id),round=/clump|growth|snatcher|leechadders|screameater|bursters/.test(id);
+  const lower=pos.jaw&&b==='head'?'jaw':b;
+  ball(b,0x100a12,x,y,z,w,h,w*.22,0,26);
+  if(round){
+   many(n*2,(i,t)=>{let a=tau*t,q=sin(a),v=cos(a),d=.32+rnd()*.47;
+    tube(b,i%3?c:red,[[x+w*q,y+h*v,z-3],[x+w*q*1.1,y+h*v*1.1,z+1],[x+w*q*.9,y+h*v*.9,z+w*.14]],[w*.24,w*.14,w*.086]);
+    spike(b,i%4?ivory:brass,[x+w*q*.96,y+h*v*.96,z+w*.12],[x+w*d*sin(a+.23),y+h*d*cos(a+.23),z+w*.36],w*1.34/n,-w*.09)});
+   return
+  }
+  const stitched=/cuddlemare|centipede|snail|goblins|bellhopper|wranglers/.test(id);
+  side(s=>{
+   const hinge=s>0?b:lower;
+   let edge=path(26,t=>[x+w*cos(PI*t),y+s*h*sin(PI*t),z+w*.08]);
+   tube(hinge,c,edge,w*(torn?.16:.084));
+   if(torn)tube(hinge,0xa84844,edge.map(p=>at(p,0,s*h*.1,w*.092)),w*.046);
+   many(n,(i,t)=>{let u=(t+.5/n)*1.88-.94,k=sqrt(1-u*u),a=y+s*h*k;
+    if(stitched||id==='dentists'){
+     block(hinge,i%4?ivory:pearl,x+w*u,a-s*h*k*.19,z+w*.21,w*.81/n,h*k*.19,w*.073);
+    }else{
+     let reach=torn?(i%5===0?.97:.27+.46*rnd()):.45+.42*rnd();
+     spike(hinge,i%3?ivory:pearl,[x+w*u,a,z+.14*w],[x+w*u*.87,a-s*h*k*reach,z+w*.31],w*.97/n,w*.09)
+    }
+   })
+  })
  }
  function curl(b,c,p,q,r,turns=1,w=3,e=0){
   let pts=path(14,t=>p.map((v,j)=>v+t*(q[j]-v)+w*sin(t*PI)*(j===0?sin(turns*tau*t):j===2?cos(turns*tau*t):0)));
@@ -1251,319 +1295,341 @@ function finishCreature(d,T) {
  }
  function ruff(b,y,z,w,c,hem){mantle(b,c,y,z,w*.52,w*.43,w,hem,16,w*.11,.85)}
  function plume(b,c,x,y,z,s,l){let path1=path(9,t=>[x+s*l*t,y+l*(1.8*t-1.38*t*t),z-4*t]);tube(b,c,path1,path1.map((_,i)=>.09+l*.134*sin(PI*i/9)),.25);tube(b,ivory,path1.map(([x,y,z])=>[x,y,z+.45]),.2)}
- // Give garments room to move over the original fused volumes. Retain the
- // original weights and keep clear of the wrists, ankles and separate props.
- const lining={
-   mother:[112,96,25,47,0],spokeslady:[98,76,17,35,0],anna:[90,69,18,35,0],
-   dollface:[51,30,11,24,0],redhead:[94,37,16,24,0],housekeeper:[101,86,18,36,0],
-   wraiths:[155,72,14,33,6],chupavidas:[116,76,20,34,0],drowners:[111,34,19,23,1]
- }[id];
- if(lining){
-  const [top,len,start,end,z0]=lining;
-  for(let j=0;j<P.length;j+=3){
-   let t=(top-P[j+1]*100)/len;if(t<0||t>1)continue;
-   let b=bones[J[j/3*4]];if(!/^(hips|torso|legL|legR|root)$/.test(b))continue;
-   let x=P[j]*100,z=P[j+2]*100-z0,r=Math.hypot(x,z/.65);
-   let limit=(start+(end-start)*pow(t,.67))*.82;
-   if(r>limit){P[j]*=limit/r;P[j+2]=(z0+z*limit/r)*.01}
+
+ const pos=d.pos, at=(p,x=0,y=0,z=0)=>[p[0]+x,p[1]+y,p[2]+z],mix=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
+ const soot=0x191a22,coal=0x0d0b14,brass=0xb78446,flame=0xff5229,ice=0x63f9fb,cream=0xf4d595,plum=0x571735,teal=0x176269;
+ // Closed lofts with independently offset, fluted superelliptic sections.
+ // Sections run bottom to top: height, width, depth, depth offset, lateral offset.
+ function loft(b,c,rows,power=1,pleat=0,e=0,n=32){
+  let start=begin(b,c,e),sg=v=>Math.sign(v)*pow(abs(v),power);
+  function sample(i,j){
+   let [y,w,l,z=0,x=0]=rows[i],a=tau*j/n,k=1+pleat*cos(a*8);
+   return V(x+w*sg(cos(a))*k,y,z-l*sg(sin(a))*k)
   }
+  rows.forEach((row,i)=>{many(n,j=>{
+   let p=sample(i,j),normal=sample(i,j+1).sub(sample(i,j-1)).cross(sample(min(rows.length-1,i+1),j).sub(sample(max(0,i-1),j))).normalize();
+   pt(p,normal,.79+.2*i/rows.length+.06*cos(j*tau*8/n))
+  });if(i)strip(start+(i-1)*n,n)});
+  let last=start+n*(rows.length-1);for(let j=1;j<n-1;j++)idx.push(start,start+j+1,start+j,last,last+j,last+j+1)
  }
- switch(id){
- case 'partyhost':
-  // A carnival ringmaster. Loose foil streamers trail the raised balloon.
-  ruff(B,177,2,29,0x951f60,gold);mantle('hips',0x471435,128,0,17,34,25,gold,10,7);
-  many(7,(i,t)=>spike(H,gold,[10*cos(t*tau),208,4+10*sin(t*tau)],[15*cos(t*tau),222+4*(i%2),4+15*sin(t*tau)],4));
-  ring(H,red,0,209,4,12,0,1.4,0,12);studs(B,gold,[0,168,16],[0,133,13],5,1.3);
-  side(s=>{ball(B,0x601852,s*20,161,2,8,6,8);tube(B,gold,[[s*19,163,7],[s*9,150,16],[0,139,16]],.62)});
-  {let p=[46,235,17];side(s=>curl('balloon',s>0?gold:0xc26e9b,p,[p[0]+s*9,p[1]-45,p[2]],1,2,4))}
-  break;
- case 'skinstealer':
-  // Keep Second Shift's mask. Pull the loose side into a second, irregular seam.
-  side(s=>{many(7,(i,t)=>{let x=s*(10+4*t),y=221-15*t,z=36-5*t;
-    spike(H,i%2?0xb18757:0x7c5037,[x*.76,y+1,z-5],[x,y-4,z+1],1.25,1)});
-   for(let i=0;i<4;i++)curl(H,0x231714,[s*11,228,23],[s*(13+i),195-i*3,29+i],.67,.45,1.5)});
-  braid(B,bark,[-20,189,17],[-4,158,25],1);studs(B,ivory,[-17,183,21],[-5,159,26],9,.57);
-  fur(0x382b25,60,7,.66,(x,y,z,b)=>b==='head'&&x<-8&&y>224);break;
- case 'hound':
-  fur(0x21181a,370,22,1.2,(x,y,z,b)=>b==='head'&&y>63&&(abs(x)>7||z<57));
-  side(s=>{fan(H,0x382327,[s*10,96,55],s,10,23,-1.48,.86,2,7);
-   many(6,(i,t)=>curl(H,i%2?0x2f1b1a:ink,[s*(5+i),98,65],[s*(11+12*t),27+12*t,73-13*t],1.15,.45,3));
-   eye(H,s*5.7,88,76,1.68,pearl,2.6);
-   many(6,(i,t)=>spike('body',0xb89d7e,[s*7,81,26-58*t],[s*(14+3*t),100-10*t,16-65*t],2.6,-4))});
-  mouth(H,0,79,76,7,6,11);break;
- case 'smiler':
-  // Preserve its absence of a body. Shape the negative space and break the symmetry of the fangs.
-  for(let j=0;j<P.length;j+=3){
-   let x=P[j]*100,y=P[j+1]*100;
-   if(y<218){P[j+1]+=(.036*pow(abs(x)/24,3)+.004*sin(x*2.3))*(1+.2*sin(x));P[j]*=1.06}
-   else {P[j+1]+=.0012*(abs(x)-12);P[j]+=.003*sin(y)}
+ function block(b,c,x,y,z,w,h,l,e=0){
+  let bevel=min(w,h,l)*.18;
+  loft(b,c,[[y-h,w-bevel,l-bevel,z,x],[y-h+bevel,w,l,z,x],[y+h-bevel,w,l,z,x],[y+h,w-bevel,l-bevel,z,x]],.16,0,e,24)
+ }
+ function hoop(b,c,x,y,z,w,l,r,e=0){tube(b,c,path(40,t=>[x+w*cos(tau*t),y,z+l*sin(tau*t)]),r,1,e)}
+ function wire(b,c,p,q,r,drop,e=0){tube(b,c,path(16,t=>at(mix(p,q,t),0,-drop*sin(t*PI))),r,1,e)}
+ function crown(b,y,z,r,c=gold){
+  hoop(b,c,0,y,z,r,r,1.8);
+  many(9,(i,t)=>{let a=t*tau,x=r*sin(a),v=r*cos(a);
+   spike(b,c,[x,y-1,z+v],[x*1.23,y+r*(i%2?.77:1.22),z+v*1.23],r*.35,0,0,.33);
+   ball(b,i%2?ice:red,x,y+1,z+v,r*.12,r*.16,r*.12,.7)})
+ }
+ function limb(b,c,p,q,r,w,flat=1){
+  tube(b,c,[p,mix(p,q,.21),mix(p,q,.56),mix(p,q,.86),q],[r*.84,r*1.11,(r+w)*.51,w*.91,w],flat,0,16);
+  ball(b,c,...p,r*.86,r*.9,r*.86)
+ }
+ function digits(b,c,p,s,k,hook=0){
+  ball(b,c,...p,3.7*k,5*k,2.6*k);
+  many(5,i=>{let a=i-2,len=[6,10,12,10,8][i]*k;
+   let q=at(p,s*a*2.35*k,-len,2*k+hook);
+   tube(b,c,[at(p,s*a*k,0,0),at(p,s*a*2*k,-len*.55,k),q,at(q,-s*k, -1.5*k,2*k)],[1.36*k,1.02*k,.82*k,.32*k]);
+   if(hook)spike(b,ivory,q,at(q,-s*2*k,-3*k,3*k),k)})
+ }
+ function ribs(b,c,y,z,w,h,n){
+  side(s=>many(n,(i,t)=>{let r=w*(1-.26*t);
+   tube(b,c,[[s*2,y-h*t,z-r*.52],[s*r*.78,y-h*t+2,z-r*.31],[s*r,y-h*t,z+r*.13],[s*r*.65,y-h*t-4,z+r*.62],[s*2,y-h*t-5,z+r*.7]],[2,2.5,2.1,1.6,.6],.72)}))
+ }
+ function clock(b,y,z,r){
+  ball(b,soot,0,y,z,r,r,r*.29);ring(b,brass,0,y,z+2,r,r,r*.095);
+  many(12,(i,t)=>{let p=a=>[sin(t*tau)*a*r,y+cos(t*tau)*a*r,z+r*.23];
+   line(b,cream,p(.91),p(i%3?.77:.6),r*.035,1)});
+  tube(b,white,[[-r*.43,y+r*.31,z+r*.32],[0,y,z+r*.32],[r*.24,y+r*.78,z+r*.32]],r*.04,1,1);
+  ball(b,flame,0,y,z+r*.35,r*.091)
+ }
+ function wing(b,c,p,s,w,h,pattern){
+  // Overlapping flight feathers with curved leading edges and individual shafts.
+  many(18,(i,t)=>{let q=at(p,s*w*(1-.73*t),h*(.62-1.5*t),-w*t*.55);
+   let m=at(mix(p,q,.53),s*4,h*.2,2);
+   tube(b,shade(c,1.18-.64*t),[p,m,at(q,0,2,-1),q],[2,w*.119,w*.057,.04],.19,0,10);
+   tube(b,pattern,[at(p,0,0,1),at(m,0,0,1),q],.29)});
+  tube(b,c,[p,at(p,s*w*.41,h*.47,1),at(p,s*w,h*.62,0)],[4,3,.2])
+ }
+
+ // shoulder breadth, sleeve weight, tunic, lower garment, face, focal colour, head radius
+ const cast={
+  partyhost:[1.3,8,0x552064,0x2e1045,0xb259c9,gold,17],
+  dullers:[.77,3,0x353740,0x23212b,0x484956,white,12],
+  facelings:[1.06,6,0xb3b6ab,0x383435,0xdab79d,red,11],
+  wallchild:[.88,4,0x736963,0x494645,0xd9d4ca,0xffbe55,10],
+  wretches:[.85,4,0x773e36,wine,0x9a5952,flame,11],
+  gentleman:[1.12,6,0x272038,ink,0x453c38,brass,12],
+  camocrawlers:[.8,4,0x5c6140,0x343424,0x95916b,cream,11],
+  animations:[.84,2,soot,red,white,red,16],
+  dollface:[1.15,4,0x5b799c,white,0xf8d5ad,plum,11],
+  husks:[1.43,10,0x38446e,0x373655,0x516bab,ice,18],
+  housekeeper:[1.08,5,0x273032,ink,0x9daf52,white,13],
+  tvheads:[1.24,6,0x453a32,0x312e32,iron,0xff9c44,15],
+  leggers:[.86,3,0x54474c,0x302831,0xeee1cd,red,11],
+  wraiths:[.96,3,0x789ba9,teal,0xb3deda,ice,12],
+  partypooper:[1.18,7,0x142134,ink,0x324ed1,ice,13],
+  gamemaster:[1.04,5,0x3a2495,0x28185d,coal,gold,13],
+  stalkers:[.89,5,0x29282b,soot,0x675752,cream,10],
+  shocker:[1.1,5,0x26314b,0x1f2338,0x616071,0xffdf51,10],
+  drowners:[1.12,6,0xcf8b1d,0x493927,0x334542,0xffdf78,12],
+  tagalongs:[.91,4,0x8b3834,0x3e252c,0xd4aca2,pearl,10],
+  pirateclark:[1.42,10,0x154a4b,bark,0x906044,gold,16],
+  marykline:[.84,4,0x565246,0x312e2c,0xc6ad96,white,10],
+  hazmat:[1.19,10,0xe5b22e,0xb3801a,coal,ice,20],
+  cameraman:[1.23,6,0x414132,bark,0xae9277,red,11],
+  hazmatheadless:[1.18,7,0xa1aeb4,iron,0x8c7769,ice,11],
+  redhead:[1,6,0x851a27,plum,0xe6c6a8,flame,11],
+  transporter:[1.19,4,0x212430,coal,coal,gold,13],
+  anna:[.9,4,0x69223b,plum,0xe4c4ad,cream,10],
+  spokeslady:[1.09,6,0x992944,plum,0xf6d1a1,gold,12],
+  chupavidas:[.87,3,0x20313d,soot,coal,ice,11],
+  headlesshunter:[1.26,7,0x322e37,soot,wine,red,10],
+  dentists:[.99,5,0x98a591,0x41534c,0xc17975,white,11],
+  mib:[1.35,7,soot,coal,0xaca49c,white,11],
+  mother:[.98,5,0xf0dfdb,ivory,white,gold,12],
+  king:[1.19,6,0x49252c,0x302729,0xa5987b,gold,13],
+  numbed:[.84,4,0x7c3029,wine,0x9b4d40,0xee754a,11],
+  puzzlemaker:[1.09,5,0x543788,blue,iron,0x80efc9,14],
+  scarecrows:[1.12,4,0x6a332a,0x343742,0xa58251,cream,14],
+  bellhopper:[1.08,5,0x911734,0x4c1422,0xd2a985,gold,10]
+ }[id];
+ const is=(...names)=>names.includes(id);
+ if(cast){
+  const [bulk,r,coat,pants,skin,accent,R]=cast;
+  const [,y,z]=pos.head,[,waist]=pos.hips,[shoulder,sy,sz]=pos.armL,w=shoulder*bulk;
+  const hem=waist-6,hook=is('dullers','wretches','camocrawlers','leggers','chupavidas','numbed','wraiths','dentists');
+  const dress=is('mother','spokeslady','anna','dollface','housekeeper','wraiths','chupavidas','transporter','marykline');
+  const hands={};
+  loft(B,coat,[[hem,w*.84,w*.55],[waist+4,w*.74,w*.48],[waist+(sy-waist)*.36,w*.63,w*.43,sz*.37],[sy-12,w*.98,w*.64,sz*.79],[sy-3,w,w*.51,sz],[sy+3,w*.73,w*.39,sz],[sy+6,R*.52,R*.48,z]],hook?.95:.68,.023);
+  limb(B,skin,[0,sy,sz],[0,y+6,z],R*.56,R*.41);
+  if(dress)mantle('hips',coat,waist+5,0,w*.79,waist-(is('wraiths','chupavidas')?28:7),w*1.88,accent,16,hook?21:4,.78);
+  else if(pos.legL)ball('hips',pants,0,waist-3,0,w*.78,r+6,w*.49);
+  side(s=>{
+   let suffix=s>0?'L':'R',a='arm'+suffix,f='fore'+suffix,l='leg'+suffix,k='shin'+suffix,A=pos[a],F=pos[f];
+   let glove=is('animations','bellhopper','gamemaster','puzzlemaker','dollface')?white:is('hazmat','tvheads','housekeeper','mib')?soot:skin;
+   const reach=is('cameraman','hazmatheadless')?at(F,s*2,7,34):is('mother','camocrawlers','scarecrows')?at(F,s*34,-10,5):at(F,s*(hook?9:3),-max(14,(A[1]-F[1])*.91),hook?14:6);
+   hands[s]=reach;
+   let fabric=is('gamemaster','puzzlemaker')&&s<0?gold:coat;
+   limb(B,fabric,[s*w*.63,sy-4,sz],A,r*1.26,r*.94);
+   limb(a,fabric,A,F,r,r*.76);
+   if(!hook&&r>3){
+    // Gussets, articulated elbow folds and a stitched outside seam.
+    for(let t of [.68,.78,.9])tube(a,shade(fabric,.74),[mix(A,F,t-.047),mix(A,F,t)],[r*(1.14-.31*t),r*(1.07-.31*t)],1,0,13);
+    line(a,shade(fabric,1.63),at(A,s*r*.84,0,1),at(F,s*r*.69,0,1),.31)
+   }
+   limb(f,hook?skin:fabric,F,reach,r*.86,r*.62);
+   tube(f,accent,[mix(F,reach,.78),mix(F,reach,.9)],[r*.84,r*.91],1,0,16);
+   digits(f,glove,reach,s,is('animations')?1.69:hook?1.43:max(.64,r*.165),hook?3:0);
+   if(!pos[l])return;
+   let D=pos[l],K=pos[k],ankle=[K[0]+s*2,6,0],thigh=min(abs(D[0])*.92,r*1.12+2);
+   if(!dress){
+    limb(l,pants,D,K,thigh,thigh*.68);
+    limb(k,pants,K,ankle,thigh*.74,thigh*.49);
+    if(!hook)tube(k,shade(pants,.63),[mix(K,ankle,.58),ankle],[thigh*.88,thigh*.63],1,0,14)
+   }
+   if(!is('transporter','chupavidas','mother')){
+    let boot=is('animations')?9:thigh*.78;
+    loft(k,hook?skin:ink,[[.4,boot,boot*1.9,5,ankle[0]],[3,boot*1.05,boot*2,5,ankle[0]],[7,boot*.83,boot*1.78,5,ankle[0]],[12,boot*.67,boot,0,ankle[0]]],.66);
+    if(hook)many(3,i=>spike(k,ivory,at(ankle,(i-1)*2,-2,6),at(ankle,(i-1)*4,-5,19),1.45))
+   }
+  });
+  if(is('facelings','gentleman','stalkers','pirateclark','mib','redhead','bellhopper','headlesshunter','spokeslady','tvheads','transporter')){
+   lapels(sy+1,sz+w*.58,w*.69,shade(coat,1.55),accent);
+   tube(B,accent,[[0,sy+4,sz+6],[0,sy-7,sz+w*.68],[0,sy-24,sz+w*.52]],[4,1.8,3],.3);
+   side(s=>studs(B,accent,[s*w*.4,sy-17,sz+w*.63],[s*w*.33,waist+6,w*.45],5,.82))
   }
-  side(s=>{many(4,(i,t)=>{let x=s*(15+i*2.45);spike(H,white,[x,213+4*t,17-t*4],[x*.82,204+8*t,19-t*4],.92,1,2.8)});
-   tube(H,0xbad4d9,[[s*16,223,14],[s*20,226,12],[s*22,229,9]],[.75,.44,.04],1,.95);
-   many(5,(i,t)=>curl(H,0x7896a2,[s*(24+t),217+t,11],[s*(29+6*t),218+13*t,6],.42,.58,1,.38))});break;
- case 'deathmoths':case 'miniMoth':case 'jerry':{
-  const bird=id==='jerry',k=bird?1.13:id==='miniMoth'?.435:1;
-  for(let j=0;j<P.length;j+=3)if(/^wing/.test(bones[J[j/3*4]])){
-   let u=min(1,max(0,(abs(P[j])*100/k-4)/45));P[j+1]+=k*.135*u*u
+  const Y=y+R*.83,Z=z+R*.95;
+  const organic=!is('tvheads','headlesshunter','hazmat','gamemaster','puzzlemaker','cameraman');
+  if(organic){
+   loft(H,skin,[[y-R*.28,R*.27,R*.44,z+R*.19],[y,R*.6,R*.76,z+R*.12],[Y-R*.32,R*.96,R*.99,z],[Y+R*.24,R,R,z],[Y+R*.74,R*.86,R*.85,z-1],[Y+R,R*.53,R*.64,z-1],[Y+R*1.13,.2,.3,z-1]],is('scarecrows','animations','partyhost','husks')?.76:.94,.008);
   }
-  side(s=>{let b=s>0?'wingL':'wingR';
-   // Cambered vanes with overlapping primary feathers or a scalloped, veined membrane.
-   let p=(u,v)=>[s*k*(4+45*u-5*v*u),k*(3+14*u*u-21*v*sqrt(u)+3*sin(PI*u)),k*(3-19*v-5*u)];
-   many(25,(i,t)=>{let u=.05+.95*t,root=p(u,0),tip=p(u,1+.31*sin(PI*u)+(bird?.15:.07)*sin(i*2));
-    let c=bird?(i<12?0x178dc5:0x183b88):(i%3===0?0x926037:0x62422c);
-    spike(b,c,root,tip,k*(bird?2.5:2.15),2*k,0,.46);
-    if(i%3===0)line(b,bird?cold:ivory,root,tip,.24*k)
-   });
-   tube(b,bird?0x3ec7fc:gold,path(16,t=>p(t,0)),1.08*k);
-   if(!bird){let [x,y,z]=p(.66,.44);ball(b,ink,x,y,z+5*k,6*k,5*k,k);ring(b,gold,x,y,z+6*k,5*k,4*k,.77*k);ball(b,pearl,x,y,z+7*k,1.7*k,1.7*k,k,.58);
-    curl('body',ivory,[s*2*k,4*k,10*k],[s*21*k,25*k,13*k],.69*k,.67,3*k)}
-   else fan(H,0x139ce2,[s*2,14,17],s,8,12,1.1,1.48,1.6,-11)
-  });if(bird)fur(0x216bbb,85,5,.9,(x,y,z,b)=>b==='body');else fur(0x8b633f,58,5*k,k,(x,y,z,b)=>b==='body');break}
- case 'clump':
-  // Fused arms with independent knuckles and curled fingers.
-  many(9,(i,t)=>{let u=t*tau,x=cos(u),y=sin(u),q=[x*53,75+y*50,26+7*sin(i)];
-   tube(H,0xc08a69,[[x*22,75+y*25,12],[x*46-y*12,75+y*38+x*14,18],q],[7,4.5,3.8]);
-   ball(H,0xcb9274,...q,5,6,4);many(5,(j,v)=>{let a=u+(v-.4)*1.65;curl(H,0xd9a585,q,[q[0]+cos(a)*12,q[1]+sin(a)*12,q[2]+9],1.36,.4,2)})});
-  scatter(40,(x,y,z)=>z>20,(b,x,y,z)=>ball(b,0x9f5845,x,y,z,1.8,1.7,1.6));break;
- case 'dullers':
-  side(s=>{many(8,(i,t)=>tube(B,0x544c4a,[[0,194-5*i,11],[s*13,199-5*i,9],[s*17,206-5*i,-2],[s*7,201-5*i,-10]],[1,1.5,1.18,.4]));
-   curl(H,0x3c3239,[s*4,241,21],[s*9,193,20],1.4,.5,3);
-   fan(B,0x342b31,[s*15,207,7],s,6,17,.43,1.08,1.5,-6)});
-  many(6,(i,t)=>tube(H,0x65585a,[[i-3,257,23],[i-4,246,30],[i-3,232,26]],[.18,.53,.14]));break;
- case 'facelings':
-  // Ruined office uniform and a face with the skin drawn into an empty central crease.
-  side(s=>{let b=s>0?'armL':'armR';ring(b,0x35465c,s*19,126,0,5.3,0,1.2,0,5.1)});
-  lapels(152,11,12,0x9b9786,0xd7cfb8);
-  side(s=>{line(B,0x392923,[s*12,154,7],[s*11,99,11],1.43);studs(B,gold,[s*12,146,10],[s*11,134,12],3,.6);
-   many(5,(i,t)=>tube(H,0xc69879,[[s*8,161+10*t,7],[s*6,163+6*t,12],[s*1.6,164+2*t,14.2]],[.32,.64,.12]))});
-  braid(B,iron,[6,145,12],[12,130,13],.42);ball(B,ink,11,128,13,3.6,5,.62);ball(B,ivory,11,128,13.6,3,4.3,.45);line(B,blue,[8.3,130,14],[13.6,130,14],.5);break;
- case 'wallchild':
-  // Flakes of the wallpaper still stuck to one shoulder.
-  scatter(55,(x,y,z,b)=>x>5&&y>122&&y<151&&z>0&&b!=='head',(b,x,y,z)=>spike(b,rnd()<.6?0xd5bd77:0x80663a,[x,y,z],[x+rnd()*10,y-4-13*rnd(),z+4],2.2,1,0,.18));
-  many(6,(i,t)=>curl(B,0xa69151,[13,144,8],[22+i,92+25*t,7],.52,.82,4));
-  fault(H,0x613434,[6,162,9],[1,151,12],.45,0);fur(ink,44,5,.58,(x,y,z,b)=>b==='head'&&y>163);break;
- case 'bursters':
-  scatter(46,(x,y,z,b,n,m)=>m>.24&&y>55,(b,x,y,z,n,m,k)=>{let r=1.6+rnd()*2.2;ball(b,0x929031,x,y,z,r,r*1.4,r);ball(b,0xeadd79,x+n*r,y+m*r,z+k*r,r*.47,r*.47,r*.47,.4,7)});
-  side(s=>{fan('body',0x796335,[s*11,58,15],s,10,23,.1,1.37,2.5,-18);curl(H,0xad9046,[s*5,33,45],[s*13,12,53],1.33,1,2)});
-  mouth(H,0,32,48,6,4,10);break;
- case 'crawlers':
-  scatter(32,(x,y,z,b,n,m)=>m>.12&&y>22&&b!=='head',(b,x,y,z,n,m,k)=>{
-   let r=1.5+3*rnd(),p=[x+n*r,y+r,z+k*r];line(b,ivory,[x,y,z],p,.9);ball(b,0xc8bea2,...p,r,.5*r,r);ball(b,white,p[0],p[1]+.72,p[2],.89*r,.52*r,.89*r)});
-  fur(0xe1d5ba,100,4,.48,(x,y,z)=>y>30&&z<25);side(s=>{eye(H,s*5,43,51,2.4,red,1.1);fan(H,ivory,[s*8,49,39],s,6,10,.12,1.34,1.8)});break;
- case 'wretches':
-  mantle('hips',0x594134,91,1,15,23,17,0x322628,10,23);
-  many(5,(i,t)=>tube(B,0x4f3529,[[15,139-5*t,19],[6,128-6*t,31],[-13,120-9*t,22]],[1.4,1.7,1.1],.39));
-  side(s=>many(6,(i,t)=>curl(H,i%2?ink:0x572825,[s*(2+5*t),152,39],[s*(4+7*t),118+19*t,39],.9,.7,2)));
-  fur(0x3f261d,60,17,.7,(x,y,z,b)=>b==='head'&&y>157&&x>1);break;
- case 'windows':
-  // Venetian blind slats, winding cord and broken pane.
-  many(6,(i,t)=>line('root',0x716457,[-62,213-6*i,9],[62,213-4*i,9],1.98));
-  side(s=>{line('root',ivory,[s*48,216,11],[s*48,175,11],.37);many(8,(i,t)=>{let q=t*tau;fault('root',0xadc5cb,[s*40,124,9],[s*40+20*cos(q),124+26*sin(q),9],.29,0)})});
-  braid('root',gold,[54,204,11],[54,110,11],.42);ball('root',bark,54,108,11,1.8,4,1.8);break;
- case 'gentleman':
-  lapels(154,15,15,0x241826,gold);ruff(B,164,3,20,0x542331,ivory);
-  ring(H,gold,5,178,27,4,4,.57);braid(H,gold,[9,178,27],[12,151,20],.57);
-  for(let i=0;i<3;i++)plume(H,i===1?0xa63336:0x333543,-6,183-i,3,-1,24-4*i);
-  side(s=>tube(B,ivory,[[0,149,17],[s*7,153,18],[s*8,146,17],[0,149,17]],[1,2.4,2,1],.45));break;
- case 'deathrats':
-  fur(0x654530,210,2,.29,(x,y,z)=>z<12&&y>2);
-  side(s=>{many(8,(i,t)=>tube(H,i%2?ivory:bark,[[s*1.2,6,19],[s*4,6+t,21],[s*(7+2*t),4+t*6,22]],[.092,.068,.012]));
-   ring(H,0x94554b,s*3.4,10.6,11,1.55,1.87,.29);eye(H,s*2,8.6,18,1,0xac2620,.62)});
-  many(6,(i,t)=>spike('root',bark,[0,7,7-15*t],[0,11+2*t,3-15*t],1.2,0,0,.3));break;
- case 'camocrawlers':
-  side(s=>{fan(B,0x584e3b,[s*12,143,5],s,9,20,-.5,1.58,3,-4);
-   spike(H,0x937550,[s*7,158,16],[s*3,145,26],2.4,4);eye(H,s*4.5,164,20,3.7,0xc1bdae,.18)});
-  scatter(120,(x,y,z,b)=>y>24&&y<151&&z>1,(b,x,y,z,n,m,k)=>spike(b,rnd()<.5?0x756953:0x463b2a,[x,y,z],[x+2*n,y-6,z+2*k],2.6,.55,0,.32));break;
- case 'animations':
-  // Inked cartoon gloves, a wind-up key and a broad ringmaster bow.
-  side(s=>{tube(B,red,[[0,113,10],[s*11,119,11],[s*12,108,10],[0,113,10]],[1.5,3.1,3,1.6],.6);
-   let b=s>0?'foreL':'foreR';ball(b,white,s*28,45,2,5,6,5);many(3,i=>line(b,ink,[s*(26+i*2),45,7],[s*(25+i*2),49,6],.31));
-   ring(B,gold,22,93+s*5,-3,7,5,1.52)});
-  line(B,gold,[4,93,-3],[19,93,-3],1.6);ball(B,pearl,0,113,13,3.1);studs(B,ivory,[0,103,10],[0,84,10],3,1.7);break;
- case 'dollface':
-  mantle('hips',0x435d96,51,0,11,28,24,ivory,14,2);ruff(B,70,1,11,0xe2c6ab,red);
-  side(s=>{many(10,(i,t)=>curl(H,i%2?0x8f4625:0xc17338,[s*8,86,0],[s*(11+6*t),64+4*sin(i),1+4*t],.92,1.8,1.9));
-   ball(H,red,s*11,84,2,3,2,2);ring(H,bark,s*4,82,10,2.5,2.4,.47);side(q=>line(H,ivory,[s*4-1.3,82+q,11.3],[s*4+1.3,82-q,11.3],.23))});
-  studs(B,red,[0,64,7],[0,54,7],3,.89);break;
- case 'husks':
-  mantle(B,0x263043,204,1,14,20,30,0x495774,12,9);
-  side(s=>{many(7,(i,t)=>curl(H,0x22212d,[s*11,219,3],[s*(14+6*t),168+25*t,16],1.4,.63,2.6));
-   fault(H,0x162432,[s*9,223,15],[s*4,210,20],.53,0)});
-  many(6,(i,t)=>tube(B,0x313240,[[-14,182-6*i,8],[0,173-5*i,19],[17,177-5*i,8]],[1.7,1.15,1.8]));break;
- case 'wranglers':
-  many(8,(i,t)=>side(s=>{
-   let y=27*i,x=12*sin(i*.55),z=-i*4;
-   spike('body',0x973a33,[x+28*s,y,z],[x+s*49,y+18,z+18],6,7);
-   tube('body',0x9b6451,[[x+32*s,y+8,z],[x+25*s,y+10,z+26],[x,y+8,z+38]],[2.1,2.7,1.2])}));
-  mouth(H,5,213,30,23,9,20);side(s=>eye(H,5+s*14,234,20,6.1,pearl,1));break;
- case 'watch':
-  // Layered limbus and a radial crown of optic fibres.
-  ring(H,0x723b24,0,160,59,20,20,1.6);
-  many(62,(i,t)=>{let u=cos(t*tau),v=sin(t*tau);line(H,i%3?gold:pearl,[u*9,160+v*9,62],[u*19,160+v*19,60],.55,.32)});
-  many(24,(i,t)=>{let x=cos(t*tau),y=sin(t*tau);curl(H,i%4?wine:0xb85542,[x*56,160+y*56,8],[x*82,160+y*79-13,10+rnd()*20],1.9,.7,7)});
-  ball('pupil',ink,0,160,63,10,13,3);ball('pupil',white,-4,165,66,3,3,1,1.7);break;
- case 'screameater':
-  // Flaring throat, no visible eyes. A nested column of hooked tendrils.
-  mantle('body',0x151925,183,0,21,40,35,0x4d4d5f,14,27);
-  many(20,(i,t)=>{let x=sin(t*tau),y=cos(t*tau);
-   curl(H,i%3?0x262031:0x564359,[15*x,187+9*y,22],[55*x,119+42*y,43+9*sin(i)],3.2,1.3,10)});
-  side(s=>tube(H,0x5e5666,[[0,234,5],[s*19,215,19],[s*17,187,26],[s*6,176,29]],[1.3,2.6,2,.3]));break;
- case 'balloons':
-  // Veins pull toward a pleated valve.
-  many(10,(i,t)=>{let c=cos(t*tau),s=sin(t*tau);tube(H,0x325281,path(14,u=>{let r=21.15*sin(PI*u);return [c*r,32+25.9*cos(u*PI),s*r]}),.39)});
-  ring(H,0x183852,0,7,0,7,0,1.8,0,7);
-  many(7,(i,t)=>curl(H,i%2?0x305995:0x84b5df,[0,7,0],[sin(t*tau)*17,-38-38*t,cos(t*tau)*14],1.7,1.8,4));
-  ball(H,0xabcffa,-7,42,18,3.1,6,1,.28);break;
- case 'housekeeper':
-  mantle('hips',0x23212a,101,0,18,86,36,white,15,2);ruff(B,150,0,17,white,0xa59b94);
-  side(s=>{curl(H,0x647433,[s*5,171,8],[s*22,198,10],.76,.46,4);
-   fan(B,0x54572c,[s*12,139,-4],s,6,47,-1.5,.52,4.3,-8);
-   spike(H,0x7d8735,[s*5,164,12],[s*3,155,21],1.71,2);
-   tube(B,ivory,[[s*10,143,8],[s*6,110,12],[s*8,94,11]],1.23)});
-  mantle('hips',0xd5cdb9,100,0,19,32,28,0xf9ebd1,18,2);studs(B,ink,[0,138,12],[0,108,12],5,.91);break;
- case 'tvheads':
-  // Bent rabbit ears, coaxial cable, channel selector and cooling grille.
-  side(s=>{let q=[s*(s>0?28:21),s>0?221:229,-1];line(H,iron,[s*4,192,0],q,.58);ball(H,ivory,...q,1.18);
-   many(8,i=>line(H,ink,[s*20.8,176-i*1.95,-8],[s*20.8,176-i*1.95,8],.56))});
-  many(2,i=>{ring(H,gold,16,178-7*i,17,2.32,2.32,.54);line(H,ivory,[15,177-7*i,18],[17,179-7*i,18],.41)});
-  tube(B,ink,[[-13,162,1],[-25,145,9],[-28,123,11],[-19,116,11],[-9,137,13]],1.23);
-  lapels(145,11,11,0x786244,0xd4ab62);break;
- case 'mimic':{
-  let door=(x,y,z)=>[-45+.921*x-.389*z,y,.389*x+.921*z];
-  for(let y of [13,86,123,198])line(H,0x634129,door(11,y,4),door(78,y,4),1.61);
-  for(let x of [11,78])for(let y of [13,123])line(H,0x69432a,door(x,y,4),door(x,y+(y===13?73:75),4),1.47);
-  let p=door(45,155,5);eye(H,...p,7,0xc5b16a,.3);
-  many(11,(i,t)=>spike('root',ivory,[45,21+17*i,0],[26-13*rnd(),12+17*i,13],2.7,4));
-  side(s=>curl('root',0x743e33,[s*39,12,-4],[s*72,7,64],3.8,1,10));break}
- case 'nightstalker':
-  side(s=>{many(4,(i,t)=>{let b='leg'+(s>0?4+i:i),p=d.pos[b].map(x=>x*100);
-   spike(b,0x3c2d32,p,[s*(32+21*t),146-8*i,p[2]+10],3.5,3);
-   eye('body',s*(3.5+3*i),108+5*t,32-5*t,2.36-1.2*t,red,2)});
-   spike('body',0x834331,[s*9,103,28],[s*6,85,48],3.3,7)});
-  fur(0x3c2f28,160,6,.75,(x,y,z,b)=>b==='body');break;
- case 'leggers':
-  many(4,i=>{let s=i%2?1:-1,z=i<2?17:-53,b='back'+i;
-   let p=[s*50,256,z];ball(b,0x4c3030,...p,5,6,5);spike(b,0x30212b,p,[s*62,271,z-3],4);
-   many(7,(j,t)=>spike(b,j%2?ink:0x563433,[s*(13+37*t),198+58*t,-4+t*(z+4)],[s*(6+37*t),211+59*t,4+t*(z+4)],2.3,2))});
-  side(s=>tube(B,0x5e2926,[[s*6,187,8],[s*15,191,21],[s*8,177,24],[0,166,20]],[3,2.8,1.8,.7]));break;
- case 'wraiths':
-  mantle(B,0x547978,155,6,14,66,33,0xa0bbb3,13,34);
-  side(s=>{many(11,(i,t)=>curl(B,i%3?0x6a9290:cold,[s*15,152,5],[s*(22+24*t),39+45*t,17+9*sin(i)],1.64,1.2,7,.17));
-   many(4,i=>curl(H,0x668e8d,[s*6,175,26],[s*(10+2*i),127+6*i,32],.95,.8,2))});
-  fur(0xb6d3c9,55,12,1.3,(x,y,z,b)=>b==='head'&&y>181);break;
- case 'xeroxes':
-  ring(H,0x72412b,0,49,0,16,0,1.2,0,16);ring(H,blue,0,21,0,17,0,.81,0,17);
-  many(4,(i,t)=>curl(H,0x956246,[i*4-6,47,4],[i*6-8,60+6*sin(i),3],.54,.88,2.3));
-  side(s=>{spike(H,ivory,[s*11,41,14],[s*9,28,22],2.15,2);fault(H,bark,[s*8,48,14],[s*14,37,9],.3,0);
-   many(4,(i,t)=>spike(H,bark,[s*14,24,8],[s*(25+4*t),18+11*t,11],.84))});break;
- case 'partypooper':
-  mantle(B,0x141823,159,0,9,22,23,0x3a4e70,12,7);
-  // Hood seam, split mask, draped headphone wire, zip and pull.
-  tube(H,0x262433,path(25,t=>[14*cos(PI*t),166+18*sin(t*PI),7]),2.65);
-  fault(H,0x182139,[8,178,11],[4,166,15],.46,0);
-  side(s=>{ball(H,ink,s*14,168,3,3.1,6.5,6);ring(H,0x485d79,s*14,168,7,2,4,.59);
-   braid(B,0x8392ae,[s*6,147,14],[s*8,121,14],.42);ball(B,iron,s*8,121,14,.81,1.62,.81)});
-  tube(B,0x3e4c65,[[-17,151,7],[-4,145,15],[15,145,11],[22,140,4]],3.4,.7);
-  side(s=>tube(B,0x253449,[[s*16,145,6],[s*21,121,7],[s*18,98,5],[s*28,78,-4]],[3,3.5,2.9,.54],.32));
-  line(B,0x494753,[0,136,14],[0,91,13],.46);ring(B,ivory,0,126,14,1.3,2,.38);break;
- case 'gamemaster':
-  ruff(B,149,1,21,pearl,gold);mantle('hips',0x223f88,98,1,14,23,23,gold,8,11);
-  side(s=>{let c=s<0?0x1646c3:0xffb222;
-   many(6,i=>ball(H,i%2?gold:c,s*(4+i*3),170+9*sin(i*.52),3,.7,.7,.7));
-   many(4,(i,t)=>ball(B,i%2?gold:red,s*8,134-8*i,11,1.6,2,.9))});
-  studs(B,ivory,[-12,121,10],[12,140,10],8,.84);break;
- case 'stalkers':
-  mantle(B,0x414248,154,0,11,14,22,0x211f28,11,4);
-  side(s=>{braid(B,0xb3a58a,[s*7,142,12],[s*6,116+6*s,15],.49);
-   ball(B,iron,s*6,116+6*s,15,1,2,1);
-   line(B,0x51453a,[s*14,148,7],[s*10,94,10],1.92)});
-  many(8,i=>tube(H,0x322e2b,[[-9,169-i,8],[0,168-i,16],[9,165-i,9]],.48));
-  eye(H,-3,167,15,1.2,pearl,.32);break;
- case 'goblins':
-  fur(0x4d3631,285,6,.82,(x,y,z)=>y<44);
-  side(s=>{fan(H,0x654639,[s*7,46,8],s,8,17,.25,1.05,2.1,-4);eye(H,s*4.2,44,15,2.5,0xffca38,.95);
-   spike(H,ivory,[s*4,38,15],[s*3,42,21],1.34,2)});
-  ring(H,gold,10,46,12,2,3,.47);break;
- case 'shocker':
-  // Backlit fissures branch from a dark, compressed core.
-  ball(B,wine,0,132,12,5,8,2);fault(B,0xffd54d,[0,153,12],[-4,101,13],.94,2.1);
-  side(s=>{many(5,i=>fault(B,0xffae31,[0,132,14],[s*(16-i),149-i*11,10],.52,1.7));
-   many(7,(i,t)=>spike(B,0x5c3226,[s*14,141,2],[s*(28-11*t),157+19*t,-5],2.5,-4));
-   fault(H,0xffcf3f,[s*6,173,10],[s*2,160,13],.48,2.1)});break;
- case 'seer':
-  // Bioluminescent comb jelly, miniature scale.
-  many(16,(i,t)=>{let x=sin(t*tau),z=cos(t*tau);
-   tube(H,i%2?cold:0x6792e4,[[0,15.8,0],[3*x,15.4,3*z],[4.5*x,14,4.5*z],[4.85*x,13.3,4.85*z]],.095,1,.9);
-   curl(H,i%3?0x6750b1:0x62c4e8,[4*x,13.7,4*z],[6*x,1+4*sin(i)**2,6*z],.185,1.4,.68,1.4)});
-  ring(H,0xc6edff,0,13.4,0,4.6,0,.13,1.5,4.6);break;
- case 'volts':
-  // Heavy flywheel, wrapped ceramic insulators, loose leads.
-  ring(H,iron,0,123,50,32,32,4);ring(H,0xb66a32,0,123,53,26,26,1.6);
-  many(12,(i,t)=>line(H,i%2?gold:iron,[0,123,50],[31*cos(t*tau),123+31*sin(t*tau),50],1.44));
-  ball(H,iron,0,123,53,11,11,6);eye(H,0,123,59,6,0xffc328,1.8);
-  side(s=>{line(H,iron,[s*21,185,0],[s*32,236,5],3);many(6,i=>ball(H,ivory,s*(25+i),203+i*5,4,7,2.1,7));
-   curl(H,ink,[s*23,175,6],[s*48,54,25],2.93,1.65,21)});break;
- case 'drowners':
-  mantle(B,0xb5831b,172,6,11,16,27,0xe7bc46,13,6);mantle('hips',0xa97919,111,1,19,31,23,0xe0b82f,12,5);
-  side(s=>{braid(B,bark,[s*6,165,16],[s*8,129,19],.79);
-   many(5,(i,t)=>curl(H,i%2?0x35483b:0x52543a,[s*9,183,17],[s*(7+11*t),137+20*sin(i),24],1.18,.83,3))});
-  studs(B,0x372d1f,[0,153,18],[0,118,13],6,.96);ring(B,iron,0,141,19,3.9,4,.88);break;
- case 'tagalongs':
-  // A second imprint stretching out of the host's shoulder.
-  ball(B,0x773933,-16,143,3,8,11,7);ball(B,0xb47a64,-18,153,6,7.5,9,7);
-  side(s=>ball(B,ink,-18+s*3,154,12,1.38,1.98,1.1));
-  many(5,i=>tube(B,0x7e433c,[[-20,148-i*2,10],[-13,128-i*2,14],[1,124-4*i,13]],[1.3,1.5,.3]));
-  lapels(148,11,10,0x662729,0xb07255);break;
- case 'dunks':
-  side(s=>{ball(H,0x68533e,s*19,50,27,10,16,5);eye(H,s*10,55,40,3,0x805735,.3);
-   spike(H,ivory,[s*12,44,34],[s*19,53,68],4.6,-2);fan('root',0x66523d,[s*14,52,-3],s,5,19,.19,1.27,2.5,-17)});
-  fur(0x5e4831,90,6,1.2,(x,y,z)=>y>53&&z<25);break;
- case 'bulbbugs':
-  side(s=>{let b=s>0?'wingL':'wingR';
-   many(13,(i,t)=>spike(b,i%3?0x764634:0xd2a06f,[s*5,100,15],[s*(56-19*t),111+25*t,1-24*t],4.6,4,0,.23));
-   curl('body',ink,[s*4,95,37],[s*24,125,53],.72,.46,5);eye('body',s*4,94,41,2.42,0xff9361,1.2)});
-  ring('body',gold,0,93,40,8,8,.87);break;
- case 'pirateclark':
-  // Rolled tricorn, swept feather, doubled sash and a tarnished chain of office.
-  plume(H,0xa82e2c,-12,252,12,-1,29);plume(H,ivory,-12,254,13,-1,22);
-  tube(H,gold,[[-23,250,9],[-14,248,21],[0,258,28],[14,248,21],[23,250,9]],.95);
-  ring(H,gold,-13,226,18,2.4,4,.61);
-  side(s=>{ball(B,0x996634,s*21,196,8,10,4,10);many(10,(i,t)=>braid(B,gold,[s*(14+t*15),196,15],[s*(17+t*15),183+4*sin(i),16],.84))});
-  for(let i=0;i<2;i++)tube(B,i?0xa53725:bark,[[-22,197-i*5,12],[0,170-i*5,24],[19,145-i*5,14]],[4.3,4.4,3.5],.39);
-  ring(B,gold,0,170,26,4,5,.84);break;
- case 'marykline':
-  // Stretched Still Life seams and cotton escaping from a torn shoulder.
-  side(s=>{many(7,(i,t)=>curl(H,i%3?0x482d24:0x654434,[s*6,161,4],[s*(9+6*t),105+12*sin(i),14],1.35,.55,2));
-   many(4,(i,t)=>tube(H,bark,[[s*8,159-i,8],[s*5,157-i,13],[s*2,156-i,14]],.27))});
-  fault(B,bark,[12,144,8],[6,122,10],.57,0);
-  scatter(24,(x,y,z,b)=>x>13&&y>131&&y<144&&z>0,(b,x,y,z)=>ball(b,ivory,x,y,z,1+rnd()*1.55,2,1.8,0,7));
-  studs(B,0xa8bfc4,[-6,144,11],[3,134,13],9,.49);ring(B,gold,3,132,13,1.4,2,.33);break;
- case 'hazmat':
-  // Respirator cartridges with concentric flutes. Hoses duck under the upper harness.
-  side(s=>{ball(H,ink,s*12,272,42,6.5,7,6);
-   many(4,i=>ring(H,i%2?iron:0x989078,s*12,272,46+i,5-i*.83,5-i*.83,.67));
-   tube(B,0x292829,[[s*11,263,34],[s*21,247,36],[s*30,222,30],[s*29,197,11],[s*17,195,-7]],3.3);
-   many(11,(i,t)=>ring(B,iron,s*(21+9*t),247-25*t,36-6*t,3.65,1,.45,0,3.4));
-   tube(B,0x403b2a,[[s*18,253,17],[s*12,232,34],[s*14,181,18]],3.2,.45)});
-  tube(H,0xeecc6e,[[-15,293,43],[-10,297,46],[8,296,46]],.73);
-  line(B,ink,[-18,216,31],[18,216,31],2.4);studs(B,ivory,[-8,216,34],[8,216,34],4,.88);break;
- case 'cameraman':
-  lapels(101,19,11,0x3e3d40,0xafa894);
-  // Box camera with a stepped lens barrel on the sitter's lap.
-  line(B,ink,[-12,82,30],[12,82,30],7.7);ball(B,iron,0,82,37,7,7,7);
-  many(4,i=>ring(B,i%2?iron:ink,0,82,41+i,7-i*.81,7-i*.81,.85));
-  ball(B,blue,0,82,44,4,4,1);ball(B,cold,-1,84,45,1,1,.3,.7);
-  side(s=>{tube(B,bark,[[s*6,109,13],[s*15,99,23],[s*10,82,32]],.94);
-   tube('root',iron,[[s*26,14,11],[s*26,57,6],[s*26,67,24],[s*24,65,42]],1.23)});
-  many(20,(i,t)=>line('root',gold,[14*cos(t*tau),141,14*sin(t*tau)-8],[15*cos(t*tau),135+1.7*sin(i),15*sin(t*tau)-8],.38));break;
- case 'hazmatheadless':
-  // This slot is the seated researcher in the current build.
-  lapels(106,13,14,0x78808a,0xbecbd2);
-  side(s=>{ring(H,gold,s*4.7,129,18,4,3.55,.44);line(H,gold,[s*8,129,18],[s*10,129,5],.42);
-   many(7,(i,t)=>curl(H,0xa59683,[s*7,136,1],[s*(10+4*t),116+12*t,5],1,.57,2))});
-  line(H,gold,[-1,129,18],[1,129,18],.41);
-  studs(B,ink,[0,94,14],[0,75,14],4,1);fault(H,bark,[-6,134,14],[4,120,18],.32,0);break;
- case 'furniturecrab':
+  if(is('marykline','anna','spokeslady','pirateclark','mib','bellhopper','dentists','redhead','stalkers','tagalongs','numbed','shocker')){
+   tube(H,shade(skin,.9),[[0,Y+R*.21,Z-1],[0,Y-R*.1,Z+2],[0,Y-R*.23,Z+2.4]],[R*.13,R*.14,R*.19],.89);
+   side(s=>{
+    ball(H,skin,s*R*.94,Y-R*.13,z,2,3,1.5);
+    tube(H,shade(skin,.7),[[s*R*.81,Y,z+R*.55],[s*R*.56,Y-R*.16,Z],[s*R*.22,Y-R*.11,Z+.36]],[.14,.55,.07])
+   })
+  }
+  if(is('gentleman','bellhopper','stalkers','mib','marykline','redhead','tvheads','pirateclark','spokeslady','housekeeper','facelings','hazmat','tagalongs','hazmatheadless')){
+   hoop(B,shade(coat,.55),0,waist+4,0,w*.77,w*.51,2);
+   block(B,accent,0,waist+4,w*.54,3.8,2.5,.72);
+   side(s=>{let p=[s*w*.48,waist+12,w*.41];tube(B,shade(coat,.55),[at(p,-4,0,0),at(p,4,1,0)],1.33,.56)})
+  }
+  function pair(c,size=.21,glow=1){side(s=>eye(H,s*R*.44,Y+R*.12,Z-.03*R,size*R,c,glow))}
+  function hair(c,len){
+   many(41,(i,t)=>{let a=.92+4.45*t,u=sin(a),v=cos(a),h=len*(.74+.26*rnd());
+    tube(H,shade(c,.69+rnd()*.48),[[0,Y+R, z],[R*u*.84,Y+R*.86,z+R*v],[R*u*1.05,Y,z+R*v*1.16],[R*u*1.21,Y-h*.63,z+R*v*1.4],[R*u*1.12+sin(i)*3,Y-h,z+R*v*1.5+4]],[2,3.3,2.4,1.7,.08],.66)});
+  }
+  function hat(c,width,height){
+   let top=Y+R*.85;
+   loft(H,c,[[top-1,width,width*.76,z],[top+1,width,width*.76,z],[top+2,R*1.12,R,z],[top+height,R*.92,R*.91,z-2],[top+height+1,1,1,z]]);
+   hoop(H,accent,0,top+4,z,R*1.12,R,1.35)
+  }
+  function grin(c,depth=.22){
+   tube(H,c,path(18,t=>[(t-.5)*R*1.27,Y-R*.34-R*depth*sin(PI*t),Z+R*(sin(t*PI)*.17-.17)]),R*.052)
+  }
+  switch(id){
+
+  case 'partyhost':
+   crown(H,Y+11,z,18);pair(cream,.24);grin(ink,.41);ruff(B,sy+9,0,36,plum,gold);
+   mantle(B,plum,waist+16,0,22,41,41,gold,16,6);
+   for(let i=0;i<3;i++){let p=[32+i*15,219+sin(i*2)*17,0];ball('balloon',[red,plum,gold][i],...p,13,18,13);wire('balloon',cream,pos.balloon,p,.44,6)}
+   break;
+  case 'dullers':
+   ring(H,ink,0,Y,Z,4,12,2);ball(H,coal,0,Y,Z,4,12,2);eye(H,0,Y+4,Z+2,1.65,cream);
+   ribs(B,0x686573,194,5,18,51,10);
+   many(18,i=>curl(H,soot,[0,Y-7,z],[sin(i)*12,sy-38,z+16],1,.8,4));break;
+  case 'facelings':
+   // Blank porcelain with a broken mould seam and a hanging staff pass.
+   side(s=>tube(H,0x8d6557,[[s*7,Y+9,z+6],[s*9,Y,z+7],[s*6,Y-7,z+8],[0,y,Z-2]],.38));
+   wire(B,red,[-9,sy+3,7],[9,sy+3,7],.9,28);
+   block(B,white,0,sy-29,10,5,7,.6);block(B,red,0,sy-26,11,4,2,.4);break;
+  case 'wallchild':
+   pair(white,.28);mouth(H,0,Y-5,Z,2,3,6);
+   many(33,(i,t)=>{let a=t*tau;spike(H,i%2?ivory:iron,[7*cos(a),Y+8*sin(a),z],[24*cos(a)+7,Y+23*sin(a),z-6],3,3)});
+   many(8,i=>block(B,shade(iron,.8+rnd()),8,sy-i*6,10,9+rnd()*6,2.7,3));break;
+  case 'wretches':
+   hair(0x2e1717,44);pair(cream,.33);mouth(H,0,Y-9,Z,8,10,14);
+   ribs(B,0xb77759,sy-6,sz-3,16,39,7);
+   side(s=>many(5,i=>curl(H,wine,[s*6,Y-10,Z],[s*(8+i),Y-36-rnd()*31,Z+6],1.7,1.45,3)));break;
+  case 'gentleman':
+   hat(ink,21,22);pair(gold);ring(H,brass,-5,Y+1,Z+2,5,5,.66);
+   tube(H,ivory,[[0,Y+1,Z-1],[0,Y-2,Z+9],[0,Y-13,Z+17],[0,Y-21,Z+16]],[6,5,2,.1]);
+   wire(H,brass,[-10,Y,Z],[-11,y-17,z],.38,10);mantle(B,ink,sy+4,0,13,28,34,brass);break;
+  case 'camocrawlers':
+   pair(cream,.32);side(s=>{let b='arm2'+(s>0?'L':'R'),p=pos[b],q=at(p,s*63,-28,12);
+    tube(b,coat,[p,at(p,s*31,-20,6),q],[6,4,2]);digits(b,skin,q,s,1,2);
+    fan(B,0x919058,[s*11,sy,sz],s,21,29,-1,2,3,11);
+    many(6,i=>spike(H,skin,[s*6,Y,z],[s*(10+2*i),Y+18-i*6,z-3],2.2))});break;
+  case 'animations':
+   pair(ink,.29,0);grin(red,.48);hat(ink,19,9);ball(H,red,0,Y-2,Z,3);
+   side(s=>tube(B,red,[[0,sy,10],[s*11,sy+2,10]],[1,7],.25));
+   ring(B,gold,23,92,0,6,6,1.2);ring(B,gold,23,80,0,6,6,1.2);line(B,gold,[6,86,0],[19,86,0],1.8);break;
+  case 'dollface':
+   hair(0x853c1c,21);side(s=>{ball(H,bark,s*5,Y+2,Z,3.3,3.3,1);
+    side(v=>line(H,cream,[s*5-2,Y+2-v*2,Z+1],[s*5+2,Y+2+v*2,Z+1],.42));
+    ball(H,plum,s*9,Y+10,z,5,4,4)});grin(plum);ruff(B,sy+4,0,13,cream,plum);break;
+  case 'husks':
+   mantle(B,0x303758,sy+6,0,13,26,39,ice,9,12);pair(ink,.18,0);
+   tube(H,ink,[[-8,Y-10,Z],[0,Y-5,Z+2],[8,Y-10,Z]],1.6);
+   many(5,i=>hoop(B,iron,0,waist+8*i,0,25+i,17,2.4));break;
+  case 'housekeeper':
+   pair(ice,.38);many(7,i=>curl(H,skin,[i-3,Y-3,Z],[i*4-13,sy-12-rnd()*16,Z],2,1,4));
+   mantle(B,white,waist+7,8,9,54,19,cream);
+   line('broom',bark,[-32,19,11],[-22,160,15],1.6);
+   many(23,i=>spike('broom',ivory,[-32,25,11],[-46+28*rnd(),1,7+rnd()*11],2.2));break;
+  case 'tvheads':
+   block(H,bark,0,Y,z,25,20,17);block(H,soot,0,Y,z+16,23,18,4);
+   block(H,0x557c7c,-3,Y,z+20,17,14,2,1);
+   many(13,i=>line(H,teal,[-19,Y+i*2-12,z+22.2],[13,Y+i*2-12,z+22.2],.41));
+   eye(H,-3,Y,z+23,8,flame);side(s=>{ball(H,iron,18,Y+s*7,z+21,3);line(H,iron,[0,Y+18,z],[s*17,Y+38,z],.66)});break;
+  case 'leggers':
+   pair(red,.37);mouth(H,0,Y-5,Z,5,5,9);
+   many(4,i=>{let b='back'+i,s=i%2?1:-1;
+    tube(b,soot,[pos[b],[s*43,216,-23],[s*(i<2?112:78),i<2?271:201,-40],[s*94,112,i<2?-81:55],[s*71,0,i<2?-77:66]],[8,6,4,2,.2])});break;
+  case 'wraiths':case 'chupavidas':
+   pair(id==='wraiths'?ink:ice,.3);mouth(H,0,Y-8,Z,4,10,7,teal);
+   mantle(B,coat,sy+7,sz,12,34,34,skin,12,20);
+   many(28,(i,t)=>curl('hips',shade(coat,.6+.55*rnd()),[24*sin(t*tau),waist-12,16*cos(t*tau)],[41*sin(t*tau),rnd()*43,-18+28*cos(t*tau)],3,1.4,5));break;
+  case 'partypooper':
+   ball(H,soot,0,Y,z-4,17,18,13);ring(H,ink,0,Y,Z,12,14,2);
+   side(s=>ball(H,ink,s*5,Y+3,Z+.6,1.6,4,1));grin(ink,-.25);
+   side(s=>wire(B,white,[s*6,sy+6,9],[s*7,sy-21,14],.55,4));break;
+  case 'gamemaster':
+   ball(H,ink,0,Y,z,14,14,11);ring(H,gold,0,Y,z+9,12,13,1);
+   for(let b of ['hatL','hatC','hatR']){let s=b==='hatC'?0:b==='hatL'?1:-1,p=[s*32,Y+(s?3:26),s?0:-16];
+    tube(b,s===1?gold:coat,[pos[b],[s*17,Y+30,-3],[s*29,Y+22,-8],p],[9,8,5,.7]);ball(b,gold,...p,4)}
+   ruff(B,sy+7,0,27,gold,plum);break;
+  case 'stalkers':
+   hair(ink,28);many(9,i=>tube(H,soot,[[-9,Y+i*2-8,z+5],[0,Y+i*2-9,Z+.5],[10,Y+i*2-7,z+6]],1.38));
+   eye(H,-4,Y+1,Z+2,3,cream);mantle(B,soot,sy+9,0,8,21,28,iron,9,6);break;
+  case 'shocker':
+   pair(cream,.27);grin(ink);side(s=>{ball(H,iron,s*11,Y,z,4,8,6);
+    many(4,i=>fault(B,accent,[s*7,sy+4,9],[s*(26+i*3),sy-11*i,14],1,3));
+    tube(B,brass,path(49,t=>[s*(21+5*cos(t*tau*9)),sy-42*t,-9+5*sin(t*tau*9)]),1.3)});break;
+  case 'drowners':
+   ball(H,coat,0,Y,z-4,17,18,15);ring(H,coat,0,Y,Z,13,16,3);pair(white,.13);
+   many(8,i=>curl(H,skin,[i-4,Y-3,Z],[i*2-8,Y-24-rnd()*13,Z+3],1.3,.8,2));
+   mantle('hips',coat,waist+6,0,18,52,28,bark,9,6);mantle(B,coat,sy+7,sz,9,16,29,bark);
+   studs(B,iron,[0,sy-12,17],[0,waist+2,10],6,1.36);break;
+  case 'tagalongs':
+   pair(ink,.29,0);mouth(H,0,Y-6,Z,3,6,7);
+   side(s=>{let x=s*24;ball(B,skin,x,sy,sz,8,10,8);eye(B,x,sy,sz+7,4,cream);wire(B,red,[x,sy-7,sz],[0,waist,10],1,11)});break;
+  case 'pirateclark':
+   hair(soot,34);eye(H,7,Y,Z,4,cream);ball(H,ink,-7,Y,Z,6,6,2);ring(H,gold,17,Y-5,z,4,6,1);
+   tube(H,ink,[[-32,Y+24,0],[-18,Y+12,z+11],[0,Y+19,z+16],[18,Y+12,z+11],[32,Y+24,0]],[2,10,15,10,2],.56);
+   plume(H,red,0,Y+23,z,1,35);many(12,i=>braid(H,bark,[i*2-11,Y-7,Z-3],[i-5,sy-30+rnd()*22,Z],1.52));
+   side(s=>fan(B,gold,[s*21,sy+4,sz],s,15,22,-1,1.5,3,13));break;
+  case 'marykline':
+   hair(0x482e25,58);pair(white,.17);grin(wine,-.11);ruff(B,sy+7,0,19,white,bark);
+   wire(B,brass,[-9,sy,9],[9,sy,9],.55,24);ring(B,gold,0,sy-25,11,3,4,1);break;
+  case 'hazmat':
+   ball(H,coat,0,Y,z-3,26,29,23);ball(H,ink,0,Y,z+13,22,21,13);ring(H,iron,0,Y,z+18,21,20,2.3);
+   line(H,ice,[-11,Y+9,z+24],[3,Y+12,z+25],1.2,1);
+   side(s=>{ball(H,iron,s*17,Y-15,z+17,8);ring(H,ink,s*17,Y-15,z+24,6,6,2);
+    block(B,iron,s*11,sy-37,sz-27,10,40,11);wire(B,ink,[s*14,sy,sz-29],[s*31,sy-58,sz+5],3,19)});
+   hoop(B,ink,0,waist+4,0,25,18,4);break;
+  case 'cameraman':
+   block(H,soot,0,Y,z,17,13,16);side(s=>{ball(H,iron,s*9,Y+17,z,10,10,6);ring(H,ink,s*9,Y+17,z+6,8,8,1)});
+   line(H,iron,[0,Y,Z],[0,Y,Z+19],10);eye(H,0,Y,Z+20,8,ice);ball(H,red,12,Y+8,Z+6,2,2,2,3);
+   block('root',ink,0,43,0,28,6,27);
+   side(s=>{let x=s*29;let wheel=path(44,t=>[x,34+33*sin(t*tau),33*cos(t*tau)]);
+    tube('root',ink,wheel,3.5);many(12,i=>line('root',iron,[x,34,0],wheel[i*3],.76));
+    line('root',iron,[x,34,0],[s*22,102,-17],2.3);tube('hips',pants,[[s*11,49,0],[s*13,44,36],[s*13,9,42]],[10,9,6]);block('hips',ink,s*13,7,47,8,6,14)});break;
+  case 'hazmatheadless':
+   pair(ice);ring(H,iron,0,Y,Z,12,13,2);block('root',bark,0,75,74,72,5,46);
+   side(s=>side(v=>block('root',bark,65*s,36,74+v*40,4,36,4)));
+   ball('root',white,0,91,74,13,13,12);ring('root',ink,0,94,84,9,8,1);
+   side(s=>tube('hips',iron,[[s*11,56,0],[s*13,48,36],[s*13,5,38]],[10,9,6]));break;
+  case 'redhead':
+   hair(0xb72c16,45);pair(cream,.24);mouth(H,0,Y-6,Z,9,7,16);
+   many(16,i=>spike(H,red,[0,Y+4,z],[sin(i)*20,Y+20+rnd()*16,z+cos(i)*18],5));break;
+  case 'transporter':
+   hat(ink,28,18);ring(H,gold,0,Y,Z,9,9,1,1);wire(H,gold,[9,Y,Z],[12,Y-44,Z],.52,7);
+   mantle(B,ink,sy+9,0,10,31,36,brass);break;
+  case 'anna':
+   hair(bark,29);pair(white,.28);many(12,i=>curl(H,ink,[(i-6)*.9,Y-5,Z],[sin(i)*22,waist+rnd()*20,22],1.16,1,7));
+   ruff(B,sy+3,0,18,ivory,plum);break;
+  case 'spokeslady':
+   hair(gold,13);ball(H,brass,0,Y+12,z-6,15,8,12);pair(ice,.19);grin(red,.31);
+   wire(H,iron,[12,Y,z],[1,Y-6,Z+3],.72,4);ball(H,ink,0,Y-6,Z+3,2);break;
+  case 'headlesshunter':
+   hoop(B,wine,0,y+4,z,10,7,2);many(13,i=>curl(B,red,[0,y,z],[sin(i)*19,y+12+rnd()*24,z+cos(i)*17],2.5,.56,6));
+   mantle(B,ink,sy+4,0,13,28,31,red,8,8);break;
+  case 'dentists':
+   pair(cream,.17);mouth(H,0,Y-7,Z,11,12,22);ring(H,iron,0,Y+11,Z,6,6,1.5);ball(H,white,0,Y+11,Z,5,5,1,2);
+   side(s=>many(8,i=>spike(B,white,[s*5,sy-6,sz+13],[s*(10+i*2),sy+7-i,sz+15],2)));break;
+  case 'mib':
+   hat(ink,20,9);side(s=>block(H,coal,s*5,Y+1,Z,5.5,3,2));grin(ink,-.15);
+   block('foreR',ink,...at(hands[-1],0,-14,0),15,10,5);break;
+  case 'mother':
+   ring(H,gold,0,Y,z-4,26,26,1,2);many(29,(i,t)=>spike(H,cream,[25*sin(t*tau),Y+25*cos(t*tau),z-4],[34*sin(t*tau),Y+34*cos(t*tau),z-4],1,0,1));
+   side(s=>wing(B,ivory,[s*12,sy,-9],s,65,68,gold));ball(H,plum,0,Y-4,Z,1);break;
+  case 'king':
+   crown(H,Y+10,z,18);pair(flame,.31);mouth(H,0,Y-8,Z,7,4,11);mantle(B,plum,sy+6,0,14,54,51,gold,16,4);
+   wire(B,gold,[-22,sy-14,25],[22,sy-14,25],2,14);break;
+  case 'numbed':
+   many(8,i=>tube(H,i%2?skin:wine,[[-10,Y-2+i*2,z],[0,Y-4+i*2,Z+1],[10,Y+i*2,z]],[2,1.6,2]));
+   mouth(H,0,Y-7,Z,5,4,8);ribs(B,skin,sy-9,sz,15,39,7);break;
+  case 'puzzlemaker':
+   many(27,i=>block(H,[red,teal,gold,blue,white,plum][(i*7+Math.floor(i/4))%6],(i%3-1)*10,Y+(Math.floor(i/3)%3-1)*10,z+(Math.floor(i/9)-1)*10,4.77,4.77,4.77));
+   side(s=>eye(H,s*9,Y,z+15,4,ice));ruff(B,sy+5,0,23,gold,plum);break;
+  case 'scarecrows':
+   hat(bark,33,16);pair(ink,.25,0);grin(wine);
+   many(9,i=>line(H,ink,[i*2-8,Y-9,Z],[i*2-7,Y-4,Z],.52));
+   line(B,bark,[-78,sy,-8],[78,sy,-8],3);side(s=>fan(B,ivory,[22*s,sy,-3],s,31,39,-1.3,.9,2));break;
+  case 'bellhopper':
+   hat(red,13,11);pair(white);mouth(H,0,Y-6,Z,3,4,6);
+   block('foreL',bark,...at(hands[1],6,-17,0),17,13,7);ring('foreL',gold,...at(hands[1],6,-4,0),6,5,1);
+   side(s=>fan(B,gold,[s*14,sy+2,0],s,13,13,-1.5,1.3,1.7));break;
+  default:throw Error('Unfinished costume '+id)
+  }
+ }else switch(id){
+case 'furniturecrab':
   // Run the grain lengthwise on each board, in rest space so it follows the walk.
   for(let i=0;i<P.length;i+=3){
    const x=P[i],y=P[i+1],z=P[i+2],post=y<.582&&abs(x)>.224&&abs(z)>.157;
@@ -1574,271 +1640,316 @@ function finishCreature(d,T) {
    for(let j=0;j<3;j++)C[i+j]=min(255,C[i+j]*f);
   }
   return true;
- case 'greenlight':
-  // Lift shards of plaster off the wall around a forked, luminous fault.
-  many(5,(i,t)=>{let x=13*sin(i*2),y=72+i*29;
-   fault(B,0x65f278,[x,y,6],[x+(i%2?1:-1)*51,y-52,8],1,2.2);
-   many(12,()=>{let u=rnd();spike(B,rnd()<.5?0x725a2b:0xc6b06c,[x+u*35*(i%2?1:-1),y-u*41,1],[x+u*35*(i%2?1:-1)+rnd()*11,y-u*41-10,8+18*rnd()],1+4*rnd(),0,0,.33)})});
-  many(36,()=>ball(B,0x8aff9b,90*rnd()-45,40+170*rnd(),6+30*rnd(),.84,.84,.84,2,6));break;
- case 'growth':
-  scatter(105,(x,y,z,b,n,m,k)=>k>0||m>0,(b,x,y,z,n,m,k)=>{
-   let r=1+5*rnd();ball(b,0x491526,x,y,z,r,r,r,0,8);
-   curl(b,rnd()<.4?0x741d29:0x291423,[x,y,z],[x+n*35, y+m*33+12,z+k*26],r*.6,1.3,5)});
-  many(19,(i,t)=>curl(B,0x281c25,[0,38,0],[130*cos(t*tau),3,118*sin(t*tau)],6,1,15));break;
- case 'redhead':
-  lapels(145,11,12,0x741c2a,0xb75240);
-  mantle('hips',0x5a1722,94,0,16,33,24,0x451826,14,3);
-  side(s=>{many(9,(i,t)=>curl(H,i%2?0xa33721:0x852019,[s*6,166,2],[s*(10+6*t),128+16*t,12],1.4,.44,2.3));
-   ball(B,0x70212a,s*16,141,2,7,5,8)});
-  mouth(H,0,153,13,8,5.3,15);break;
- case 'transporter':
-  mantle(B,0x161620,173,0,12,24,31,0x38313b,14,8);
-  mantle('hips',0x151420,106,0,17,73,29,0x352a37,12,17);
-  side(s=>{tube(H,0x4c3330,[[s*13,198,1],[s*11,195,11],[0,194,14]],1.22);
-   curl(B,0x29252f,[s*18,150,3],[s*39,43,12],2.1,.61,5)});
-  ring(H,gold,0,189,15,4.2,4,.4);braid(H,gold,[4,189,15],[9,172,14],.45);break;
- case 'anna':
-  mantle('hips',0x432239,90,0,18,69,35,0xb9997a,18,5);
-  mantle('hips',0x603448,91,0,20,38,33,0xeac993,14,4);
-  ruff(B,142,0,15,0xd9c5ae,gold);studs(B,pearl,[0,128,11],[0,97,10],9,.8);
-  side(s=>{many(5,(i,t)=>curl(H,0x2a1716,[s*7,156,2],[s*(10+4*t),126+11*t,6],1.2,2,1.4));fault(H,0x4a2923,[s*5,158,9],[s*2,146,13],.28,0)});
-  ball(B,red,0,134,13,2.2,3,1.23);break;
- case 'ducks':
-  // Layered bronze cheek plates, crest, folded feathers.
-  many(14,(i,t)=>spike(H,i%2?red:0x6c2220,[0,38,13-t*9],[0,48+4*sin(t*PI),17-t*22],1.12,1,0,1.4));
-  side(s=>{tube(H,gold,[[s*4,38,15],[s*5,34,16],[s*6,30,14]],[1.6,1.4,.8],.55);
-   fan(B,0xe7dac0,[s*7,21,3],s,9,10,-1.55,1.35,1.53,-13);ball(H,pearl,s*4.9,35,17,.55)});
-  ring(H,gold,0,37,12,6.1,0,.57,0,6);break;
- case 'spokeslady':
-  mantle('hips',0x991322,98,0,17,76,35,0xce6e47,16,1);
-  lapels(146,10,11,0xb52325,pearl);
-  many(18,(i,t)=>ball(B,pearl,11*cos(PI*t),144-11*sin(t*PI),7+6*sin(t*PI),.92,.92,.92,0,8));
-  side(s=>{ball(H,gold,s*10,153,3,1.2);ball(H,white,s*10,149,4,1.7,2.7,1.45);many(5,(i,t)=>coils(H,0xd4a04b,s*(6+i),161+3*sin(i),7,2.5,4,.73,1.6))});
-  for(let i=0;i<6;i++)plume(B,0xbd4d31,-12,139,9,-1,10-i);break;
- case 'chupavidas':
-  mantle(B,0xa4b5b6,179,1,12,59,28,0x759396,16,19);
-  mantle('hips',0x799399,116,0,20,74,34,0x586f74,12,27);
-  side(s=>{tube(H,0xb4d6d2,[[s*9,172,12],[s*12,191,11],[s*6,201,7],[0,214,-5]],[1.2,2,4,1]);
-   many(5,(i,t)=>curl(B,i%2?cold:0x548b99,[s*12,154,4],[s*(24+11*t),74+30*t,16],1.8,1,5,.37))});
-  ring(B,0x7194a1,0,159,16,4.2,5.4,.75);ball(B,cold,0,159,16,2.4,3.6,1.8,1.1);break;
- case 'leechadders':{
-  // Oil-slick spine follows the coil rather than a camera-facing spiral.
-  const hues=[0x4a748c,0x457982,0x555185,0xa46d81,0x8d9661];
-  for(let i=0;i<C.length;i+=3){let q=hues[Math.floor(abs(P[i]*26+P[i+1]*34+P[i+2]*11))%5];
-    for(let j=0;j<3;j++)C[i+j]=C[i+j]*.33+((q>>(16-8*j))&255)*.67}
-  scatter(250,(x,y,z,b,n,m)=>b===B&&m>-.3,(b,x,y,z,n,m,k)=>spike(b,hues[Math.floor(rnd()*5)],[x,y,z],[x+3*n-z*.09,y+2*m-.3,z+3*k+x*.09],1.2,0,.27));
-  mouth(H,-12,79,35,4.6,3.4,9);
-  side(s=>{fan(H,0x614883,[-12+s*5,80,23],s,9,12,-1.13,2.3,1.45,-7);curl(H,red,[-12,78,36],[-12+s*4,73,49],.63,.67,1)});break}
- case 'scramby':
-  many(7,(i,t)=>tube(B,0x24202d,[[-9+t*3,68-i*4,1],[0,64-i*4,6],[9-t*3,68-i*4,1]],.84));
-  side(s=>{many(5,(i,t)=>curl(H,ink,[s*8,89,2],[s*(17+14*t),107-27*t,6],1.1,1,2.8));
-   many(3,(i,t)=>spike(H,0x534655,[s*(3+i*2),80,14],[s*(4+i*2),64+6*t,15],1.3,2))});
-  line(H,0x693839,[-7,79,15],[7,79,15],.7);
-  many(8,i=>line(H,ivory,[i*1.5-6,80,15.8],[i*1.5-5,78,15.8],.21));break;
- case 'elevator':
-  // Art deco doors, brass rails and a real clock face.
-  side(s=>{for(let x of [4,57,67,73])line(B,x===67?iron:gold,[s*x,4,4],[s*x,211,4],x>65?1.86:.69);
-   for(let i=0;i<6;i++)tube(B,i%2?gold:iron,[[s*5,149-i*13,4],[s*35,179-i*13,4],[s*56,179-i*13,4]],.58);
-   for(let y of [9,15,204])line(B,gold,[s*4,y,4],[s*56,y,4],.83)});
-  ring(H,bark,0,229,18,16.7,16.7,1.24);ball(H,0x302d29,0,229,18,15.8,15.8,1);
-  many(12,(i,t)=>line(H,pearl,[11*cos(t*tau),229+11*sin(t*tau),19.5],[14*cos(t*tau),229+14*sin(t*tau),19.5],.72,.42));
-  line(H,red,[0,229,20],[9,238,20],1);ball(H,gold,0,229,20,1.9);break;
- case 'headlesshunter':
-  lapels(159,11,13,0x242028,0x756254);ruff(B,166,0,13,0x735451,0x362427);
-  ring(B,0x371317,0,165,0,8,0,1.9,0,8);
-  many(9,(i,t)=>curl(B,i%2?wine:0x794038,[5*cos(t*tau),164,5*sin(t*tau)],[18*cos(t*tau),174+16*sin(i),17*sin(t*tau)],1.2,.64,3));
-  tube(B,gold,path(14,t=>[14*t,122-8*sin(PI*t),13-6*t]),.43);ring(B,gold,11,121,10,2,2,.35);break;
- case 'dentists':
-  scatter(56,(x,y,z,b,n,m,k)=>k>.4&&y>60,(b,x,y,z,n,m,k)=>{let r=.62+rnd()*.87;
-   ball(b,0x923742,x,y,z,r*1.5,r*1.3,r);spike(b,ivory,[x,y,z],[x+4*n,y+5*m-2,z+4*k],r,1)});
-  ruff(B,148,10,15,0x953940,0x682835);
-  side(s=>many(8,(i,t)=>spike(B,ivory,[s*(5+12*t),145-3*t,11],[s*(7+20*t),156-6*t,19],1.7,1.8)));
-  mouth(H,0,155,30,6,4,11);break;
- case 'ballexe':
-  // Molded headset, flush visor trim and a flexible status light.
-  side(s=>{ball(H,ink,s*28,132,0,6,13,12);ball(H,0x61a7c8,s*31,132,0,5,10,10);
-   many(3,i=>line(H,ink,[s*(29+i*2),128,9],[s*(29+i*2),137,9],.56));
-   line(H,cold,[s*20,136,22],[s*19,141,21],.65,1)});
-  tube(H,0x284568,path(24,t=>[30*cos(PI*t),130+32*sin(PI*t),0]),1.81);
-  tube(H,0x4e869f,path(30,t=>[18*cos(t*tau),134+12*sin(t*tau),25-2*cos(t*tau)]),.83);
-  studs(H,blue,[-4,112,24],[4,112,24],3,1);break;
- case 'snatcher':
-  // Lure flower. Overlapping petals have raised midribs, shorter barbed bracts below.
-  many(13,(i,t)=>{let x=cos(t*tau),y=sin(t*tau),p=[x*12,162+y*12,10],q=[x*44,162+y*45,15+9*sin(i)];
-   spike(H,i%2?0x8c172d:0x531123,p,q,10,-8,0,.36);
-   tube(H,0xc04d40,[p,[x*29,162+y*29,9],q],[.5,.97,.16])});
-  mouth(H,0,162,19,17,20,16);
-  side(s=>{many(7,(i,t)=>spike(B,0x632033,[0,10+i*9,1],[s*(24+9*t),48+9*i,9],5.6,6,0,.28));
-   curl(H,wine,[0,146,9],[s*51,94,30],3.2,1.4,10)});break;
- case 'mib':
-  lapels(156,10,13,0x1c1e26,0x4c535a);
-  side(s=>{ball(H,0x0e1118,s*4.5,173,13,4.3,2.36,1.5);
-   line(H,0x76838d,[s*2,174,14.6],[s*6,174.6,14.2],.27)});
-  tube(H,iron,[[8,172,11],[11,172,3],[11,168,1]],.38);
-  curl(H,0xc4b997,[10,169,1],[8,150,0],.55,5,1);
-  line(B,iron,[7,142,12],[13,142,11],.53);ring(B,gold,11,138,12,1.72,2,.48);break;
- case 'reviooks':
-  fur(0x5a3828,310,10,1.45,(x,y,z,b)=>b!=='head'&&y>32);
-  side(s=>{let b=s>0?'armL':'armR';
-   many(4,(i,t)=>spike(b,ivory,[s*(43+11*t),13,78],[s*(38+21*t),1,101],2.8,4));
-   fan(H,0x472a24,[s*12,83,66],s,8,20,-.5,1.23,3.3,-5);
-   spike(H,ivory,[s*8,72,80],[s*14,54,97],3.9,4)});
-  many(5,(i,t)=>eye(H,(i-2)*5,84+3*sin(PI*t),81-abs(i-2)*1.6,2.16,0xf8af48,.62));break;
- case 'mother':
-  // Veiled outline. A thin double aureole appears through the translucent hair.
-  for(let r of [21,24])ring(H,r===21?0xf8d4c5:0xc6a6b6,0,178,-7,r,r,.55,.83);
-  many(21,(i,t)=>spike(H,0xf9ddbc,[23*cos(t*tau),178+23*sin(t*tau),-7],[31*cos(t*tau),178+31*sin(t*tau),-7],.62,0,.7));
-  side(s=>many(10,(i,t)=>curl(B,i%2?0xffeacb:0xd8c7df,[s*15,153,0],[s*(31+43*t),34+58*t,-6],1.78,.59,7,.28)));
-  tube(B,0xf4d7d3,path(32,t=>[16*cos(t*tau),111+2*sin(t*tau),14*sin(t*tau)]),1.73);
-  side(s=>braid(B,0xd8bdaf,[s*12,154,4],[0,112,15],.96));
-  mantle('hips',0xd9bed1,112,0,25,96,47,0xf4d7d3,16,12);break;
- case 'king':
-  mantle(B,0x55453d,193,2,17,36,35,0xa58955,15,7);
-  ring(H,gold,0,212,5,15,0,1.9,0,15);
-  many(9,(i,t)=>{let x=cos(t*tau),z=sin(t*tau);spike(H,0xb7954d,[x*15,211,5+15*z],[x*20,228+i%3*5,5+20*z],4.6);ball(H,0x702413,15*x,216,5+15*z,1.8)});
-  side(s=>{fault(H,0x2d2721,[s*9,207,12],[s*4,192,19],.61,0);many(4,i=>braid(B,0x937244,[s*21,181-3*i,16],[0,159-2*i,25],.76))});
-  ring(B,gold,0,161,26,5,5,.97);ball(B,wine,0,161,26,4,4,2);break;
- case 'memorywyrm':
-  // Inward spiral of teeth and articulated radial flanges.
-  ball(H,0x200e15,0,192,73,32,29,5);
-  for(let j=0;j<3;j++)many(25-5*j,(i,t)=>{let x=cos(t*tau+j),y=sin(t*tau+j),r=36-8*j;
-   spike(H,i%3?ivory:0xb58467,[r*x,192+y*r,72+j*3],[(r-11)*x-3*y,192+y*(r-11)+3*x,83+j*2],r*.12,7)});
-  ring(H,0x773c30,0,192,72,37,36,3.3);
-  side(s=>many(8,(i,t)=>spike(B,0x91614d,[s*(49-13*t),12+20*i,2],[s*(76-13*t),38+20*i,4],8,5,.0,.48)));break;
- case 'livingsheds':
-  side(s=>{many(4,i=>{let b='l'+((s>0?0:4)+i),p=[s*24,36,12-i*5+(1.5-i)*8];
-   tube(b,0xa26f34,[[s*6,22,12-5*i],p,[s*(37-i*2),1,p[2]+6]],[1.2,.78,.12]);
-   many(4,(j,t)=>spike(b,ivory,[s*(6+18*t),22+14*t,12-i*5+(1.5-i)*8*t],[s*(7+19*t),26+15*t,12-i*5+(1.5-i)*8*t],.35))});
-   spike(H,0xa97537,[s*4,20,14],[s*3,13,24],1.6,2)});
-  fur(0xe6b467,70,2,.33,(x,y,z,b)=>b===B);break;
- case 'numbed':
-  // A collapsed blindfold, crossed wrappings and exposed cords. No eyes.
-  many(5,(i,t)=>tube(H,i%2?0x5c2620:0x8a5443,[[-8,166-i,23],[-5,165-i,31],[2,164-i,35],[9,161-i,25]],1.09,.55));
-  side(s=>{many(6,(i,t)=>tube(B,i%2?0x692521:0x9b4432,[[s*15,144-i*6,13],[s*9,141-i*6,22-i],[0,127-i*4,22-i]],[1.31,1.22,.51]));
-   curl(H,bark,[s*7,163,25],[s*15,131,20],.86,1.1,3)});
-  many(3,i=>tube(B,0x63352e,[[-16,127+3*i,12],[0,115+3*i,21],[14,102+3*i,8]],1.55,.4));break;
- case 'xmastree':
-  // Shingled boughs, needles and bulbs follow the conical profile.
-  for(let j=0;j<P.length;j+=3){
-   let y=P[j+1]*100,r=Math.hypot(P[j],P[j+2])*100;
-   if(y<22){let k=min(1,12/(r+.01));P[j]*=k;P[j+2]*=k}
-   else if(y<166){let k=min(1,(72-.365*y)/(r+.01));P[j]*=k;P[j+2]*=k}
+ case 'skinstealer':
+  // Keep Second Shift's mask. Pull the loose side into a second, irregular seam.
+  side(s=>{many(7,(i,t)=>{let x=s*(10+4*t),y=221-15*t,z=36-5*t;
+    spike(H,i%2?0xb18757:0x7c5037,[x*.76,y+1,z-5],[x,y-4,z+1],1.25,1)});
+   for(let i=0;i<4;i++)curl(H,0x231714,[s*11,228,23],[s*(13+i),195-i*3,29+i],.67,.45,1.5)});
+  braid(B,bark,[-20,189,17],[-4,158,25],1);studs(B,ivory,[-17,183,21],[-5,159,26],9,.57);
+  fur(0x382b25,60,7,.66,(x,y,z,b)=>b==='head'&&x<-8&&y>224);break;
+
+ case 'hound':{
+  loft(B,0x513c3b,[[46,7,20,-3],[57,17,42,-2],[73,21,51,0],[87,26,39,7],[101,13,20,16],[106,4,6,20]],.97,.044);
+  ribs(B,0x9e7060,87,17,23,33,7);
+  side(s=>{
+   let a='arm'+(s>0?'L':'R'),f=a.replace('arm','fore'),l=a.replace('arm','leg'),k=a.replace('arm','shin');
+   limb(a,0x734b43,pos[a],pos[f],11,6);let p=[s*37,7,73];
+   limb(f,0x95685d,pos[f],p,7,4);ball(f,bark,...p,8,5,11);
+   many(5,i=>spike(f,ivory,at(p,i*3-6,1,5),at(p,i*4-8,-6,20),1.8));
+   limb(l,bark,pos[l],pos[k],13,7);tube(k,0x654741,[pos[k],[s*21,18,-53],[s*21,4,-41],[s*21,3,-29]],[7,4,4,3]);
+   eye(H,s*9,84,65,5,cream);spike(H,ink,[s*13,90,47],[s*27,114,35],7)
+  });
+  ball(H,0x402a29,0,78,48,20,25,21);mouth(H,0,68,68,13,17,21);
+  many(115,(i,t)=>{let a=.71+t*4.86,x=sin(a),v=cos(a);
+   tube(H,shade(0x2b2027,.58+rnd()),[[0,99,45],[x*19,96,48+v*23],[x*23,69,48+v*25],[x*26+3*sin(i),18+38*rnd(),51+v*26]],[2,3.3,2,.08],.55)});break}
+ case 'smiler':
+  side(s=>{
+   tube(H,white,[[s*4,223,19],[s*9,225,20],[s*14,228,18],[s*17,231,16]],[.3,4.2,2,.06],.39,3);
+   many(4,i=>spike(H,white,[s*10,225,20],[s*(12+i),231+i,19],.53,0,2))
+  });
+  many(33,(i,t)=>{let u=2*t-1,y=215+9*u*u,z=22-7*u*u;
+   spike(H,white,[u*24,y,z],[u*23,y-6*(1-u*u)-1-rnd()*2,z+1],1.05,0,3);
+   spike(H,white,[u*24,y-9*(1-u*u),z],[u*24,y-3*(1-u*u),z+.7],.91,0,2)});break;
+ case 'deathmoths':case 'miniMoth':{
+  let k=id==='miniMoth'?.42:1,start=extra.position.length;
+  tube(B,bark,[[0,0,-40],[0,-1,-21],[0,0,4],[0,3,15]],[.5,7,10,6]);
+  many(8,i=>ball(B,i%2?bark:brass,0,0,-4*i,8-i*.62,8-i*.62,3));
+  ball(B,soot,0,3,14,8,8,8);mouth(B,0,1,22,5,5,9);
+  side(s=>{let b=s>0?'wingL':'wingR';
+   wing(b,0x9c6542,[s*5,2,0],s,54,39,cream);
+   ball(b,ink,s*29,5,-4,9,8,4);eye(b,s*29,5,0,6,0xffab38);
+   eye(B,s*5,6,20,3,red);tube(B,brass,[[s*4,8,14],[s*12,21,17],[s*22,28,14]],[1.4,.8,.04]);
+   many(3,i=>tube(B,iron,[[s*3,0,6-i*5],[s*13,-6,11-i*6],[s*10,-18,20-i*7]],[1.6,1,.2]))});
+  for(let i=start;i<extra.position.length;i++)extra.position[i]*=k;break}
+ case 'jerry':
+  tube(B,0x185fd4,[[0,-17,-38],[0,-6,-19],[0,-3,1],[0,5,12]],[3,10,13,9]);
+  many(11,i=>spike(B,i%2?blue:0x2246cc,[0,-2,-12],[(i-5)*3,-26+rnd()*9,-61+rnd()*9],5));
+  ball(H,0x176aca,0,8,17,12,13,12);
+  side(s=>{let b=s>0?'wingL':'wingR';wing(b,0x2062dd,[s*7,3,2],s,55,27,ice);
+   ball(H,cream,s*8,8,24,5,6,3);eye(H,s*8,10,26,3,white);fan(H,blue,[0,17,14],s,7,14,.63,1,2,-10)});
+  tube(H,soot,[[0,9,25],[0,8,32],[0,4,37],[0,-5,34]],[6,6,4,.2]);
+  ball(H,iron,0,0,28,5,5,6);break;
+ case 'clump':
+  ball(B,0x81413a,0,74,0,40,41,42);mouth(B,0,74,43,21,22,21);
+  many(21,(i,t)=>{let a=t*tau,r=65+32*rnd(),s=sin(a),v=cos(a),z=sin(i*7)*36;
+   let p=[s*28,74+v*28,z*.49],q=[s*51+v*21,74+v*55-s*21,z],end=[r*s,max(13,74+r*v),z+20];
+   let c=shade(0xc2886b,.71+.44*rnd());limb(B,c,p,q,10,6);limb(B,c,q,end,7,4);digits(B,c,end,s<0?-1:1,1.16,2)});break;
+ case 'bursters':case 'crawlers':{
+  let big=id==='bursters',c=big?0xb9a279:0x50332c,y=big?51:27;
+  tube(B,c,[[0,y,-53],[0,y+4,-27],[0,y,2],[0,y,31]],[7,23,19,13],1,0,20);
+  ball(H,shade(c,.77),0,37,35,16,17,17);mouth(H,0,32,50,12,14,16);
+  side(s=>{eye(H,s*9,44,48,4,flame);let a=s>0?'armL':'armR',k=big?a.replace('arm','leg'):a.replace('arm','fore');
+   if(big){for(let b of [a,k]){let p=pos[b];tube(b,c,[p,at(p,s*14,-22,8),[s*27,4,p[2]],[s*27,2,p[2]+18]],[9,7,4,2])}}
+   else{limb(a,c,pos[a],pos[k],8,5);limb(k,c,pos[k],[s*42,5,90],6,3);many(5,i=>spike(k,ivory,[42*s,5,89],[s*(37+i*3),1,107],1.5))}});
+  many(24,i=>{let x=rnd()*29-14,z=rnd()*51-38,r=3+rnd()*6,b=big?'pods':B;
+   line(b,ivory,[x,y+8,z],[x,y+26+r,z],2);ball(b,big?0xd3bd42:white,x,y+25+r,z,r,r*.67,r,.25);
+   ball(b,bark,x,y+26+1.5*r,z,r*.45,r*.19,r*.45)});break}
+ case 'deathrats':
+  ball('root',0x65423a,0,7,-5,9,7,16);ball(H,bark,0,7,10,7,6,9);
+  tube('root',0x996256,[[0,6,-16],[-6,2,-29],[-17,3,-34],[-13,2,-48]],[1.7,1.2,.8,.02]);
+  side(s=>{ball(H,plum,s*6,12,7,4,5,2);eye(H,s*4,8,16,3,flame);
+   for(let z of [-12,4])tube('root',bark,[[s*5,6,z],[s*8,1,z],[s*9,1,z+5]],[2,1.3,.5]);
+   many(7,i=>line(H,ivory,[s*3,6,18],[s*18,1+i*1.7,19+i],.11));
+   spike(H,cream,[s,6,19],[s,2,21],1)});break;
+ case 'wranglers':
+  tube(B,0x703333,path(24,t=>[14*sin(t*7),198*t,-21*t]),path(24,t=>24+7*sin(t*12)),1,0,22);
+  many(11,i=>hoop(B,i%2?iron:ivory,14*sin(i*.67),i*18,-i*2,32,34,5));
+  ball(H,ivory,8,217,-20,34,32,36);side(s=>eye(H,8+s*13,224,12,10,cream));mouth(H,8,205,14,20,10,21);break;
+ case 'watch':
+  ball(H,0xeee1c2,0,160,0,61,60,61,0,40);eye('pupil',0,160,55,36,brass);
+  many(86,(i,t)=>{let a=t*tau,x=cos(a),y=sin(a);
+   tube(H,wine,[[39*x,160+39*y,46],[54*x,160+54*y,29],[61*x,160+61*y,1],[50*x,160+50*y,-43],[32*x,154+32*y,-94]],[.39,.77,1.33,2,.06]);
+   line('pupil',i%3?cream:bark,[19*x,160+19*y,85],[30*x,160+30*y,78],.56)});break;
+ case 'screameater':
+  mantle(B,0x291e35,154,0,13,84,47,plum,12,45);
+  ring(H,0x372a45,0,190,8,37,48,12);ball(H,coal,0,190,8,36,48,23);
+  many(25,(i,t)=>{let x=sin(t*tau)*31;
+   curl(H,i%2?plum:iron,[x,181+24*cos(t*tau),18],[x*1.5,59+rnd()*83,51],5,1.2,9)});
+  mouth(H,0,193,31,16,27,18);break;
+ case 'balloons':
+  loft(H,0x286eaa,[[1,2,2],[6,5,5],[21,21,20],[37,26,24],[49,21,21],[56,12,12],[59,1,1]],1,.021);
+  many(9,i=>curl(H,blue,[0,4,0],[sin(i)*21,-93+rnd()*48,cos(i)*21],1.33,1.5,5));
+  side(s=>line(H,ice,[s*9,26,22],[s*12,43,20],1.1,1));break;
+ case 'nightstalker':case 'scramby':case 'livingsheds':case 'mangled':{
+  let tiny=id==='livingsheds',tall=id==='mangled',dark=id==='nightstalker',k=tiny?.26:tall?1.25:dark?1:.68,y=pos[B][1],c=tiny?gold:tall?bark:soot;
+  ball(B,c,0,y,-12*k,25*k,25*k,47*k);
+  for(let b of bones.filter(b=>/^(leg|l)\d$/.test(b))){
+   let p=pos[b],s=Math.sign(p[0])||1,j=+b.slice(-1)%4,h=(1.5-j)*43*k;
+   let knee=[s*(71+9*j)*k,y+(49-j*8)*k,h],foot=[s*(113-j*11)*k,1,h*1.26];
+   tube(b,c,[p,knee,mix(knee,foot,.74),foot],[7*k,4*k,2*k,.2]);ball(b,shade(c,1.9),...knee,5*k)
   }
-  many(7,(i,t)=>{let y=25+24*i,r=82-i*10,b=i>4?H:B;
-   many(26,(j,v)=>{let x=cos(v*tau+i*.53),z=sin(v*tau+i*.53);
-    spike(b,j%3?0x265839:0x487549,[x*r*.32,y+29,z*r*.44],[x*r,y-8+5*sin(j),z*r],r*.246,2,0,.65);
-    if(j%3===1)ball(b,[0xd63124,0x3378cc,gold][(i+j)%3],x*(r-3),y-6,z*(r-3),3,3.4,3,1.38,8)
-   })});
-  many(5,(i,t)=>spike(H,0xffd052,[0,191,0],[14*sin(t*tau),191+14*cos(t*tau),0],5.1,0,1.5));
-  fur(0x397741,270,9,1.2,(x,y,z)=>y>20&&y<163);break;
- case 'mangled':
-  many(16,(i,t)=>{let q=t*tau,x=cos(q),z=sin(q);
-   curl(B,0x392628,[16*x,156,16*z],[73*x,12,76*z],6.6,.71,6);
-   tube(H,i%3?0x23191c:0x43312b,[[16*x,211,16*z],[28*x,250,27*z],[67*x,273+32*sin(i),59*z],[87*x,255+41*sin(i),75*z]],[7.3,4.5,2.61,.11])});
-  scatter(65,(x,y,z,b)=>b===B&&y>62,(b,x,y,z,n,m,k)=>spike(b,0x49352a,[x,y,z],[x+13*n,y+19,z+13*k],3.7,1));
-  many(3,i=>mouth(B,11*sin(i*4),105+i*41,33,8,12,8));break;
- case 'puzzlemaker':
-  ruff(B,125,1,17,pearl,0x743f24);mantle('hips',0x37317b,83,1,12,14,18,gold,8,4);
-  many(4,i=>many(3,j=>{
-   let x=(j-1)*6,y=114-i*7,c=[0x2963a2,red,0xffba2c,0x3b746d][(i+j*3)%4];
-   line(B,c,[x-2.65,y,11],[x+2.65,y,11],3);
-   ball(B,c,x,y+3.45,13,1.54,1.54,.7,0,8)
-  }));
-  side(s=>{curl(H,s>0?gold:0x4bacbe,[s*6,141,1],[s*20,128,4],2.21,.62,4);ball(H,gold,s*20,127,4,2.17)});break;
- case 'chronowisp':
-  // The two clock hands and the escaped pendulum share the floating face rig.
-  ring(H,gold,0,140,15,28,28,1.43,.35);ring(H,0x526477,0,140,17,24,24,.56);
-  many(60,(i,t)=>{let x=cos(tau*t),y=sin(tau*t),r=i%5?24:21;line(H,i%5?blue:gold,[r*x,140+r*y,19],[26*x,140+26*y,19],i%5?.21:.68)});
-  line(H,ink,[0,140,22],[12,153,22],1.15);line(H,ink,[0,140,22],[-4,119,22],.88);ball(H,gold,0,140,23,2.61);
-  side(s=>curl(B,cold,[s*9,115,1],[s*27,47,14],2.5,1.35,7,.85));
-  line(B,gold,[0,116,10],[8,73,12],.61);ball(B,gold,8,73,12,4.75);break;
- case 'snail':
-  side(s=>{
-   let curve=path(82,t=>[s*sqrt(max(0,225-196*t*t)),17+14*t*sin(14*t),-5+14*t*cos(14*t)]);
-   tube(B,0x975419,curve,.81);tube(B,0xf5cd55,curve.map(([x,y,z])=>[x+.33*s,y+.5,z]),.29);
-   eye(H,s*4.15,28,24,1.56,0xb46b21,.31);
-   curl(H,0xd89e22,[s*3,8,24],[s*9,13,33],.55,.45,1)});
-  many(13,(i,t)=>tube(B,i%2?0xc28519:0xeeb837,path(12,u=>{let v=u*PI;return [15.1*cos(v),17+15.1*sin(v)*cos(t*tau),-5+15.1*sin(v)*sin(t*tau)]}),.23));
-  scatter(40,(x,y,z,b)=>b===H&&y<13,(b,x,y,z)=>ball(b,0xfada51,x,y,z,.31,.33,.29,0,6));break;
- case 'realitybugs':
-  // Each fragment has a tiny three-channel afterimage and splayed legs.
-  scatter(67,()=>true,(b,x,y,z)=>{
-   let r=1+2*rnd(),k=rnd()*6;ball(b,ink,x,y,z,r*1.65,r,r,0,7);
-   many(3,i=>{let c=[0xf54939,0x4eff99,0x5c6bff][i];
-    line(b,c,[x-r,y+i*.57,z+r],[x+r+2*i+k,y+i*.57,z+r],.25,.93);
-    side(s=>tube(b,iron,[[x,y,z],[x+s*r*1.2,y+r,z+i],[x+s*r*2,y-r,z+i]],[.3,.18,.06]))})
-  });break;
- case 'tgochi':
-  // Mushroom keys, speaker holes and keychain.
-  for(let s of [-1,1]){
-   line(H,0x773961,[s*14,115,10],[s*14,139,10],1.12);
-   line(H,0x773961,[-14,127+12*s,10],[14,127+12*s,10],1.12);
-   many(3,i=>ball(H,0x4c1d42,s*17,127+i*2.25,7.5,.52)) }
-  many(3,i=>ring(H,0x723a5e,(i-1)*8,107,9,2.81,2.81,.52));
-  many(6,i=>ring(H,i%2?gold:ivory,12+3.4*i,148+i*2.7,1,i%2?2.7:1.68,3.3,.58));
-  ring(H,gold,36,167,1,7,7,.94);break;
- case 'bonethief':
-  scatter(52,(x,y,z,b,n,m)=>b===B&&y>30&&m>-.5,(b,x,y,z,n,m,k)=>{
-   let p=[x+22*n,y+22*m,z+22*k];line(b,ivory,[x,y,z],p,2.1);side(s=>ball(b,ivory,p[0]+s*1.6,p[1],p[2],2.31,2.93,2.24,0,8))});
-  side(s=>{many(7,(i,t)=>tube(B,0xc8ae73,[[s*46,133-12*i,27],[s*39,132-12*i,52],[s*11,118-10*i,64]],[3,3.9,1.1]));
-   spike(H,ivory,[s*21,184,29],[s*39,218,45],6,5)});
-  ring(H,0x8d6530,0,174,54,25,24,3.2);break;
- case 'scarecrows':
-  mantle(B,0x663429,163,0,11,25,28,bark,12,14);
-  mantle('hips',0x57392c,101,0,14,24,18,0x362521,10,24);
-  side(s=>{fan(H,0xc09a54,[s*8,175,3],s,20,19,-1.19,1.8,1.1,-2);
-   fan(B,0x9f743a,[s*18,146,4],s,12,16,-1.42,1,.87);
-   braid(B,0xa67c43,[s*6,161,11],[s*9,117,14],.77);
-   fault(H,0x765a46,[s*5,187,21],[s*1,176,22],.26,0)});
-  many(7,i=>line(H,ink,[i-3,175,21.5],[i-2,172,22],.32));break;
- case 'centipede':
-  // Long paired hooked legs emerge from each segment.
-  many(12,(i,t)=>{let x=8*sin(t*5),y=12+max(0,t-.6)*140,z=-80+130*t;
-   side(s=>{let p=[x+s*8,y,z],k=[x+s*(27+9*t),y+11,z+5];
-    tube(B,0x362124,[p,k,[x+s*(35+8*t),y-2,z+12],[x+s*32,y-11,z+19]],[2.7,1.8,.94,.09]);
-    ball(B,0x714338,...k,1.95,2,1.85,0,8)})});
-  side(s=>{curl(H,bark,[-8+s*6,82,47],[-8+s*24,107,59],1.08,.62,5);
-   many(9,(i,t)=>curl(H,0x211518,[-8+s*7,80,52],[-8+s*(12+9*t),39+9*t,56],.96,.85,3))});break;
- case 'bellhopper':
-  side(s=>{
-   ball(B,0x70232b,s*15,138,1,7,3,8);many(7,(i,t)=>line(B,gold,[s*(11+10*t),139,7],[s*(12+10*t),131,8],.5));
-   studs(B,gold,[s*6,136,12],[s*6,102,11],6,.97);
-   many(5,i=>tube(B,0xcf9134,path(12,t=>[s*7*t,133-i*6-2*cos(t*PI),13.52-t]),.35))});
-  ring(H,gold,0,170,1,9,0,.94,0,9);ball(H,pearl,0,173,10,1.77,2.16,.67);fault(H,bark,[4,165,13],[-3,153,15],.31,0);break;
- case 'cuddlemare':
-  // Mismatched stuffed heads, stitched ears and tufted matted fabric.
-  side(s=>{let x=s*22,y=s>0?69:85,c=s>0?0x859597:0xb68578;
-   ball(B,c,x,y,18,13,12,11);side(q=>{ball(B,c,x+q*8,y+10,18,5);ball(B,ink,x+q*5,y+1,28,2.3,2.3,1.5);
-    side(i=>line(B,ivory,[x+q*5-1,y+1+i,30],[x+q*5+1,y+1-i,30],.24))});
-   ball(B,ivory,x,y-4,28,4,3,2);ball(B,ink,x,y-3,30,1.71)});
-  fur(0xb6987c,330,4,.95,(x,y,z,b)=>b!==H||y>124);
-  many(11,i=>line(H,bark,[-12+i*2,124-i*.6,25],[-10+i*2,121-i*.6,26],.49));break;
- case 'frostboars':
-  fur(0xe4e6d8,525,11,1.58,(x,y,z,b)=>y>20&&(b!==H||z<59));
-  side(s=>{eye(H,s*8,53,61,2.7,0xb7231d,1.26);spike(H,ivory,[s*7,35,66],[s*21,59,82],4.7,7);
-   fan(H,0xb6cddd,[s*11,56,47],s,9,17,.36,1.21,2.15,-3);
-   ball(H,0x39444b,s*3,38,77,1.8,2.23,1.02)});
-  many(14,(i,t)=>spike(B,i%2?0x91bad1:white,[0,68,23-63*t],[0,80+12*sin(t*PI),13-61*t],3.5,1,0,1.7));break;
- case 'junkhunk':
-  // A battered sedan: stamped metal grille, cracked safety glass, hubcaps and an exposed engine.
-  for(let y of [44,69])line(H,iron,[-26,y,146],[26,y,146],1.6);
-  many(19,(i,t)=>line(H,i%3?0x29282a:0x74513c,[i*2.74-25,45,146],[i*2.74-25,69,146],1.09));
-  side(s=>{ring(H,iron,s*38,62,147,11,11,1.6);ring(H,s<0?ivory:0x7a3d26,s*38,62,147,9.6,9.6,.79);
-   line(B,iron,[s*49,78,32],[s*70,93,40],1.29);ball(B,0x303737,s*72,94,42,7,4,3);
-   line(B,0x33312c,[s*46,78,43],[s*9,91,47],.82);
-   for(let z of [-95,95])tube(B,iron,path(22,t=>[s*66,24+19*cos(t*tau),z+19*sin(t*tau)]),2.2);
-   line(B,0x303534,[s*53,111,38],[s*53,77,51],2.4)});
-  many(7,(i,t)=>fault(B,0x96aaa5,[-18,99,48],[-18+19*cos(t*tau),99+11*sin(t*tau),48],.33,0));
-  many(4,i=>tube(H,i%2?iron:bark,[[i*6-10,72,94],[i*6-10,88,94],[i*6-10,91,107]],2.59));break;
- case 'dullerArm':
-  side(s=>{many(4,(i,t)=>tube('arm',i%2?0x363037:0x686160,[[s*2,0,4],[s*3,s*(t-.5)*5,47],[s*2,s*(t-.5)*4,97]],[.34,.48,.22]));
-   many(6,(i,t)=>spike('arm',0x41393b,[s*2,0,20+11*i],[s*5,-1,14+11*i],.68))});
-  fur(0x473c38,23,2,.3,(x,y,z,b)=>b==='hand');break;
+  if(tall){
+   tube(B,bark,[[0,127,0],[-13,182,0],[0,239,10]],[26,17,27]);many(23,(i,t)=>{let a=t*tau;
+    spike(H,bark,[0,208,7],[sin(a)*61,239+rnd()*57,cos(a)*48],9,6);eye(B,16*sin(a),139+86*t,21,5,cream)});
+   mouth(H,0,223,34,19,33,18)
+  }else{
+   let p=dark?[0,100,33]:pos.head;ball(H,c,...p,21*k,22*k,21*k);
+   for(let i=0;i<(dark?8:2);i++)eye(H,(i%2?1:-1)*(7+4*sin(i))*k,p[1]+(9-6*Math.floor(i/2))*k,p[2]+18*k,5*k,dark?red:white);
+   mouth(H,0,p[1]-10*k,p[2]+20*k,9*k,10*k,9);
+   if(!dark&&!tiny)limb(B,ink,pos.torso,p,10,9)
+  }break}
+
+ case 'windows':
+  block('root',0x709491,0,150,-7,62,67,2,1);
+  ball('root',0xffde8c,29,178,-3,16,16,1,2);
+  for(let y of [83,150,217])block('root',bark,0,y,3,66,4,6);
+  for(let x of [-61,0,61])block('root',bark,x,150,3,4,70,6);
+  many(7,i=>block('root',ivory,0,212-i*4,11,64,1,4));
+  ball(H,ink,-12,158,6,12,15,8);eye(H,-12,158,14,5,white);
+  tube(H,ink,[[-8,88,1],[-9,126,4],[-12,150,7]],[15,19,7]);
+  tube(H,ink,[[-10,138,6],[23,123,36],[27,141,74]],[9,7,4]);digits(H,ink,[27,141,74],1,1.6,3);break;
+ case 'mimic':{
+  side(s=>{block('root',bark,s*50,110,0,6,112,10);
+   many(14,i=>spike('root',ivory,[s*44,8+i*15,3],[s*(13+rnd()*15),i*15,19],3.5,3))});
+  block('root',bark,0,220,0,56,6,9);block('root',plum,0,109,-21,46,109,4);
+  mouth('root',0,106,-13,41,99,22);
+  let door=(x,y,z)=>[-45+.87*x-.49*z,y,.49*x+.87*z];
+  many(11,i=>{let x=3+i*7.5;line(H,shade(bark,.93+rnd()*.56),door(x,2,0),door(x,214,0),5.2)});
+  for(let y of [5,84,189,210])line(H,brass,door(2,y,5),door(79,y,5),2);
+  for(let x of [5,76])line(H,brass,door(x,3,5),door(x,214,5),2);
+  eye(H,...door(43,152,7),12,cream);ball(H,gold,...door(72,95,10),6);
+  side(s=>curl('root',wine,[s*44,10,0],[s*83,4,67],5,1,12));break}
  case 'mimicTeeth':
-  side(s=>{many(12,(i,t)=>spike('root',0xd9bc8f,[1,11+i*17,s*72],[4,8+i*17,s*(55+5*sin(i))],2.18,2));
-   tube('root',wine,path(21,t=>[2,5+210*t,s*(70+sin(t*34)*2)]),1.7)});
-  many(12,(i,t)=>spike('root',ivory,[0,216,-60+i*11],[3,199-7*rnd(),-60+i*11],1.82,3));break;
- default:return false
+  side(s=>{line('root',wine,[0,0,s*72],[0,219,s*72],5);
+   many(17,i=>spike('root',ivory,[1,6+i*13,s*71],[5,13*i,s*(33+21*rnd())],4.3,7))});
+  line('root',wine,[0,216,-72],[0,216,72],5);many(15,i=>spike('root',pearl,[0,216,i*10-70],[4,181+17*rnd(),i*10-66],4));break;
+ case 'dullerArm':
+  limb('arm',iron,[0,0,0],[0,0,100],4,3);ball('hand',iron,0,0,105,6,3,9);
+  many(5,i=>tube('hand',iron,[[(i-2)*2,0,108],[(i-2)*4,2,119],[(i-2)*4,-5,131-abs(i-2)*4],[(i-2)*3,-9,127-abs(i-2)*4]],[1.6,1.3,.94,.21]));break;
+ case 'xeroxes':
+  loft(H,ivory,[[14,14,13],[21,19,18],[46,20,19],[54,15,14],[56,2,2]],.52);
+  block(H,blue,0,52,0,22,4,19);block(H,ink,0,35,18,17,12,3);mouth(H,0,34,22,14,12,16);
+  many(6,i=>{let a=tau*i/6; tube(H,iron,[[0,22,0],[28*sin(a),26,28*cos(a)],[37*sin(a),1,37*cos(a)]],[4,2,.1])});break;
+ case 'volts':
+  block(H,iron,0,93,0,52,85,33);ring(H,brass,0,123,38,54,54,7);eye(H,0,123,40,28,ice);
+  many(14,(i,t)=>line(H,iron,[28*sin(t*tau),123+28*cos(t*tau),45],[51*sin(t*tau),123+51*cos(t*tau),44],3));
+  side(s=>{block(H,soot,s*33,16,0,28,16,39);line(H,brass,[s*42,145,0],[s*85,221,0],6);
+   many(7,i=>ball(H,ivory,s*(53+4*i),165+i*7,0,14,5,14));
+   many(4,i=>fault(H,ice,[s*85,221,0],[s*(52+13*i),103,39],1.3,3));
+   wire(H,ink,[s*77,206,0],[s*51,60,0],4,104)});break;
+ case 'greenlight':
+  block(B,0xaba575,0,114,-8,74,114,7);
+  many(12,i=>{let y=26+i*16,x=sin(i*3)*12;
+   fault(B,ink,[x,y,1],[sin((i+1)*3)*12,y+16,1],4,0);
+   fault(B,0x57ff83,[x,y,5],[sin((i+1)*3)*12,y+16,5],1.4,3);
+   fault(B,0x72f782,[x,y,4],[i%2?64:-64,y-22,4],.7,2);
+   many(5,j=>spike(B,ivory,[x,y,1],[x+17*rnd()-8,y-17*rnd(),rnd()*21],2))});break;
+ case 'elevator':
+  block(B,coal,0,110,-12,82,110,10);
+  side(s=>{block(B,0x58403c,44*s,108,0,39,106,4);block(B,brass,86*s,112,1,6,112,9);
+   many(10,i=>line(B,gold,[s*7,14+i*18,5],[s*80,46+i*18,5],1.4));
+   many(14,i=>spike(B,ivory,[s*7,9+i*14,4],[s,5+i*14,7],2))});
+  block(B,brass,0,221,0,94,6,8);clock(H,225,11,24);block(B,ink,97,109,0,7,16,5);ball(B,flame,97,115,6,4,4,2,3);break;
+ case 'ballexe':
+  ball(H,white,0,130,0,33,33,33,0,36);block(H,ink,0,131,27,26,17,9);
+  side(s=>{ball(H,ice,s*11,133,36,4,9,2,3);ball(H,iron,s*32,130,0,7,14,14);ring(H,blue,s*32,131,11,6,9,1)});
+  line(H,iron,[0,155,0],[9,174,0],1.5);ball(H,ice,9,174,0,4,4,4,3);break;
+ case 'chronowisp':
+  clock(H,141,9,32);ring(H,gold,0,177,4,7,7,1.6);line(H,gold,[0,115,8],[-12,69,9],1.3);ball(H,brass,-12,68,9,7);
+  many(14,(i,t)=>curl(B,ice,[21*sin(t*tau),121,7*cos(t*tau)],[41*sin(t*tau),39+42*rnd(),19*cos(t*tau)],3,1,9,1.4));break;
+ case 'tgochi':
+  loft(H,0xca5681,[[91,4,4],[95,19,9],[112,29,14],[139,24,13],[154,16,9],[158,1,1]],.77);
+  block(H,ink,0,129,13,18,16,3);block(H,0x97c990,0,129,16,16,14,1,.7);
+  for(let [x,y] of [[-2,1],[2,1],[0,0],[-1,-2],[0,-2],[1,-2]])block(H,ink,x*4,129+y*4,18,1.9,1.9,1);
+  for(let x of [-10,0,10])ball(H,white,x,105,13,3);many(6,i=>ring(H,gold,9+i*5,153+i*4,0,4,5,1));break;
+ case 'realitybugs':
+  many(63,i=>{let a=i*2.4,r=12+rnd()*25,x=r*sin(a),y=59+rnd()*134,z=r*cos(a),b=y>126?H:B;
+   block(b,ink,x,y,z,4,3,2);
+   side(s=>{block(b,s>0?ice:flame,x+s*3,y+1,z+2,2,1,1,2);
+    many(3,j=>line(b,iron,[x,y,z],[x+s*7,y+j*3-4,z-2],.37))})});break;
+ case 'junkhunk':
+  block(B,0x453b33,0,52,1,69,25,139);loft(B,0x303638,[[74,69,89,-12],[112,53,59,-26],[117,49,55,-26]],.23);
+  block(H,ink,0,55,141,39,19,4);many(19,i=>line(H,iron,[i*4-36,38,146],[i*4-36,72,146],1.35));
+  side(s=>{for(let z of [-89,86]){let x=s*65;tube(B,ink,path(40,t=>[x,30+21*sin(t*tau),z+21*cos(t*tau)]),10);
+   line(B,iron,[x,30,z],[s*75,30,z],15)}
+   eye(H,s*53,60,141,13,s>0?flame:cream);
+   line(B,brass,[s*64,77,80],[s*51,116,33],3);
+   many(9,i=>spike(H,ivory,[s*(5+i*4),69,148],[s*(4+i*4),48+8*rnd(),152],2))});
+  block(B,iron,0,29,144,73,5,6);many(5,i=>tube(B,bark,[[i*9-19,75,94],[i*9-19,99+i*5,94],[i*9-19,105+i*5,81]],[4,4,5]));break;
+
+ case 'goblins':
+  ball(H,plum,0,24,0,13,18,12);ball(H,0x835b3a,0,45,5,17,15,14);
+  side(s=>{fan(H,bark,[s*11,46,3],s,16,19,.03,1.12,3,-6);eye(H,s*7,48,17,5,cream);
+   spike(H,ivory,[s*7,36,18],[s*11,43,21],2);
+   limb(H,bark,[s*9,32,0],[s*17,13,10],4,2);digits(H,bark,[s*17,13,10],s,.62,2);
+   tube(H,ink,[[s*6,18,0],[s*9,3,0],[s*9,2,9]],[5,4,3])});
+  mouth(H,0,39,19,7,5,9);break;
+ case 'seer':
+  ball(H,teal,0,14,0,4.2,4,4.2,.6);eye(H,0,14,3,2,ice,2);
+  many(17,(i,t)=>{let x=sin(t*tau),z=cos(t*tau),c=[ice,0xff85fa,0x767dff][i%3];
+   tube(H,c,[[0,18,0],[x*4.2,16,z*4.2],[x*4.5,13,z*4.5],[x*3.4,11,z*3.4]],[.2,.3,.27,.16],1,2);
+   curl(H,c,[x*3.4,11,z*3.4],[x*5,rnd()*6,z*5],.22,2,1,2)});break;
+ case 'dunks':
+  ball('root',0x625343,0,52,-9,31,35,43);ball(H,bark,0,57,28,24,25,23);
+  side(s=>{ball(H,0x897054,s*25,56,20,15,22,7);eye(H,s*12,61,46,5,cream);
+   spike(H,ivory,[s*11,48,44],[s*19,28,79],4,6);
+   for(let z of [-29,12])limb('root',bark,[s*17,47,z],[s*17,6,z],11,8)});
+  tube(H,bark,[[0,55,43],[0,46,62],[0,22,73],[0,14,93],[0,23,104]],[11,9,7,5,6],1,0,20);
+  many(10,i=>ring(H,iron,0,47-i*3,62+i*2,9-i*.3,8-i*.3,.69));break;
+ case 'bulbbugs':
+  ball(B,brass,0,92,0,17,16,32);ball(B,0xfed271,0,92,25,19,20,19,1.4);
+  side(s=>{let b=s>0?'wingL':'wingR';wing(b,brass,[s*6,97,9],s,55,32,cream);eye(B,s*9,94,39,7,ink);
+   many(3,i=>tube(B,iron,[[s*9,92,-i*7],[s*(21+i*6),68,-19+i*17],[s*26,33,12+i*11],[s*35,19,18+i*11]],[3.4,2.1,1.7,.2]));
+   tube(B,ink,[[s*3,107,26],[s*14,127,29],[s*24,131,26]],[2,1,.2])});break;
+ case 'growth':
+  ball(B,wine,0,66,0,52,57,48);mouth(H,0,86,49,30,37,26);
+  many(44,(i,t)=>{let x=sin(t*tau),v=cos(t*tau),r=55+64*rnd(),z=20*rnd();
+   tube(B,i%2?plum:red,[[x*29,66+v*31,0],[x*54,66+v*54,z],[x*r,66+v*r,z+17],[x*r+12,66+v*r-10,z+26]],[9,6,2,.1]);
+   if(i%3===0)eye(B,x*36,66+v*38,41,4+rnd()*5,flame)});break;
+ case 'ducks':
+  ball(B,ivory,0,15,0,16,13,22);ball(H,white,0,32,11,13,13,13);
+  block(H,0xe79628,0,29,25,10,2,9);
+  side(s=>{eye(H,s*7,35,21,3,ink);block(B,gold,s*7,2,6,6,2,9);fan(B,white,[s*12,19,6],s,14,11,-1.7,1.41,2,-23)});
+  hoop(H,brass,0,39,11,12,12,2);fan(H,red,[0,42,10],1,18,15,1.1,.92,2,-11);break;
+ case 'leechadders':{
+  let p=path(93,t=>[sin(t*15)*29*(1-t*.68),7+t*t*58,cos(t*15)*29*(1-t*.68)]);
+  p.push([0,73,15],[0,75,25]);tube(B,0x37425d,p,path(95,t=>1+9*sin(t*2)),1,0,20);
+  many(42,i=>spike(B,i%2?teal:blue,p[i*2+7],at(p[i*2+7],1,13,-5),2.1));
+  ball(H,plum,0,75,25,14,14,11);mouth(H,0,75,35,12,12,16);
+  side(s=>fan(H,plum,[s*8,75,25],s,14,17,-1,2.4,2));break}
+ case 'snatcher':
+  tube(B,0x422133,[[0,0,0],[14,26,1],[-9,77,0],[0,137,5],[0,160,6]],[19,7,4,7,12]);
+  many(18,(i,t)=>{let a=t*tau,x=cos(a),v=sin(a),r=i%2?54:41;
+   tube(H,i%2?red:plum,[[x*15,160+v*15,6],[x*32,160+v*32,5],[x*r,160+v*r,16]],[7,12,.2],.29);
+   spike(H,cream,[x*17,160+v*17,23],[x*7,160+v*7,31],2,4)});
+  mouth(H,0,160,20,21,22,12);side(s=>many(6,i=>spike(B,wine,[0,21+i*15,0],[s*27,46+i*15,5],6)));break;
+ case 'reviooks':
+  ball(B,bark,0,57,0,43,42,53);ball(H,0x412827,0,72,53,35,33,35);
+  side(s=>{let b=s>0?'armL':'armR';tube(b,bark,[pos[b],[s*56,45,54],[s*48,13,76]],[21,16,11]);digits(b,ink,[s*48,12,76],s,1.4,2);
+   limb(B,bark,[s*26,55,-27],[s*27,9,-44],17,13);eye(H,s*13,79,82,7,flame);
+   spike(H,ivory,[s*19,61,75],[s*33,30,96],7,6);fan(H,bark,[s*17,75,62],s,37,28,-1.6,2.5,6)});
+  mouth(H,0,61,86,14,12,16);break;
+ case 'memorywyrm':
+  many(14,i=>{let t=i/13;ball(B,i%2?0x936854:0xaa8169,sin(t*6)*17,10+174*t,25*t,55-8*t,18,47)});
+  ball(H,wine,0,190,35,52,50,38);
+  for(let j=0;j<4;j++){let r=48-j*11,z=64+j*4;ring(H,j===0?ivory:wine,0,190,z,r,r,5);
+   many(33,(i,t)=>{let a=tau*t+j,x=sin(a),v=cos(a);
+    spike(H,ivory,[r*x,190+r*v,z],[(r-14)*x,190+(r-14)*v,z+9],3,2)})}break;
+ case 'xmastree':
+  line(B,bark,[0,0,0],[0,184,0],9);
+  many(9,i=>{let y=36+i*17,r=64-i*6;
+   mantle(B,i%2?0x17432d:0x286342,y+35,0,4,35,r,teal,12,12,.96);
+   many(15,(j,t)=>ball(B,[red,gold,ice][j%3],r*sin(t*tau),y-2,r*cos(t*tau),2,3,2,2))});
+  eye(H,0,144,25,11,red);many(5,(i,t)=>spike(H,gold,[0,204,0],[18*sin(t*tau),204+18*cos(t*tau),0],5,0,2));break;
+ case 'snail':
+  ball(B,0xb68a2c,0,6,0,12,6,24);ball(B,brass,0,18,-6,14,15,15);
+  side(s=>{tube(B,cream,path(70,t=>[s*13,18+13*t*sin(t*14),-6+13*t*cos(t*14)]),1.5);
+   line(H,gold,[s*3,13,18],[s*8,31,24],1.2);eye(H,s*8,31,24,3,cream)});
+  ball(H,gold,0,12,19,10,9,9);mouth(H,0,10,27,4,2,5);break;
+ case 'bonethief':
+  loft(B,0x987850,[[2,31,25],[22,69,47],[89,65,50],[131,41,32],[149,32,27]],1,.08);
+  ball(H,coal,0,149,27,36,38,18);ring(H,ivory,0,149,31,37,39,7);
+  many(7,(i,t)=>eye(H,20*sin(t*tau),149+21*cos(t*tau),44,4,cream));
+  side(s=>{tube(B,ivory,[[s*49,119,0],[s*94,88,5],[s*83,49,59]],[13,9,6]);digits(B,ivory,[s*83,49,59],s,2,2);
+   spike(H,ivory,[s*24,176,31],[s*41,212,5],8,9);
+   many(12,i=>line(B,ivory,[s*8,29+i*7,49],[s*52,49+i*7,34],2.1))});break;
+ case 'centipede':
+  many(16,i=>{let t=i/15,z=t*134-87,y=15+54*pow(t,4);ball(B,i%2?ink:plum,0,y,z,16,15,13);
+   side(s=>{let b=s>0?'armL':'armR';tube(b,soot,[[s*9,y,z],[s*33,y+12,z-7],[s*48,y-11,z-19],[s*45,max(1,y-22),z-16]],[3.5,2,1,.1])})});
+  ball(H,ivory,0,73,50,19,21,13);side(s=>{eye(H,s*7,78,62,4,ink);curl(H,bark,[s*11,89,49],[s*44,108,20],1.6,.5,6)});
+  mouth(H,0,68,62,9,5,10);break;
+ case 'cuddlemare':
+  ball(B,0x8698a7,0,63,0,42,41,31);
+  for(let [x,y,z,c,r] of [[0,114,10,ivory,26],[26,69,22,iron,15],[-21,83,23,0xc47a77,17]]){
+   let b=x?B:H;ball(b,c,x,y,z,r,r,r);
+   side(s=>{ball(b,c,x+s*r*.79,y+r*.8,z,r*.41);eye(b,x+s*r*.39,y+r*.14,z+r*.87,r*.19,ink)});
+   mouth(b,x,y-r*.39,z+r*.92,r*.52,r*.28,9)}
+  side(s=>{let b=s>0?'armL':'armR';limb(b,s>0?blue:ivory,pos[b],[s*56,21,8],15,9);digits(b,ink,[s*56,21,8],s,1,3)});break;
+ case 'frostboars':
+  ball(B,0xa3b9bf,0,46,-3,39,36,54);ball(H,white,0,48,42,31,30,32);
+  side(s=>{for(let z of [-28,23])limb(B,iron,[s*23,46,z],[s*27,6,z],11,7);
+   eye(H,s*15,56,67,6,flame);tube(H,ivory,[[s*14,35,64],[s*31,32,74],[s*44,51,78],[s*42,76,74]],[7,6,4,.1]);
+   many(32,i=>spike(B,i%2?cold:white,[s*11,65,i*2-35],[s*(21+rnd()*22),94-rnd()*39,i*2-54],7))});
+  ball(H,iron,0,42,73,15,11,10);side(s=>ball(H,ink,6*s,42,82,3,4,2));break;
+
+ default:throw Error("Missing character "+id)
+ }
+ // Grow fur, frayed threads and spines directly from the new surface.
+ const nap={
+   hound:[0x37282a,420,12,1],deathrats:[bark,340,2,.35],frostboars:[white,620,11,1.65],
+   reviooks:[0x694533,620,9,1.18],cuddlemare:[ivory,620,3,.59],scarecrows:[brass,160,7,.77],
+   crawlers:[bark,160,5,.61],nightstalker:[iron,140,5,.61],bursters:[0x837753,210,5,1.1],
+   wretches:[0x613639,130,3,.55],mangled:[bark,250,9,1.11],snatcher:[red,130,4,.54],
+   wraiths:[cold,160,11,.53],dullers:[iron,170,5,.46],goblins:[bark,190,4,.72]
+ }[id];
+ if(nap){
+  const [c,count,len,r]=nap,limit=extra.position.length/3;
+  many(count,()=>{
+   let i=Math.floor(rnd()*limit),j=i*3,b=bones[extra.skinIndex[4*i]];
+   let p=extra.position.slice(j,j+3).map(x=>x*100),n=extra.normal.slice(j,j+3).map(x=>x/127);
+   if((b===H&&p[2]>pos[H][2]+3)||extra.aEm[j]>0||p[1]<len)return;
+   let l=len*(.45+.66*rnd());
+   spike(b,shade(c,.51+.71*rnd()),p,at(p,l*n[0]*.6,l*(n[1]*.49-.76),l*n[2]*.52),r,l*.05,0,.4)
+  })
+ }
+
+ // Bake crease wear and fine mottling into bind-space colours. No per-frame work.
+ for(let i=0;i<extra.position.length;i+=3){
+  if(extra.aEm[i]+extra.aEm[i+1]+extra.aEm[i+2]>8)continue;
+  let x=extra.position[i]*100,y=extra.position[i+1]*100,z=extra.position[i+2]*100;
+  let grain=sin(y*2.8+sin(x*.6)+z*.2)*.055+sin(x*.38+sin(z*.52)+y*.29)*.082;
+  let value=.97+grain+.16*extra.normal[i+1]/127+.12*(rnd()-.5);
+  for(let j=i;j<i+3;j++)extra.color[j]=min(255,extra.color[j]*value)
  }
  // Pigment variation follows the rest surface and never swims when the rig bends.
  const hard=/tvheads|windows|junkhunk|elevator|mimic|tgochi|volts/.test(id);
@@ -1863,26 +1974,26 @@ function finishCreature(d,T) {
  if(typeof G==='undefined'||typeof G.kill!=='function')return;
  // [subject centre Y, front Z, shot scale] in unscaled model units.
  const shots={
-  partyhost:[1.97,.39,.99],skinstealer:[2.18,.45,1.16],hound:[.82,.79,1.18],
-  smiler:[2.16,.21,1.23],miniMoth:[.016,.096,3.02],deathmoths:[.035,.22,1.34],clump:[.78,.57,.72],
+  partyhost:[1.97,.39,.99],skinstealer:[2.18,.45,1.16],hound:[.76,.79,1.16],
+  smiler:[2.17,.21,1.15],miniMoth:[.016,.096,3.02],deathmoths:[.035,.22,1.34],clump:[.78,.57,.72],
   dullers:[2.45,.30,1.26],jerry:[.075,.34,1.68],facelings:[1.64,.14,1.42],
   wallchild:[1.55,.15,1.39],bursters:[.36,.51,1.56],crawlers:[.39,.68,1.05],
   wretches:[1.56,.4,1.36],windows:[1.49,.49,.48],gentleman:[1.68,.27,1.16],
   deathrats:[.073,.204,3.05],camocrawlers:[1.61,.23,1.41],animations:[1.34,.19,1.06],
   dollface:[.81,.12,1.29],husks:[2.16,.21,1.04],wranglers:[2.24,.34,.54],
-  watch:[1.60,.66,.72],screameater:[1.98,.41,.81],balloons:[.31,.21,.83],
+  watch:[1.60,.9,.56],screameater:[1.98,.41,.81],balloons:[.31,.21,.83],
   housekeeper:[1.64,.27,1.55],tvheads:[1.74,.2,1.08],mimic:[1.48,.43,.51],
   nightstalker:[1.06,.87,1.21],leggers:[2.10,.40,1.37],wraiths:[1.74,.28,1.19],
   xeroxes:[.33,.2,1.04],partypooper:[1.69,.15,1.12],gamemaster:[1.62,.15,1.37],
   stalkers:[1.66,.155,1.28],goblins:[.43,.18,1.63],shocker:[1.66,.145,1.31],
   seer:[.12,.05,3.9],volts:[1.24,.64,.49],drowners:[1.85,.24,1.18],
-  tagalongs:[1.61,.21,1.19],dunks:[.48,.79,.81],bulbbugs:[.92,.43,1.5],
+  tagalongs:[1.61,.21,1.19],dunks:[.5,.74,1.13],bulbbugs:[.92,.43,1.5],
   pirateclark:[2.33,.31,.99],marykline:[1.54,.15,1.36],hazmat:[2.83,.51,.93],
-  cameraman:[1.20,.26,1.01],hazmatheadless:[1.18,.79,.89],furniturecrab:[.39,.28,1.02],
+  cameraman:[1.23,.45,1.12],hazmatheadless:[1.14,.94,1.1],furniturecrab:[.39,.28,1.02],
   greenlight:[1.46,.21,.48],growth:[.84,.97,.46],redhead:[1.56,.15,1.33],
-  transporter:[1.89,.26,1.22],anna:[1.50,.13,1.43],ducks:[.33,.25,1.95],
+  transporter:[1.89,.26,1.22],anna:[1.50,.13,1.43],ducks:[.32,.32,1.76],
   spokeslady:[1.57,.15,1.28],chupavidas:[1.84,.17,1.12],leechadders:[.79,.35,1.64],
-  scramby:[.84,.48,1.29],elevator:[1.71,.14,.33],headlesshunter:[1.56,.145,1.05],
+  scramby:[.79,.42,1.43],elevator:[1.71,.14,.37],headlesshunter:[1.56,.145,1.05],
   dentists:[1.56,.33,1.23],ballexe:[1.32,.34,.67],snatcher:[1.62,.25,.56],
   mib:[1.72,.15,1.27],reviooks:[.81,.91,.74],mother:[1.74,.16,.97],king:[1.95,.235,1],
   memorywyrm:[1.91,.84,.57],livingsheds:[.23,.25,1.49],numbed:[1.60,.35,1.29],
