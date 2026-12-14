@@ -263,40 +263,40 @@
     return S.build(key);
   };
 
-  // FURNITURE CRAB · one of the office's purple side tables, and nothing more: a top, an apron with a drawer, four turned
-  // legs. The legs bend at a hidden joint halfway down and walk it across the floor.
+  // FURNITURE CRAB · a plain oak table at rest. Each square leg folds at a concealed knee.
   B.furniturecrab = (key) => {
-    const S = new Sculpt({ mat: { r: 0.5 }, smooth: 0.2 }); const wood = 0x5a2a6a, dark = shade(wood, 0.7), R = rng(44);
-    S.bone('torso', 'root', 0, 0.56, 0);
-    S.set({ b: 'torso', c: wood, k: 0.004, r: 0.42, mt: 'leather' });
-    // the top: a slab with a rounded edge and a moulded lip, grain running across it
-    S.box(V(0, 0.6, 0), [0.3, 0.018, 0.24], { round: 0.012 });
-    S.box(V(0, 0.578, 0), [0.29, 0.008, 0.23], { round: 0.006, c: shade(wood, 0.9) });
-    for (let i = 0; i < 14; i++) { const z = -0.22 + i * 0.033 + (R() - 0.5) * 0.01; S.paint(shade(wood, 0.82 + R() * 0.1), 'box', [V(0, 0.618, z), [0.29, 0.002, 0.003 + R() * 0.003]]); }
-    // the apron, with a drawer in the front: a recessed seam all round, a brass knob
-    S.box(V(0, 0.51, 0), [0.25, 0.06, 0.19], { round: 0.008, c: shade(wood, 0.92) });
-    S.box(V(0, 0.51, 0.19), [0.17, 0.042, 0.006], { sub: true, c: 0x1a0a1a, round: 0.003 });
-    S.box(V(0, 0.51, 0.188), [0.165, 0.038, 0.006], { c: shade(wood, 1.05), round: 0.004 });
-    S.sph(V(0, 0.51, 0.205), 0.013, { c: 0xc8a048, r: 0.2, mt: 'metal', late: true }); S.cap(V(0, 0.51, 0.19), V(0, 0.51, 0.2), 0.005, 0.005, { c: 0xa08038, r: 0.2, mt: 'metal' });
-    // four turned legs, each its own two bones: thigh (to a joint hidden in a turned collar) and shin, ending in a small foot
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
-      const top = V(sx * 0.22, 0.47, sz * 0.16), knee = V(sx * 0.235, 0.25, sz * 0.175), foot = V(sx * 0.25, 0.0, sz * 0.19);
-      const up = 'leg' + i, lo = 'shin' + i; S.bone(up, 'torso', top); S.bone(lo, up, knee);
-      S.box(top.clone().add(V(0, 0.01, 0)), [0.026, 0.035, 0.026], { b: up, round: 0.004 }); // square block under the apron
-      S.cap(top, knee, 0.02, 0.017, { b: up, k: 0.006 });
-      [0.3, 0.6].forEach((t) => S.ell(lerpV(top, knee, t), [0.024, 0.009, 0.024], { b: up, k: 0.006 })); // turned beads
-      S.ell(knee, [0.027, 0.018, 0.027], { b: lo, k: 0.005, c: shade(wood, 0.95) }); // collar over the joint
-      groove(S, [knee.clone().add(V(-0.028, 0, 0)), knee.clone().add(V(0.028, 0, 0))], 0.002, { b: lo, c: dark });
-      S.cap(knee, foot.clone().add(V(0, 0.03, 0)), 0.017, 0.011, { b: lo, k: 0.006 });
-      S.ell(lerpV(knee, foot, 0.4), [0.02, 0.008, 0.02], { b: lo, k: 0.006 });
-      S.ell(foot.clone().add(V(0, 0.018, 0)), [0.016, 0.018, 0.016], { b: lo, k: 0.004, c: shade(wood, 0.85) });
-    });
-    // scuffs and worn edges
-    for (let i = 0; i < 18; i++) S.paint(shade(wood, 1.25), 'sph', [V((R() - 0.5) * 0.6, 0.6 + (R() < 0.5 ? 0.018 : -0.018), (R() < 0.5 ? -1 : 1) * 0.24), 0.008 + R() * 0.01]);
+    const S = new Sculpt({ mat: { r: 0.62 }, smooth: 0.15 });
+    const height = 0.56, half = 0.27;
+    S.bone('torso', 'root', 0, height, 0);
+    S.set({ b: 'torso', c: 0xb77b47, k: 0.002, r: 0.61 });
+    S.box(V(0, 0.6, 0), [0.31, 0.018, 0.24], { round: 0.005 });
+    for (const s of [-1, 1]) {
+      S.box(V(0, 0.553, s * 0.182), [0.244, 0.03, 0.009], { round: 0.002, c: 0x956037 });
+      S.box(V(s * 0.249, 0.553, 0), [0.009, 0.03, 0.18], { round: 0.002, c: 0x956037 });
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = i % 2 ? 0.25 : -0.25, z = i < 2 ? -0.183 : 0.183;
+      const up = 'leg' + i, lo = 'shin' + i;
+      S.bone(up, 'torso', x, half * 2, z);
+      S.bone(lo, up, x, half, z);
+      S.box(V(x, 0.425, z), [0.023, 0.157, 0.023], { b: up, round: 0.003, c: 0xa66d3e });
+      S.box(V(x, 0.136, z), [0.023, 0.136, 0.023], { b: lo, round: 0.003, c: 0xa66d3e });
+    }
     S.faceAt = V(0, 0.55, 0.2); S.faceK = 0.7;
-    const g = S.build(key); const Bn = S.B;
-    // the walk: diagonal pairs step together; each leg swings from the apron and folds at its joint
-    g.userData.anim = (t, k2 = 1) => { for (let i = 0; i < 4; i++) { const ph = t * 8 + (i === 0 || i === 3 ? 0 : Math.PI), u = Bn['leg' + i], l = Bn['shin' + i]; if (u) { u.rotation.x = Math.sin(ph) * 0.35 * k2; u.rotation.z = (i % 2 ? -1 : 1) * 0.05 * k2; } if (l) l.rotation.x = -Math.max(0, Math.cos(ph)) * 0.55 * k2; } const b = Bn.torso; if (b) { b.position.y = Math.abs(Math.sin(t * 8)) * 0.015 * k2; b.rotation.z = Math.sin(t * 8) * 0.03 * k2; } };
+    const g = S.build(key), bones = S.B;
+    // Alternate diagonal pairs. Lower the torso by the planted legs' shortening
+    // so their feet stay on the floor while the other two lift.
+    g.userData.anim = (t, amount = 1) => {
+      const phase = t * 8, swing = Math.sin(phase) * 0.19 * amount;
+      const lift = Math.cos(phase) * amount;
+      bones.torso.position.y = height - 2 * half * (1 - Math.cos(swing)) + 0.023 * Math.abs(Math.sin(swing));
+      for (let i = 0; i < 4; i++) {
+        const pair = i === 0 || i === 3 ? 1 : -1;
+        const bend = Math.max(0, pair * lift) * 0.52;
+        bones['leg' + i].rotation.x = pair * swing + bend;
+        bones['shin' + i].rotation.x = -2 * bend;
+      }
+    };
     return g;
   };
 
@@ -1556,12 +1556,16 @@ function finishCreature(d,T) {
   line(H,gold,[-1,129,18],[1,129,18],.41);
   studs(B,ink,[0,94,14],[0,75,14],4,1);fault(H,bark,[-6,134,14],[4,120,18],.32,0);break;
  case 'furniturecrab':
-  // Brass corner guards and jointed pincers unfold from below the drawer.
-  side(s=>{line(B,gold,[s*26,47,20],[s*26,59,20],.92);line(B,gold,[s*26,59,20],[s*17,59,20],.85);
-   let p=[s*35,30,30];tube(B,0x562951,[[s*18,48,13],[s*33,42,20],p],[2.8,2.2,1.6]);ball(B,gold,...p,2.8);
-   side(q=>spike(B,0x622e5a,p,[s*(39+q*5),19,39],2.7,3));
-   eye(B,s*9,46,20,2.5,0xebaf53,.84)});
-  ring(B,gold,0,50,23,3,3,.49);studs(B,gold,[-22,57,21],[22,57,21],13,.31);break;
+  // Run the grain lengthwise on each board, in rest space so it follows the walk.
+  for(let i=0;i<P.length;i+=3){
+   const x=P[i],y=P[i+1],z=P[i+2],post=y<.582&&abs(x)>.224&&abs(z)>.157;
+   const rail=y<.582&&abs(x)>.23;
+   const along=post?y:rail?z:x, across=post?x+z:rail?x+y:z+y;
+   const phase=across*365+1.25*sin(along*14+across*21)+.45*sin(along*34+across*29);
+   const f=.98+.072*sin(phase)+.043*sin(phase*2.12)+.042*sin(across*73+along*5);
+   for(let j=0;j<3;j++)C[i+j]=min(255,C[i+j]*f);
+  }
+  return true;
  case 'greenlight':
   // Lift shards of plaster off the wall around a forked, luminous fault.
   many(5,(i,t)=>{let x=13*sin(i*2),y=72+i*29;
@@ -1829,7 +1833,7 @@ function finishCreature(d,T) {
  default:return false
  }
  // Pigment variation follows the rest surface and never swims when the rig bends.
- const hard=/tvheads|windows|junkhunk|elevator|mimic|tgochi|furniturecrab|volts/.test(id);
+ const hard=/tvheads|windows|junkhunk|elevator|mimic|tgochi|volts/.test(id);
  const clean=/smiler|greenlight|ballexe|mother|chronowisp|realitybugs|animations/.test(id);
  if(!clean)for(let i=0;i<P.length;i+=3){
   if(a.aEm[i]+a.aEm[i+1]+a.aEm[i+2]>8)continue;
