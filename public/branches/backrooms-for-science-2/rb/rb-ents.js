@@ -218,7 +218,7 @@
   /* FURNITURE CRAB · a side table that was never a side table; it walks to your desk to steal */
   D({
     id: 'furniturecrab', name: 'Furniture Crab', ref: "Kane Pixels' The Backrooms", where: 'Office floor',
-    desc: 'One of the purple side tables in your office was never a side table. Its legs bend at joints no table has, and it walks toward your desk to take what it can.',
+    desc: 'It looks like a plain wooden table until its legs bend and it walks toward your desk to steal supplies.',
     how: 'Hold the flashlight on it until it scuttles off. If it reaches the desk it takes an almond water or an item. With nothing left to take, it comes for you.',
     init(e) { e.st.cd = H.lv(e, 40, 14) * U.rand(0.7, 1.2) + 10; e.st.on = 0; },
     update(e, dt, t) {
