@@ -248,8 +248,7 @@ const RB = (() => {
 
   // AI, prices, the night and what it pays
   const am0 = S.aiMod; S.aiMod = (R) => { let m = am0(R); if (R && R.rb) { const dm = sumMods(R.door); m += dm.ai || 0; if (R.char === 'funsurvivor') m -= 1; if (R.char === 'stilllife') m += Math.max(0, 2 - (R.tok.life || 0)); if (R.char === 'director') m += 3; } return m; };
-  // Four reliable shops. Rotate the original staff, backgrounds and songs,
-  // independently of stock, so saving or backing out cannot reroll prices.
+  // Fixed keepers. Legacy IDs identify the right shop in pre-update saves.
   const counters = {
     cereal: ['sunky'], earplugs: ['memorywyrm'], antivirus: ['ballexe', 'tgochi'],
     tipjar: ['bellhopper'], heater: ['chupavidas'], shears: ['snatcher', 'livingsheds'],
@@ -261,7 +260,7 @@ const RB = (() => {
   };
   const stalls = [
     {
-      name: 'Power Workshop', staff: ['steel', 'robo', 'knight', 'squires', 'husks', 'clark', 'async'],
+      name: 'Power Workshop', keeper: 'steel', legacy: ['robo', 'knight', 'squires', 'husks', 'clark', 'async'],
       lore: 'Cut power drain, reinforce doors or install a bigger battery.',
       tags: ['POWER', 'DOORS'], hello: 'A full battery helps. Efficient doors make it last.',
       stock: { 'b:earl': 25, 'b:charge': 40, 'u:led': 45, 'u:lowmon': 65, 'u:reserve': 70,
@@ -269,7 +268,7 @@ const RB = (() => {
       perks: { frames: 65, torch: 35, rewinder: 50, shears: 45 }
     },
     {
-      name: 'Field Clinic', staff: ['wheelfolk', 'blanche', 'moley', 'wayne', 'scits', 'blubcats', 'hearse', 'jazz'],
+      name: 'Field Clinic', keeper: 'wheelfolk', legacy: ['blanche', 'moley', 'wayne', 'scits', 'blubcats', 'hearse', 'jazz'],
       lore: 'Keep the vents clear, control heat and restock almond water.',
       tags: ['WATER', 'RECOVERY'], hello: 'Drinks last one night. Equipment stays for the whole run.',
       stock: { 'b:vent': 20, 'b:water': 25, 'b:chill': 25, 'u:purifier': 50, 'u:qmask': 60,
@@ -277,7 +276,7 @@ const RB = (() => {
       perks: { heater: 45, shades: 65, earplugs: 45, cereal: 40, bugspray: 45 }
     },
     {
-      name: 'Control Room', staff: ['meg', 'guides', 'messengers', 'memory', 'wanderer', 'catmaster', 'cranes'],
+      name: 'Control Room', keeper: 'meg', legacy: ['guides', 'messengers', 'memory', 'wanderer', 'catmaster', 'cranes'],
       lore: 'Improve cameras, widen the lineup or shorten every shift.',
       tags: ['CAMERAS', 'LINEUP'], hello: 'Scout before you pick. Banishment papers remove an existing threat.',
       stock: { 'e:reroll': 25, 'b:calm': 45, 'e:scout': 45, 'u:qmon': 55, 'u:nightcam': 65,
@@ -285,7 +284,7 @@ const RB = (() => {
       perks: { cheat: 45, antivirus: 50, hourglass: 55, horn: 60, stopwatch: 85 }
     },
     {
-      name: 'Supply Depot', staff: ['partypooper', 'bntg', 'mail', 'facelings', 'malt', 'smiler', 'swindle', 'comedian'],
+      name: 'Supply Depot', keeper: 'partypooper', legacy: ['bntg', 'mail', 'facelings', 'malt', 'smiler', 'swindle', 'comedian'],
       lore: 'Stock up on emergency gear or invest in higher pay.',
       tags: ['SUPPLIES', 'INCOME'], hello: 'The Guard Gas Mask breaks mid-scare. Keep it in your pocket.',
       stock: { 'b:slow': 35, 'u:wide': 55, 'c:laser': 65, 'c:bank': 85, 'u:discount': 100,
@@ -295,7 +294,7 @@ const RB = (() => {
   ];
   const byKeeper = new Map(), rates = {};
   for (const stall of stalls) {
-    for (const id of stall.staff) byKeeper.set(id, stall);
+    for (const id of [stall.keeper, ...stall.legacy]) byKeeper.set(id, stall);
     Object.assign(rates, stall.stock);
     for (const [id, cost] of Object.entries(stall.perks)) rates['r:' + id] = cost;
   }
@@ -368,13 +367,13 @@ const RB = (() => {
     AU.tone({ freq: 220, slide: 330, dur: 0.3, gain: 0.05, type: 'triangle' });
     FADE.to(1, 0.3).then(() => { if (E.on && E.run === R && R.shopAt === id) E.shop(); });
   };
-  function staffForRound(R) {
-    if (!R.staffOrder) R.staffOrder = stalls.map(s => U.shuffle(s.staff.slice()));
-    R.shops = R.staffOrder.map(order => order[(R.round - 1) % order.length]);
+  function assignKeepers(R) {
+    R.shops = stalls.map(s => s.keeper);
+    delete R.staffOrder;
   }
   const shops0 = E.shops, shop0 = E.shop;
   E.shops = function () {
-    if (E.run?.rb) staffForRound(E.run);
+    if (E.run?.rb) assignKeepers(E.run);
     return shops0.apply(this, arguments);
   };
   E.shop = function (say) {
@@ -382,6 +381,14 @@ const RB = (() => {
     if (!R?.rb || !R.shopAt) return shop0.apply(this, arguments);
     const stall = byKeeper.get(R.shopAt);
     if (!stall) return E.shops();
+    assignKeepers(R);
+    if (R.shopAt !== stall.keeper) {
+      const old = R.shopAt;
+      if (R.deals?.id === old) R.deals.id = stall.keeper;
+      if (R.last === old) R.last = stall.keeper;
+      if (R.chal?.from === old) R.chal.from = stall.keeper;
+      R.shopAt = stall.keeper;
+    }
     // Preserve spending, purchases and already accepted jobs on older saves.
     if (!R.deals || R.deals.id !== R.shopAt) R.deals = { id: R.shopAt, spent: 0 };
     if (!R.deals.market) stock(R.deals, R);
