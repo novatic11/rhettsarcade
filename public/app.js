@@ -207,6 +207,7 @@ async function openPlaytestGame(id,revision){
   toast(message);
 }
 function route(){
+  if(!games.length)return; // Initial load routes the current URL once saves are ready.
   const revision=++routeRevision;
   const params=new URL(location.href).searchParams,id=params.get('play'),view=params.get('view');
   if(id&&view==='playtest'){void openPlaytestGame(id,revision);return;}
@@ -225,5 +226,9 @@ $('#favorites-nav').addEventListener('click',()=>{history.replaceState({},'','./
 $('#library-nav').addEventListener('click',()=>{history.replaceState({},'','./');window.arcadeShowSecret?.(false);window.arcadeShowJunkyard?.(false);window.arcadeHub?.show(null);filter='All';query='';$('#search').value='';render();});
 $('#random').addEventListener('click',()=>{const visible=(filter==='Favorites'?allCatalog():games).filter(matchesLibrary);if(visible.length){const game=visible[Math.floor(Math.random()*visible.length)];if(game.external){lastPlayed=game.id;save();window.open(game.url,'_blank','noopener');render();}else{history.pushState({},'','?play='+encodeURIComponent(game.id));openGame(game.id);}}});
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('#game-frame').requestFullscreen();}catch{toast('Fullscreen isn’t supported here. Try Open game.');}});
-async function load(){try{const [response,junk]=await Promise.all([fetch('games.json'),fetch('junkyard-games.json')]);if(!response.ok||!junk.ok)throw Error('Library unavailable');baseGames=await response.json();junkyardGames=await junk.json();if(!Array.isArray(junkyardGames))throw Error('Junkyard unavailable');window.arcadeRenderJunkyard?.();if(!Array.isArray(baseGames)||!baseGames.length)throw Error('Invalid library');combineCollections();await refreshReleases(false);$('#library-error').hidden=true;syncFeatured();render();window.dispatchEvent(new Event('arcade-library-ready'));route();}catch{$('#game-grid').replaceChildren();$('#empty').hidden=true;$('#library-error').hidden=false;$('#random').disabled=true;}}
+// The save manager is also a module script. Both paths share its one startup promise.
+const startupSaves=import('./save-manager.js').then(module=>module.savesReady).catch(()=>{
+  toast('Online saves could not start. Using this device’s progress.');
+});
+async function load(){try{const [response,junk]=await Promise.all([fetch('games.json'),fetch('junkyard-games.json'),startupSaves]);if(!response.ok||!junk.ok)throw Error('Library unavailable');baseGames=await response.json();junkyardGames=await junk.json();if(!Array.isArray(junkyardGames))throw Error('Junkyard unavailable');window.arcadeRenderJunkyard?.();if(!Array.isArray(baseGames)||!baseGames.length)throw Error('Invalid library');combineCollections();await refreshReleases(false);$('#library-error').hidden=true;syncFeatured();render();window.dispatchEvent(new Event('arcade-library-ready'));route();}catch{$('#game-grid').replaceChildren();$('#empty').hidden=true;$('#library-error').hidden=false;$('#random').disabled=true;}}
 $('#retry').addEventListener('click',load);load();
