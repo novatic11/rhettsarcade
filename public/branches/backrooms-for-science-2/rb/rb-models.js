@@ -287,6 +287,7 @@
     // Alternate diagonal pairs. Lower the torso by the planted legs' shortening
     // so their feet stay on the floor while the other two lift.
     g.userData.anim = (t, amount = 1) => {
+      amount = Math.min(1, amount);
       const phase = t * 8, swing = Math.sin(phase) * 0.19 * amount;
       const lift = Math.cos(phase) * amount;
       bones.torso.position.y = height - 2 * half * (1 - Math.cos(swing)) + 0.023 * Math.abs(Math.sin(swing));
@@ -1107,7 +1108,7 @@
  if(!MD.K || !MD.RBKEY || MD.K.Sculpt.prototype.build.playtestArt)return;
  const skip=new Set(['partygoer','bacteria','rodney','sunky']);
  const map=new Map(), ids=new Map(), proto=MD.K.Sculpt.prototype;
- const stamp=(()=>{let h=2166136261;for(const ch of finishCreature.toString())h=Math.imul(h^ch.charCodeAt(0),16777619);return 'art'+(h>>>0).toString(36)})();
+ const stamp=(()=>{let h=2166136261;for(const ch of finishCreature.toString()+'-rig2')h=Math.imul(h^ch.charCodeAt(0),16777619);return 'art'+(h>>>0).toString(36)})();
  for(const id of [...MD.ids,...MD.RBIDS,'miniMoth','dullerArm','mimicTeeth']){
   if(skip.has(id))continue;
   const old=MD.RBKEY[id]||id,key=old+'_'+stamp;
@@ -1120,6 +1121,13 @@
  proto.build=function buildArt(key,...args){
   const next=map.get(key)||key,id=ids.get(next);
   if(!id||MD.hasGeo(next))return base.call(this,next,...args);
+  // Prevent coincident sleeves, coat hems and opposite feet of the same colour
+  // from becoming a single rubber sheet. Keep each limb continuous at the elbow/knee.
+  if(id!=='hound')for(const op of this.ops){
+   if(op.mode!=='add'||op.part!=null)continue;
+   const limb=/^(arm2?|fore|leg|shin|hand)(L|R)$/.exec(op.b);
+   if(limb)op.part=(/^(leg|shin)$/.test(limb[1])?'leg':limb[1]==='arm2'?'arm2':'arm')+limb[2]+':'+op.c;
+  }
   const model=base.call(this,next,...args),geo=model.userData.unified.geometry;
   const names=new Map(Object.entries(this.B).map(([n,b])=>[b,n]));
   const bones=this.list.map(b=>names.get(b)),pos=Object.fromEntries(bones.map((n,i)=>[n,this.list[i].userData.w.toArray()]));
@@ -1369,7 +1377,7 @@ function finishCreature(d,T) {
  case 'animations':
   // Inked cartoon gloves, a wind-up key and a broad ringmaster bow.
   side(s=>{tube(B,red,[[0,113,10],[s*11,119,11],[s*12,108,10],[0,113,10]],[1.5,3.1,3,1.6],.6);
-   let b=s>0?'foreL':'foreR';ball(b,white,s*27,65,3,5,6,5);many(3,i=>line(b,ink,[s*(25+i*2),65,8],[s*(24+i*2),69,7],.31));
+   let b=s>0?'foreL':'foreR';ball(b,white,s*28,45,2,5,6,5);many(3,i=>line(b,ink,[s*(26+i*2),45,7],[s*(25+i*2),49,6],.31));
    ring(B,gold,22,93+s*5,-3,7,5,1.52)});
   line(B,gold,[4,93,-3],[19,93,-3],1.6);ball(B,pearl,0,113,13,3.1);studs(B,ivory,[0,103,10],[0,84,10],3,1.7);break;
  case 'dollface':
@@ -1847,4 +1855,53 @@ function finishCreature(d,T) {
  for(let name in extra){let arr=a[name],out=new arr.constructor(arr.length+extra[name].length);out.set(arr);out.set(extra[name],arr.length);a[name]=out}
  let ix=new Uint32Array(d.index.length+idx.length);ix.set(d.index);ix.set(idx,d.index.length);d.index=ix;return true
 }
+})();
+
+// A face target is not necessarily a head pivot. Small flyers and furniture in
+// particular were being scaled past the near plane by the common scare camera.
+(function tuneScares(){
+ if(typeof G==='undefined'||typeof G.kill!=='function')return;
+ // [subject centre Y, front Z, shot scale] in unscaled model units.
+ const shots={
+  partyhost:[1.97,.39,.99],skinstealer:[2.18,.45,1.16],hound:[.82,.79,1.18],
+  smiler:[2.16,.21,1.23],miniMoth:[.016,.096,3.02],deathmoths:[.035,.22,1.34],clump:[.78,.57,.72],
+  dullers:[2.45,.30,1.26],jerry:[.075,.34,1.68],facelings:[1.64,.14,1.42],
+  wallchild:[1.55,.15,1.39],bursters:[.36,.51,1.56],crawlers:[.39,.68,1.05],
+  wretches:[1.56,.4,1.36],windows:[1.49,.49,.48],gentleman:[1.68,.27,1.16],
+  deathrats:[.073,.204,3.05],camocrawlers:[1.61,.23,1.41],animations:[1.34,.19,1.06],
+  dollface:[.81,.12,1.29],husks:[2.16,.21,1.04],wranglers:[2.24,.34,.54],
+  watch:[1.60,.66,.72],screameater:[1.98,.41,.81],balloons:[.31,.21,.83],
+  housekeeper:[1.64,.27,1.55],tvheads:[1.74,.2,1.08],mimic:[1.48,.43,.51],
+  nightstalker:[1.06,.87,1.21],leggers:[2.10,.40,1.37],wraiths:[1.74,.28,1.19],
+  xeroxes:[.33,.2,1.04],partypooper:[1.69,.15,1.12],gamemaster:[1.62,.15,1.37],
+  stalkers:[1.66,.155,1.28],goblins:[.43,.18,1.63],shocker:[1.66,.145,1.31],
+  seer:[.12,.05,3.9],volts:[1.24,.64,.49],drowners:[1.85,.24,1.18],
+  tagalongs:[1.61,.21,1.19],dunks:[.48,.79,.81],bulbbugs:[.92,.43,1.5],
+  pirateclark:[2.33,.31,.99],marykline:[1.54,.15,1.36],hazmat:[2.83,.51,.93],
+  cameraman:[1.20,.26,1.01],hazmatheadless:[1.18,.79,.89],furniturecrab:[.39,.28,1.02],
+  greenlight:[1.46,.21,.48],growth:[.84,.97,.46],redhead:[1.56,.15,1.33],
+  transporter:[1.89,.26,1.22],anna:[1.50,.13,1.43],ducks:[.33,.25,1.95],
+  spokeslady:[1.57,.15,1.28],chupavidas:[1.84,.17,1.12],leechadders:[.79,.35,1.64],
+  scramby:[.84,.48,1.29],elevator:[1.71,.14,.33],headlesshunter:[1.56,.145,1.05],
+  dentists:[1.56,.33,1.23],ballexe:[1.32,.34,.67],snatcher:[1.62,.25,.56],
+  mib:[1.72,.15,1.27],reviooks:[.81,.91,.74],mother:[1.74,.16,.97],king:[1.95,.235,1],
+  memorywyrm:[1.91,.84,.57],livingsheds:[.23,.25,1.49],numbed:[1.60,.35,1.29],
+  xmastree:[1.04,.66,.35],mangled:[1.92,.56,.70],puzzlemaker:[1.35,.16,1.26],
+  chronowisp:[1.39,.21,.70],snail:[.18,.29,1.47],realitybugs:[1.27,.35,.59],
+  tgochi:[1.26,.12,.81],bonethief:[1.74,.55,.69],scarecrows:[1.80,.22,1.2],
+  centipede:[.76,.65,1.33],bellhopper:[1.56,.17,1.29],cuddlemare:[1.13,.29,.88],
+  frostboars:[.48,.82,.87],junkhunk:[.63,1.53,.49]
+ };
+ const kill=G.kill;
+ G.kill=function(e){
+  const prev=G.js, result=kill.apply(this,arguments),j=G.js;
+  if(!j||prev===j||G.state!=='dying')return result;
+  const id=e.def.id,s=shots[id];
+  if(!s||j.m?.userData?.id!==id)return result;
+  const [height,depth,scale]=s;
+  j.s=scale;j.focus=height*scale+.023;j.hz=depth*scale;
+  // A player looking down at the floor should still see the impact.
+  j.pitch=Math.max(-.04,Math.min(.04,j.pitch));
+  return result;
+ };
 })();
