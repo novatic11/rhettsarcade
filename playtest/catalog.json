@@ -1,5 +1,16 @@
 [
   {
+    "id": "guanlong-rush",
+    "title": "Guanlong Rush",
+    "genre": "Action",
+    "description": "Sprint through jungle ruins as a crested Guanlong. Leap over rails, slide under barriers and dodge stone idols. Every 15 amber gems earns a shield that absorbs one hit.",
+    "controls": "Swipe or use arrows / WASD to dodge, jump and slide · Space to jump · P to pause",
+    "mobileFriendly": true,
+    "cover": "/api/playtest/game/guanlong-rush/cover.png",
+    "coverAlt": "A green Guanlong with a scarlet crest on a sunlit temple causeway.",
+    "url": "/api/playtest/game/guanlong-rush/index.html"
+  },
+  {
     "id": "rustbound-2-colonies",
     "title": "Rustbound 2",
     "genre": "Building",
