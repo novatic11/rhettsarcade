@@ -662,6 +662,10 @@ a.card-art::after{content:'';position:absolute;left:50%;top:50%;width:58px;heigh
 .playtest-gate .playtest-app-meta{font-size:12px}
 .playtest-app-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .playtest-app-status{min-height:18px;margin:10px 0 0;font-size:13px;color:var(--text-muted)}
+.playtest-code-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 6px;padding:12px 14px;border:var(--border-w) dashed var(--accent);border-radius:var(--radius);background:var(--accent-soft)}
+.playtest-code-label{flex-basis:100%;font:800 11px/1 var(--font-body);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--text-muted)}
+.playtest-code-value{flex:1 0 auto;font:800 19px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;color:var(--heading);user-select:all;white-space:nowrap}
+.playtest-gate .playtest-code input{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
 .playtest-gate [role=status],.playtest-status{margin:14px 0 0;font-size:14px;line-height:1.6;color:var(--text-muted)}
 .playtest-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
 .playtest-library .game-grid{margin-top:14px}

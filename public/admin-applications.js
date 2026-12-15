@@ -16,7 +16,7 @@ const FILTERS=[['pending','Pending'],['approved','Approved'],['denied','Denied']
 let filter='pending';
 const tabButtons=FILTERS.map(([value,label])=>{const b=el('button','',label);b.type='button';b.dataset.value=value;b.onclick=()=>{filter=value;load();};tabs.append(b);return b;});
 const status=el('p','login-log-status'),list=el('div','pt-apps-list');status.setAttribute('role','status');
-box.append(head,el('p','login-log-note','People without the Playtest password can apply from the Playtest page. Approving unlocks Playtest in their browser without sharing the password. Revoking stops new sessions (an open session can last up to 8 hours).'),tabs,status,list);
+box.append(head,el('p','login-log-note','People without the Playtest password can apply from the Playtest page. Each applicant gets a personal access code. Approving unlocks Playtest wherever they use that code, without sharing the password. Revoking stops new sessions (an open session can last up to 8 hours). This list refreshes every minute while it’s open.'),tabs,status,list);
 const log=document.querySelector('#login-log');if(log)log.before(box);else section.append(box);
 
 const when=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
@@ -42,10 +42,10 @@ function card(app){
  return item;
 }
 let loading=false;
-async function load(){
+async function load(quiet=false){
  if(loading||!unlocked())return;loading=true;refresh.disabled=true;
  for(const b of tabButtons)b.setAttribute('aria-pressed',String(b.dataset.value===filter));
- status.textContent='Loading…';
+ if(!quiet)status.textContent='Loading…';
  try{
   const d=await api('list'+(filter?'?status='+filter:''));
   count.textContent=d.counts.pending;count.hidden=!d.counts.pending;count.title=d.counts.pending+' waiting';
@@ -55,8 +55,11 @@ async function load(){
  }catch(e){status.textContent=e.message;list.replaceChildren();}
  finally{loading=false;refresh.disabled=false;}
 }
-refresh.onclick=load;
-addEventListener('arcade-admin-unlocked',load);
+refresh.onclick=()=>load();
+addEventListener('arcade-admin-unlocked',()=>load());
 addEventListener('arcade-admin-locked',()=>{list.replaceChildren();count.hidden=true;status.textContent='';});
 new MutationObserver(()=>{if(!section.hidden)load();}).observe(section,{attributes:true,attributeFilter:['hidden']});
 if(!section.hidden)load();
+// Refresh quietly every minute while the Admin tab is open, so new applications show up on their own.
+// Skipped while a note is being typed, so a half-written note isn't wiped.
+setInterval(()=>{if(!section.hidden&&!document.hidden&&unlocked()&&!box.contains(document.activeElement))load(true);},60000);
