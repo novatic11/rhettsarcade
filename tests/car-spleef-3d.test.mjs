@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -14,7 +15,7 @@ test('new main-library game follows Car Spleef with the exact supplied quote and
  const games=JSON.parse(read('public/games.json')),index=games.findIndex(g=>g.id==='car-spleef'),game=games[index+1];
  assert.equal(game.id,'car-spleef-3d');assert.equal(game.title,'Car Spleef 3D');assert.equal(game.choiceQuote,'A spin on the original Car Spleef where the entire game is 3D, and some new features are added.');
  assert.equal(game.url,'games/car-spleef-3d/');assert.equal(game.releasedAt,game.updatedAt);
- assert.equal(game.buildSha256,gameBuildFingerprint(new URL('../public/games/car-spleef-3d/',import.meta.url).pathname.replace(/^\/(\w:)/,'$1')));
+ assert.equal(game.buildSha256,gameBuildFingerprint(fileURLToPath(new URL('../public/games/car-spleef-3d/',import.meta.url))));
  assert(html.includes('src="vendor/three.min.js"'));assert(!html.includes('src="https://'));assert(read('public/games/car-spleef-3d/vendor/THREE-LICENSE.txt').includes('MIT'));
  assert.equal(SAVE_GROUPS.find(g=>g.id===game.id).keys[0],'rhettsArcade.carSpleef3d');
 });

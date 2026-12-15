@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {createRealSolarSystem} from '../public/games/rustbound-2/real-solar-system.js';
 import {universeURL} from '../public/games/rustbound-2/universe.js';
 test('the playable Solar System includes eight planets, five recognized dwarfs and the requested moon families',()=>{
@@ -10,5 +11,5 @@ test('the playable Solar System includes eight planets, five recognized dwarfs a
  assert.equal(new URL(universeURL(true,'https://arcade.test/games/rustbound-2/?example=1#menu')).searchParams.get('universe'),'solar');assert.equal(universeURL(false,'https://arcade.test/games/rustbound-2/?universe=solar'),'https://arcade.test/games/rustbound-2/');
 });
 test('Solar gameplay, saves, production, construction, stations, science, footsteps and guided flights work independently',{timeout:300000},()=>{
- const result=execFileSync(process.execPath,[new URL('./rb2-solar-fixture.mjs',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')],{encoding:'utf8',timeout:290000});assert.match(result,/Solar gameplay checks passed/);
+ const result=execFileSync(process.execPath,[fileURLToPath(new URL('./rb2-solar-fixture.mjs',import.meta.url))],{encoding:'utf8',timeout:290000});assert.match(result,/Solar gameplay checks passed/);
 });

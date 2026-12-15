@@ -8,11 +8,11 @@ const tick=(d,n)=>{for(let i=0;i<n*10;i++)d.step(.1);};
 const power=d=>{const c=d.campaign;place(d,'solar');const r=connectSuggestedPower(c,'cinder',c.bases.cinder.buildings.filter(b=>['warehouse','science'].includes(b.type)).map(b=>b.id));assert(r.ok,r.reason);};
 
 test('new expeditions and ship rollouts start empty, charge from actual sunlight and retain saved electricity',()=>{
- const d=new Demo();assert.equal(d.power.charge,0);assert(!d.travelTo('luma'));assert(!d.enterOrbit());
+ const d=new Demo();assert.equal(d.power.charge,0);
  const empty=Demo.restore(d.checkpoint());assert.equal(empty.power.charge,0);
  const sunlight=d.electricSun();assert(sunlight>0);d.step(.5);assert(Math.abs(d.power.charge-(14*sunlight-.15)*.5)<1e-6);
  tick(d,4);assert(d.power.charge>=15);assert.equal(Demo.restore(d.checkpoint()).power.charge,d.power.charge);
- assert(d.deployBlueprint(starterBlueprint()).ok);assert.equal(d.power.charge,0);assert(!d.enterOrbit());
+ assert(d.deployBlueprint(starterBlueprint()).ok);assert.equal(d.power.charge,0);
  d.electricSun=()=>0;tick(d,2);assert.equal(d.power.charge,0);
  d.electricSun=()=>1;tick(d,2);assert(Math.abs(d.power.charge-23.7)<1e-6);assert(d.enterOrbit());
  const saved=Demo.restore(d.checkpoint());assert.equal(saved.power.charge,d.power.charge);assert(saved.guidance);

@@ -8,8 +8,8 @@ import {installSaveWiper} from '../public/save-wiper-ui.js';
 import {handleVault} from '../lib/save-vault.mjs';
 class Storage{constructor(entries=[]){this.values=new Map(entries);}get length(){return this.values.size;}key(i){return [...this.values.keys()][i]??null;}getItem(k){return this.values.get(k)??null;}setItem(k,v){this.values.set(k,String(v));}removeItem(k){this.values.delete(k);}}
 const entries=()=>SAVE_GROUPS.flatMap(g=>g.keys.map(k=>[k,'data for '+k])).concat([['trb:world:first','world'],['trb:backup:first','world backup'],['trb:world:first:private','not a game key'],['arcade-save-link-v1','connection'],['rhetts-arcade-settings-v1','preferences'],['private-token','secret']]);
-test('all 31 games wipe only their progress, high scores and recovery copies after a durable backup',async()=>{
- assert.equal(WIPE_GAMES.length,31);
+test('every registered game wipes only its progress, high scores and recovery copies after a durable backup',async()=>{
+ assert.equal(WIPE_GAMES.length,SAVE_GROUPS.length-1);assert(WIPE_GAMES.length>=31);
  for(const game of WIPE_GAMES){const storage=new Storage(entries()),before=new Map(storage.values),target=gameProgress(storage,game.id),keys=new Set(target.map(([k])=>k));let backedUp=false;
   await wipeGameProgress(storage,game.id,async backup=>{assert.deepEqual(backup.entries,target);assert.deepEqual(backup.groups,[game.id]);assert.deepEqual(storage.values,before);backedUp=true;});assert(backedUp);
   for(const [key,value]of before)assert.equal(storage.getItem(key),keys.has(key)?null:value,game.id+': '+key);

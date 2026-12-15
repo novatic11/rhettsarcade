@@ -1,18 +1,17 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {dailyChoice} from './choice-helper.mjs';
 import {BOARDS,STATIONS,Switchyard,pointOn,nextEdge,crossingWarnings} from '../public/games/switchyard/model.js';
 import {Lesson} from '../public/games/switchyard/tutorial.js';
 import {readStats,bestFor,recordRun,recordScore} from '../public/games/switchyard/stats.js';
 import {collectSaves,saveGroup,encodeSaveCode,decodeSaveCode,restoreSnapshot} from '../public/save-code.js';
 const root=new URL('../',import.meta.url),json=f=>JSON.parse(fs.readFileSync(new URL(f,root),'utf8'));
-test('Archives contains the five requested games and never enters the main collection or featured rotation',()=>{
+test('Archives keeps the five original games and never enters the main collection or Rhett’s Choice',()=>{
  const main=json('public/games.json'),junk=json('public/junkyard-games.json'),sources=json('game-sources.json');
- assert.equal(main.length,8);assert.deepEqual(junk.map(g=>g.id),['the-rooms-between','switchyard','stardust-foundry','frontier','squircle-siege']);assert(junk.every(g=>!main.some(m=>m.id===g.id)));
+ for(const id of ['the-rooms-between','switchyard','stardust-foundry','frontier','squircle-siege'])assert(junk.some(g=>g.id===id),id);assert(junk.every(g=>!main.some(m=>m.id===g.id)));
  assert.equal(junk.find(g=>g.id==='switchyard').choiceQuote,'A quick, fun arcade game about bringing trains to stations.');
- for(const game of junk){assert(fs.existsSync(new URL('public/'+game.url+'index.html',root)));assert(sources.some(s=>s.id===game.id&&s.collection==='junkyard'));}
- const source=fs.readFileSync(new URL('public/app.js',root),'utf8'),nodes=new Map(),node=k=>{if(!nodes.has(k))nodes.set(k,{style:{setProperty(){}},classList:{toggle(){}},replaceChildren(){},setAttribute(){},removeAttribute(){}});return nodes.get(k);};
- const context={games:main,junkyardGames:junk,FEATURE_INTERVAL:900000,arcadeTints:{},$:node,document:{createTextNode:s=>s},element:()=>({}),save(){},Date};vm.createContext(context);const a=source.indexOf('function renderFeatured('),b=source.indexOf('function syncFeatured(',a);vm.runInContext(source.slice(a,b),context);
- for(let i=0;i<32;i++){vm.runInContext('renderFeatured('+i+'*FEATURE_INTERVAL)',context);assert.equal(node('.feature-actions .primary').href,'?play='+main[i%main.length].id);}
- const html=fs.readFileSync(new URL('public/index.html',root),'utf8');assert(html.indexOf('id="junkyard-nav"')<html.indexOf('class="sidebar-bottom"'));assert(!fs.readFileSync(new URL('public/secret-games.js',root),'utf8').split('window.arcadeSecretGames')[0].includes("id:'switchyard'"));
+ for(const game of junk){assert(fs.existsSync(new URL('public/'+game.url+'index.html',root)));assert(sources.some(s=>s.id===game.id&&s.collection==='junkyard'),game.id+' is registered as Archives');}
+ const {choices,pick}=dailyChoice(main);for(let i=0;i<choices.length*2;i++)assert(!junk.some(g=>g.id===pick(i).id));
+ const html=fs.readFileSync(new URL('public/index.html',root),'utf8');assert(html.includes('id="junkyard-nav"')&&html.indexOf('id="junkyard-nav"')<html.indexOf('class="sidebar-bottom'));assert(!fs.readFileSync(new URL('public/secret-games.js',root),'utf8').split('window.arcadeSecretGames')[0].includes("id:'switchyard'"));
 });
 test('all four boards have distinct continuous routes and the advertised number of real crossings',()=>{
  assert.deepEqual(Object.values(BOARDS).map(b=>b.crossings.length),[2,0,1,2]);assert.equal(new Set(Object.values(BOARDS).map(b=>JSON.stringify(b.edges))).size,4);

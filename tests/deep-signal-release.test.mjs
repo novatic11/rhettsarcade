@@ -1,7 +1,7 @@
 import test from 'node:test';
+import {assertDailyChoice} from './choice-helper.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import vm from 'node:vm';
 import {DatabaseSync} from 'node:sqlite';
 import {Dive,createSector} from '../public/games/deep-signal/model.js';
 import {encodeSaveCode,decodeSaveCode} from '../public/save-code.js';
@@ -14,10 +14,8 @@ test('Deep Signal releases once in the main collection with the exact quote and 
  for(const file of ['public/junkyard-games.json','public/secret-games.json'])assert(!json(file).some(g=>g.id==='deep-signal'));assert(!json('game-sources.json').find(g=>g.id==='deep-signal').collection);const html=read('public/games/deep-signal/index.html');assert(!/ADMIN BUILD|Admin games|prototype/i.test(html));assert(html.includes('Game library'));assert(!html.includes('tutorial'));assert(read('public/games/deep-signal/game.js').includes("const KEY='deep-signal-prototype-v1'"));
 });
 
-test('the released game and quote rotate once per cycle on quarter-hour boundaries, excluding Archives',()=>{
- const games=json('public/games.json'),source=read('public/app.js'),nodes=new Map(),node=k=>{if(!nodes.has(k))nodes.set(k,{style:{setProperty(){}},classList:{toggle(){}},replaceChildren(){},setAttribute(){},removeAttribute(){}});return nodes.get(k);};
- const ctx={games,FEATURE_INTERVAL:900000,arcadeTints:{},$:node,document:{createTextNode:s=>s},element:()=>({}),save(){},Date};vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('function renderFeatured('),source.indexOf('function syncFeatured(')),ctx);
- let appearances=0;for(let i=0;i<games.length*2;i++){vm.runInContext('renderFeatured('+i+'*FEATURE_INTERVAL)',ctx);const href=node('.feature-actions .primary').href;assert.equal(href,'?play='+games[i%games.length].id);if(href==='?play=deep-signal'){appearances++;assert.equal(node('.choice-quote').textContent,'“'+quote+'”');}vm.runInContext('renderFeatured('+i+'*FEATURE_INTERVAL+899999)',ctx);assert.equal(node('.feature-actions .primary').href,href);}assert.equal(appearances,2);for(const g of json('public/junkyard-games.json'))assert(!games.some(main=>main.id===g.id));
+test('Deep Signal is in Rhett’s Choice once per daily cycle with its card description, and Archives never are',()=>{
+ const games=json('public/games.json');assertDailyChoice(games,'deep-signal');for(const g of json('public/junkyard-games.json'))assert(!games.some(main=>main.id===g.id));
 });
 
 test('deep hunters stay slower than the submarine and eels retain a readable warning before dashing',()=>{

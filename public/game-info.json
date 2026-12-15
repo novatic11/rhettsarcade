@@ -382,7 +382,8 @@
       "Meet your research quota, then spend your pay on better gear."
     ],
     "controls": [
-      "WASD move · Mouse look · E interact"
+      "WASD move · Mouse look · E interact",
+      "In the security office: A/D doors · S camera monitor · W hazmat mask · Z flashlight"
     ]
   },
   "rustbound-2-helios": {

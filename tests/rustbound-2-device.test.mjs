@@ -15,7 +15,7 @@ test('three device presets reduce rendering work in order and PC keeps its curre
 test('choosing without Remember applies graphics but asks again on the next launch',()=>{
  const storage=store(),settings={quality:'high',volume:.35,sensitivity:1.4,cinematic:false};
  const result=saveDeviceChoice(storage,'mobile',false,settings);assert(result.saved);assert.equal(result.settings.quality,'mobile');assert.equal(rememberedDevice(storage),null);
- assert.deepEqual(JSON.parse(storage.getItem(SETTINGS_KEY)),{...settings,quality:'mobile'});assert.equal(settings.quality,'high','A cancelled panel must not alter the caller’s settings');
+ assert.deepEqual(JSON.parse(storage.getItem(SETTINGS_KEY)),{...settings,quality:'mobile',explorerAssist:true});assert.equal(settings.quality,'high','A cancelled panel must not alter the caller’s settings');
 });
 test('Remember survives a fresh reader and can be changed or cleared without touching saves',()=>{
  const storage=store();storage.setItem('rustbound-2-demo-v1','expedition');storage.setItem('other-game','keep');

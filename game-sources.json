@@ -102,7 +102,8 @@
     "mode": "bundled",
     "threadId": "01a128ee-af71-7c71-a391-bd3fc16b84ca",
     "source": "C:/Users/rhett/Documents/Codex/2026-10-10/is-x20/outputs/game-library/public/games/ducks-vs-dogs",
-    "title": "Ducks vs Dogs"
+    "title": "Ducks vs Dogs",
+    "collection": "junkyard"
   },
   {
     "id": "rustbound-2",
@@ -235,7 +236,8 @@
     "title": "Ducks vs. Dogs 2",
     "mode": "bundled",
     "source": "C:/Users/rhett/Documents/Codex/2026-10-10/is-x20/outputs/game-library/public/games/ducks-vs-dogs-2",
-    "originalSource": "C:/Users/rhett/AppData/Roaming/Claude/scratch-workspaces/8b74067e-7517-4ab3-b35b-3783836425fe/aa88b312-c274-4060-b7d5-0e8eea5688d1/scratch-2026-11-01-24b222/ducks-vs-dogs-2"
+    "originalSource": "C:/Users/rhett/AppData/Roaming/Claude/scratch-workspaces/8b74067e-7517-4ab3-b35b-3783836425fe/aa88b312-c274-4060-b7d5-0e8eea5688d1/scratch-2026-11-01-24b222/ducks-vs-dogs-2",
+    "collection": "junkyard"
   },
   {
     "id": "square-off-2",
@@ -258,5 +260,12 @@
     "mode": "bundled",
     "source": "public/games/guanlong-rush",
     "originalSource": "Playtest build playtest/games/guanlong-rush"
+  },
+  {
+    "id": "rustbound-2-helios",
+    "title": "Rustbound Unused",
+    "mode": "bundled",
+    "source": "C:/Users/rhett/Documents/Codex/Rhetts Arcade for Claude/public/games/rustbound-2-helios",
+    "collection": "junkyard"
   }
 ]

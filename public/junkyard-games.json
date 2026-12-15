@@ -31,7 +31,7 @@
     "cover": "covers/the-rooms-between.webp",
     "coverAlt": "A lone figure stands in a doorway at the end of tilted rooms nested inside one another, beside a supply crate.",
     "updatedAt": "2026-10-11T03:20:44.000Z",
-    "buildSha256": "aad5f1aa71efe6814173085bf1e1d0adee803148e365c3f08dea87a7d3ab6d06"
+    "buildSha256": "25b0083fa4830579d9323c62d6bc748ca64475909696bcab10c6ffbea31fff01"
   },
   {
     "id": "switchyard",
@@ -46,7 +46,7 @@
     "url": "games/switchyard/",
     "cover": "covers/switchyard.webp",
     "coverAlt": "Two trains converge on a rail yard at night under signal lights, with a glowing route marking the switch.",
-    "buildSha256": "6751c09f4fee39dac0081cce317e95e1a678a9f0ede0fb19d3f62769b51c053d",
+    "buildSha256": "2b020de55a4ace15d80571c33ce67f8bf30d84420d6c184e85be1aca4f51cb8b",
     "updatedAt": "2026-10-16T15:57:28.433Z"
   },
   {

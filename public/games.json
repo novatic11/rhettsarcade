@@ -66,7 +66,7 @@
     "cover": "covers/rustbound.webp",
     "coverAlt": "A patched-together rusty rocket lifts off from a smoky colony on an orange planet, with a ringed planet in the sky.",
     "updatedAt": "2026-10-13T23:21:07.940Z",
-    "buildSha256": "44d2aa492cccce78ce3b88464dc5294cce5c98845a35153cda7108a07ff1359c"
+    "buildSha256": "020830ce284034de30d8103f305105ff4fd98bcaad14809b82c859c0c8e9b8e0"
   },
   {
     "id": "meridian-space-program",
@@ -99,7 +99,7 @@
     "color": "#9cbfe7",
     "accent": "#c4b0e5",
     "number": "06",
-    "buildSha256": "c4abacc9dea2e44c4fe26729925777073d332612dd88562b1eca2d26993fcb9c",
+    "buildSha256": "2802569525c33663e2766b3cba7256d2c00b2cc0674a4c9bc5d6ee1703e3efd0",
     "updatedAt": "2026-10-30T00:20:27.415Z",
     "releasedAt": "2026-10-28T23:52:05.939Z",
     "mobileFriendly": true
@@ -221,8 +221,8 @@
     "url": "games/arcade-tycoon/",
     "cover": "covers/arcade-tycoon.webp",
     "coverAlt": "A neon arcade hall packed with cabinets, a claw machine and a crowd of visitors under crossing spotlights.",
-    "buildSha256": "08e6fa7a878557cb899e7ed81b6d1fe6804b4c397c33ca068e705b67c0ec9d57",
-    "updatedAt": "2026-10-27T22:18:05.567Z",
+    "buildSha256": "bfcb17cbb3dad6d4c31e7779350397a03d02816285a68f5dfdece4ef7bef6ca6",
+    "updatedAt": "2026-11-20T18:00:00.000Z",
     "releasedAt": "2026-10-15T11:37:16.178Z",
     "mobileFriendly": true
   },
@@ -273,8 +273,8 @@
     "url": "games/pocket-heist/",
     "cover": "covers/pocket-heist.webp",
     "coverAlt": "A masked thief dives through red security lasers toward an open vault full of gold bars and a diamond.",
-    "buildSha256": "7eb70e2fd8ac5f6b7c1e6105dd2b825d3f0721618ee8507713985a9de7f2a291",
-    "updatedAt": "2026-10-19T06:20:18.064Z",
+    "buildSha256": "cf753a82f2b1777a4426fe3abc62a3c4e349d5bad58698d457a839c75ef0e639",
+    "updatedAt": "2026-11-20T18:00:00.000Z",
     "choiceQuote": "Quietly sneak around cops while grabbing precious loot.",
     "accent": "#9dbabd",
     "number": "16",
@@ -294,8 +294,8 @@
     "url": "games/ricochet-club/",
     "cover": "covers/ricochet-club.webp",
     "coverAlt": "Glowing ball trails ricochet across a felt game table past bumpers, portals and a gravity well under a hanging lamp.",
-    "buildSha256": "fa0e6d6158d6115e11360a8e29866421a11bef2b09b6046dfa896aa341ef4ca6",
-    "updatedAt": "2026-10-23T17:15:20.536Z",
+    "buildSha256": "970ff844da64e8bf05f812335657fe2aa74cb6c690a1db6c87febc1a7a735ac4",
+    "updatedAt": "2026-11-20T18:00:00.000Z",
     "releasedAt": "2026-10-23T17:15:20.536Z",
     "mobileFriendly": true
   },
@@ -313,8 +313,8 @@
     "url": "games/parcel-panic/",
     "cover": "covers/parcel-panic.webp",
     "coverAlt": "Block-shaped parcels tumble toward a delivery truck’s open cargo hold, packed nearly full.",
-    "buildSha256": "3636ee3cd4d3d51397a1ad4643b5936870f5007255046eb621d643d38d7f1e97",
-    "updatedAt": "2026-10-23T17:15:20.783Z",
+    "buildSha256": "0d50033a2f53499d992bb6d8e692dcc42e48faf28957b0597323113c7f20c870",
+    "updatedAt": "2026-11-20T18:00:00.000Z",
     "releasedAt": "2026-10-23T17:15:20.783Z",
     "mobileFriendly": true
   },
@@ -332,8 +332,8 @@
     "url": "games/odd-hours/",
     "cover": "covers/odd-hours.webp",
     "coverAlt": "A night guard’s desk faces a wall of green security monitors, one flashing red where a museum statue has moved.",
-    "buildSha256": "752ed9aa583ed3432935e59bd8a9b73d1b035e5e27708be649d52596da637fa2",
-    "updatedAt": "2026-10-23T17:15:21.089Z",
+    "buildSha256": "86fdc24d52805c3cf65ecc4c081c4afcd9c4d036e10258c4c9ff5eec0bfc265c",
+    "updatedAt": "2026-11-20T18:00:00.000Z",
     "releasedAt": "2026-10-23T17:15:21.089Z",
     "mobileFriendly": true
   },
@@ -354,6 +354,6 @@
     "mobileFriendly": true,
     "releasedAt": "2026-12-14T04:21:05.369Z",
     "updatedAt": "2026-12-14T04:21:05.369Z",
-    "buildSha256": "f6efc3861b1c8e183ef728e50846bcaa5dc30565f48631d1557ffe2214f60b02"
+    "buildSha256": "b14262231658a05b447a11848e86b22cf79997e8c05483175d5673cd7b9da774"
   }
 ]
