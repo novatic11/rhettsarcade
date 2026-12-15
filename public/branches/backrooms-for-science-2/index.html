@@ -9723,7 +9723,7 @@ const models = {}; const portraits = {};
 // portrait framing overrides: [focusX, focusY, focusZ, distance, elevation]
 const PV = { hound: [0, 0.82, 0.7, 1.5, 0.12], deathmoths: [0, 1.3, -0.05, 2.0, 0.9], deathrats: [0, 0.1, 0.0, 0.8, 0.3], crawlers: [0, 0.3, 0.45, 1.4, 0.3], goblins: [0, 0.32, 0.05, 1.0], dunks: [0, 0.6, 0.3, 2.0, 0.2], bursters: [0, 0.55, 0.2, 1.8, 0.3], jerry: [0, 0.62, 0, 1.2], seer: [0, 1.3, 0, 1.1], balloons: [0, 0.2, 0, 1.3], xeroxes: [0, 0.4, 0.1, 1.5, 0.2], dollface: [0, 0.68, 0, 1.0], bulbbugs: [0, 0.9, 0.15, 1.6, 0.2], wranglers: [0, 1.7, 0, 3.2], clump: [0, 0.75, 0, 2.6], nightstalker: [0, 0.8, 0, 3.0, 0.3] };
 // portrait framings that win over a model's face anchor: [fx, fy, fz, distance, elevation, brightness]
-const PV2 = { jerry: [0, 0.04, -0.05, 2.35, 0.12], junkhunk: [0, 0.62, 0.35, 3.9, 0.22], seer: [0, 0.1, 0, 0.42, 0.1], bacteria: [0.1, 2.05, 0, 2.2, 0.08, 2.3], dullers: [0, 2.42, 0.12, 1.05, 0.06] };
+const PV2 = { jerry: [0, 0.04, -0.05, 2.35, 0.12], junkhunk: [0, 0.62, 0.35, 3.9, 0.22], seer: [0, 0.1, 0, 0.42, 0.1], gentleman: [0, 1.9, 0.12, 1.5, 0.04], bacteria: [0.1, 2.05, 0, 2.2, 0.08, 2.3], dullers: [0, 2.42, 0.12, 1.05, 0.06] };
 let R, rtScene, rtAO, rtAO2, matAO, rtA, rtB, postScene, postCam, quad, matFinal, matBright, matBlur;
 function getRenderer() { return R; } // for modules that shadow R (brx.js uses R for random numbers)
 const ray = new THREE.Raycaster();
@@ -18191,7 +18191,7 @@ BRX.OFFICE = (() => {
 
 </script>
 
-<script src="rb/rb-models.js?v=12"></script>
+<script src="rb/rb-models.js?v=13"></script>
 <script src="rb/rb-ents.js?v=11"></script>
 <script src="rb/rb-shops.js?v=3"></script>
 <script src="rb/rb-core.js?v=9"></script>
