@@ -9722,6 +9722,8 @@ const G = {
 const models = {}; const portraits = {};
 // portrait framing overrides: [focusX, focusY, focusZ, distance, elevation]
 const PV = { hound: [0, 0.82, 0.7, 1.5, 0.12], deathmoths: [0, 1.3, -0.05, 2.0, 0.9], deathrats: [0, 0.1, 0.0, 0.8, 0.3], crawlers: [0, 0.3, 0.45, 1.4, 0.3], goblins: [0, 0.32, 0.05, 1.0], dunks: [0, 0.6, 0.3, 2.0, 0.2], bursters: [0, 0.55, 0.2, 1.8, 0.3], jerry: [0, 0.62, 0, 1.2], seer: [0, 1.3, 0, 1.1], balloons: [0, 0.2, 0, 1.3], xeroxes: [0, 0.4, 0.1, 1.5, 0.2], dollface: [0, 0.68, 0, 1.0], bulbbugs: [0, 0.9, 0.15, 1.6, 0.2], wranglers: [0, 1.7, 0, 3.2], clump: [0, 0.75, 0, 2.6], nightstalker: [0, 0.8, 0, 3.0, 0.3] };
+// portrait framings that win over a model's face anchor: [fx, fy, fz, distance, elevation, brightness]
+const PV2 = { jerry: [0, 0.04, -0.05, 2.35, 0.12], junkhunk: [0, 0.62, 0.35, 3.9, 0.22], seer: [0, 0.1, 0, 0.42, 0.1], bacteria: [0.1, 2.05, 0, 2.2, 0.08, 2.3], dullers: [0, 2.42, 0.12, 1.05, 0.06] };
 let R, rtScene, rtAO, rtAO2, matAO, rtA, rtB, postScene, postCam, quad, matFinal, matBright, matBlur;
 function getRenderer() { return R; } // for modules that shadow R (brx.js uses R for random numbers)
 const ray = new THREE.Raycaster();
@@ -9880,15 +9882,16 @@ const PORT = {
   shoot(id, m) {
     this.setup(); const { PS, pc, prt, buf, cx, img } = this; PS.add(m); m.visible = true; m.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(m); const size = new THREE.Vector3(); bb.getSize(size);
-    const hd = m.userData.parts && m.userData.parts.head; let focus, dist, elev = 0.08; const pv = PV[id];
-    if (m.userData.face0) { const kk = m.userData.faceK || 1; focus = m.userData.face0.clone(); focus.y -= 0.05 * kk; dist = 0.95 * kk + 0.25; elev = 0.1; }
+    const hd = m.userData.parts && m.userData.parts.head; let focus, dist, elev = 0.08; const pv = PV[id], p2 = PV2[id];
+    if (p2) { focus = new THREE.Vector3(p2[0], p2[1], p2[2]); dist = p2[3]; elev = p2[4]; }
+    else if (m.userData.face0) { const kk = m.userData.faceK || 1; focus = m.userData.face0.clone(); focus.y -= 0.05 * kk; dist = 0.95 * kk + 0.25; elev = 0.1; }
     else if (pv) { focus = new THREE.Vector3(pv[0], pv[1], pv[2]); dist = pv[3]; elev = pv[4] || 0.08; }
     else if (hd && size.y > 1.2 && !['watch', 'clump', 'windows', 'mimic', 'nightstalker', 'volts'].includes(id)) { focus = new THREE.Vector3(); hd.getWorldPosition(focus); focus.y -= 0.08; dist = 1.25; }
     else { focus = bb.getCenter(new THREE.Vector3()); dist = Math.max(size.x, size.y, size.z) * 1.9 + 0.2; }
     pc.position.set(focus.x + dist * 0.3, focus.y + dist * elev, focus.z + dist); pc.lookAt(focus);
     if (m.userData.anim) m.userData.anim(1.2, 0.5);
     R.setRenderTarget(prt); R.render(PS, pc); R.readRenderTargetPixels(prt, 0, 0, 192, 192, buf); R.setRenderTarget(null);
-    for (let y = 0; y < 192; y++) for (let x = 0; x < 192; x++) { const si = ((191 - y) * 192 + x) * 4, di = (y * 192 + x) * 4; img.data[di] = buf[si]; img.data[di + 1] = buf[si + 1]; img.data[di + 2] = buf[si + 2]; img.data[di + 3] = 255; }
+    for (let y = 0; y < 192; y++) for (let x = 0; x < 192; x++) { const si = ((191 - y) * 192 + x) * 4, di = (y * 192 + x) * 4; const g = (p2 && p2[5]) || 1; img.data[di] = Math.min(255, buf[si] * g); img.data[di + 1] = Math.min(255, buf[si + 1] * g); img.data[di + 2] = Math.min(255, buf[si + 2] * g); img.data[di + 3] = 255; }
     cx.putImageData(img, 0, 0);
     const vg = cx.createRadialGradient(96, 96, 50, 96, 96, 136); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.65)'); cx.fillStyle = vg; cx.fillRect(0, 0, 192, 192);
     cx.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 0; y < 192; y += 3) cx.fillRect(0, y, 192, 1);
@@ -18188,7 +18191,7 @@ BRX.OFFICE = (() => {
 
 </script>
 
-<script src="rb/rb-models.js?v=11"></script>
+<script src="rb/rb-models.js?v=12"></script>
 <script src="rb/rb-ents.js?v=11"></script>
 <script src="rb/rb-shops.js?v=3"></script>
 <script src="rb/rb-core.js?v=9"></script>
