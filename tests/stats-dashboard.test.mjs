@@ -15,8 +15,8 @@ test('an empty arcade has no fabricated playtime, achievements or recent history
  assert(!overview.entries.some(e=>e.game.status==='coming-soon'));assert.equal(overview.entries.length,catalog.length);
 });
 test('overview totals only real catalog games; sorting, genre shares and Archives use the same tracked values',()=>{
- const stats=validStats(null);stats.games={'square-off':{seconds:1800,launches:4,lastPlayed:20},'ducks-vs-dogs-2':{seconds:600,launches:2,lastPlayed:30},laserline:{seconds:1200,launches:3,lastPlayed:10},'secret-fake':{seconds:999999,launches:900,lastPlayed:40}};
- const overview=statsOverview(new Storage(),stats,catalog);assert.equal(overview.total,3600);assert.equal(overview.launches,9);assert.equal(overview.played.length,3);assert.equal(overview.main.played,2);assert.equal(overview.archives.played,1);assert.equal(overview.ranked[0].game.id,'square-off');assert.equal(overview.recent[0].game.id,'ducks-vs-dogs-2');assert(Math.abs(overview.genres.reduce((s,g)=>s+g.share,0)-1)<1e-9);
+ const stats=validStats(null);stats.games={'square-off':{seconds:1800,launches:4,lastPlayed:20},'cargo-swing':{seconds:600,launches:2,lastPlayed:30},laserline:{seconds:1200,launches:3,lastPlayed:10},'secret-fake':{seconds:999999,launches:900,lastPlayed:40}};
+ const overview=statsOverview(new Storage(),stats,catalog);assert.equal(overview.total,3600);assert.equal(overview.launches,9);assert.equal(overview.played.length,3);assert.equal(overview.main.played,2);assert.equal(overview.archives.played,1);assert.equal(overview.ranked[0].game.id,'square-off');assert.equal(overview.recent[0].game.id,'cargo-swing');assert(Math.abs(overview.genres.reduce((s,g)=>s+g.share,0)-1)<1e-9);
  assert.equal(overview.achievements.find(a=>a.id==='arcade-regular').unlocked,true);assert.equal(overview.achievements.find(a=>a.id==='five-worlds').current,3);
 });
 test('milestone progress uses actual save shapes, excludes starters, and keeps the arcade-wide achievement IDs',()=>{

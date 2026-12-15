@@ -28,10 +28,8 @@ const total=(key,...path)=>storage=>entries(key,...path)(storage).reduce((s,v)=>
 /** How many entries pass a test. Lists count unique values, so a duplicate never counts twice. */
 const count=(key,path,test=v=>v!==null&&v!==undefined&&v!==false&&v!==0)=>storage=>{const v=at(key,...path)(storage),rows=(Array.isArray(v)?[...new Set(v)]:Object.values(obj(v)));return rows.filter(test).length;};
 const sum=(key,listKey,itemKey)=>storage=>entries(key,listKey)(storage).reduce((s,row)=>s+num(obj(row)[itemKey]),0);
-const MERIDIAN='meridian_space_program_v1',SO2='square-off-2-save-v1',CS3D='rhettsArcade.carSpleef3d',DVD='ducks-vs-dogs-save-v1',DVD2='ducks-vs-dogs-2-save-v1';
+const MERIDIAN='meridian_space_program_v1',SO2='square-off-2-save-v1',CS3D='rhettsArcade.carSpleef3d';
 const meridianTech=storage=>Object.entries(obj(at(MERIDIAN,'tech')(storage))).filter(([id,v])=>id!=='start'&&v===true).length;
-const MEDAL_POINTS={BRONZE:1,SILVER:2,GOLD:3};
-const duckMedals=storage=>entries(DVD,'campaignMedals')(storage).reduce((s,v)=>s+(MEDAL_POINTS[v]||0),0);
 const forgeAchievements=storage=>{const ac=obj(forgeSave(storage)).ac;return Array.isArray(ac)?new Set(ac.filter(x=>typeof x==='string'&&x)).size:0;};
 const winningTimes=count('sb.best',[],v=>Number.isFinite(v)&&v>0);
 
@@ -61,13 +59,6 @@ const SPECIFIC={
   ['mission','Complete a mission in Meridian Space Program',count(MERIDIAN,['missions','done']),1,'missions']],
  'the-undercroft':[
   ['embers','Carry 10 embers out of The Undercroft',field('undercroft-save','embers'),10,'embers']],
- 'ducks-vs-dogs':[
-  ['wins','Win 2 battles in Ducks vs Dogs',field(DVD,'wins'),2,'wins'],
-  ['medal','Earn or upgrade a campaign medal in Ducks vs Dogs',duckMedals,1,'medal points']],
- 'ducks-vs-dogs-2':[
-  ['clear','Clear 3 levels in Ducks vs. Dogs 2',sum(DVD2,'cleared','clears'),3,'levels'],
-  ['newlevel','Beat a level you’ve never cleared in Ducks vs. Dogs 2',count(DVD2,['cleared'],r=>num(obj(r).clears)>0),1,'levels'],
-  ['duck','Add a new duck to your flock in Ducks vs. Dogs 2',count(DVD2,['owned'],x=>typeof x==='string'&&x.length>0),1,'ducks']],
  'pocket-heist':[
   ['job','Crack a job you’ve never cleared in Pocket Heist',field('pocket-heist-prototype-v1','cleared'),1,'jobs'],
   ['medals','Earn 2 more medal stars in Pocket Heist',total('pocket-heist-prototype-v1','medals'),2,'stars']],
@@ -210,13 +201,6 @@ const WEEKLY_SPECIFIC={
  'the-undercroft':[
   ['embers','Carry 60 embers out of The Undercroft',field('undercroft-save','embers'),60,'embers'],
   ['record','Reach a deeper room than ever in The Undercroft',field('undercroft-save','best'),1,'rooms']],
- 'ducks-vs-dogs':[
-  ['medal','Earn 6 medal points in the Ducks vs Dogs campaign',duckMedals,6,'medal points'],
-  ['endless','Beat your Endless record in Ducks vs Dogs',field(DVD,'bestEndless'),1,'waves']],
- 'ducks-vs-dogs-2':[
-  ['clear','Clear 12 levels in Ducks vs. Dogs 2',sum(DVD2,'cleared','clears'),12,'levels'],
-  ['newlevel','Beat 4 levels you’ve never cleared in Ducks vs. Dogs 2',count(DVD2,['cleared'],r=>num(obj(r).clears)>0),4,'levels'],
-  ['duck','Add 3 new ducks to your flock in Ducks vs. Dogs 2',count(DVD2,['owned'],x=>typeof x==='string'&&x.length>0),3,'ducks']],
  'pocket-heist':[
   ['job','Crack 5 new jobs in Pocket Heist',field('pocket-heist-prototype-v1','cleared'),5,'jobs'],
   ['record','Set a new best score in Pocket Heist',field('pocket-heist-prototype-v1','best'),1,'points']],
