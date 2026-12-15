@@ -1436,13 +1436,7 @@ function finishCreature(d,T) {
   husks:[1.43,10,0x38446e,0x373655,0x516bab,ice,18],
   leggers:[.86,3,0x54474c,0x302831,0xeee1cd,red,11],
   partypooper:[1.18,7,0x142134,ink,0x324ed1,ice,13],
-  gamemaster:[1.04,5,0x3a2495,0x28185d,coal,gold,13],
-  hazmat:[1.19,10,0xe5b22e,0xb3801a,coal,ice,20],
-  cameraman:[1.23,6,0x414132,bark,0xae9277,red,11],
-  transporter:[1.19,4,0x212430,coal,coal,gold,13],
-  chupavidas:[.87,3,0x20313d,soot,coal,ice,11],
-  mother:[.98,5,0xf0dfdb,ivory,white,gold,12],
-  puzzlemaker:[1.09,5,0x543788,blue,iron,0x80efc9,14]
+  gamemaster:[1.04,5,0x3a2495,0x28185d,coal,gold,13]
  }[id];
  const is=(...names)=>names.includes(id);
  if(cast){
@@ -1547,10 +1541,6 @@ function finishCreature(d,T) {
    pair(red,.37);mouth(H,0,Y-5,Z,5,5,9);
    many(4,i=>{let b='back'+i,s=i%2?1:-1;
     tube(b,soot,[pos[b],[s*43,216,-23],[s*(i<2?112:78),i<2?271:201,-40],[s*94,112,i<2?-81:55],[s*71,0,i<2?-77:66]],[8,6,4,2,.2])});break;
-  case 'chupavidas':
-   pair(ice,.3);mouth(H,0,Y-8,Z,4,10,7,teal);
-   mantle(B,coat,sy+7,sz,12,34,34,skin,12,20);
-   many(28,(i,t)=>curl('hips',shade(coat,.6+.55*rnd()),[24*sin(t*tau),waist-12,16*cos(t*tau)],[41*sin(t*tau),rnd()*43,-18+28*cos(t*tau)],3,1.4,5));break;
   case 'partypooper':
    ball(H,soot,0,Y,z-4,17,18,13);ring(H,ink,0,Y,Z,12,14,2);
    side(s=>ball(H,ink,s*5,Y+3,Z+.6,1.6,4,1));grin(ink,-.25);
@@ -1560,28 +1550,6 @@ function finishCreature(d,T) {
    for(let b of ['hatL','hatC','hatR']){let s=b==='hatC'?0:b==='hatL'?1:-1,p=[s*32,Y+(s?3:26),s?0:-16];
     tube(b,s===1?gold:coat,[pos[b],[s*17,Y+30,-3],[s*29,Y+22,-8],p],[9,8,5,.7]);ball(b,gold,...p,4)}
    ruff(B,sy+7,0,27,gold,plum);break;
-  case 'hazmat':
-   ball(H,coat,0,Y,z-3,26,29,23);ball(H,ink,0,Y,z+13,22,21,13);ring(H,iron,0,Y,z+18,21,20,2.3);
-   line(H,ice,[-11,Y+9,z+24],[3,Y+12,z+25],1.2,1);
-   side(s=>{ball(H,iron,s*17,Y-15,z+17,8);ring(H,ink,s*17,Y-15,z+24,6,6,2);
-    block(B,iron,s*11,sy-37,sz-27,10,40,11);wire(B,ink,[s*14,sy,sz-29],[s*31,sy-58,sz+5],3,19)});
-   hoop(B,ink,0,waist+4,0,25,18,4);break;
-  case 'cameraman':
-   block(H,soot,0,Y,z,17,13,16);side(s=>{ball(H,iron,s*9,Y+17,z,10,10,6);ring(H,ink,s*9,Y+17,z+6,8,8,1)});
-   line(H,iron,[0,Y,Z],[0,Y,Z+19],10);eye(H,0,Y,Z+20,8,ice);ball(H,red,12,Y+8,Z+6,2,2,2,3);
-   block('root',ink,0,43,0,28,6,27);
-   side(s=>{let x=s*29;let wheel=path(44,t=>[x,34+33*sin(t*tau),33*cos(t*tau)]);
-    tube('root',ink,wheel,3.5);many(12,i=>line('root',iron,[x,34,0],wheel[i*3],.76));
-    line('root',iron,[x,34,0],[s*22,102,-17],2.3);tube('hips',pants,[[s*11,49,0],[s*13,44,36],[s*13,9,42]],[10,9,6]);block('hips',ink,s*13,7,47,8,6,14)});break;
-  case 'transporter':
-   hat(ink,28,18);ring(H,gold,0,Y,Z,9,9,1,1);wire(H,gold,[9,Y,Z],[12,Y-44,Z],.52,7);
-   mantle(B,ink,sy+9,0,10,31,36,brass);break;
-  case 'mother':
-   ring(H,gold,0,Y,z-4,26,26,1,2);many(29,(i,t)=>spike(H,cream,[25*sin(t*tau),Y+25*cos(t*tau),z-4],[34*sin(t*tau),Y+34*cos(t*tau),z-4],1,0,1));
-   side(s=>wing(B,ivory,[s*12,sy,-9],s,65,68,gold));ball(H,plum,0,Y-4,Z,1);break;
-  case 'puzzlemaker':
-   many(27,i=>block(H,[red,teal,gold,blue,white,plum][(i*7+Math.floor(i/4))%6],(i%3-1)*10,Y+(Math.floor(i/3)%3-1)*10,z+(Math.floor(i/9)-1)*10,4.77,4.77,4.77));
-   side(s=>eye(H,s*9,Y,z+15,4,ice));ruff(B,sy+5,0,23,gold,plum);break;
   default:throw Error('Unfinished costume '+id)
   }
  }else switch(id){
@@ -2711,6 +2679,227 @@ function finishCreature(d,T) {
   ball(JW,0x2a0606,0,157.4,hzOf(0,157.4)-.4,3.4,2.4,1,0,12);
   many(10,(i,t)=>{const x=-3+6*t;block(JW,tooth,x,158.4,hzOf(x,158.4)+.3,.28,.8,.2);block(JW,shade(tooth,.85),x,156.2,hzOf(x,156.2)+.3,.28,.7,.2)});
   side(s=>ball(H,0x4a0a0c,s*7.6,165,1.2,1,2.2,1.4,0,8));
+  break;
+ }
+ case 'hazmat':{
+  // HAZMAT. A yellow hazmat suit stretched far past human height and stooping under the ceiling: a hood with
+  // a wide visor and nothing clear behind it, twin filter canisters, an air tank and hose, taped black gloves
+  // and boots, a warning label. Every seam is pulled thin.
+  fitRig();
+  const suit=0xe0b422,suitD=0x9a7a14,rub=0x141414,tape=0x3a3a3a,glass=0x1a2628,tank=0x8a8a84;
+  side(s=>{const {l,k,D,K,A}=legsOf(s);limb(l,suit,D,K,8.4,6.4);limb(k,suit,K,at(A,0,10,0),6.4,5.8);
+   many(4,i=>{const p=mix(D,K,.2+i*.2);hoop(l,suitD,p[0],p[1],p[2],8-i*.5,8-i*.5,.3)});
+   loft(k,rub,[[0,5.2,12.6,4.4,A[0]],[2,5.4,13,4.6,A[0]],[6,5.2,11,3.6,A[0]],[10,5.6,6.6,1,A[0]],[20,6.4,7,1.2,A[0]]],.6);
+   hoop(k,tape,A[0],19,1.2,6.6,7.2,1.4)});
+  loft('hips',suit,[[80,16,11],[87,16.6,11.4],[93,16.4,11.2]],.75,.04);
+  const SR=[[86,17,11.6,0],[96,16.6,11.4,.6],[108,16.8,11.6,1],[120,18,12,1],[131,19,11.6,.4],[137,18.8,10.6,0],[141,14.6,8.6,.2],[144,8,7,.8]];
+  const sz=(x,y)=>zOn(SR,.8,x,y);
+  loft('torso',suit,SR,.8,.03);
+  // stretch creases, the zip, a belt, the warning label
+  many(9,i=>{const y=94+i*5.4;line('torso',suitD,[-12,y,sz(-12,y)],[12,y+2,sz(12,y+2)],.22)});
+  tube('torso',0x6a6a64,path(10,t=>{const y=90+50*t;return [0,y,sz(0,y)+.3]}),.5,1,0,6);
+  hoop('hips',rub,0,92,.2,16.8,11.6,1.6);block('hips',0x8a8a8a,0,92,12.6,2,1.6,.5);
+  block('torso',0xf0f0e8,8.4,124,sz(8.4,124)+.3,4,3,.2);block('torso',0xd02020,8.4,125.2,sz(8.4,125)+.5,3.2,.6,.1);
+  ball('torso',0x111111,8.4,123,sz(8.4,123)+.5,1.2,1.2,.1,0,3);
+  // air tank and hose on the back
+  loft('torso',tank,[[100,5,5,-16],[103,5.6,5.6,-16],[132,5.6,5.6,-16],[135,5,5,-16],[137,1.6,1.6,-16]],1,0,0,24);
+  side(s=>tube('torso',rub,[[s*6,128,-12],[s*6,128,-6]],.9,1,0,6));
+  tube('torso',0x2a2a2a,path(12,t=>[-6-7*sin(PI*t),136-8*t,-14+9*t]),.9,1,0,6);
+  sleevesOf(suit,rub,{glove:rub,w:1.15,k:1.15,each:(s,a,f,A,F,Wr)=>{hoop(f,tape,Wr[0],Wr[1]+3.4,Wr[2],4.6,4.6,1.4);hoop(a,suitD,F[0],F[1]+6,F[2],5.6,5.6,.3)}});
+  // the hood: a loose bag over the head, a broad curved visor, canisters, a hose to the tank
+  limb('torso',suit,[0,138,1.2],[0,153,2],6.6,6.4);
+  loft(H,suit,[[148,9,9.6,1],[154,11,11.4,1.4],[162,12,12.4,1.4],[170,11.6,12,1],[176,9.6,10,.4],[180,6,6.6,0],[181.6,1,1.2,0]],.85,.05,0,40);
+  const vz=(x,y)=>zOn([[148,9,9.6,1],[154,11,11.4,1.4],[162,12,12.4,1.4],[170,11.6,12,1],[176,9.6,10,.4]],.85,x,y);
+  loft(H,glass,[[158,8,1,0],[161,9,1.4,0],[166,9.4,1.6,0],[171,8.8,1.4,0],[174,7,1,0]].map(([y,w,l])=>[y,w,l,vz(0,y)-.6]),.7,0,.1,32);
+  ring(H,rub,0,166,vz(0,166)+.6,9.6,8.4,.6);
+  line(H,0xd8f0f0,[-6,171,vz(-6,171)+.8],[-2,172.4,vz(-2,172)+.8],.25,1.2);
+  side(s=>{loft(H,tank,[[153,3.6,3.6,vz(s*6,154)+1.6,s*6.4],[159,3.8,3.8,vz(s*6,154)+1.4,s*6.4],[159.6,3,3,vz(s*6,154)+1.4,s*6.4]],1,0,0,20);
+   ring(H,rub,s*6.4,156,vz(s*6,154)+1.5,3.9,3.9,.4)});
+  tube(H,0x2a2a2a,path(10,t=>[-9-3*sin(PI*t),154-6*t,4-12*t]),.9,1,0,6);
+  break;
+ }
+ case 'transporter':{
+  // THE TRANSPORTER. A long coat and a hat with no one in them, hanging in the air. The collar is turned
+  // up around darkness, and from under the brim one eye looks out. The sleeves are empty; the hem is torn.
+  fitRig();
+  const coat=0x1c1a20,coatL=0x2c2830,lining=0x4a1a22,brass=0xb08a40,eyeC=0xffb43a;
+  const CR=[[54,20,15,1],[66,19,14,.8],[78,17.6,12.6,.6],[90,16.4,11.2,.4],[100,16,11,.8],[114,17,11.6,1.2],[126,18.4,11.2,.8],[134,18.8,10.2,0],[139,15.4,8.4,0],[143,9,8,.4]];
+  const cz=(x,y)=>zOn(CR,.84,x,y);
+  loft('hips',coat,CR.filter(r=>r[0]<=92),.84,.05);loft('torso',coat,CR.filter(r=>r[0]>=86),.84,.01);
+  // inside of the hem: dark lining, nothing inside it
+  loft('hips',0x050506,[[54.4,19,14,1],[60,17,12,1]],.84);
+  many(12,(i,t)=>{const a=t*tau,x=20*cos(a),z=1-15*sin(a);spike('hips',coat,[x,56,z],[x*1.05,44-rnd()*8,z*1.05],3.4,0,0,.25)});
+  line('hips',coatL,[0,54,cz(0,54)+.3],[0,90,cz(0,90)+.3],.4);
+  // belt with a brass buckle, two rows of buttons, the collar up
+  hoop('torso',coatL,0,100,.8,16.4,11.4,1.6);block('torso',brass,0,100,cz(0,100)+1.2,2.6,2.2,.4,.2);
+  side(s=>many(4,i=>ball('torso',brass,s*5,108+i*7,cz(s*5,108+i*7)+.4,.9,.9,.4,.2,8)));
+  side(s=>{spike('torso',coatL,[s*7.6,139,cz(7.6,139)+.2],[s*11,110,cz(11,110)+.2],4,.4,0,.22);
+   loft('torso',coat,[[138,8.4,7.6,.6,s*2],[150,9,8.2,1.4,s*2.4],[153,8.6,7.8,1.6,s*2.6]],.8,.04,0,20)});
+  loft('torso',0x020203,[[141,7.4,6.4,1],[152,7.8,6.8,1.4]],.8,0,0,24);
+  // empty sleeves: open cuffs, dark inside
+  side(s=>{const {a,f,A,F,Wr}=armsOf(s);ball(a,coat,s*16.5,136.5,0,7,5.6,7,0,16);limb(a,coat,A,F,6,5.4);limb(f,coat,F,at(Wr,0,1,0),5.4,5.6);
+   hoop(f,coatL,Wr[0],Wr[1]+3,Wr[2],5.8,5.8,.8);ball(f,0x030304,Wr[0],Wr[1]+1,Wr[2],5,.6,5,0,14)});
+  // under the hat: shadow, and one eye
+  ball(H,0x020203,0,165,1.6,7,9,7.4,0,16);
+  ball(H,0x2a1004,1.6,167,8.2,1.8,1.4,.8,0,12);ball(H,eyeC,1.6,167,8.8,1.2,1,.6,2.6,12);ball(H,0x0a0400,1.6,167,9.4,.35,.8,.2,0,6);
+  // the hat: a wide brim, a pinched crown, a band
+  loft(H,coat,[[172.6,15,15.6,0],[173.6,15.4,16,0],[174.4,9.2,9.8,0]],.9,0,0,40);
+  loft(H,coat,[[174,8.8,9.4,0],[182,8.6,9.2,0],[184.6,7.6,8,0],[185.2,1.6,1.6,0]],.9,0,0,40);
+  loft(H,lining,[[174.6,8.9,9.5,0],[177.4,8.85,9.45,0]],.9,0,0,40);
+  line(H,0x0a0a0c,[0,185,6],[0,182,-6],.9);
+  break;
+ }
+ case 'cameraman':{
+  // THE CAMERAMAN. A Still Life fused to a wheelchair: a man in a cardigan and slacks who no longer gets up,
+  // an old shoulder camcorder grown into his face with the REC light on, and a fringed red lamp on a pole
+  // bolted to the chair, still lit.
+  fitRig();
+  const skin=0xc0a090,card=0x5a4a3a,slack=0x3a3a40,shoe=0x1a1210,metal=0x8a8a8c,frame=0x2a2a2e,seat=0x1a1a1c;
+  // the wheelchair, built on the floor
+  side(s=>{const x=s*29,wheel=path(44,t=>[x,34+32*sin(t*tau),-4+32*cos(t*tau)]);
+   tube('root',0x111111,wheel,2.4,1,0,8);tube('root',metal,path(44,t=>[x-s*1.6,34+28*sin(t*tau),-4+28*cos(t*tau)]),.7,1,0,6);
+   many(16,(i,t)=>line('root',metal,[x-s*.8,34,-4],[x-s*.8,34+28*sin(t*tau),-4+28*cos(t*tau)],.2));
+   ball('root',frame,x-s*.6,34,-4,1.8,1.8,1.8,0,8);
+   ring('root',0x111111,s*20,8,30,8,8,1.6,0,0);
+   line('root',frame,[s*22,46,-14],[s*22,46,30],1);line('root',frame,[s*22,46,30],[s*20,10,30],1);
+   line('root',frame,[s*22,46,-14],[s*22,110,-18],1);tube('root',0x111111,[[s*22,108,-18],[s*22,110,-24]],1.4,1,0,6);
+   line('root',frame,[s*22,66,-14],[s*22,66,22],.9);block('root',seat,s*22,66.4,4,1.6,.8,13);
+   block('root',metal,s*16,6,36,5,.6,4)});
+  block('root',seat,0,48,4,20,2.2,20);block('root',seat,0,80,-16,20,24,1.6);line('root',frame,[-22,46,0],[22,46,0],.8);
+  // the lamp: a pole up from the chair, a red fringed shade, the bulb lit
+  line('root',metal,[24,46,-16],[24,170,-14],.9);line('root',metal,[24,170,-14],[14,176,-4],.8);
+  loft('root',0xa01a1e,[[160,13,13,0,14],[168,9,9,0,14],[174,5,5,0,14],[175,1.6,1.6,0,14]],1,.08,.3,24);
+  many(30,(i,t)=>{const a=t*tau;line('root',0xc83a2a,[14+13*cos(a),160,13*sin(a)],[14+13.2*cos(a),153.6,13.2*sin(a)],.3,.4)});
+  ball('root',0xfff0c0,14,163,0,3.2,3.6,3.2,3,12);
+  // the sitter: slacks over bent knees, shoes on the footrests, a cardigan
+  side(s=>{tube('hips',slack,[[s*9,89,2],[s*10,88,22],[s*10.4,87,40]],[8,7.2,6.4],1,0,16);ball('hips',slack,s*10.4,87,40,6.4,6.6,6.4,0,14);
+   tube('hips',slack,[[s*10.4,86,41],[s*10.4,66,43],[s*10.4,52,44]],[6,5.2,4.6],1,0,16);
+   loft('hips',shoe,[[44,4.4,11.4,47,s*10.4],[46,4.6,11.8,47.2,s*10.4],[49,4.3,10.6,46.8,s*10.4],[51.6,3.4,6.6,45,s*10.4]],.55)});
+  loft('hips',slack,[[84,15,10.4],[90,15.6,10.8],[94,15.4,10.6]],.75);
+  const CR=[[88,16.4,11.6,.6],[100,16.4,11.6,1.4],[114,17.4,12,2],[126,18.2,11.4,1.4],[134,18.4,10.4,0],[139,14.4,8.2,0],[143,7.4,6.4,.6]];
+  const cz=(x,y)=>zOn(CR,.8,x,y);
+  loft('torso',card,CR,.8,.03);
+  side(s=>{tube('torso',shade(card,.7),path(10,t=>{const y=142-52*t,x=s*(3.6-1.6*min(1,t*3));return [x,y,cz(x,y)+.35]}),.6,1,0,6);
+   block('torso',shade(card,.85),s*9,98,cz(s*9,98)+.3,4,4,.35)});
+  many(10,(i,t)=>{const y=140-t*16,w=3-t*2.4;block('torso',0xc8c0a8,0,y,cz(0,y)+.15,w,1,.2)});
+  [128,118,108,98].forEach(y=>ball('torso',0x2a2018,.6,y,cz(.6,y)+.5,.75,.75,.3,0,8));
+  sleevesOf(card,skin,{nail:0xb89888});
+  neckOf(skin);
+  // the head: a man's jaw and ears, and over the eyes the camcorder he has become
+  loft(H,skin,HEAD,.88,0,0,40);earsOf(skin);
+  lipsOf(0x9a6a5a,2.4,157.4,-.2);
+  side(s=>tube(H,shade(skin,.7),path(5,t=>[s*(2.4+3*t),156.4-2*t,hzOf(s*3,156)-.3]),.18,1,0,4));
+  block(H,0x1e1e22,0,167,6,7.4,5.6,8);
+  block(H,0x2e2e34,0,167,-4,6,5,4);
+  tube(H,0x111114,[[0,167,13],[0,167,18],[0,167,21]],[3.8,4.2,4.4],1,0,20);
+  ring(H,0x444448,0,167,21.2,4.3,4.3,.4);ball(H,0x1a3048,0,167,21.2,3.6,3.6,.6,.3,16);ball(H,0xffffff,-1.2,168.2,21.8,.6,.6,.2,1,6);
+  ball(H,0xff2020,5.4,172,10,.8,.8,.8,3,8);
+  block(H,0x1e1e22,0,174.4,6,2.6,1.8,6);tube(H,0x111114,[[0,174,10],[0,176.6,10],[0,176.6,1]],.5,1,0,6);
+  side(s=>line(H,0x2a2a2a,[s*7.6,164,4],[s*7.9,165,1],.6));
+  many(12,(i,t)=>{const x=-6+12*t;tube(H,0x8a8278,[[x,176,hzOf(x,174)-3],[x*1.1,168,-6],[x*1.05,160,-7]],[.8,.7,.4],1,0,5)});
+  break;
+ }
+ case 'chupavidas':{
+  // CHUPAVIDAS. Tall pale hooded figures in long cloaks that drag and fray on the floor, rimed with frost.
+  // A gaunt white face in the hood, blank ice-blue eyes, a round dark mouth breathing cold. Long pale hands.
+  fitRig();
+  const cloak=0xb8c4c8,cloakD=0x7a8a90,skin=0xdce6e8,ice=0x9ae8ff,frost=0xf0fbff;
+  const CR=[[2,24,19,1],[20,22,17,1],[44,19.6,15,.8],[70,17.6,12.8,.5],[92,16.4,11.2,.3],[106,16.4,11.2,.8],[120,17.4,11.4,1],[131,18.2,10.8,.6],[137,17.8,9.8,0],[141,13,7.8,0],[144,7.4,6.6,.6]];
+  const cz=(x,y)=>zOn(CR,.86,x,y);
+  loft('hips',cloak,CR.filter(r=>r[0]<=92),.86,.09);loft('torso',cloak,CR.filter(r=>r[0]>=86),.86,.05);
+  // the frayed hem trailing on the floor
+  many(24,(i,t)=>{const a=t*tau,x=24*cos(a),z=1-19*sin(a);tube('hips',shade(cloakD,.8+.4*rnd()),path(5,u=>[x*(1+.22*u),3-2.6*u,z*(1+.22*u)-(z<0?6*u:0)]),path(5,u=>2.6-2*u),.35,0,5)});
+  many(10,(i,t)=>{const a=t*tau;line('hips',cloakD,[23*cos(a),6,1-18*sin(a)],[16.6*cos(a),88,.3-11.4*sin(a)],.4)});
+  // frost: crystals along the shoulders and hem
+  many(26,()=>{const a=rnd()*tau,y=rnd()<.5?6+rnd()*14:126+rnd()*10,[w,l,z]=rowAt(CR,y),x=w*cos(a),zz=z-l*sin(a);spike(y<92?'hips':'torso',frost,[x,y,zz],[x*1.08,y+2+rnd()*3,zz*1.08],.9,0,.3,.5)});
+  rope:{ hoop('torso',cloakD,0,104,.8,16.6,11.4,.8);ball('torso',0xa8b8c0,0,140,cz(0,140)+1.2,1.6,1.6,.8,0,10) }
+  // long sleeves, long pale hands with blue nails
+  sleevesOf(cloak,skin,{w:1.1,k:1.3,nail:0x5a8aaa,each:(s,a,f,A,F,Wr)=>{loft(f,cloak,[[Wr[1]+2,6.8,6.8,Wr[2]+1,Wr[0]],[Wr[1]+14,5.4,5.4,Wr[2],Wr[0]]],1,.1,0,20);many(6,(i,t)=>{const g=t*tau;spike(f,cloakD,[Wr[0]+6.4*cos(g),Wr[1]+2.6,Wr[2]+1+6.4*sin(g)],[Wr[0]+7*cos(g),Wr[1]-3,Wr[2]+1+7*sin(g)],1.4,0,0,.3)})}});
+  // the hood first: drawn before the face so the ghost-glass shows the face over it
+  /* an open cowl: arches from one shoulder over the crown to the other, front to back, so the ghost-glass shows no shell over the face */
+  many(11,(j,u)=>{const zz=8.6-21*u,r=10.6+1.6*sin(PI*u);tube(H,shade(cloak,.9+.12*(j%2)),path(22,t=>{const a=PI*(-.1+1.2*t);return [r*cos(a),161+(r+7)*sin(a),zz]}),2.2,.45,0,6)});
+  tube(H,cloakD,path(26,t=>{const a=PI*(-.12+1.24*t);return [10.6*cos(a),162+18*sin(a),9]}),1.4,1,0,8);
+  many(9,(i,t)=>{const a=PI*(.1+.8*t);spike(H,cloakD,[10.6*cos(a),162+18*sin(a),8.8],[11.4*cos(a),160+18*sin(a)-3,9.6],1.2,0,0,.3)});
+  neckOf(skin);
+  // the face: gaunt, white, a round open mouth, blank lit eyes
+  loft(H,skin,HEAD.map(([y,w,l,z])=>[y,w*.88,l,z]),.88,0,0,40);
+  noseOf(skin,.8);
+  side(s=>{const x=s*3.3,y=166.4,z=hzOf(x,y);ball(H,0x4a5a64,x,y,z-1,1.9,1.5,1,0,12);ball(H,ice,x,y,z-.3,1.1,.8,.6,2.2,12);
+   ball(H,shade(skin,.7),s*4.4,160.4,hzOf(s*4.4,160.4)-1.2,1.4,2.4,1,0,10)});
+  ball(pos.jaw?'jaw':H,0x0a1218,0,156.6,hzOf(0,156.6)-.2,1.8,2.4,1,0,12);hoop(pos.jaw?'jaw':H,0x8aa0a8,0,156.6,hzOf(0,156.6)-.4,1.9,.9,.45);
+  many(8,(i,t)=>ball(H,frost,(rnd()-.5)*3,156.6+(rnd()-.5)*2,hzOf(0,156.6)+1.2+t*5,.5+t*1.2,.5+t*1.2,.5+t*1.2,.6,8));
+  break;
+ }
+ case 'mother':{
+  // MOTHER. A soft shape of light at the window: a woman in a long pale gown, arms opened toward the glass,
+  // long hair loose, eyes closed, the corners of her mouth lifted, humming. She gives off her own light.
+  fitRig();
+  for(const b of ['armL','foreL','armR','foreR'])warp[bones.indexOf(b)]=null;
+  const L=.9,gown=0xf4e8d4,glow=0xfff4dc,skin=0xf8e4d0,hairC=0xe8d0a0,gold=0xf0d080;
+  const GR=[[1,23,18,1],[18,21,16.4,1],[40,18.4,14,.8],[66,16.4,12,.5],[92,15.2,10.6,.3],[104,14.2,9.8,.8],[118,15.8,11.2,1.6],[130,16.6,10.6,1],[137,16.8,9.4,0],[141,12.6,7.4,0],[144,6.6,5.8,.6]];
+  const gz=(x,y)=>zOn(GR,.86,x,y);
+  loft('hips',gown,GR.filter(r=>r[0]<=92),.86,.08,L);loft('torso',gown,GR.filter(r=>r[0]>=86),.86,.03,L);
+  many(14,(i,t)=>{const a=t*tau;line('hips',shade(gown,.92),[22.6*cos(a),3,1-17.6*sin(a)],[15*cos(a),90,.3-10.4*sin(a)],.4,L)});
+  hoop('hips',gold,0,1.6,1,23.2,18.2,.5,1.2);hoop('torso',gold,0,104,.8,14.4,10,.5,1.2);
+  many(10,(i,t)=>{const a=PI*(.05+.9*t);ball('torso',gold,6.4*cos(a),142.4-4*sin(a),gz(6.4*cos(a),142.4-4*sin(a))+.4,.5,.5,.5,1.2,6)});
+  // arms open toward you, sleeves falling away from them, hands open
+  side(s=>{const f=s>0?'L':'R',a='arm'+f,fo='fore'+f,A=pos[a],F=pos[fo],d=F.map((v,i)=>v-A[i]),W=at(F,d[0]*.9,d[1]*.9,d[2]*.9);
+   ball(a,gown,A[0],A[1],A[2],5.4,4.8,5.4,L,14);limb(a,skin,A,F,4.4,3.8);limb(fo,skin,F,W,3.8,3.2);
+   tube(a,gown,[A,mix(A,F,.5),at(mix(A,F,.9),0,-9,0)],[5.6,6.6,9],.3,L,14);
+   const n=Math.hypot(...d),u=d.map(v=>v/n);hand5(fo,skin,at(W,u[0]*1.5,u[1]*1.5,u[2]*1.5),s,u,[0,1,0],[0,0,1],.9,0xf0d0c0)});
+  // long loose hair, lit from within
+  many(24,(i,t)=>{const a=PI*(.02+.96*t),x=cos(a),z=-sin(a),len=30+rnd()*14;tube(H,shade(hairC,.85+.3*rnd()),path(8,u=>{const y=178-(len+6)*u,r=u<.15?2+u/.15*6.6:8.6*(1+.3*(u-.15));return [x*r,y,.4+z*(u<.15?2+u/.15*7.4:9.4*(1+.2*u))-2*u]}),path(8,u=>1.5-.9*u),1,L*.7,6)});
+  side(s=>tube(H,hairC,path(8,u=>[s*(7.6+1.6*u),176-26*u,3.6-1.6*u]),path(8,u=>1.4-.8*u),1,L*.7,6));
+  // a ring of light behind her head
+  ring(H,glow,0,168,-12,15,15,.6,2.4);
+  many(24,(i,t)=>{const a=t*tau;spike(H,glow,[15.6*cos(a),168+15.6*sin(a),-12],[(19+2*(i%2))*cos(a),168+(19+2*(i%2))*sin(a),-12],.5,0,2,1)});
+  limb('torso',skin,[0,138,1.2],[0,153,2],4.4,4);
+  loft(H,skin,HEAD.map(([y,w,l,z])=>[y,w*.93,l*.97,z]),.88,0,L*.6,40);
+  earsOf(skin);noseOf(skin,.85);
+  // closed eyes, soft brows, the hum in a closed smile
+  side(s=>{const x=s*3.4,y=166.4;tube(H,shade(skin,.7),path(8,t=>[x+s*1.4*(-1+2*t),y-.4*sin(PI*t),hzOf(x,y)+.15]),.2,1,0,5);
+   many(4,i=>line(H,0x8a6a4a,[x+s*(.2+i*.4),y-.3,hzOf(x,y)+.2],[x+s*(.3+i*.45),y-1,hzOf(x,y)+.4],.08));
+   tube(pos.brow?'brow':H,0xc8a870,path(6,t=>[x+s*1.8*(-1+2*t),y+2.4+.4*sin(PI*t),hzOf(x,y+2.4)+.2]),.24,1,0,5)});
+  lipsOf(0xd08a80,2,157.6,.45);
+  break;
+ }
+ case 'puzzlemaker':{
+  // THE PUZZLEMAKER. A jester put together from old jigsaw pieces, faded and mismatched, with a ruff of
+  // pieces, bells on the collar and the toes, and a twisting cube for a head: one layer turned, two cold
+  // eyes in the middle face, a little three-pointed cap on top.
+  fitRig();
+  const C=[0xb83a32,0x2a7a78,0xd0a040,0x2a4a8a,0xe8e2d0,0x6a2a5a],bell=0xd8b050,glove=0xf0ece0;
+  // jigsaw piece: a flat tile with a knob on two sides and two sockets
+  const piece=(b,x,y,z,w,c,nz)=>{block(b,c,x,y,z,w,w,.9);ball(b,c,x+w,y,z,w*.32,w*.32,.85,0,10);ball(b,c,x,y+w,z,w*.32,w*.32,.85,0,10);
+   ball(b,shade(c,.45),x-w*.72,y,z+.6*nz,w*.3,w*.3,.3,0,8);ball(b,shade(c,.45),x,y-w*.72,z+.6*nz,w*.3,w*.3,.3,0,8)};
+  side(s=>{const {l,k,D,K,A}=legsOf(s);limb(l,C[s>0?0:1],D,K,6.6,5);limb(k,C[s>0?1:0],K,A,5,4.2);
+   many(3,i=>{const p=mix(D,K,.25+i*.25);piece(l,p[0],p[1],p[2]+5.6,2.4,C[(i+(s>0?2:4))%6],1)});
+   loft(k,C[3],[[0,4,10,4,A[0]],[2,4.2,10.4,4.2,A[0]],[5,3.6,9,3.6,A[0]],[7,2.8,5,1.6,A[0]]],.6);
+   tube(k,C[3],path(8,t=>[A[0],2+6*t*t,13+6*t-3*t*t*t]),path(8,t=>2.4-2*t),1,0,8);ball(k,bell,A[0],8.6,16,1.2,1.2,1.2,.4,8)});
+  loft('hips',C[5],[[80,14.6,10],[87,15.2,10.4],[93,15,10.2]],.75);
+  const TR=[[86,15.4,10.4,0],[96,14.6,10,.6],[108,15,10.4,1],[120,16.2,10.8,1],[131,17.2,10.4,.4],[137,17,9.6,0],[141,13,7.8,.2],[144,6.6,6,.8]];
+  const tz=(x,y)=>zOn(TR,.8,x,y);
+  loft('torso',C[4],TR,.8);
+  // a patchwork of pieces over the body, front and back
+  many(5,j=>many(5,i=>{const x=-10+i*5,y=94+j*9,c=C[(i*3+j*2)%6];piece('torso',x,y,tz(x,y)+.3,2.3,c,1);piece('torso',x,y,zBack(TR,y)*abs(cos(x/18))-.3,2.3,C[(i+j*4+1)%6],-1)}));
+  // a ruff of pieces, bells on the points
+  many(14,(i,t)=>{const a=t*tau,x=12*cos(a),z=.6-9*sin(a);spike('torso',C[i%6],[x*.5,141,z*.5],[x,138.6,z],3.2,0,0,.25);ball('torso',bell,x*1.05,138,z*1.05,1,1,1,.4,8)});
+  sleevesOf(C[2],glove,{glove,each:(s,a,f,A,F,Wr)=>{piece(a,A[0]+s*1,120,A[2]+5.4,2.2,C[s>0?3:5],1);piece(f,F[0],95,F[2]+5.2,2.2,C[s>0?0:4],1);many(8,(i,t)=>spike(f,C[i%6],[Wr[0]+4*cos(t*tau),Wr[1]+4,Wr[2]+4*sin(t*tau)],[Wr[0]+5.4*cos(t*tau),Wr[1]+1,Wr[2]+5.4*sin(t*tau)],1.6,0,0,.3))}});
+  limb('torso',C[4],[0,138,1.2],[0,155,2],3.6,3.4);
+  // the cube: 3x3 of stickered blocks on each face, the top layer turned
+  const K=4.6,G=.3,cy=161.6;
+  many(27,i=>{const ix=i%3-1,iy=Math.floor(i/3)%3-1,iz=Math.floor(i/9)-1;const turn=iy===1?.32:0,c=cos(turn),sn=sin(turn);
+   const x0=ix*K,z0=iz*K,x=x0*c-z0*sn,z=x0*sn+z0*c+2,y=cy+iy*K;
+   block(H,0x14141a,x,y,z,K/2-G*.2,K/2-G*.2,K/2-G*.2);
+   if(iz===1)block(H,C[(i*5)%6],x+sn*K*.5,y,z+c*K*.5,K/2-G,K/2-G,.2);
+   if(iz===-1)block(H,C[(i*3+2)%6],x-sn*K*.5,y,z-c*K*.5,K/2-G,K/2-G,.2);
+   if(ix===1)loft(H,C[(i+1)%6],[[y-K/2+G,.2,K/2-G,z+sn*0,x+c*K*.5],[y+K/2-G,.2,K/2-G,z,x+c*K*.5]],.16,0,0,16);
+   if(ix===-1)loft(H,C[(i+4)%6],[[y-K/2+G,.2,K/2-G,z,x-c*K*.5],[y+K/2-G,.2,K/2-G,z,x-c*K*.5]],.16,0,0,16);
+   if(iy===1)block(H,C[(i*7+1)%6],x,y+K*.5,z,K/2-G,.2,K/2-G)});
+  side(s=>{ball(H,0x050608,s*2.3,cy,2+K*1.5+.4,1.2,1,.6,0,12);ball(H,0x9af0ff,s*2.3,cy,2+K*1.5+.7,.6,.5,.4,2.4,10)});
+  // the cap: three soft points with bells
+  many(3,(i,t)=>{const a=-PI/2+(i-1)*.9;spike(H,C[[0,3,2][i]],[0,cy+K*1.5+.4,2],[9*cos(a)*-1*(i-1)*1.2,cy+K*1.5+7+2*(i===1),2-1.6*(i!==1)],3.2,0,0,.7);
+   ball(H,bell,9*cos(a)*-1*(i-1)*1.2,cy+K*1.5+7.4+2*(i===1),2-1.6*(i!==1),1.2,1.2,1.2,.4,8)});
   break;
  }
  case 'hazmatheadless':{
