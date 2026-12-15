@@ -198,20 +198,56 @@
     }, { style: 'lunge', pitch: 0.65, fx: 'hiss' }, 140);
   })();
 
-  /* BEARDED STILL LIFE · sits at his dinner table in a corner of your office; looking at him is the mistake */
+  /* BEARDED STILL LIFE · sits at his dinner table in a corner of your office with every one of his six eyes shut.
+     Look away and they open, a pair at a time; when all six are open he gets up. The flashlight shuts them again,
+     pair by pair, and holding it on him once they are all shut sends him away. Staring at him in the dark is the
+     mistake, and the more eyes are open the faster it goes. */
   D({
     id: 'hazmatheadless', name: 'Bearded Still Life', ref: 'Still Life · Backrooms (A24, 2026)', where: 'Office corner',
-    desc: 'The copy of a heavy, grey-bearded man with too many eyes, still sitting at his dinner table. Table and all, he appears in a front corner of your office while the lights stutter, perfectly still.',
-    how: 'Do not look at him. Turn your view away (or hide in the monitor) for about 6 seconds until he is gone. A couple of seconds of staring and he is on you.',
+    desc: 'The copy of a heavy, grey-bearded man with six eyes in three stacked pairs, still sitting at his dinner table. Table and all, he appears in a front corner of your office while the lights stutter, every eye shut.',
+    how: 'While you look away, his eyes open one pair at a time. When all six are open, he gets up. Hold the flashlight on his face to shut them pair by pair, then keep it there until he goes. Never stare at him in the dark: the more eyes are open, the sooner he gets you.',
     SPOTS: [V(-2.5, 0, -0.35), V(2.5, 0, -0.35), V(-1.85, 0, -0.62), V(1.85, 0, -0.62)],
-    init(e) { e.st.cd = H.lv(e, 42, 15) * U.rand(0.6, 1.2) + 8; e.st.on = 0; },
-    update(e, dt, t) {
-      const m = e.model;
-      if (!e.st.on) { m.visible = false; if ((e.st.cd -= dt) <= 0 && !G.powerOut) { e.st.on = 1; e.st.t = 6; e.st.look = 0; e.st.p = U.pick(this.SPOTS); G.flickerPulse(0.7); if (!snd('breath', { gain: 0.8, pan: e.st.p.x / 3 })) AU.noise({ dur: 1.2, gain: 0.1, brown: true, filter: { freq: 500 } }); } return; }
-      stand(m, e.st.p); MD.idle(m, t, 0.1, 2);
-      if (!G.mon.up && H.look(e.st.p.clone().setY(1.4), 21)) { e.st.look += tk(dt); G.mon.stat = Math.max(G.mon.stat, e.st.look); }
-      if (e.st.look >= H.lv(e, 2.6, 1.6) * (P('shades') ? 1.5 : 1)) { G.kill(e); return; }
-      if ((e.st.t -= dt) <= 0) { e.st.on = 0; m.visible = false; e.st.cd = H.lv(e, 40, 14) * U.rand(0.7, 1.3); }
+    init(e) { e.st.cd = H.lv(e, 42, 15) * U.rand(0.6, 1.2) + 8; e.st.on = 0; e.st.lid = [0, 0, 0]; },
+    lids(e) { const L = e.model.userData.lids; if (L) L(e.st.lid[0], e.st.lid[1], e.st.lid[2]); },
+    leave(e) { const st = e.st; st.on = 0; e.model.visible = false; st.cd = H.lv(e, 40, 14) * U.rand(0.7, 1.3); },
+    update(e, dt) {
+      const m = e.model, st = e.st;
+      if (!st.on) {
+        m.visible = false; if ((st.cd -= dt) > 0) return;
+        if (G.powerOut || H.handsTied()) { st.cd = 2; return; } // he needs your light: never while it is out or your hands are tied
+        Object.assign(st, { on: 1, open: 0, peek: 0, stare: 0, shut: 0, beat: 0, lid: [0, 0, 0], p: U.pick(this.SPOTS) });
+        G.flickerPulse(0.7); if (!snd('breath', { gain: 0.8, pan: st.p.x / 3 })) AU.noise({ dur: 1.2, gain: 0.1, brown: true, filter: { freq: 500 } });
+        stand(m, st.p); this.lids(e); return;
+      }
+      if (G.powerOut) { this.leave(e); return; } // no light to answer him with: he does not wait for it
+      stand(m, st.p); // a still life: no idle, no breathing
+      const head = st.p.clone().setY(1.28), slow = P('shades') ? 1.5 : 1, pan = st.p.x / 3;
+      const lit = H.beam(head, 0.32), seen = !G.mon.up && H.look(head, 24);
+      if (lit) {
+        // the light shuts his eyes, a pair at a time; with all of them shut, he goes
+        st.stare = Math.max(0, st.stare - dt * 2); st.peek = Math.max(0, st.peek - dt); st.shut += dt;
+        if (st.open > 0 && st.shut >= H.lv(e, 0.55, 1.05)) { st.open--; st.shut = 0; AU.tone({ freq: 430, slide: 250, dur: 0.12, gain: 0.035, type: 'sine', pan }); }
+        else if (st.open === 0 && st.shut >= H.lv(e, 0.9, 1.6)) { this.leave(e); G.flickerPulse(0.4); AU.noise({ dur: 0.8, gain: 0.05, brown: true, filter: { freq: 400 } }); return; }
+      } else {
+        st.shut = Math.max(0, st.shut - dt * 1.5);
+        if (seen) {
+          // staring at him in the dark: every open pair makes it worse
+          st.stare += tk(dt) * (1 + 0.45 * st.open);
+          const lim = H.lv(e, 3.0, 1.8) * slow, f = st.stare / lim;
+          if ((st.beat -= dt) <= 0 && f > 0.15) { st.beat = 0.6 - 0.35 * f; AU.tone({ freq: 55, slide: 40, dur: 0.14, gain: 0.04 + 0.07 * f, type: 'sine', pan }); }
+          if (st.stare >= lim) { st.lid = [1, 1, 1]; this.lids(e); G.kill(e); return; }
+        } else {
+          // out of sight: his eyes open, one pair at a time (low, then the real pair, then the high pair)
+          st.stare = Math.max(0, st.stare - dt * 0.8); st.peek += tk(dt);
+          if (st.peek >= H.lv(e, 6.5, 2.8) * slow) {
+            st.peek = 0;
+            if (st.open < 3) { st.open++; if (!snd('slime', { gain: 0.35, pan })) AU.tone({ freq: 900, slide: 500, dur: 0.08, gain: 0.03, type: 'triangle', pan }); if (st.open === 3 && !snd('wood', { gain: 0.5, pan })) AU.noise({ dur: 0.5, gain: 0.06, filter: { freq: 900 } }); }
+            else { st.lid = [1, 1, 1]; this.lids(e); G.kill(e); return; }
+          }
+        }
+      }
+      for (let i = 0; i < 3; i++) { const goal = i < st.open ? 1 : 0; st.lid[i] += (goal - st.lid[i]) * Math.min(1, dt * (goal > st.lid[i] ? 3 : 8)); }
+      this.lids(e);
     },
   }, { style: 'lunge', pitch: 0.8, fx: 'static' }, 120);
 
@@ -1099,7 +1135,7 @@
     return r;
   };
   const dn0 = H.doorNeeded; H.doorNeeded = (side, e) => dn0(side, e) || (RBE.on && G.ents.some((x) => x !== e && !x.sleep && x.def.needDoor && x.def.needDoor(x, side)));
-  Object.assign(H.NEEDLIGHT, { furniturecrab: (x) => !!x.st.on, greenlight: (x) => !!x.st.on, redhead: (x) => !!x.st.on, scramby: (x) => !!x.st.on });
+  Object.assign(H.NEEDLIGHT, { hazmatheadless: (x) => !!x.st.on, furniturecrab: (x) => !!x.st.on, greenlight: (x) => !!x.st.on, redhead: (x) => !!x.st.on, scramby: (x) => !!x.st.on });
   Object.assign(H.NEEDHANDS, H.NEEDLIGHT, { hazmat: (x) => x.st.gas >= 0, hazmatheadless: (x) => !!x.st.on, spokeslady: (x) => !!x.st.ring, elevator: (x) => !!x.st.on, mother: (x) => !!x.st.on, xmastree: (x) => !!x.st.on, puzzlemaker: (x) => !!x.st.on, bonethief: (x) => !!x.st.on, reviooks: (x) => !!x.st.on, frostboars: (x) => x.st.on >= 2, sunky: (x) => !!x.st.on, snatcher: (x) => !!x.st.on && x.st.g > 0.7 });
   RBE.reset = () => { RBE.tq = []; RBE.climbOn = false; RBE.cy = 0; RBE.kal = 0; RBE.webs = {}; UI.clear(); const gl = document.getElementById('gl'); if (gl) gl.style.filter = ''; ['rbSunky', 'rbMilk'].forEach((id) => { const x = document.getElementById(id); if (x) x.remove(); }); };
 

@@ -259,8 +259,15 @@
     S.cap(V(0, tY + 0.028 * k, tZ - 0.12 * k), V(0, tY + 0.034 * k, tZ - 0.12 * k), 0.11 * k, 0.11 * k, { b: 'hips', c: 0xf4f4f0, r: 0.15, mt: 'gloss', k: 0.002 * k, late: true });
     S.ell(V(0.01 * k, tY + 0.045 * k, tZ - 0.12 * k), [0.05 * k, 0.015 * k, 0.04 * k], { b: 'hips', c: 0x8a5a3a, n: 0.4, k: 0.01 * k, late: true }); // something on the plate
     S.box(V(0.14 * k, tY + 0.03 * k, tZ - 0.12 * k), [0.008 * k, 0.003 * k, 0.08 * k], { b: 'hips', c: 0xb8bcc0, r: 0.2, mt: 'metal', late: true });
+    // one lid bone per pair of eyes (low, main, high), hinged at the top of the eyes; the art pass hangs the lids on them
+    [1.2674, 1.3215, 1.3831].forEach((y, i) => S.bone('lid' + i, 'head', 0, y, 0.12));
     S.faceAt = hc; S.faceK = k;
-    return S.build(key);
+    const g = S.build(key), lids = [0, 1, 2].map((i) => S.B['lid' + i]);
+    // open (0 shut .. 1 open) for the low, main and high pair
+    g.userData.lids = (a, b = a, c = a) => [a, b, c].forEach((v, i) => { if (lids[i]) lids[i].scale.y = 1 - 0.72 * U.clamp(v, 0, 1); });
+    g.userData.anim = () => g.userData.lids(1); // portraits, the lineup and the jumpscare see all six open
+    g.userData.lids(1);
+    return g;
   };
 
   // FURNITURE CRAB · a plain oak table at rest. Each square leg folds at a concealed knee.
@@ -1381,7 +1388,6 @@ function finishCreature(d,T) {
   marykline:[.84,4,0x565246,0x312e2c,0xc6ad96,white,10],
   hazmat:[1.19,10,0xe5b22e,0xb3801a,coal,ice,20],
   cameraman:[1.23,6,0x414132,bark,0xae9277,red,11],
-  hazmatheadless:[1.18,7,0xa1aeb4,iron,0x8c7769,ice,11],
   redhead:[1,6,0x851a27,plum,0xe6c6a8,flame,11],
   transporter:[1.19,4,0x212430,coal,coal,gold,13],
   anna:[.9,4,0x69223b,plum,0xe4c4ad,cream,10],
@@ -1580,11 +1586,6 @@ function finishCreature(d,T) {
    side(s=>{let x=s*29;let wheel=path(44,t=>[x,34+33*sin(t*tau),33*cos(t*tau)]);
     tube('root',ink,wheel,3.5);many(12,i=>line('root',iron,[x,34,0],wheel[i*3],.76));
     line('root',iron,[x,34,0],[s*22,102,-17],2.3);tube('hips',pants,[[s*11,49,0],[s*13,44,36],[s*13,9,42]],[10,9,6]);block('hips',ink,s*13,7,47,8,6,14)});break;
-  case 'hazmatheadless':
-   pair(ice);ring(H,iron,0,Y,Z,12,13,2);block('root',bark,0,75,74,72,5,46);
-   side(s=>side(v=>block('root',bark,65*s,36,74+v*40,4,36,4)));
-   ball('root',white,0,91,74,13,13,12);ring('root',ink,0,94,84,9,8,1);
-   side(s=>tube('hips',iron,[[s*11,56,0],[s*13,48,36],[s*13,5,38]],[10,9,6]));break;
   case 'redhead':
    hair(0xb72c16,45);pair(cream,.24);mouth(H,0,Y-6,Z,9,7,16);
    many(16,i=>spike(H,red,[0,Y+4,z],[sin(i)*20,Y+20+rnd()*16,z+cos(i)*18],5));break;
@@ -1629,6 +1630,188 @@ function finishCreature(d,T) {
   default:throw Error('Unfinished costume '+id)
   }
  }else switch(id){
+ case 'hazmatheadless':{
+  // BEARDED STILL LIFE. A heavy, grey-bearded copy of a man, seated at his dinner table, perfectly still.
+  // Six eyes: the real pair, a smaller pair up on the forehead and a pair low in the cheeks beside the nose.
+  // Every pair has its own lid bone (lid0 low, lid1 main, lid2 high) so the game can open them one pair at a time.
+  const skin=0x9c6a52,ruddy=0x8a5244,shirt=0x56708e,pants=0x24242a,wood=0x3a2414,cloth=0xbdb5a3;
+  const grey=0xbcb6aa,hairC=0x7d786f,sclera=0xc9bea8,irisC=0x34506c;
+  const surf=(rows,p,x,y)=>{
+   let i=0;while(i<rows.length-2&&rows[i+1][0]<y)i++;
+   const [y0,w0,l0,z0]=rows[i],[y1,w1,l1,z1]=rows[i+1],t=max(0,min(1,(y-y0)/(y1-y0||1)));
+   const w=w0+(w1-w0)*t,l=l0+(l1-l0)*t,zo=z0+(z1-z0)*t,c=pow(min(1,abs(x)/w),1/p),sn=sqrt(max(0,1-c*c));
+   return zo+l*pow(sn,p)
+  };
+  // ---------------- the chair
+  const seatY=45;
+  block('root',wood,0,seatY,-1,23,2.2,21);
+  line('root',shade(wood,.7),[-23,seatY+2.3,20],[23,seatY+2.3,20],.45);
+  side(s=>side(v=>block('root',shade(wood,.86),s*20.5,(seatY-2)/2,v*18-1,1.9,(seatY-2)/2,1.9)));
+  side(s=>block('root',shade(wood,.92),s*19,seatY+3,-1,1.2,1.2,18));
+  side(s=>block('root',wood,s*19,seatY+28,-20.5,2,28,2));
+  many(3,i=>block('root',shade(wood,1.1-.05*i),0,seatY+23+i*10.5,-20.5,17.5,2.7,1.1));
+  block('root',wood,0,seatY+55,-20.5,22,1.8,2.4);
+  // ---------------- hips and legs, seated, feet flat under the table
+  const TR=[[47,17.5,15.5,4],[50,18.5,15.5,4],[55,21,17,5],[63,23,19.5,7],[72,22.6,18.6,6],[82,21.6,15.6,3.5],[91,21.6,13.4,2],[97,21,11.8,1.2],[101,18.5,10.4,.8],[104,13,9,.6],[106,8.6,7.6,.9],[108,6.8,6.4,1]];
+  const fz=(x,y)=>surf(TR,.72,x,y);
+  loft('hips',pants,[[46,16,13,3],[50,18,15,4],[54,18.6,15.6,4.4]],.7);
+  side(s=>{
+   const hip=[s*10.5,51,6],knee=[s*11.5,50.5,42],ankle=[s*12.5,8,44];
+   limb('hips',pants,hip,knee,9.2,7.4);
+   limb('hips',pants,knee,ankle,7,5.2);
+   line('hips',shade(pants,.62),at(knee,0,-3,6.8),at(ankle,0,5,5.2),.32);
+   line('hips',shade(pants,.62),at(hip,0,8.6,8),at(knee,0,7.2,0),.32);
+   tube('hips',shade(pants,.85),[at(ankle,0,2.2,0),at(ankle,0,4.2,0)],[5.5,5.3],1,0,16);
+   loft('hips',0x2a1e16,[[0,4.8,12.4,48,ankle[0]],[1.4,5,12.8,48.4,ankle[0]],[4.6,4.6,12,48,ankle[0]],[7.6,3.6,8,46,ankle[0]],[9,2.8,4.5,44.5,ankle[0]]],.5);
+   hoop('hips',0x15100c,ankle[0],1.2,48.4,5.05,12.85,.5);
+   many(4,i=>line('hips',0x1a1410,[ankle[0]-2,6.4-i*.35,53+i*2],[ankle[0]+2,6.4-i*.35,53+i*2],.28))
+  });
+  // ---------------- the shirt: a big frame and a bigger belly, strained buttons, a chest pocket
+  loft('torso',shirt,TR.slice(1),.72,.004);
+  hoop('torso',0x2a1c14,0,55.4,5.3,21.4,17.6,1.35);
+  block('torso',0x8a7650,0,55.4,23.1,2.6,1.9,.6);block('torso',0x2a1c14,0,55.4,23.6,1.5,.9,.3);
+  tube('torso',shade(shirt,.88),path(14,t=>{const y=57+46*t;return [.2,y,fz(.2,y)+.15]}),.85,1,0,8);
+  [61,69.5,78,86.5,95,102].forEach((y,i)=>{
+   ball('torso',0xe6e3d8,.2,y,fz(.2,y)+.95,.9,.9,.38,0,10);
+   ball('torso',0x9a978c,.2,y,fz(.2,y)+1.25,.32,.32,.14,0,6);
+   if(i<3)side(s=>line('torso',shade(shirt,.74),[s*.8,y+1,fz(s*.8,y+1)+.5],[s*5.5,y+3.4,fz(s*5.5,y+3.4)+.25],.3))
+  });
+  // pull lines across the belly and creases where the shirt tucks in
+  many(5,(i,t)=>side(s=>tube('torso',shade(shirt,.8),path(6,u=>{const x=s*(3+u*16),y=64+i*3.4-u*6;return [x,y,fz(x,y)+.15]}),.32,1,0,6)));
+  many(9,(i,t)=>{const x=-18+t*36,y=58.3;line('torso',shade(shirt,.75),[x,y,fz(x,y)+.1],[x+1.4,y+5,fz(x+1.4,y+5)+.1],.36)});
+  { const x=-9.5,y=88.5,z=fz(x,y)+.25;
+   block('torso',shade(shirt,.95),x,y,z,4.3,4.8,.45);block('torso',shade(shirt,.86),x,y+4.3,z+.35,4.5,1.1,.45);
+   line('torso',0x1d2c4a,[x+2,y+1,z+.6],[x+2,y+6.7,z+.9],.42);ball('torso',0xc0c0c0,x+2,y+6.9,z+.95,.5,.6,.5) }
+  // open collar, a T-shirt under it, and the shoulder seams
+  hoop('torso',shade(shirt,1.04),0,105.6,1.4,7.6,7.1,1.05);
+  side(s=>spike('torso',shade(shirt,1.1),[s*2.2,106.2,8.4],[s*9.8,100,11],3.1,.4,0,.28));
+  ball('torso',0xe9e6dc,0,103.2,9.3,3.6,2.4,1.2);
+  side(s=>tube('torso',shade(shirt,.8),[[s*7,105,0],[s*14,103.3,.4],[s*19.5,100.5,.6]],.36,1,0,6));
+  // the tear at his side and what is inside him: white foam
+  { const cx=22.6,cy=65.5,cz=8.5;
+   tube('torso',shade(shirt,.5),path(22,t=>[cx+.4*sin(t*tau*3),cy+5.4*sin(t*tau)+.9*sin(t*tau*5),cz+4.6*cos(t*tau)+.6*sin(t*tau*4)]),.5,1,0,6);
+   many(26,(i,t)=>{const a=rnd()*tau,r=rnd()*4.2;ball('torso',i%3?0xf4f2ea:0xe0ddd2,cx+.8+rnd()*1.6,cy+r*sin(a),cz+r*cos(a)*.9,1.1+rnd()*1.3,1+rnd()*1.2,1.1+rnd()*1.2,0,10)});
+   many(4,(i,t)=>tube('torso',0xe4e1d6,[[cx+1.2,cy-3+i,cz-2+i*1.5],[cx+1.6,cy-5-i*.8,cz-1.6+i*1.4],[cx+1.4,cy-6.5-i*1.2,cz-1.3+i*1.4]],[.8,.55,.12],1,0,7)) }
+  // ---------------- arms: rolled-up sleeves, heavy forearms, both hands flat on the cloth
+  side(s=>{
+   const a='arm'+(s>0?'L':'R'),f='fore'+(s>0?'L':'R'),A=pos[a],F=pos[f],Wr=[s*17.5,79.6,31];
+   tube('torso',shade(shirt,.82),path(8,t=>[s*(17.2+3*sin(t*PI)),99.5+4.2*sin(t*PI*.9),-6+12*t]),.3,1,0,5);
+   limb(a,shirt,at(A,-.8,-3.5,0),F,5.9,5.7);
+   many(3,i=>tube(a,shade(shirt,.74),path(6,t=>{const p=mix(A,F,.78+i*.05);return [p[0]+s*5.2*cos(PI*(.2+.6*t)),p[1]+.6*sin(PI*t),p[2]+5.4*sin(PI*(.2+.6*t))]}),.28,1,0,5));
+   line(a,shade(shirt,.78),at(A,s*6.5,-2,0),at(F,s*5.8,2,0),.3);
+   tube(f,shade(shirt,1.12),[mix(F,Wr,.0),mix(F,Wr,.07),mix(F,Wr,.14)],[6.5,6.8,6.3],1,0,18);
+   tube(f,shade(shirt,.72),[mix(F,Wr,.068),mix(F,Wr,.074)],[6.9,6.9],1,0,18);
+   limb(f,skin,mix(F,Wr,.1),Wr,5.6,4.1);
+   many(9,(i,t)=>{const p=mix(F,Wr,.22+t*.62);line(f,0x8a7a6a,at(p,s*(rnd()-.5)*3,4.9,0),at(p,s*(rnd()-.5)*3,5.3,1.6),.12)});
+   // a steel watch on the left wrist
+   if(s>0){tube(f,0x2b2b2e,[mix(F,Wr,.86),mix(F,Wr,.905)],[4.45,4.45],1,0,18);ball(f,0xb8bcc0,Wr[0]-.3,Wr[1]+3.9,Wr[2]-3.4,1.9,.6,1.9);ball(f,0xe8e4d4,Wr[0]-.3,Wr[1]+4.4,Wr[2]-3.4,1.4,.2,1.4)}
+   // the hand: a broad palm, knuckles, four fingers and a thumb, nails
+   ball(f,skin,Wr[0],78.7,Wr[2]+5.4,4.7,1.9,5.6,0,16);
+   ball(f,shade(skin,1.05),Wr[0],79.6,Wr[2]+4.6,4.1,1.1,4.4,0,12);
+   many(4,i=>{const len=[7.3,8.1,7.7,6.2][i],rr=[1.05,1.08,1.02,.88][i],bx=Wr[0]+s*(-2.95+i*1.95),bs=[bx,78.6,Wr[2]+9.8],tip=[bx+s*(i-1.5)*.45,77.9,Wr[2]+9.8+len];
+    ball(f,shade(skin,1.08),bx,79.5,Wr[2]+9.4,rr*1.05,.8,1.1,0,8);
+    tube(f,skin,[bs,mix(bs,tip,.36),mix(bs,tip,.7),tip],[rr,rr*.95,rr*.88,rr*.72],1,0,10);
+    tube(f,shade(skin,.76),[at(mix(bs,tip,.36),0,rr*.84,-.2),at(mix(bs,tip,.36),0,rr*.84,.2)],.18,1,0,5);
+    tube(f,shade(skin,.76),[at(mix(bs,tip,.7),0,rr*.78,-.2),at(mix(bs,tip,.7),0,rr*.78,.2)],.16,1,0,5);
+    ball(f,0xe3b8a8,tip[0],tip[1]+rr*.55,tip[2]-.7,rr*.62,.22,rr*.8,0,8)});
+   const tb=[Wr[0]-s*4.3,78.6,Wr[2]+3.5],tt=[Wr[0]-s*7.4,78,Wr[2]+9.3];
+   tube(f,skin,[tb,mix(tb,tt,.5),tt],[1.6,1.35,1.08],1,0,10);ball(f,0xe3b8a8,tt[0]+s*.25,tt[1]+.7,tt[2]-.5,.7,.24,.8,0,8)
+  });
+  // ---------------- the dinner table: cloth, plate, the meal, cutlery, a glass of water
+  const tY=76,tZ=62;
+  side(s=>side(v=>block('root',wood,s*50,tY/2-2,tZ+v*26,2.3,tY/2-2,2.3)));
+  side(v=>block('root',shade(wood,.8),0,tY-5.5,tZ+v*26,47,3.2,1.1));side(s=>block('root',shade(wood,.8),s*50,tY-5.5,tZ,1.1,3.2,24));
+  block('root',wood,0,tY-1.4,tZ,55,1.3,31);
+  block('root',cloth,0,tY+.25,tZ,57,.45,33);
+  side(v=>many(12,(i,t)=>{const x=-52.5+i*9.55,f=.95+.08*sin(i*2.7);block('root',shade(cloth,f),x,tY-5.8,tZ+v*(33.1+.55*sin(i*1.9)),4.9,6.1,.42)}));
+  side(s=>many(7,(i,t)=>{const z=tZ-28.5+i*9.5,f=.95+.08*sin(i*2.1);block('root',shade(cloth,f),s*(57.1+.5*sin(i*2.3)),tY-5.8,z,.42,6.1,4.9)}));
+  side(v=>line('root',0xc8b8a0,[-57,tY-11.5,tZ+v*33.5],[57,tY-11.5,tZ+v*33.5],.3));
+  const pz=44.5;
+  loft('root',0xf1efe8,[[76.8,8.5,8.5,pz],[77.3,12.2,12.2,pz],[78.1,13.4,13.4,pz],[78.35,12.9,12.9,pz],[77.65,9.2,9.2,pz]],1,0,0,40);
+  hoop('root',0x5f7f9e,0,78.36,pz,12.2,12.2,.2);hoop('root',0x5f7f9e,0,78.3,pz,11.3,11.3,.1);
+  block('root',0x6a3620,-2.5,79.2,pz+1,5,1.15,3.6);many(4,i=>line('root',0x4a2414,[-6.6+i*2.7,80.4,pz-2],[-6.8+i*2.7,80.4,pz+4],.18));
+  ball('root',0x5a3016,-2.5,78.5,pz+1,6.4,.4,4.6,0,16);
+  ball('root',0xeee2c0,4.2,79.6,pz-3.4,3.4,2,3,0,14);ball('root',0xe9c95a,4.2,81.4,pz-3.4,.9,.2,.9,0,8);
+  many(11,(i,t)=>ball('root',0x5f8a2e,3.3+2.6*cos(t*tau*1.3)+rnd(),78.9,pz+4.3+1.6*sin(t*tau*1.3),.72,.72,.72,0,8));
+  block('root',0xe8d7b0,-20,76.9,pz-1,4.6,.3,8.6);
+  line('root',0xb7bcc2,[-19,77.6,pz-8],[-19,77.7,pz+2.4],.36);block('root',0xb7bcc2,-19,77.6,pz+3.6,1.05,.18,1.4);
+  many(4,i=>line('root',0xb7bcc2,[-19.8+i*.55,77.6,pz+5],[-19.8+i*.55,77.65,pz+8.6],.13));
+  line('root',0xb7bcc2,[18.5,77.2,pz-8],[18.5,77.25,pz+1],.42);block('root',0xc9ccd0,18.5,77.15,pz+5.2,.9,.12,4.4);
+  { const gx=21,gz=63;
+   tube('root',0xc6d6da,path(6,t=>[gx,77+t*12,gz]),path(6,t=>2.6+.5*t),1,0,20);
+   hoop('root',0xe6f0f2,gx,89,gz,3.1,3.1,.18);ball('root',0x9fbfc6,gx,85.5,gz,2.75,.25,2.75,0,14) }
+  side(s=>{const x=s*-7-28;tube('root',s>0?0xe8e8e2:0x3a3634,[[x,77,82],[x,81.5,82]],[1.3,1.15],1,0,10);ball('root',0xb4b8bc,x,82,82,1.2,.8,1.2,0,8)});
+  // ---------------- neck and head
+  limb('torso',skin,[0,102,1.4],[0,117,2.8],7,6.4);
+  const HR=[[115.5,5.9,6.6,1.6],[119.5,7.4,8.6,3.2],[124,8.5,10,3.1],[129,8.9,10.5,2.6],[134,8.8,10.2,2],[138.5,7.9,9.1,1.3],[141.8,5.6,6.6,.8],[143.3,2.2,2.6,.6],[143.7,.3,.4,.6]];
+  const hz=(x,y)=>surf(HR,.9,x,y);
+  loft(H,skin,HR,.9,0,0,40);
+  // ears
+  side(s=>{ball(H,skin,s*8.9,128.4,1.4,1.5,3.5,2.5,0,12);ball(H,shade(skin,.62),s*9.5,128.2,1.9,.6,2.3,1.5,0,10);tube(H,shade(skin,.9),path(8,t=>[s*9.9,128.4+3.1*cos(PI*t*1.1-.1),1.4+2.2*sin(PI*t*1.1-.1)]),.42,1,0,6)});
+  // the nose: heavy, ruddy, broken once
+  tube(H,skin,[[0,132.6,hz(0,132.6)-.5],[0,130,hz(0,130)+.7],[.25,127.8,hz(0,127.8)+2.1],[0,126.6,hz(0,126.6)+2.8]],[1.2,1.25,1.45,1.6],1,0,12);
+  ball(H,ruddy,0,126.3,hz(0,126.3)+2.7,1.95,1.75,1.8,0,14);
+  side(s=>{ball(H,shade(ruddy,1.04),s*1.85,125.8,hz(1.85,125.8)+1.3,1.25,1.05,1.2,0,10);ball(H,0x2a1612,s*.95,125,hz(.95,125)+2.05,.55,.32,.5,0,8)});
+  // six eyes. (y, x, r) for the low, main and high pairs; the lids hinge at the top of each eye.
+  const EYES=[[125.4,5.15,1.2],[130.6,3.65,1.38],[137.1,3.05,1.08]];
+  EYES.forEach(([y,x0,r],k)=>side(s=>{
+   const x=s*x0,z=hz(x,y)-r*.5,lid='lid'+k;
+   ball(H,shade(skin,.5),x,y,z-r*.2,r*1.5,r*1.2,r*.8,0,14);
+   ball(H,sclera,x,y,z,r,r*.98,r,0,16);
+   many(3,(i,t)=>line(H,0xc0584e,[x+s*r*(.95-.1*i),y+r*(.3-.3*i),z+r*.25],[x+s*r*.55,y+r*(.18-.2*i),z+r*.8],r*.035));
+   ball(H,irisC,x,y,z+r*.8,r*.56,r*.56,r*.26,0,14);
+   ball(H,shade(irisC,.6),x,y,z+r*.86,r*.45,r*.45,r*.2,0,12);
+   ball(H,0x0a0a0c,x,y,z+r*.95,r*.26,r*.26,r*.12,0,10);
+   ball(H,0xffffff,x-r*.18,y+r*.22,z+r*1.02,r*.1,r*.1,r*.05,1.4,6);
+   tube(H,shade(skin,.86),path(10,t=>{const a=PI*(1.06+.88*t);return [x+r*1.12*cos(a),y+r*.8*sin(a)-r*.02,z+r*(.6+.3*sin(PI*t))]}),r*.24,1,0,7);
+   tube(H,shade(skin,.72),path(10,t=>{const a=PI*(1.12+.76*t);return [x+r*1.15*cos(a),y+r*1.15*sin(a)-r*.15,z+r*(.3+.25*sin(PI*t))]}),r*.09,1,0,5);
+   tube(H,0xb06a5e,path(10,t=>{const a=PI*(1.1+.8*t);return [x+r*.98*cos(a),y+r*.76*sin(a),z+r*(.62+.3*sin(PI*t))]}),r*.07,1,0,5);
+   tube(H,shade(skin,.7),path(10,t=>{const a=PI*(.08+.84*t);return [x+r*1.18*cos(a),y+r*1.22*sin(a)+r*.12,z+r*(.35+.3*sin(PI*t))]}),r*.11,1,0,5);
+   many(3,(i,t)=>line(H,shade(skin,.74),[x+s*r*1.35,y-r*(.2-.4*i),z+r*.2],[x+s*r*2.1,y-r*(.45-.62*i),z-r*.15],r*.06));
+   // the lid (on its own bone): a closed lid with a lash line; the game folds it up into the crease
+   ball(lid,skin,x,y+r*.03,z+r*.1,r*1.14,r*1.08,r*1.05,0,16);
+   tube(lid,0x2e221c,path(10,t=>{const a=PI*(1.08+.84*t);return [x+r*1.02*cos(a),y-r*.18+r*.32*sin(a),z+r*(.82+.3*sin(PI*t))]}),r*.08,1,0,5);
+   tube(lid,shade(skin,.82),path(10,t=>{const a=PI*(1.1+.8*t);return [x+r*.98*cos(a),y+r*.32+r*.2*sin(a),z+r*(.95+.15*sin(PI*t))]}),r*.06,1,0,5)
+  }));
+  // bushy grey brows over the main pair only; the others have none
+  side(s=>many(9,(i,t)=>{const x0=s*(1.6+t*.6),x1=s*(5.4+t*.9),y0=132.5+t*.9,y1=133.3+(rnd()-.3)*.9;
+   tube('brow',shade(0x9c978d,.8+rnd()*.45),[[x0,y0,hz(x0,y0)+.25],[mix([x0],[x1],.5)[0],(y0+y1)/2+.5,hz((x0+x1)/2,(y0+y1)/2)+.75],[x1,y1,hz(x1,y1)+.3]],[.5,.42,.08],.6,0,5)}));
+  // lines: between the brows, the crow's feet, the folds from the nose down into the beard
+  side(s=>{line(H,shade(skin,.72),[s*.9,131.4,hz(.9,131.4)+.12],[s*.6,133.6,hz(.6,133.6)+.12],.14);
+   tube(H,shade(skin,.7),path(8,t=>{const x=s*(2.4+t*3.8),y=124.8-t*5;return [x,y,hz(x,y)+.12]}),.22,1,0,5)});
+  many(3,(i,t)=>tube(H,shade(skin,.76),path(10,u=>{const x=(u-.5)*7.6,y=139.6+i*1.15+.35*sin(u*PI);return [x,y,hz(x,y)+.08]}),.13,1,0,5));
+  // ruddy cheeks and a lower lip under the moustache
+  tube('jaw',0x9e5a4e,path(8,t=>{const x=(t-.5)*5.6,y=121.9-.5*sin(t*PI);return [x,y,hz(x,y)+.35]}),.55,1,0,7);
+  tube('jaw',0x231210,path(8,t=>{const x=(t-.5)*5.8,y=122.7;return [x,y,hz(x,y)+.2]}),.22,1,0,5);
+  // short grey hair, thinner on top
+  many(640,(i,t)=>{const a=rnd()*tau,y=119.5+rnd()*23.8;if(sin(a)<-.2&&y<142.4)return;if(y<129&&(sin(a)<.25||abs(cos(a))>.92))return;
+   const row=HR.find(r=>r[0]>=y)||HR[HR.length-1],w=row[1],l=row[2],zo=row[3],c=cos(a),sn=sin(a);
+   const px=w*Math.sign(c)*pow(abs(c),.9)*1.0,pz=zo-l*Math.sign(sn)*pow(abs(sn),.9);
+   if(y>141.5&&rnd()<.5)return;
+   const nx=px/(w||1),nz=(pz-zo)/(l||1),len=2.3+rnd()*1.8;
+   spike(H,shade(hairC,.7+rnd()*.6),[px*.96,y+.3,pz-(pz-zo)*.04],[px+nx*len*.45,y-len*.85,pz+nz*len*.45],.62,0,0,.5)});
+  side(s=>many(14,(i,t)=>{const y=132-t*6.5,x=s*8.55,z=1.6+rnd()*2.6;spike(H,shade(hairC,.85+rnd()*.4),[x,y,z],[x+s*.25,y-2.8,z+.6],.75,0,0,.38)}));
+  // the moustache, yellowed under the nose
+  side(s=>many(13,(i,t)=>{const x0=s*(.3+t*2.6),y0=124.4-t*.5,x1=s*(3.6+t*2.9),y1=121.3-t*1.8;
+   tube(H,i<4?0xcfc5a8:shade(grey,.82+rnd()*.3),[[x0,y0,hz(x0,y0)+1.1],[(x0+x1)/2,(y0+y1)/2+.3,hz((x0+x1)/2,(y0+y1)/2)+1.9],[x1,y1,hz(x1,y1)+1.2]],[.62,.55,.08],.55,0,6)}));
+  // the beard: a solid grey core and three layers of locks over it, longest at the chin, down onto his chest
+  const BR=[[99.5,1.5,1.2,14.4],[103,5.6,3,13.6],[108,8.2,4.4,12.4],[113,9,5.2,10.8],[118,9.1,5.8,8.8],[122,8.7,6,6.2]],bz=(x,y)=>surf(BR,.85,x,y);
+  loft('jaw',shade(grey,.4),BR,.85,.02);
+  [[40,.56,.92],[52,.82,1],[44,1.02,.86]].forEach(([n,lum,lenK],layer)=>many(n,(i,t)=>{
+   const u=(t+.5/n)*2-1+(rnd()-.5)*.04,a=u*1.42,x=8.1*sin(a),y=120.4+5.2*pow(abs(u),1.5),z=hz(x,y)-.9+layer*.25;
+   const L=lenK*(24-15*pow(abs(u),1.3))*(.84+.3*rnd()),ty=max(99.8,y-L),tx=x*1.1+(rnd()-.5)*2.4,lift=.7+layer*.75+rnd()*.4;
+   const m1x=x*1.04+(rnd()-.5),m1y=y-(y-ty)*.3,m2x=(x+tx)/2*1.05+(rnd()-.5)*1.5,m2y=y-(y-ty)*.66;
+   const m1=[m1x,m1y,max(z+1.2,bz(m1x,m1y)+lift)],m2=[m2x,m2y,bz(m2x,m2y)+lift],tz=max(bz(tx,ty)+lift*.8,fz(tx,ty)+1.2);
+   const c=rnd()<.14?0x6e6a62:rnd()<.25?0xe4e0d6:shade(grey,lum*(.8+.4*rnd()));
+   const w=1.2-.25*layer+rnd()*.45;
+   tube('jaw',c,[[x,y,z],m1,m2,[tx,ty,tz]],[w*.8,w,w*.75,.1],.5,0,7);
+   if(layer===2&&i%2)tube('jaw',shade(c,.62),[at(m1,.3,0,.5),at(m2,.3,0,.55),[tx+.3,ty+1,tz+.5]],[.22,.2,.05],1,0,4)}));
+  side(s=>many(26,(i,t)=>{const v=t+(rnd()-.5)*.03,x=s*(8.5-1.4*v),y=127-9*v,z=1.2+5.8*v+(rnd()-.5)*.8;
+   const ty=y-(10+12*v)*(.85+.3*rnd()),tx=s*(9.4-1.2*v+rnd()*.8),tz=z+2.2+4*v;
+   const c=rnd()<.15?0x6e6a62:shade(grey,(.62+.4*rnd())*(.85+.15*v));
+   tube('jaw',c,[[x,y,z],[x+s*.9,y-(y-ty)*.35,z+.9],[tx+s*.3,y-(y-ty)*.72,tz],[tx,ty,tz+.4]],[.95,1.15,.85,.1],.5,0,7)}));
+  break;
+ }
 case 'furniturecrab':
   // Run the grain lengthwise on each board, in rest space so it follows the walk.
   for(let i=0;i<P.length;i+=3){
