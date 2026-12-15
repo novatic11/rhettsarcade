@@ -82,7 +82,7 @@ const RB = (() => {
       look: { skin: '#e6b892', hair: '#7a5a2a', hs: 'part', top: '#5a7a9a', top2: '#2e4258', col: 'suit2', acc: 'briefcase' } },
     { id: 'intern', n: 'Async Intern', role: 'ASYNC RESEARCH INSTITUTE', d: 'Starts with two random perks, and gets a free perk after every third night.', down: 'Only 2 almond water each night.', u: { t: 'Survive a Rock Bottom night.', k: 'nights', n: 1 },
       look: { skin: '#f0c0a0', hair: '#d8a040', hs: 'pony', top: '#f6f4ee', top2: '#c8c4b8', col: 'lab', acc: 'clipboard' } },
-    { id: 'stilllife', n: 'Still Life', role: 'A COPY OF A RESEARCHER', d: 'Die and another copy of you takes over: two free retries per run.', down: 'Every copy that wakes up makes everything 1 AI angrier for the rest of the run.', u: { t: 'Die 10 times in Rock Bottom.', k: 'deaths', n: 10 },
+    { id: 'stilllife', n: 'Still Life', role: 'A COPY OF A RESEARCHER', d: 'Two spare copies of you: 5 lives per run instead of 3.', down: 'Every copy that wakes up makes everything 1 AI angrier for the rest of the run.', u: { t: 'Die 10 times in Rock Bottom.', k: 'deaths', n: 10 },
       look: { skin: '#c8c2b8', hair: '#4a4440', hs: 'short', top: '#d8d4cc', top2: '#a8a49c', col: 'lab', acc: 'stilllife' } },
     { id: 'noclipper', n: 'The Noclipper', role: 'FELL OUT OF REALITY (TWICE)', d: 'Q: noclip ten minutes ahead, once a night. Every third night survived earns a banish: strike one entity off your roster.', down: 'Every lineup makes you take one more entity.', u: { t: 'Reach the doorcase at round 10.', k: 'ends', n: 1 },
       look: { skin: '#d8a888', hair: '#2a2a3a', hs: 'hood', top: '#3a2a5a', top2: '#1a1030', col: 'hoodie', acc: 'glitch' } },
@@ -194,15 +194,19 @@ const RB = (() => {
   RB.sumMods = sumMods;
 
   /* ---------------------------------------------------------------- run state */
+  // Lives: 3 a run (Still Life 5). R.tok.life holds the retries left, so lives = R.tok.life + 1.
+  const maxLives = (R) => (R.char === 'stilllife' ? 5 : 3);
+  const livesOf = (R) => (R.tok && R.tok.life || 0) + 1;
+  RB.maxLives = maxLives; RB.livesOf = livesOf;
   function freshRun(char, diff) {
     const R = { v: 1, rb: true, char, diff, round: 1, roster: [], money: char === 'nurse' ? 0 : char === 'broker' ? 450 : 100, inv: [], up: [], lv: {}, tok: {}, acc: 0, deals: null, at: 'shops', rbp: [], door: null, doorDone: false, endless: false, earned: 0, priceK: 1 };
-    if (char === 'stilllife') R.tok.life = 2;
+    R.tok.life = maxLives(R) - 1; R.lives3 = 1; // 3 lives: each death retries the night until the last one
     if (char === 'intern') R.rbp = perkPool(R, 2);
     if (char === 'megscout') R.lv.scout = 1;
     if (char === 'funsurvivor') R.roster = ['sunky'];
     return R;
   }
-  const saved = () => { const r = U.store.get('rbRun', null); return r && r.v === 1 && r.rb && DIFF[r.diff] && CHBY[r.char] && Array.isArray(r.roster) ? r : null; };
+  const saved = () => { const r = U.store.get('rbRun', null); if (!(r && r.v === 1 && r.rb && DIFF[r.diff] && CHBY[r.char] && Array.isArray(r.roster))) return null; r.tok = r.tok || {}; if (!r.lives3) { r.tok.life = Math.min(maxLives(r) - 1, (r.tok.life || 0) + 2); r.lives3 = 1; } return r; }; // runs from before lives get the two new ones
   RB.saved = saved;
 
   RB.start = async (char, diff, resume) => {
@@ -247,7 +251,7 @@ const RB = (() => {
   RB.aiNow = (R) => U.clamp(X.ai(R.round) + (ESHOP.aiMod ? ESHOP.aiMod(R) : 0), 1, 20);
 
   // AI, prices, the night and what it pays
-  const am0 = S.aiMod; S.aiMod = (R) => { let m = am0(R); if (R && R.rb) { const dm = sumMods(R.door); m += dm.ai || 0; if (R.char === 'funsurvivor') m -= 1; if (R.char === 'stilllife') m += Math.max(0, 2 - (R.tok.life || 0)); if (R.char === 'director') m += 3; } return m; };
+  const am0 = S.aiMod; S.aiMod = (R) => { let m = am0(R); if (R && R.rb) { const dm = sumMods(R.door); m += dm.ai || 0; if (R.char === 'funsurvivor') m -= 1; if (R.char === 'stilllife') m += Math.max(0, 4 - (R.tok.life || 0)); if (R.char === 'director') m += 3; } return m; };
   // Fixed keepers. Legacy IDs identify the right shop in pre-update saves.
   const counters = {
     cereal: ['sunky'], earplugs: ['memorywyrm'], antivirus: ['ballexe', 'tgochi'],
@@ -272,7 +276,7 @@ const RB = (() => {
       lore: 'Keep the vents clear, control heat and restock almond water.',
       tags: ['WATER', 'RECOVERY'], hello: 'Drinks last one night. Equipment stays for the whole run.',
       stock: { 'b:vent': 20, 'b:water': 25, 'b:chill': 25, 'u:purifier': 50, 'u:qmask': 60,
-        'u:lamp': 75, 'u:water': 90, 'c:resin': 45, 'c:doc': 65, 'e:life': 320 },
+        'u:lamp': 75, 'u:water': 90, 'c:resin': 45, 'c:doc': 65 },
       perks: { heater: 45, shades: 65, earplugs: 45, cereal: 40, bugspray: 45 }
     },
     {
@@ -285,13 +289,20 @@ const RB = (() => {
     },
     {
       name: 'Supply Depot', keeper: 'partypooper', legacy: ['bntg', 'mail', 'facelings', 'malt', 'smiler', 'swindle', 'comedian'],
-      lore: 'Stock up on emergency gear or invest in higher pay.',
+      lore: 'Stock up on emergency gear, invest in higher pay or buy back your lost lives.',
       tags: ['SUPPLIES', 'INCOME'], hello: 'The Guard Gas Mask breaks mid-scare. Keep it in your pocket.',
       stock: { 'b:slow': 35, 'u:wide': 55, 'c:laser': 65, 'c:bank': 85, 'u:discount': 100,
-        'c:repel': 125, 'u:care': 135, 'u:overtime': 150, 'c:guardgas': 280, 'c:clock': 300 },
+        'c:repel': 125, 'u:care': 135, 'u:overtime': 150, 'c:guardgas': 280, 'c:clock': 300, 'x:lives': 400 },
       perks: { tipjar: 30, kinglink: 50, musicbox: 50, salt: 35, whistle: 40 }
     }
   ];
+  // Life Restore: refills every lost life. Only on the shelf once you have lost one.
+  const LIFE = 'x:lives';
+  { const info1 = S.info, can1 = S.can, give1 = S.give;
+    S.info = (key, R) => { if (key !== LIFE || !R?.rb) return info1(key, R); const m = maxLives(R), l = livesOf(R); return { icon: info1('e:life', R).icon, n: 'Life Restore', d: 'Buy back every life you have lost: back to ' + m + ' of ' + m + '. Each death costs a life and replays the night; lose the last one and the run is over.', badge: l + ' / ' + m + ' LIVES' }; };
+    S.can = (key, R) => (key === LIFE && R?.rb ? (livesOf(R) < maxLives(R) ? true : 'max') : can1(key, R));
+    S.give = (key, R) => { if (key !== LIFE || !R?.rb) return give1(key, R); R.tok.life = maxLives(R) - 1; return 'Back to ' + maxLives(R) + ' lives. Try not to need them.'; };
+  }
   const byKeeper = new Map(), rates = {};
   for (const stall of stalls) {
     for (const id of [stall.keeper, ...stall.legacy]) byKeeper.set(id, stall);
@@ -556,7 +567,7 @@ const RB = (() => {
   const dead0 = E.dead; E.dead = function () {
     const R = E.run; const r = dead0.apply(this, arguments); if (!R || !R.rb) return r;
     const dn = DIFF[R.diff].n, who = CHBY[R.char].n.toUpperCase();
-    if (E.phase === 'dead2') { q$('#dNight').textContent = 'ROCK BOTTOM · ' + dn + ' · ROUND ' + R.round + ' · ' + hourStr(); if (R.char === 'stilllife') { q$('#dTitle').textContent = 'ANOTHER COPY WAKES UP'; q$('#dRetry').textContent = 'TAKE OVER (' + (R.tok.life || 0) + ')'; } return r; }
+    if (E.phase === 'dead2') { const left = R.tok.life || 0; q$('#dNight').textContent = 'ROCK BOTTOM · ' + dn + ' · ROUND ' + R.round + ' · ' + hourStr() + ' · ' + left + (left === 1 ? ' LIFE' : ' LIVES') + ' LEFT'; q$('#dTitle').textContent = R.char === 'stilllife' ? 'ANOTHER COPY WAKES UP' : left === 1 ? 'LAST LIFE' : 'YOU LOST A LIFE'; q$('#dRetry').textContent = (R.char === 'stilllife' ? 'TAKE OVER' : 'REPLAY THE NIGHT') + ' (' + '♥'.repeat(left) + ')'; return r; }
     bump('deaths'); checkUnlocks();
     const reached = R.round - 1; setMax('best', reached);
     q$('#dNight').textContent = 'ROCK BOTTOM · ' + dn + ' · ' + who + ' · SURVIVED ' + reached + (reached === 1 ? ' ROUND' : ' ROUNDS') + ' · BEST ' + stats().best;
@@ -572,7 +583,7 @@ const RB = (() => {
   }, true);
   const tp0 = togglePause; togglePause = function () { // eslint-disable-line no-global-assign
     const r = tp0.apply(this, arguments);
-    if (G.state === 'paused' && rbRun()) { const R = E.run; q$('#pSub').textContent = 'ROCK BOTTOM · ROUND ' + R.round + ' · ' + DIFF[R.diff].n + ' · ' + CHBY[R.char].n.toUpperCase() + (R.chal ? ' · ' + R.chal.n : ''); }
+    if (G.state === 'paused' && rbRun()) { const R = E.run; q$('#pSub').textContent = 'ROCK BOTTOM · ROUND ' + R.round + ' · ' + DIFF[R.diff].n + ' · ' + CHBY[R.char].n.toUpperCase() + ' · ♥ ' + livesOf(R) + '/' + maxLives(R) + (R.chal ? ' · ' + R.chal.n : ''); }
     return r;
   };
 
@@ -1017,7 +1028,7 @@ const RB = (() => {
 /* ---------------------------------------------------------------- shop screens in a Rock Bottom run say so */
 (() => {
   const S = ESHOP, E = ENDLESS;
-  const relabel = () => { if (!E.run || !E.run.rb) return; document.querySelectorAll('#endShops .ehd .k, #endShop .ehd .k, #endShop .k').forEach((k) => { if (/^ENDLESS/.test(k.textContent)) k.textContent = k.textContent.replace(/^ENDLESS/, 'ROCK BOTTOM'); }); const R = E.run, nx = q$('#endShop .nx'); if (nx) { const nn = (R.round === 1 && !R.picked1 ? 4 : Math.max(1, Math.floor((R.acc || 0) + RB.DIFF[R.diff].rate + 1e-6))) + (R.char === 'noclipper' ? 1 : 0); nx.textContent = 'NEXT ROUND · AI ' + RB.aiNow(R) + ' · +' + nn + (nn === 1 ? ' ENTITY' : ' ENTITIES') + ' · ' + R.roster.length + ' ON ROSTER · THEN THE DOORS'; } const h = q$('#endShops .ehd h2'); if (h && h.textContent === 'FOUR DOORS OPEN') h.textContent = 'FOUR SHOPS NEARBY'; const p = q$('#endShops .sub'); if (p && /^The Backrooms shifted/.test(p.textContent)) p.firstChild.textContent = 'Further down, the shops get stranger. Four are within reach before the doors. You only have time for one. '; };
+  const relabel = () => { if (!E.run || !E.run.rb) return; document.querySelectorAll('#endShops .ehd .k, #endShop .ehd .k, #endShop .k').forEach((k) => { if (/^ENDLESS/.test(k.textContent)) k.textContent = k.textContent.replace(/^ENDLESS/, 'ROCK BOTTOM'); if (!/♥/.test(k.textContent)) k.textContent += ' · ♥ ' + RB.livesOf(E.run) + '/' + RB.maxLives(E.run); }); const R = E.run, nx = q$('#endShop .nx'); if (nx) { const nn = (R.round === 1 && !R.picked1 ? 4 : Math.max(1, Math.floor((R.acc || 0) + RB.DIFF[R.diff].rate + 1e-6))) + (R.char === 'noclipper' ? 1 : 0); nx.textContent = 'NEXT ROUND · AI ' + RB.aiNow(R) + ' · +' + nn + (nn === 1 ? ' ENTITY' : ' ENTITIES') + ' · ' + R.roster.length + ' ON ROSTER · THEN THE DOORS'; } const h = q$('#endShops .ehd h2'); if (h && h.textContent === 'FOUR DOORS OPEN') h.textContent = 'FOUR SHOPS NEARBY'; const p = q$('#endShops .sub'); if (p && /^The Backrooms shifted/.test(p.textContent)) p.firstChild.textContent = 'Further down, the shops get stranger. Four are within reach before the doors. You only have time for one. '; };
   ['renderDoors'].forEach((f) => { const o = S[f]; if (o) S[f] = function () { const r = o.apply(this, arguments); relabel(); return r; }; });
   const rs = E.renderShop; if (rs) E.renderShop = function () { const r = rs.apply(this, arguments); relabel(); return r; };
 })();
