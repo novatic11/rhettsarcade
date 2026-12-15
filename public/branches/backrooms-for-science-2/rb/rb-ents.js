@@ -281,7 +281,7 @@
     update(e, dt, t) {
       const m = e.model;
       if (!e.st.on) { m.visible = false; if ((e.st.cd -= dt) <= 0) { e.st.on = 1; e.st.g = 0.06; e.st.side = rside(); e.st.hum = 0; AU.tone({ freq: 70, dur: 2, gain: 0.08, type: 'sawtooth', filter: { freq: 300 }, pan: sideP(e.st.side) }); } return; }
-      const s = e.st.side === 'L' ? -1 : 1, sc = 0.3 + e.st.g * 0.7, p = V(s * 2.85, 0.1, 1.3);
+      const s = e.st.side === 'L' ? -1 : 1, sc = 0.3 + e.st.g * 0.7, p = V(s * 2.88, 0.1, 1.75);
       m.position.copy(p); m.rotation.set(0, -s * Math.PI / 2, 0); m.scale.set(sc, sc, 1); m.visible = true;
       if (m.userData.emK) m.userData.emK.value = 1 + Math.sin(t * 5) * 0.25 + e.st.g;
       if (H.beam(p.clone().add(V(0, 1.15 * sc, 0)), 0.55 * sc + 0.25)) { e.st.g -= dt * 0.24; if ((e.st.hum -= dt) <= 0) { e.st.hum = 0.3; AU.noise({ dur: 0.25, gain: 0.05, filter: { type: 'highpass', freq: 3000 }, pan: s * 0.8 }); } if (e.st.g <= 0) { e.st.on = 0; m.visible = false; e.st.cd = H.lv(e, 34, 12) * U.rand(0.8, 1.2); } }
@@ -457,28 +457,28 @@
     init(e) { e.st.cd = H.lv(e, 48, 20) + 12; e.st.on = 0; e.st.fz = 0; e.fr = UI.el('frost', 'rbFrost', ''); UI.vis(e.fr, false); },
     update(e, dt, t) {
       const m = e.model;
-      if (!e.st.on) { m.visible = false; UI.vis(e.fr, false); e.st.fz = 0; if ((e.st.cd -= dt) <= 0 && !G.powerOut) { e.st.on = 1; e.st.t = 20; AU.whine(0.04); G.toast('IT IS GETTING COLD', 2); } return; }
+      if (!e.st.on) { m.visible = false; UI.vis(e.fr, false); if (e.st.fz) G.coldF = 0; e.st.fz = 0; if ((e.st.cd -= dt) <= 0 && !G.powerOut) { e.st.on = 1; e.st.t = 20; AU.whine(0.04); G.toast('IT IS GETTING COLD', 2); } return; }
       m.position.set(0.5, 0, -1.9); m.rotation.set(0, -0.2, 0); m.visible = true; MD.idle(m, t, 0.5, 8);
       const warm = (G.door.L.closed ? 0.75 : 0) + (G.door.R.closed ? 0.75 : 0) + (G.mon.up ? 0.6 : 0) + (G.flash.lit ? 0.4 : 0) + (G.fan ? -0.8 : 0);
       if (G.chill <= 0) G.temp = Math.max(0, G.temp - Math.max(0, H.lv(e, 2.0, 3.2) * (P('heater') ? 0.6 : 1) - warm) * dt);
-      if (G.temp <= 0.5 && !(G.chill > 0)) e.st.fz += tk(dt); else e.st.fz = Math.max(0, e.st.fz - dt * 2);
+      if (G.temp <= 0.5 && !(G.chill > 0)) e.st.fz += tk(dt); else e.st.fz = Math.max(0, e.st.fz - dt * 2); G.coldF = e.st.fz / 8;
       UI.vis(e.fr, true); e.fr.style.opacity = Math.min(1, 0.15 + (1 - G.temp / 40) * 0.4 + e.st.fz / 8);
       if (e.st.fz >= 8) { UI.vis(e.fr, false); G.kill(e); return; }
       if ((e.st.t -= dt) <= 0) { e.st.on = 0; e.st.cd = H.lv(e, 46, 20) * U.rand(0.7, 1.3); }
     },
-    cleanup() { UI.rm('frost'); },
+    cleanup() { UI.rm('frost'); G.coldF = 0; },
   }, { style: 'reveal', pitch: 1.4, fx: 'whisper' }, 120);
 
-  /* LEECH ADDERS (Entity 57) · a heat-haze snake at your door; the bite fills your eyes with colour */
+  /* LEECH ADDERS (Entity 57) · a heat-haze snake at your door; the bite fills your eyes with color */
   (() => {
     const w = walk({ int: (e) => H.lv(e, 6, 3), silent: true });
     D({
       id: 'leechadders', name: 'Leech Adders', ref: 'Entity 57 · Backrooms Wiki', where: 'Either door',
-      desc: 'A snake of heat haze that is almost invisible. Its bite turns your vision into a kaleidoscope for 12 seconds. A second bite while you are seeing colours kills.',
+      desc: 'A snake of heat haze that is almost invisible. Its bite turns your vision into a kaleidoscope for 12 seconds. A second bite while you are seeing colors kills.',
       how: 'Check your doorways with the flashlight: a shimmer in the beam means it is there. Light it up or shut the door. Almond water (E) cures a bite.',
       init(e) { w.init(e); e.st.bit = 0; },
       wantsWater: (e) => e.st.bit > 0,
-      onWater(e) { e.st.bit = 0; RBE.kal = 0; G.toast('THE COLOURS FADE', 1.6); },
+      onWater(e) { e.st.bit = 0; RBE.kal = 0; G.toast('THE COLORS FADE', 1.6); },
       update(e, dt, t) {
         e.st.bit = Math.max(0, e.st.bit - dt); RBE.kal = Math.max(RBE.kal, e.st.bit > 0 ? 1 : 0); if (e.st.bit <= 0 && RBE.kalBy === e) RBE.kal = 0;
         const at = w.step(e, dt);
@@ -587,7 +587,7 @@
       if ((e.st.cd -= tkm(dt)) <= 0 && (e.pops.length < 2 || RBE.canForceMon())) {
         e.st.cd = H.lv(e, 15, 6) * U.rand(0.7, 1.3) * (P('antivirus') ? 1.4 : 1); const id = 'pop' + e.st.n++, x = U.rand(8, 62), y = U.rand(14, 58);
         const el = UI.el(id, 'rbPop', `<div class="pt"><img src="${portraits.ballexe || ''}" alt="">ball.exe<button type="button">✕</button></div><p>${esc(U.pick(this.MSG))}</p>`);
-        el.style.left = x + '%'; el.style.top = y + '%'; el.querySelector('button').onclick = () => { el.remove(); e.pops = e.pops.filter((p) => p !== el); AU.click(0); };
+        el.style.left = 'min(' + x + '%, calc(100% - 520px))'; el.style.top = y + '%'; el.querySelector('button').onclick = () => { el.remove(); e.pops = e.pops.filter((p) => p !== el); AU.click(0); };
         e.pops.push(el); [1046, 1318].forEach((f, i) => AU.tone({ freq: f, dur: 0.12, gain: 0.04, type: 'sine', delay: i * 0.08 }));
         if (e.pops.length >= 3) { e.pops.forEach((p) => p.remove()); e.pops = []; G.mon.up = true; G.mon.locked = 8; AU.monitor(true); G.mon.stat = 1; G.toast('BALL.EXE TOOK OVER YOUR MONITOR', 2.4); }
       }
@@ -653,7 +653,7 @@
   D({
     id: 'mother', name: 'Mother', ref: 'Entity 30 · Backrooms Wiki', where: 'Window (your view)',
     desc: 'A soft shape of light at the window, humming the way your mother did. While she hums, your view keeps drifting toward the glass.',
-    how: 'Fight the pull: keep your view off the window (or sit in the monitor) until the humming stops. Resting your eyes on her for 3 seconds and you go to her.',
+    how: 'Fight the pull: keep your view off the window (or sit in the monitor) until the humming stops. Rest your eyes on her for 3 seconds and you go to her.',
     init(e) { e.st.cd = H.lv(e, 50, 22) + 14; e.st.on = 0; },
     update(e, dt, t) {
       const m = e.model;
@@ -778,7 +778,7 @@
   /* THE MANGLED (Entity 63) · a call from a voice you know; do not answer */
   D({
     id: 'mangled', name: 'The Mangled', ref: 'Entity 63 · Backrooms Wiki', where: 'Phone',
-    desc: 'It speaks in the voices of people you love. Your phone rings with an old bell and a caller ID you recognise.',
+    desc: 'It speaks in the voices of people you love. Your phone rings with an old bell and a caller ID you recognize.',
     how: 'Do NOT press SPACE while the old bell rings (caller ID in red). Let it ring out for about 8 seconds. The Spokeslady\'s bright jingle is the one you hang up.',
     CALLER: ['MOM', 'HOME', 'DAD', 'GRANDMA', 'YOUR SISTER', 'YOU'],
     init(e) { e.st.cd = H.lv(e, 46, 20) + 10; e.st.ring = 0; },
@@ -798,7 +798,7 @@
     D({
       id: 'puzzlemaker', name: 'The Puzzle Maker', ref: 'Entity 64 · Backrooms Wiki', where: 'Monitor',
       desc: 'A jester made of old puzzle pieces with a twisting cube for a head. Now and then it locks your monitor and makes you play.',
-      how: 'Watch the colours light up, then click them back in the same order. Fail and everything gets 1 AI angrier for the rest of the night. Solve it and it tops up 5% power.',
+      how: 'Watch the colors light up, then click them back in the same order. Fail and everything gets 1 AI angrier for the rest of the night. Solve it and it tops up 5% power.',
       init(e) { e.st.cd = H.lv(e, 60, 28) + 16; e.st.on = 0; },
       preMon(e) { if (e.st.on) { G.toast('THE PUZZLE IS NOT FINISHED', 1.2); return false; } },
       update(e, dt, t) {
@@ -1028,7 +1028,7 @@
   /* JUNKHUNKS (Entity 776) · three revs, then the charge */
   D({
     id: 'junkhunk', name: 'Junkhunk', ref: 'Entity 776 · Backrooms Wiki', where: 'Either door',
-    desc: 'A rusted-out sedan on flat tyres with one live headlight and a saw bolted to the hood. It revs three times at the end of a hall, then charges a door.',
+    desc: 'A rusted-out sedan on flat tires with one live headlight and a saw bolted to the hood. It revs three times at the end of a hall, then charges a door.',
     how: 'Count the revs. Shut the door after the third, while it charges. Shut it too early and it just revs again.',
     init(e) { e.st.cd = H.lv(e, 40, 17) + 10; e.st.on = 0; },
     needDoor: (e, s) => e.st.on === 2 && e.st.side === s,
@@ -1145,7 +1145,7 @@
 #rbL{position:absolute;inset:0;pointer-events:none;z-index:7;font-family:var(--osd,monospace)}
 #rbL .rbx{position:absolute;pointer-events:auto;color:#f2ead0}
 #rbL button{font-family:inherit;cursor:pointer}
-.rbRec{right:3%;top:13%;width:230px;background:rgba(10,6,6,.88);border:2px solid #5a1a1a;padding:8px 10px;box-shadow:0 0 18px rgba(255,40,40,.25)}
+.rbRec{right:3%;top:max(13%,160px);width:230px;background:rgba(10,6,6,.88);border:2px solid #5a1a1a;padding:8px 10px;box-shadow:0 0 18px rgba(255,40,40,.25)}
 .rbRec .rh{font-size:18px;letter-spacing:3px;color:#ff5a5a;display:flex;align-items:center;gap:8px}.rbRec .rh i{width:11px;height:11px;border-radius:50%;background:#ff2a2a;animation:rbBlink 1s steps(2) infinite}
 .rbRec .rbar{height:8px;background:#2a1010;margin:7px 0 4px}.rbRec .rbar b{display:block;height:100%;background:linear-gradient(90deg,#ff9a3a,#ff2a2a)}.rbRec .rp{font-size:13px;letter-spacing:1px;opacity:.85}
 .rbRec button{margin-top:7px;width:100%;font-size:18px;padding:5px;background:#3a0c0c;color:#fff;border:1px solid #ff5a5a}.rbRec button:disabled{opacity:.5;cursor:default}.rbRec.hot{animation:rbPulse .6s infinite alternate}
@@ -1156,7 +1156,7 @@
 .rbFrost{inset:0;pointer-events:none!important;background:radial-gradient(ellipse at 50% 50%,rgba(200,235,255,0) 35%,rgba(200,235,255,.85));box-shadow:inset 0 0 120px rgba(180,220,255,.9)}
 .rbFloor{left:50%;top:6%;transform:translateX(-50%);text-align:center;background:#1a140a;border:3px solid #b08a3a;border-radius:60px 60px 8px 8px;padding:6px 26px 4px;color:#ffb040!important;box-shadow:0 0 30px rgba(255,160,40,.35)}.rbFloor small{display:block;font-size:13px;letter-spacing:4px}.rbFloor b{font-size:54px;line-height:1;text-shadow:0 0 12px #ff9a20}
 .rbPop{width:250px;background:#eef2f8;color:#14243a!important;border:2px solid #4a7ab8;box-shadow:6px 8px 0 rgba(0,0,0,.45);font-family:Tahoma,Verdana,sans-serif}.rbPop .pt{display:flex;align-items:center;gap:6px;background:linear-gradient(#5a92e0,#2a62b0);color:#fff;font-size:13px;padding:3px 4px}.rbPop .pt img{width:18px;height:18px;border-radius:50%}.rbPop .pt button{margin-left:auto;width:22px;height:20px;background:#d8402a;color:#fff;border:1px solid #fff;font-size:12px;line-height:1;padding:0}.rbPop p{margin:0;padding:10px 10px 12px;font-size:13px}
-.rbVine{bottom:0;width:150px;height:calc(60px + var(--g,0)*190px);background:linear-gradient(0deg,rgba(90,6,20,.95),rgba(150,16,34,.85) 70%,rgba(150,16,34,0));clip-path:polygon(10% 100%,0 60%,15% 40%,8% 15%,25% 0,40% 22%,55% 5%,62% 30%,80% 12%,90% 40%,100% 55%,92% 100%);display:grid;place-items:end center;padding-bottom:10px;cursor:pointer}
+.rbVine{bottom:32px;width:150px;height:calc(60px + var(--g,0)*190px);background:linear-gradient(0deg,rgba(90,6,20,.95),rgba(150,16,34,.85) 70%,rgba(150,16,34,0));clip-path:polygon(10% 100%,0 60%,15% 40%,8% 15%,25% 0,40% 22%,55% 5%,62% 30%,80% 12%,90% 40%,100% 55%,92% 100%);display:grid;place-items:end center;padding-bottom:10px;cursor:pointer}
 .rbVine.L{left:2%}.rbVine.R{right:2%}.rbVine b{font-size:16px;letter-spacing:2px;color:#ffd0d0;background:rgba(0,0,0,.45);padding:2px 8px}.rbVine.full{animation:rbPulse .5s infinite alternate}
 .rbKing{left:50%;top:18%;transform:translateX(-50%);width:300px;text-align:center;background:linear-gradient(#2a1a08,#140c04);border:3px double #e0b440;padding:12px 14px;box-shadow:0 0 40px rgba(224,180,64,.35)}.rbKing .crest{font-size:40px;color:#e0b440;line-height:1}.rbKing b{display:block;font-size:24px;letter-spacing:3px;color:#ffd870}.rbKing p{font-family:var(--doc,serif);font-size:13px;margin:6px 0 10px}
 .rbKing .kb{display:flex;gap:8px}.rbKing button{flex:1;font-size:16px;padding:6px;background:#3a2a10;color:#ffe8a0;border:1px solid #e0b440}.rbKing .kt,.rbTip .kt{height:4px;background:#3a2a10;margin-top:8px}.rbKing .kt i,.rbTip .kt i{display:block;height:100%;background:#e0b440}

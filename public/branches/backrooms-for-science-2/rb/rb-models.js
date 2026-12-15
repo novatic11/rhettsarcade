@@ -1971,12 +1971,13 @@ case 'furniturecrab':
    many(4,i=>fault(H,ice,[s*85,221,0],[s*(52+13*i),103,39],1.3,3));
    wire(H,ink,[s*77,206,0],[s*51,60,0],4,104)});break;
  case 'greenlight':
-  block(B,0xaba575,0,114,-8,74,114,7);
+  // cracks straight in the office wall: no slab of its own, just dark split plaster with green light leaking out
   many(12,i=>{let y=26+i*16,x=sin(i*3)*12;
    fault(B,ink,[x,y,1],[sin((i+1)*3)*12,y+16,1],4,0);
-   fault(B,0x57ff83,[x,y,5],[sin((i+1)*3)*12,y+16,5],1.4,3);
-   fault(B,0x72f782,[x,y,4],[i%2?64:-64,y-22,4],.7,2);
-   many(5,j=>spike(B,ivory,[x,y,1],[x+17*rnd()-8,y-17*rnd(),rnd()*21],2))});break;
+   fault(B,0x57ff83,[x,y,3],[sin((i+1)*3)*12,y+16,3],1.6,3);
+   fault(B,ink,[x,y,1],[i%2?56:-56,y-22,1],1.8,0);
+   fault(B,0x72f782,[x,y,2.4],[i%2?56:-56,y-22,2.4],.7,2);
+   many(3,j=>spike(B,0x6e6a3e,[x+9*rnd()-4,y+6*rnd(),1],[x+14*rnd()-7,y-10*rnd(),3+rnd()*5],1.6))});break;
  case 'elevator':
   block(B,coal,0,110,-12,82,110,10);
   side(s=>{block(B,0x58403c,44*s,108,0,39,106,4);block(B,brass,86*s,112,1,6,112,9);

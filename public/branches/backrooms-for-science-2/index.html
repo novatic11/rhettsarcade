@@ -1046,7 +1046,7 @@ select:hover{border-color:var(--wall-dim)}
 </script>
 <script>
 /* release build tag, shown on the title screen */
-const GAME_VERSION = '2.8.2';
+const GAME_VERSION = '2.0';
 
 /* crash guard: a stray error should never leave the player staring at a frozen screen.
    One-off errors are logged quietly; if errors keep coming (the game loop is stuck throwing), offer a reload. */
@@ -7140,7 +7140,7 @@ const ST = {
 
 /* ------------------------------------------------------------------ RPG menu widget */
 function rpgMenu(el, items, onPick, onBack, opt = {}) {
-  let idx = opt.start != null ? opt.start : Math.max(0, items.findIndex((it) => !it.disabled));
+  let idx = opt.start != null && items[opt.start] && !items[opt.start].disabled ? opt.start : Math.max(0, items.findIndex((it) => !it.disabled));
   el.innerHTML = items.map((it, i) => `<button type="button" class="ri${it.disabled ? ' dis' : ''}" data-i="${i}"${it.prog != null ? ` data-prog="${it.prog}"` : ''}><span class="cur">►</span><span class="lb">${esc(it.label)}</span>${it.sub ? `<span class="sb">${esc(it.sub)}</span>` : ''}${it.val != null ? `<span class="vl">${esc(it.val)}</span>` : ''}${it.desc || it.d ? `<span class="ds" hidden>${esc(it.desc || it.d)}</span>` : ''}</button>`).join('');
   const btns = [...el.querySelectorAll('.ri')];
   const paint = () => { btns.forEach((b, i) => b.classList.toggle('sel', i === idx)); if (opt.onMove) opt.onMove(items[idx], idx); };
@@ -7388,12 +7388,13 @@ const TITLE = {
     this.menu = rpgMenu(q$('#tItems'), [
       { label: 'NEW GAME', go: 'new', desc: 'Start a fresh rotation at Outpost 7. Watch the cameras, survive each night until 6 AM, and lure specimens back from the expeditions.' },
       { label: 'CONTINUE', sub: s ? `${s.phase === 'boss' ? 'FINALE' : 'NIGHT ' + s.night}${s.phase === 'trip' ? ' · EXPEDITION' : ''} · ${s.diff.toUpperCase()}` : 'NO TAPE FOUND', disabled: !s, go: 'cont', desc: s ? 'Pick your tape back up exactly where you left it.' : 'No saved tape yet. Start a new game first.' },
-      { label: 'ROCK BOTTOM', sub: '★ NEW · THE ROGUELIKE', go: 'rb', desc: 'The roguelike. Pick a researcher, pick your doors, survive the deep end: 43 entities you have never met, 30 shops and something waiting at round 10.' },
+      { label: 'ROCK BOTTOM', sub: '★ NEW · THE ROGUELIKE', go: 'rb', desc: 'The roguelike. Pick a researcher, pick your doors, survive the deep end: 43 new entities mixed in with the ones you know, four shops and something waiting at round 10.' },
       { label: 'GAMEMODES', sub: 'ENDLESS · DAILY · BOSS BUILDER', go: 'modes', desc: 'Endless nights with a shop between rounds, the daily challenge, and the Boss Builder.' },
       { label: 'EXTRAS', sub: Object.keys(ACH.got()).length + ' / ' + ACH.LIST.length + ' ★', go: 'extras', prog: Object.keys(ACH.got()).length / ACH.LIST.length, desc: 'The gallery, your achievements, the bestiary, custom nights, boss replays and free roam.' },
       { label: 'SETTINGS', go: 'set', desc: 'Volume, controls, picture quality, sound cues and flashing.' },
       { label: 'CREDITS', go: 'cred', desc: 'Who made this, and what helped.' },
-    ], (it) => {
+    ], (it, i) => {
+      this.mainIdx = i; // backing out of a submenu returns the cursor here, not to NEW GAME
       if (it.go === 'new') { if (s) this.confirm(); else this.diffMenu(); }
       else if (it.go === 'cont') { this.menu = null; ST.continueGame(); }
       else if (it.go === 'extras') this.extras();
@@ -7401,7 +7402,7 @@ const TITLE = {
       else if (it.go === 'rb') { if (typeof RB !== 'undefined') RB.open(); }
       else if (it.go === 'cred') { this.hide(); q$('#creditsInfo').hidden = false; }
       else this.settings();
-    });
+    }, null, this.mainIdx != null ? { start: this.mainIdx } : {});
   },
   // EXTRAS: its own page on the title computer
   extras(keep) {
@@ -10272,7 +10273,7 @@ function startNight(cfg, chalIdx, opts = {}) {
   AU.init(); AU.setVolume(G.opts.vol); AU.stopAll(); AU.setSilence(false);
   endEntities();
   Object.assign(G, { t: 0, hour: -1, power: 100, water: 4, cfg: { ...cfg }, chal: chalIdx, busy: {}, occ: {}, lure: null, lureCd: 0, drain: 0, pull: 0, shake: 0, blind: 0, paralyze: 0, gas: 0, wet: 0, acidVisor: 0, seer: 0, rash: 0, silent: false, powerOut: false, flickT: 0, fx: 0, glitch: 0, lastDrainer: null, fade: 1, poT: 0 });
-  G.temp = 18; G.chill = 0; G.fan = false; G._hot = {}; G.pant = 0; G.passT = null; G.passBy = null; $('#heat').style.opacity = 0;
+  G.temp = 18; G.coldF = 0; G.heatBase0 = false; G.chill = 0; G.fan = false; G._hot = {}; G.pant = 0; G.passT = null; G.passBy = null; $('#heat').style.opacity = 0;
   G.camBlank = {}; G.ad.open = false; $('#ad').hidden = true; G._warn = {}; G._fh = null; G._wat = -1;
   G.up = opts.up instanceof Set ? opts.up : new Set(opts.up || []); G.inv = Array.isArray(opts.inv) ? opts.inv : []; G.laser = 0; G.docMask = 0; G.pick = null; G._inv = null;
   G.powerMax = G.has('battery') ? 120 : 100; G.power = G.powerMax; G.water = 4 + (G.has('water') ? 2 : 0); G.waterMax = G.water;
@@ -10459,7 +10460,7 @@ function step(dt, t) {
   // X runs the desk fan (uses power). At 100 you pass out.
   if (!G.bossMode && !G.freeze && !DBG.noHeat) {
     const night = G.story ? Math.min(ST.night, 7) : 3;
-    let rise = 0.24 + 0.035 * Math.max(0, G.hour) + 0.03 * (night - 1) + 0.07 * doorsShut + 0.06 * (G.mon.up ? 1 : 0) + 0.03 * (G.flash.lit ? 1 : 0);
+    let rise = (G.heatBase0 ? 0 : 0.24 + 0.035 * Math.max(0, G.hour) + 0.03 * (night - 1)) + 0.07 * doorsShut + 0.06 * (G.mon.up ? 1 : 0) + 0.03 * (G.flash.lit ? 1 : 0);
     if (G.has('lamp')) rise *= 0.75; if (G.story && ST.heatMul) rise *= ST.heatMul(); if (G.modHeat != null) rise *= G.modHeat; // custom difficulty
     if (G.chill > 0) { G.chill -= dt; G.temp = 0; } else G.temp = U.clamp(G.temp + (rise - (fanOn ? 1.7 : 0)) * dt, 0, 100);
     [70, 90].forEach((lv) => { if (G.temp >= lv && !G._hot[lv]) { G._hot[lv] = 1; G.toast(lv === 90 ? 'OVERHEATING · PRESS X FOR THE FAN' : "IT'S GETTING HOT IN HERE", 2.4); AU.tone({ freq: 330, dur: 0.18, gain: 0.06, type: 'square', filter: { freq: 1200 } }); } if (G.temp < lv - 12) G._hot[lv] = 0; });
@@ -10501,7 +10502,7 @@ function hud(t) {
   const pb = $('#hPowBar'); pb.style.width = Math.min(100, (pw / (G.powerMax || 100)) * 100) + '%'; pb.className = pw < 15 ? 'd' : pw < 35 ? 'w' : '';
   $('#hProg').style.width = (G.freeze ? 0 : U.clamp(G.t / (6 * HOUR), 0, 1) * 100) + '%';
   const tp = $('#hTemp'), tb = $('#hTempBar'), hot = !G.bossMode; $('#hTempRow').hidden = !hot; $('#hTempBatt').hidden = !hot;
-  if (hot) { tp.textContent = Math.round(68 + G.temp * 0.54) + '°F' + (G.fan && !G.powerOut ? ' · FAN' : ''); tp.classList.toggle('low', G.temp > 85); tb.style.width = G.temp + '%'; tb.className = G.temp > 85 ? 'd' : G.temp > 65 ? 'w' : ''; }
+  if (hot) { tp.textContent = Math.round(68 + G.temp * 0.54 - 36 * U.clamp(G.coldF || 0, 0, 1)) + '°F' + (G.fan && !G.powerOut ? ' · FAN' : ''); tp.classList.toggle('low', G.temp > 85); tb.style.width = G.temp + '%'; tb.className = G.temp > 85 ? 'd' : G.temp > 65 ? 'w' : ''; }
   const tf = $('#tFan'); if (tf) { tf.classList.toggle('on', !!G.fan && !G.powerOut); tf.hidden = !hot; }
   if (G._hk !== (hot && G.temp > 85)) { G._hk = hot && G.temp > 85; const xb = [...document.querySelectorAll('#hHint b')].find((b) => b.textContent === 'X'); if (xb) xb.classList.toggle('hot', G._hk); }
   $('#heat').style.opacity = hot ? U.clamp((G.temp - 60) / 40, 0, 1) * (0.75 + Math.sin(t * 2.4) * 0.15) : 0;
@@ -13332,7 +13333,7 @@ const ESHOP = (() => {
     const R = E.run, el = X.overlay('endShops'), seen = SEEN();
     const tag = (t) => `<span class="${/CHALLENGE|BOUNTY|RISKY/.test(t) ? 'hot' : ''}">${t}</span>`;
     el.innerHTML = `<div class="ehd"><div><div class="k">ENDLESS · ${X.DNAME[R.diff]} · BEFORE ROUND ${R.round}</div><h2>FOUR DOORS OPEN</h2></div><div class="cash">$${R.money}</div></div>
-      <p class="sub">The Backrooms shifted while you slept. Four shops are within reach tonight. You only have time for one. <span class="dim">(Hover a door to hear what's playing inside.)</span></p>
+      <p class="sub">The Backrooms shifted while you slept. Four shops are within reach tonight. You only have time for one. <span class="dim">(Hover a shop to hear what's playing inside.)</span></p>
       <div class="dgrid4">${R.shops.map((id, i) => { const s = BY[id]; return `<button type="button" class="door" data-shop="${id}" style="${theme(s)}"><div class="dart"><div class="dawn"></div>${BACK[id]}${ART[id]}${seen.includes(id) ? '' : '<b class="new">NEW</b>'}</div>
         <div class="dtx"><div class="wh">${esc(s.where)}</div><b>${esc(s.n)}</b><p>${esc(s.lore)}</p><div class="tg">${s.tags.map(tag).join('')}</div><div class="src">${esc(s.src)}</div></div><kbd>${i + 1}</kbd></button>`; }).join('')}</div>
       <div class="ebtns"><button type="button" class="btn" data-a="quit">SAVE & QUIT</button></div>
@@ -13405,7 +13406,7 @@ const ESHOP = (() => {
       <div class="keeper${talk ? ' talk' : ''}">${BACK[s.id]}${ART[s.id]}<div class="bubble${bubCls}">${esc(SH.say)}</div><div class="counter"><span>${esc(s.n.toUpperCase())}</span><em>${esc(s.ctr[0])}</em></div></div>
       <div class="wares"><div class="whd"><div><div class="k">${esc(s.where.toUpperCase())} · BEFORE ROUND ${R.round}</div><h2>${esc(s.n.replace(/^The /, '').toUpperCase())}</h2><div class="nx">NEXT ROUND · AI ${X.ai(R.round)} · +${nextNeed} SPECIMEN${nextNeed === 1 ? '' : 'S'} · ${R.roster.length} ON ROSTER</div></div><div class="cash${SH.paid ? ' paid' : ''}">$${R.money}</div></div>
         <div class="wlist">${D.list.length ? '<h3>WARES</h3>' + D.list.map(ware).join('') : ''}${D.off.length ? `<h3>${offTitle}</h3>` + D.off.map(offer).join('') : ''}${tonight(R)}<p class="lsrc">${esc(s.who)} · ${esc(s.src)}</p></div>
-        <div class="wft"><div class="inv"><span class="k">POCKETS</span>${inv}</div><div class="eb"><button type="button" class="btn" data-a="quit">SAVE & QUIT</button>${canBack ? '<button type="button" class="btn" data-a="back">◄ OTHER DOORS</button>' : ''}<button type="button" class="begin" data-a="leave">LEAVE ►</button></div></div></div></div>`;
+        <div class="wft"><div class="inv"><span class="k">POCKETS</span>${inv}</div><div class="eb"><button type="button" class="btn" data-a="quit">SAVE & QUIT</button>${canBack ? '<button type="button" class="btn" data-a="back">◄ OTHER SHOPS</button>' : ''}<button type="button" class="begin" data-a="leave">LEAVE ►</button></div></div></div></div>`;
     if (talk) { const kp = el.querySelector('.keeper'); setTimeout(() => kp && kp.classList.remove('talk'), 900); speak(s); }
     SH.paid = false; const wl = el.querySelector('.wlist'); if (wl) wl.scrollTop = keepY;
     el.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => E.buy(b.dataset.buy)));
@@ -13485,7 +13486,7 @@ const ESHOP = (() => {
 #endShops .dart .pp2d{position:relative;z-index:1;height:205px;width:auto;margin-bottom:-6px;transition:transform .25s}
 #endShops .door:hover .pp2d{transform:translateY(-5px) scale(1.03)}
 #endShops .dawn{position:absolute;left:0;right:0;top:0;height:18px;z-index:2;background:repeating-linear-gradient(90deg,var(--aw1) 0 22px,var(--aw2) 22px 44px)}
-#endShops .new{position:absolute;right:8px;top:26px;z-index:3;font-weight:400;font-size:14px;letter-spacing:2px;background:var(--acc);color:#111;padding:1px 7px}
+#endShops .new{position:absolute;right:8px;top:4px;box-shadow:0 2px 0 rgba(0,0,0,.45);z-index:3;font-weight:400;font-size:14px;letter-spacing:2px;background:var(--acc);color:#111;padding:1px 7px}
 #endShops .dtx{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1;border-top:3px solid var(--acc)}
 #endShops .dtx .wh{font:var(--lbl);font-size:10.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
 #endShops .dtx b{font-weight:400;font-size:25px;line-height:1;color:var(--acc)} #endShops .dtx p{margin:2px 0 0;font-family:var(--doc);font-size:13px;line-height:1.4;color:var(--text);flex:1}
@@ -18187,11 +18188,11 @@ BRX.OFFICE = (() => {
 
 </script>
 
-<script src="rb/rb-models.js?v=10"></script>
-<script src="rb/rb-ents.js?v=10"></script>
+<script src="rb/rb-models.js?v=11"></script>
+<script src="rb/rb-ents.js?v=11"></script>
 <script src="rb/rb-shops.js?v=3"></script>
-<script src="rb/rb-core.js?v=7"></script>
-<script src="rb/rb-menu.js?v=5"></script>
+<script src="rb/rb-core.js?v=8"></script>
+<script src="rb/rb-menu.js?v=6"></script>
 <script src="mobile.js?v=7"></script>
 <script src="oldsave.js?v=1"></script>
 <script>

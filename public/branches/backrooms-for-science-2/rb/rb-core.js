@@ -74,7 +74,7 @@ const RB = (() => {
       look: { skin: '#dca07c', hair: '#6a4a2a', hs: 'long', top: '#8a6a3a', top2: '#4a3a1a', col: 'coat', acc: 'map' } },
     { id: 'funsurvivor', n: 'Level Fun Survivor', role: 'ESCAPED THE PARTY', d: 'Every entity is 1 AI calmer, and keeping Sunky happy pays $25 and 3% power.', down: 'Sunky is always on your roster, 3 AI angrier.', u: { t: 'Keep Sunky happy 5 times.', k: 'sunky', n: 5 },
       look: { skin: '#e8b490', hair: '#c83a7a', hs: 'messy', top: '#f0c31c', top2: '#b08a08', col: 'tee', acc: 'partyhat' } },
-    { id: 'gambler', n: 'The Gambler', role: 'BNTG CARD TABLE REGULAR', d: 'Door modifiers come 50% stronger. Night pay is a coin flip: double or half. Shop prices are loaded dice: some half off, some 50% dearer.', down: 'You can\'t read the doors: their modifiers stay hidden until you open one.', u: { t: 'Hold $600 at once.', k: 'maxCash', n: 600 },
+    { id: 'gambler', n: 'The Gambler', role: 'B.N.T.G. CARD TABLE REGULAR', d: 'Door modifiers come 50% stronger. Night pay is a coin flip: double or half. Shop prices are loaded dice: some half off, some 50% dearer.', down: 'You can\'t read the doors: their modifiers stay hidden until you open one.', u: { t: 'Hold $600 at once.', k: 'maxCash', n: 600 },
       look: { skin: '#c89070', hair: '#1a1a1a', hs: 'slick', top: '#1a1a22', top2: '#08080c', col: 'suit2', acc: 'cards' } },
     { id: 'camcorder', n: 'Found Footage Cameraman', role: 'STILL FILMING', d: 'F: a camera flash (4% power, 30 s cooldown) that drives back everything at your doors and window. Everything it drives back is footage worth $8.', down: 'Your camera feeds carry extra static.', u: { t: 'Stop CAM REC 10 times.', k: 'rec', n: 10 },
       look: { skin: '#e2ae88', hair: '#5a3a1e', hs: 'short', top: '#4a4a52', top2: '#26262c', col: 'hoodie', acc: 'camcorder' } },
@@ -86,7 +86,7 @@ const RB = (() => {
       look: { skin: '#c8c2b8', hair: '#4a4440', hs: 'short', top: '#d8d4cc', top2: '#a8a49c', col: 'lab', acc: 'stilllife' } },
     { id: 'noclipper', n: 'The Noclipper', role: 'FELL OUT OF REALITY (TWICE)', d: 'Q: noclip ten minutes ahead, once a night. Every third night survived earns a banish: strike one entity off your roster.', down: 'Every lineup makes you take one more entity.', u: { t: 'Reach the doorcase at round 10.', k: 'ends', n: 1 },
       look: { skin: '#d8a888', hair: '#2a2a3a', hs: 'hood', top: '#3a2a5a', top2: '#1a1030', col: 'hoodie', acc: 'glitch' } },
-    { id: 'diver', n: 'Level 7 Diver', role: 'THALASSOPHOBIA SURVEY', d: 'The office never heats up.', down: 'The vents clog 40% faster.', u: { t: 'Survive round 5 on Hard or harder.', k: 'hardR5', n: 1 },
+    { id: 'diver', n: 'Level 7 Diver', role: 'THALASSOPHOBIA SURVEY', d: 'The office never warms by itself: only shut doors, the monitor and the flashlight heat it.', down: 'The vents clog 40% faster.', u: { t: 'Survive round 5 on Hard or harder.', k: 'hardR5', n: 1 },
       look: { skin: '#b88a6a', hair: '#1a2a2a', hs: 'none', top: '#1a3a4a', top2: '#0a1a24', col: 'wetsuit', acc: 'diving' } },
     { id: 'director', n: 'Containment Director', role: 'ASYNC OVERSIGHT BOARD', d: 'Nights pay 50% more, and you take one fewer entity in every lineup.', down: 'Every entity is 3 AI angrier.', u: { t: 'Reach round 7.', k: 'best', n: 7 },
       look: { skin: '#d4a07c', hair: '#b8b4ac', hs: 'slick', top: '#2e3440', top2: '#14181e', col: 'suit2', acc: 'badge' } },
@@ -153,7 +153,7 @@ const RB = (() => {
     { k: 'ai', v: -3, t: (v) => v + ' Entity Difficulty' }, { k: 'ai', v: -2, t: (v) => v + ' Entity Difficulty' },
     { k: 'dur', v: -0.25, t: (v) => Math.round(v * 100) + '% Night Duration' }, { k: 'pow', v: 20, t: (v) => '+' + v + '% Starting Power' },
     { k: 'water', v: 2, t: (v) => '+' + v + ' Almond Water' }, { k: 'offer', v: 2, t: (v) => '+' + v + ' Lineup Choices' },
-    { k: 'price', v: -0.25, t: (v) => 'Next Shop ' + Math.round(v * 100) + '%' }, { k: 'perk', v: 1, t: () => 'A Free Perk' },
+    { k: 'price', v: -0.25, t: (v) => 'Next shop prices ' + Math.round(v * 100) + '%' }, { k: 'perk', v: 1, t: () => 'A Free Perk' },
     { k: 'heat', v: -0.3, t: (v) => 'Office Heats ' + Math.round(-v * 100) + '% Slower' }, { k: 'drain', v: -0.15, t: (v) => 'Power Drains ' + Math.round(-v * 100) + '% Slower' },
     { k: 'vent', v: -0.25, t: (v) => 'Vents Clog ' + Math.round(-v * 100) + '% Slower' },
   ];
@@ -161,7 +161,7 @@ const RB = (() => {
     { k: 'ai', v: 2, t: (v) => '+' + v + ' Entity Difficulty' }, { k: 'ai', v: 3, t: (v) => '+' + v + ' Entity Difficulty' }, { k: 'dur', v: 0.5, t: (v) => '+' + Math.round(v * 100) + '% Night Duration' },
     { k: 'drain', v: 0.2, t: (v) => 'Power Drains ' + Math.round(v * 100) + '% Faster' },
     { k: 'water', v: -1, t: (v) => v + ' Almond Water' }, { k: 'pick', v: 1, t: (v) => 'Take ' + v + ' Extra Entity' },
-    { k: 'price', v: 0.3, t: (v) => 'Next Shop +' + Math.round(v * 100) + '%' }, { k: 'heat', v: 0.3, t: (v) => 'Office Heats ' + Math.round(v * 100) + '% Faster' },
+    { k: 'price', v: 0.3, t: (v) => 'Next shop prices +' + Math.round(v * 100) + '%' }, { k: 'heat', v: 0.3, t: (v) => 'Office Heats ' + Math.round(v * 100) + '% Faster' },
     { k: 'pow', v: -15, t: (v) => v + '% Starting Power' }, { k: 'vent', v: 0.3, t: (v) => 'Vents Clog ' + Math.round(v * 100) + '% Faster' },
   ];
   const RISK = { ai: 16, dur: 80, pow: -1.6, water: -14, offer: -5, price: 80, perk: -40, heat: 60, drain: 150, pick: 45, vent: 60 };
@@ -444,7 +444,7 @@ const RB = (() => {
     RBE.doorK = DIFF[R.diff].door;
     if (dm.drain) G.modPow *= 1 + dm.drain;
     if (dm.heat) G.modHeat *= 1 + dm.heat;
-    if (c === 'diver') G.modHeat = 0;
+    if (c === 'diver') G.heatBase0 = true;
     if (c === 'electrician') { G.power = Math.round(G.power * 0.85); G.up.add('gloves'); }
     if (c === 'hazmat') G.modPow *= 1.35;
     if (dm.pow) { if (dm.pow > 0) G.powerMax += dm.pow; G.power = U.clamp(G.power + dm.pow, 10, G.powerMax); }
@@ -558,7 +558,7 @@ const RB = (() => {
     checkUnlocks();
     const sub = q$('#wSub'); if (sub) sub.textContent = sub.textContent.replace('+$' + pay, '+$' + (pay + extra)) + coin;
     const bestNow = stats().best;
-    q$('#wNext').textContent = 'ROCK BOTTOM BEST: ' + bestNow + (bestNow === 1 ? ' ROUND' : ' ROUNDS') + ' · ROSTER ' + R.roster.length + ' · NEXT ROUND AI ' + X.ai(R.round) + (fresh.length ? ' · NEW RESEARCHER: ' + fresh.map((id) => CHBY[id].n.toUpperCase()).join(', ') : '');
+    q$('#wNext').textContent = 'ROCK BOTTOM BEST: ' + bestNow + (bestNow === 1 ? ' ROUND' : ' ROUNDS') + ' · ROSTER ' + R.roster.length + ' · NEXT ROUND AI ' + X.ai(R.round) + (fresh.length ? (fresh.length > 1 ? ' · NEW RESEARCHERS: ' : ' · NEW RESEARCHER: ') + fresh.map((id) => CHBY[id].n.toUpperCase()).join(', ') : '');
     fresh.length = 0;
     if (R.round === 10 && !R.endless) { q$('#wMenu').textContent = 'GO DEEPER'; q$('#wNext').textContent = 'NINE NIGHTS DOWN. THERE ARE NO SHOPS AT ROUND 10. SOMETHING ELSE IS WAITING.'; }
     else q$('#wMenu').textContent = 'CHOOSE A SHOP';
@@ -579,7 +579,7 @@ const RB = (() => {
     if (!rbRun()) return; const b = ev.target.closest && ev.target.closest('button'); if (!b) return; const id = b.id, R = E.run;
     const stop = () => { ev.stopImmediatePropagation(); ev.stopPropagation(); ev.preventDefault(); AU.init(); };
     if (id === 'wMenu' && E.phase === 'won' && R.round === 10 && !R.endless) { stop(); FADE.to(1, 0.6).then(() => rbRun() && RB.doorcase()); }
-    else if (id === 'dRetry' && E.phase === 'dead') { stop(); q$('#death').hidden = true; const c = R.char, d = R.diff; E.on = false; RB.start(c, d); }
+    else if (id === 'dRetry' && E.phase === 'dead') { stop(); q$('#death').hidden = true; E.quit(); (RB.newRun || RB.chars)(); } // a new run starts at the researcher screen, so fresh unlocks can be picked
   }, true);
   const tp0 = togglePause; togglePause = function () { // eslint-disable-line no-global-assign
     const r = tp0.apply(this, arguments);
@@ -595,6 +595,9 @@ const RB = (() => {
     if (c === 'salesman') parts.push(`<span class="${RBE.ab.b > 0 ? 'cd' : ''}"><kbd>B</kbd> BARRICADE${RBE.ab.b > 0 ? ' ' + Math.ceil(RBE.ab.b) : ''}</span>`);
     if (c === 'noclipper') parts.push(`<span class="${RBE.ab.q ? 'cd' : ''}"><kbd>Q</kbd> NOCLIP${RBE.ab.q ? ' USED' : ''}</span>`);
     parts.push(`<span><kbd>C</kbd> CLIMB${RBE.climbOn ? ' · UP' : ''}</span>`);
+    // tonight's door modifiers and tonight-only drinks stay on screen all night, not just in the opening toast
+    const R = E.on && E.run, dm = (R && R.door && R.door.mods) || [], bf = (R && R.buff) || [], SB = typeof ESHOP !== 'undefined' && ESHOP.BUFF;
+    if (dm.length || bf.length) parts.push(`<em class="tn"><b>TONIGHT</b>${dm.map((m) => `<i class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(modTxt(m))}</i>`).join('')}${bf.map((b) => `<i class="gd">☕ ${esc(SB && SB[b] ? SB[b].n : b)}</i>`).join('')}</em>`);
     const html = parts.join('');
     if (force || el._h !== html) { el._h = html; el.innerHTML = html; }
     RBE.UI.vis(el, !G.mon.up);
@@ -740,7 +743,7 @@ const RB = (() => {
     const cards = CH.map((x, i) => { const u = RB.unlocked(x, st); return `<button type="button" class="rbc${x.id === sel ? ' on' : ''}${u ? '' : ' lock'}" data-c="${x.id}" aria-label="${esc(x.n)}${u ? '' : ' (locked)'}"><div class="rbp">${bust(x, 'c' + i)}${u ? '' : '<b class="q">?</b>'}</div><div class="rbn">${u ? esc(x.n) : '???'}</div>${u ? '' : `<div class="rbu">${esc(x.u.t)}</div>`}</button>`; }).join('');
     const dbtn = RB.DK.map((k) => `<button type="button" class="rbd${k === diff ? ' on' : ''}" data-d="${k}">${DIFF[k].n}</button>`).join('');
     const prog = c.u ? Math.min(st[c.u.k] || 0, c.u.n) + ' / ' + c.u.n : '';
-    el.innerHTML = `<div class="ehd"><div><div class="k">GAMEMODES · ROCK BOTTOM · THE ROGUELIKE</div><h2>CHOOSE YOUR RESEARCHER</h2></div><div class="rbst"><span><b>${st.best}</b>BEST ROUND</span><span><b>${st.ends}</b>DOORCASES</span><span><b>${(U.store.get('rbKnown', []) || []).length}/${CH.length}</b>RESEARCHERS</span></div></div>
+    el.innerHTML = `<div class="ehd"><div><div class="k">ROCK BOTTOM · THE ROGUELIKE</div><h2>CHOOSE YOUR RESEARCHER</h2></div><div class="rbst"><span><b>${st.best}</b>BEST ROUND</span><span><b>${st.ends}</b>DOORCASES</span><span><b>${(U.store.get('rbKnown', []) || []).length}/${CH.length}</b>RESEARCHERS</span></div></div>
       <div class="rbMain"><div class="rbChars">${cards}</div>
       <aside class="rbSide"><div class="rbBig${unl ? '' : ' lock'}">${bust(c, 'big')}</div>
         <div class="rbRole">${unl ? esc(c.role) : 'LOCKED'}</div><h3>${unl ? esc(c.n) : '???'}</h3>
@@ -761,7 +764,7 @@ const RB = (() => {
   addEventListener('keydown', (ev) => {
     const el = q$('#rbScr'); if (!el || el.hidden || q$('#rbWarn') || E.on) return; const k = ev.key;
     const i = CH.findIndex((c) => c.id === sel), cols = Math.max(1, Math.round(el.querySelector('.rbChars').clientWidth / (el.querySelector('.rbc').clientWidth + 8)));
-    const go = (j) => { if (j < 0 || j >= CH.length) return; sel = CH[j].id; blip(); render(); ev.preventDefault(); };
+    const go = (j) => { if (j < 0 || j >= CH.length) return; sel = CH[j].id; blip(); render(); ev.preventDefault(); const c = el.querySelector('.rbc.on'); if (c) c.scrollIntoView({ block: 'nearest' }); };
     if (k === 'ArrowRight') go(i + 1); else if (k === 'ArrowLeft') go(i - 1); else if (k === 'ArrowDown') go(i + cols); else if (k === 'ArrowUp') go(i - cols);
     else if (k >= '1' && k <= '5') { diff = RB.DK[+k - 1]; blip(); render(); }
     else if (k === 'Enter') { const b = el.querySelector('[data-a="play"]'); if (b && !b.disabled) b.click(); ev.preventDefault(); }
@@ -821,7 +824,7 @@ const RB = (() => {
     const card = (id, i) => { const d = RB.DEF[id] || ENT.find((x) => x.id === id), on = pk.includes(id);
       return `<button type="button" class="epc rbl${on ? ' on' : ''}" data-id="${id}" data-how="${id}" style="animation-delay:${i * 0.04}s"><div class="rbli"><img src="${portraits[id] || ''}" alt=""><span class="ai">AI ${ai}</span>${on ? '<i class="ck">✓</i>' : ''}</div><div class="nm">${esc(d.name)}</div><div class="wh">${esc(d.where || '')}</div><div class="ds">${esc(scout ? d.how : d.desc)}</div><div class="rf">${esc(d.ref || '')}</div></button>`; };
     const chips = R.roster.map((id) => `<button type="button" class="chip${R.tok.banish ? ' can' : ''}" data-ban="${id}" data-how="${id}"><img src="${portraits[id] || ''}" alt=""></button>`).join('');
-    el.innerHTML = `<div class="ehd"><div><div class="k">ROCK BOTTOM · ${DIFF[R.diff].n} · ROUND ${R.round} · ${esc(RB.CHBY[R.char].n.toUpperCase())}</div><h2>${need === 1 ? 'CHOOSE ONE' : 'CHOOSE ' + need} OF ${n}</h2></div><div class="cash">$${R.money}</div></div>
+    el.innerHTML = `<div class="ehd"><div><div class="k">ROCK BOTTOM · ${DIFF[R.diff].n} · ROUND ${R.round} · ${esc(RB.CHBY[R.char].n.toUpperCase())}</div><h2>CHOOSE ${need} OF ${n}</h2></div><div class="cash">$${R.money}</div></div>
       ${R.door ? `<div class="rbDm"><b>${esc(R.door.n)}</b><span class="py">TONIGHT PAYS $${RB.nightPay(R, R.door)}${R.char === 'gambler' ? ' · THEN THE COIN' : ''}</span>${dm.map((m) => `<span class="${m.good ? 'gd' : 'bd'}">${m.good ? '▲' : '▼'} ${esc(RB.modTxt(m))}</span>`).join('')}</div>` : ''}
       <p class="sub">Whatever you choose joins tonight at AI ${ai} and stays for the rest of the run. <span class="dim">(Hover or tap a card to see how to survive it.)</span></p>
       <div class="rbGrid" style="--c:${colsFor(n)};--cs:${colsSmall(n)}">${R.offer.map(card).join('')}</div>
@@ -918,7 +921,7 @@ const RB = (() => {
       <div class="wkTx"><p class="l1">You wake up on the grass.</p><p class="l2">It's morning. Birds. Cold dew on your face. The hum is gone.</p><p class="l3">Behind you, Halvard Lab 4 looks exactly the way you left it.</p></div>
       <div class="wkCard"><div class="k">ROCK BOTTOM · COMPLETE</div><h2>YOU MADE IT OUT</h2>
         <div class="wkSt"><span><b>9</b>NIGHTS</span><span><b>${R.roster.length}</b>ENTITIES</span><span><b>$${R.earned || 0}</b>EARNED</span><span><b>${DIFF[R.diff].n}</b>${esc(RB.CHBY[R.char].n.toUpperCase())}</span></div>
-        <p class="wkR">${names}</p>${nu.length ? `<p class="wkU">NEW RESEARCHER: ${esc(nu.join(', '))}</p>` : ''}
+        <p class="wkR">${names}</p>${nu.length ? `<p class="wkU">${nu.length > 1 ? 'NEW RESEARCHERS' : 'NEW RESEARCHER'}: ${esc(nu.join(', '))}</p>` : ''}
         <div class="ebtns"><button type="button" class="btn" data-a="end">END RUN</button><button type="button" class="begin" data-a="more">CONTINUE ENDLESSLY ►</button></div>
         <p class="wkN">Continue and the run keeps going from round 10, with shops, doors and new entities every night, for as long as you last.</p></div>`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
@@ -936,7 +939,7 @@ const RB = (() => {
   css.textContent = `
 #rbScr{background:radial-gradient(120% 90% at 100% 0%,#1c1408 0,#0a0806 55%,#050403 100%);padding:18px max(16px,env(safe-area-inset-left,0px)) 24px}
 #rbScr .ehd h2{letter-spacing:3px}
-#rbScr .rbst{display:flex;gap:16px}#rbScr .rbst span{display:flex;flex-direction:column;align-items:flex-end;font:var(--lbl);font-size:10px;letter-spacing:.14em;color:var(--muted)}#rbScr .rbst b{font-family:var(--osd);font-weight:400;font-size:26px;line-height:1;color:var(--acc,#ffd84a)}
+#rbScr .rbst{display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;min-width:0}@media (max-width:640px){#rbScr .ehd{flex-wrap:wrap}#rbScr .rbst{gap:10px;justify-content:flex-start;width:100%}#rbScr .rbst span{align-items:flex-start}#rbScr .rbst b{font-size:20px}}#rbScr .rbst span{display:flex;flex-direction:column;align-items:flex-end;font:var(--lbl);font-size:10px;letter-spacing:.14em;color:var(--muted)}#rbScr .rbst b{font-family:var(--osd);font-weight:400;font-size:26px;line-height:1;color:var(--acc,#ffd84a)}
 .rbMain{max-width:1240px;margin:14px auto 0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 .rbChars{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
 .rbc{position:relative;display:flex;flex-direction:column;align-items:stretch;padding:0 0 8px;background:linear-gradient(180deg,#221a0c,#0e0b06);border:1px solid #3a3020;color:var(--text);font-family:inherit;cursor:pointer;transition:transform .12s,border-color .12s;animation:rise .35s ease-out both}
@@ -1010,6 +1013,7 @@ const RB = (() => {
 .wkR{font-family:var(--doc);font-size:11.5px;opacity:.65;margin:8px 0}.wkU{color:#8aff8a;font-size:16px;margin:4px 0}.wkN{font-family:var(--doc);font-size:11.5px;opacity:.6;margin:8px 0 0}.wkCard .ebtns{justify-content:center}
 .wkSun{animation:rbGlow 6s ease-in-out infinite}.wkCloud{animation:wkDrift 40s linear infinite alternate}.wkBlade{transform-box:fill-box;transform-origin:50% 100%;animation:wkSway 3s ease-in-out infinite alternate}.wkFlag{transform-box:fill-box;transform-origin:0 50%;animation:wkFlag 1.4s ease-in-out infinite alternate}.wkBird{animation:wkBird 9s linear infinite}
 /* in-game */
+.rbAbil em.tn{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-style:normal;font-size:12px;letter-spacing:1px;background:rgba(0,0,0,.5);padding:4px 8px;border:1px solid rgba(255,255,255,.18);max-width:260px;text-align:right}.rbAbil em.tn b{font-size:11px;letter-spacing:3px;opacity:.6;font-weight:normal}.rbAbil em.tn i{font-style:normal}.rbAbil em.tn .gd{color:#9fe8a0}.rbAbil em.tn .bd{color:#ff9a8a}
 .rbAbil{right:2%;bottom:13%;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none!important}.rbAbil span{font-size:14px;letter-spacing:1px;background:rgba(0,0,0,.55);padding:2px 8px;border:1px solid rgba(255,216,74,.5);color:#ffe8a0}.rbAbil span.cd{opacity:.5}.rbAbil kbd{font-family:inherit;background:#ffd84a;color:#111;padding:0 5px;margin-right:6px}
 .rbFlashFx{position:fixed;inset:0;z-index:40;background:#fff;pointer-events:none;animation:rbFlashA .7s ease-out forwards}
 @keyframes rbFlashA{0%{opacity:.95}100%{opacity:0}}

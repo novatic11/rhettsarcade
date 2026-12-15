@@ -121,10 +121,11 @@
       else if (a === 'cn') RB.board();
     }), 420);
   }
+  RB.newRun = () => { hideOwn(); ambOff(); RB.chars(); }; // straight to the researcher screen, the lift panel put away
   addEventListener('keydown', (ev) => {
     if (!vis('rbHome') || vis('rbLog') || q$('#rbWarn') || E.on) return;
     const bs = [...q$('#rbHome').querySelectorAll('.rhB, .rhStop')], i = bs.indexOf(document.activeElement), k = ev.key;
-    if (k === 'ArrowDown' || k === 'ArrowUp') { const j = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs[j].focus(); tick(); ev.preventDefault(); }
+    if (k === 'ArrowDown' || k === 'ArrowUp') { const j = i < 0 ? 0 : Math.max(0, Math.min(bs.length - 1, i + (k === 'ArrowDown' ? 1 : -1))); /* no wrapping: Up from the top never lands on SURFACE */ bs[j].focus(); tick(); ev.preventDefault(); }
     else if (k === 'Escape') { press('up'); ev.preventDefault(); }
     else if (k === 'Enter' && i < 0) { bs[0].click(); ev.preventDefault(); }
   }, true);
@@ -305,7 +306,7 @@
 .rhB .lb b{font:700 21px/1 var(--doc);letter-spacing:4px;color:#f0e2b8}.rhB .lb small{font:13px/1.25 var(--doc);color:#b0a078;letter-spacing:.3px}
 .rhB:hover .cap i,.rhB:focus-visible .cap i{filter:brightness(1.25);box-shadow:0 3px 0 #2a1c06,0 0 0 2px #3a2a08,0 0 18px 6px rgba(255,190,90,.55)}
 .rhB:hover .lb,.rhB:focus-visible .lb{border-color:#d8a848}.rhB:hover .lb b,.rhB:focus-visible .lb b{color:#ffd880;text-shadow:0 0 10px rgba(255,190,90,.5)}
-.rhB:focus-visible{outline:none}.rhB.down .cap i,.rhB:active .cap i{transform:translateY(3px);box-shadow:0 0 0 #2a1c06,0 0 0 2px #3a2a08,0 0 22px 8px rgba(255,190,90,.6)}
+.rhB:focus-visible{outline:none}.rhB:focus-visible .lb{background:linear-gradient(#3a2a10,#24180a);box-shadow:inset 0 1px 3px #000,0 0 0 2px #ffd880,0 0 16px rgba(255,190,90,.45)}.rhB:focus-visible .lb b::before{content:'► ';color:#ffd880}.rhStop:focus-visible{outline:3px solid #ffd880;outline-offset:4px}.rhB.down .cap i,.rhB:active .cap i{transform:translateY(3px);box-shadow:0 0 0 #2a1c06,0 0 0 2px #3a2a08,0 0 22px 8px rgba(255,190,90,.6)}
 .rhFoot{display:flex;align-items:center;gap:14px;margin-top:18px;padding-top:14px;border-top:2px solid rgba(40,26,6,.45);box-shadow:0 -1px 0 rgba(255,236,170,.3)}
 .rhStop{flex:0 0 64px;height:64px;border-radius:50%;border:0;padding:0;cursor:pointer;background:repeating-linear-gradient(45deg,#e8c020 0 8px,#1a1408 8px 16px);display:grid;place-items:center;box-shadow:0 2px 0 rgba(255,236,170,.4),inset 0 0 0 4px #2a1e08}
 .rhStop span{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ff9a8a,#c81e10 45%,#5a0804);box-shadow:0 4px 0 #3a0402;transition:transform .08s,filter .2s}
