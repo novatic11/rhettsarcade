@@ -474,5 +474,5 @@
   };
   SO.CHALLENGE_ORDER = ['glass', 'rush', 'noreroll', 'double', 'heavy', 'halfheal', 'armored'];
 
-  SO.COSMETIC_UNLOCKS = { classic: 'Default', coral: 'Win a run with a challenge active', blueprint: 'Reach Round 12 in Endless', gold: 'Win a Standard Run', news: 'Fight 3 different chassis types', mint: 'Beat 25 bosses (total)' };
+  SO.COSMETIC_UNLOCKS = { classic: 'Default', coral: 'Win a run with a challenge active', blueprint: 'Reach Round 12 in Endless', gold: 'Win a Standard Run', news: 'Play runs as 3 different characters', mint: 'Beat 25 bosses (total)' };
 })();

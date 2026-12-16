@@ -148,7 +148,6 @@
         const B = G.buildFor(run); const pid = SO.offerPlayer(B, rng, 1, { round: run.round, unlockedWeapons: d.unlocks.weapons })[0]; if (pid) run.pUps.push({ id: pid, round: r0 });
         const bid = SO.offerBoss(G.bossFor(run), rng, 1, { round: run.round, B, orig })[0]; if (bid) run.bUps.push({ id: bid, round: r0 });
       }
-      if (TR.rules.freeUps && !orig) run.bUps.push({ id: 'ch_' + rng.pick(SO.CHASSIS_T1), round: r0 });
       run.pUps = run.pUps.filter(x => SO.PLAYER_UP[x.id]);
     }
     d.records.runs++; d.records.charsUsed = d.records.charsUsed || []; if (!d.records.charsUsed.includes(kit)) d.records.charsUsed.push(kit);
@@ -158,12 +157,13 @@
   };
   G.resumeRun = function () {
     const d = D(); if (!d.run) return; G.run = d.run; G.lastCfg = { mode: G.run.mode, kit: G.run.kit, challenges: G.run.challenges.slice(), trial: G.run.trial || null };
+    if (G.run.ws && G.run.ws.step === 'chassis') G.run.ws.step = 'review';
     if (G.run.phase === 'workshop' && G.run.ws) { G.state = 'workshop'; G.world = null; SO.music.play(G.runMusic(G.run)); SO.ui.workshop(); }
     else G.startRound();
   };
   G.startRound = function () {
     const run = G.run, d = D(); const B = G.buildFor(run), bb = G.bossFor(run);
-    const ar = SO.arenaForRound(run.round, run.mode); const finale = run.mode === 'standard' && run.round === 10 && !run.continued;
+    const ar = SO.arenaForRound(run.round, run.mode, run.seed); const finale = run.mode === 'standard' && run.round === 10 && !run.continued;
     const hp = G.repairFrac(run) < 1 && run.hp != null ? Math.min(B.s.maxHp, run.hp) : null;
     const KF = (SO.KITS[run.kit] || {}).flags || {};
     const TR = G.trialOf(run), tr = TR ? TR.rules : null;
@@ -231,7 +231,7 @@
     const TR = G.trialOf(run), tr = TR ? TR.rules : {};
     if (kind === 'player') return SO.offerPlayer(B, rng, tr.playerCards || B.s.cards, { round: run.round, unlockedWeapons: D().unlocks.weapons, exclude: ws.offersP || [], noNew: !!tr.noNew });
     if (kind === 'boss') return SO.offerBoss(bb, rng, 3, { round: run.round, B, orig: !!B.f.original });
-    return SO.chassisOptions(bb, rng);
+    return [];
   };
   G.enterWorkshop = function () {
     const run = G.run;
@@ -259,16 +259,14 @@
     } else if (ws.step === 'boss') {
       run.bUps.push({ id, round: run.round }); ws.bossPicks.push(id);
       if (ws.bossPicks.length < G.bossPicksNeeded(run)) ws.offersB = G.genOffers('boss');
-      else if (G.chassisEligibleNow(run)) { ws.step = 'chassis'; ws.offersC = G.genOffers('chassis'); }
       else ws.step = 'review';
-    } else if (ws.step === 'chassis') { run.bUps.push({ id, round: run.round }); ws.pickC = id; ws.step = 'review'; }
+    }
     G.saveRun(); SO.ui.workshop();
   };
-  G.chassisEligibleNow = function (run) { if (run.round !== 3 && run.round !== 7) return false; if (((SO.KITS[run.kit] || {}).flags || {}).original) return false; const bb = G.bossFor(run); if (run.round === 3 && bb.chassis !== 'proto') return false; return SO.chassisOptions(bb, SO.RNG(1)).length > 0; };
+  // chassis evolutions were removed: the boss always keeps its one hull
   G.bossPicksNeeded = run => (run.challenges.includes('double') ? 2 : 1) + (((SO.KITS[run.kit] || {}).flags || {}).tally && run.round % 3 === 0 ? 1 : 0);
   G.freeRerollReady = run => !!(((SO.KITS[run.kit] || {}).flags || {}).freeReroll && run.ws && !run.ws.freeUsed && (run.ws.step === 'player' || run.ws.step === 'boss'));
   G.rerollsAvail = run => run.rerolls + (G.freeRerollReady(run) ? 1 : 0);
-  G.chassisEligible = run => G.chassisEligibleNow(run) || !!(run.ws && run.ws.pickC);
   G.startNextRound = function () { if (!G.run || !G.run.ws || G.run.ws.step !== 'review') return; G.run.round++; G.run.ws = null; G.startRound(); };
   G.endRun = function (won, killedBy) {
     const run = G.run, d = D(); if (!run) { SO.ui.title(); return; }
@@ -329,7 +327,7 @@
     for (const id in SO.TRIALS) if (SO.TRIALS[id].reward && (r.trials || []).includes(id)) kit(SO.TRIALS[id].reward);
     if (r.standardWins >= 1) { wep(['plasma', 'jet']); ch(['double', 'heavy', 'halfheal', 'armored']); cos('gold'); }
     if (r.endlessBest >= 11) cos('blueprint');
-    if (r.chassisSeen.filter(c => c !== 'proto').length >= 3) cos('news');
+    if ((r.charsUsed || []).length >= 3) cos('news');
     if (r.challengeWins >= 1) cos('coral');
     if (r.bossesBeaten >= 25) cos('mint');
     SO.save.write(); return out;
@@ -341,7 +339,7 @@
     for (const id in cfg.weapons) { const v = cfg.weapons[id]; if (!v || v === 'off') continue; const w = { id, mods: v === 'base' ? 0 : 1, evo: (v === 'a' || v === 'b') ? v : null }; B.weapons.push(w); B.counts['w_' + id] = 1; }
     const bb = SO.newBossBuild(); bb.attacks = {};
     for (const id in cfg.attacks) { const v = cfg.attacks[id]; if (!v || v === 'off') continue; const a = SO.BOSS_ATTACKS[id]; const m = {}; if (v === 'all') a.mods.forEach(x => m[x.id] = x.max); else if (v[0] === 'm') { const x = a.mods[+v.slice(1)]; if (x) m[x.id] = 1; } bb.attacks[id] = m; }
-    bb.chassis = cfg.chassis || 'proto'; bb.tier2 = cfg.tier2 || null; if (bb.tier2 && SO.CHASSIS[bb.tier2].grant && !bb.attacks[SO.CHASSIS[bb.tier2].grant]) bb.attacks[SO.CHASSIS[bb.tier2].grant] = {};
+    bb.chassis = 'proto'; bb.tier2 = null;
     G.practiceCfg = cfg; SO.music.play('training'); SO.music.setDuck(1);
     G.world = new SO.World({ mode: 'practice', round: cfg.round || 3, build: B, bb, arena: cfg.arena, hazards: !!cfg.hazards, challenges: [], god: !!cfg.god, infinite: !!cfg.infinite });
     G.state = 'play'; SO.input.clearBuffer(); SO.ui.hudOnly();
@@ -360,9 +358,9 @@
     const setAttacks = ids => { W.boss.attackIds = ids; W.boss.director.cds = {}; W.boss.director.gcd = 0.8; };
     const origStart = W.boss.director.start.bind(W.boss.director); W.boss.director.start = id => { attacks++; return origStart(id); };
     const steps = [
-      { title: 'MOVE', text: 'Use A / D (or ← / →) to move left and right.', enter() { }, done: () => moved > 500, progress: () => Math.min(100, Math.round(moved / 5)) + '%' },
+      { title: 'MOVE', text: 'Use A / D to move left and right.', enter() { }, done: () => moved > 500, progress: () => Math.min(100, Math.round(moved / 5)) + '%' },
       { title: 'THRUST', text: 'Hold SPACE to fire your jetpack upward. Let go to fall. (S drops faster and through platforms.)', done: () => thrustT > 1.2, progress: () => Math.min(100, Math.round(thrustT / 1.2 * 100)) + '%' },
-      { title: 'AIM & FIRE', text: 'Aim with the mouse. Your weapons fire automatically. Hit the training boss!', enter() { W.forceWeaponsOff = false; dmg0 = W.boss.maxHp - W.boss.hp; }, done: () => (W.boss.maxHp - W.boss.hp) - dmg0 > 160, progress: () => Math.min(100, Math.round(((W.boss.maxHp - W.boss.hp) - dmg0) / 1.6)) + '%' },
+      { title: 'AIM & FIRE', text: 'Aim with the mouse, or hold the arrow keys to fire that way. Your weapons fire automatically. Hit the training boss!', enter() { W.forceWeaponsOff = false; dmg0 = W.boss.maxHp - W.boss.hp; }, done: () => (W.boss.maxHp - W.boss.hp) - dmg0 > 160, progress: () => Math.min(100, Math.round(((W.boss.maxHp - W.boss.hp) - dmg0) / 1.6)) + '%' },
       { title: 'DASH', text: 'Press SHIFT (with a direction key) to dash. You are invulnerable while dashing. The ring under you shows the cooldown.', enter() { dashes = 0; }, done: () => dashes >= 3, progress: () => dashes + '/3' },
       { title: 'WARNINGS', text: 'Yellow-black stripes and dashed yellow lines are WARNINGS. Move off the lines before they fire!', enter() { attacks = 0; setAttacks(['grid', 'sniper']); }, done: () => attacks >= 3 && W.boss.director.active.length === 0, progress: () => Math.min(attacks, 3) + '/3 attacks' },
       { title: 'YOUR HITBOX', text: 'Only the small white core in your body can be hit. Weave through the ring gaps — or dash through them.', enter() { attacks = 0; setAttacks(['ring']); }, done: () => attacks >= 3 && W.boss.director.active.length === 0, progress: () => Math.min(attacks, 3) + '/3 bursts' },

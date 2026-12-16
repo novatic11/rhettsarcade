@@ -69,9 +69,10 @@ SO.clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- input ---------- */
 SO.BINDS = {
-  left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
-  thrust: ['Space', 'KeyW', 'ArrowUp'], dash: ['ShiftLeft', 'ShiftRight'],
+  // arrow keys are not movement: they aim (see World.updateArrowAim)
+  left: ['KeyA'], right: ['KeyD'],
+  up: ['KeyW'], down: ['KeyS'],
+  thrust: ['Space', 'KeyW'], dash: ['ShiftLeft', 'ShiftRight'],
   util: ['KeyE'], pause: ['Escape', 'KeyP']
 };
 SO.input = {

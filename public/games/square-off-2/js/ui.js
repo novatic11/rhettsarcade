@@ -186,7 +186,7 @@
           h('div', { class: 'menu-row' },
             btn(d.unlocks.tutorialDone ? 'Tutorial' : 'Tutorial ★', () => g.startTutorial(), d.unlocks.tutorialDone ? '' : 'warn'),
             btn('Guide', () => ui.guide(ui.title)), btn('Unlocks', () => ui.unlocks()), btn('Settings', () => ui.settings(ui.title))))),
-      h('div', { class: 'title-foot' }, 'A/D move · SPACE thrust · MOUSE aim (auto-fire) · SHIFT dash · E utility · ESC pause', h('br'), 'v' + SO.VERSION + ' · progress saves in this browser'));
+      h('div', { class: 'title-foot' }, 'A/D move · SPACE thrust · MOUSE or ARROWS aim (auto-fire) · SHIFT dash · E utility · ESC pause', h('br'), 'v' + SO.VERSION + ' · progress saves in this browser'));
     ui.set(el, e => { if (e.code === 'Enter' && run) g.resumeRun(); });
     if (!d.unlocks.tutorialDone) setTimeout(() => ui.toast('<b>New here?</b> The Tutorial takes about a minute and teaches dashing and warnings.', 'good', 6), 600);
   };
@@ -276,9 +276,7 @@
   ui.workshop = function () {
     const g = G(); const run = g.run; const ws = run.ws; const B = g.buildFor(run), bb = g.bossFor(run);
     const need = g.bossPicksNeeded(run), dbl = need > 1; const ptotal = (ws.picksP || []).length + (ws.step === 'player' ? 1 : 0) + (ws.bonus || 0); const rrAvail = g.rerollsAvail(run), freeRR = g.freeRerollReady(run);
-    const chassisStep = g.chassisEligible(run);
     const steps = [['player', (ws.bonusTotal ? 'YOUR UPGRADES ×' + (1 + ws.bonusTotal) : 'YOUR UPGRADE'), 'you'], ['boss', dbl ? 'BOSS UPGRADES ×' + need : 'BOSS UPGRADE', 'boss']];
-    if (chassisStep) steps.push(['chassis', 'BOSS EVOLUTION', 'boss']);
     steps.push(['review', 'REVIEW', 'rev']);
     const si = steps.findIndex(s => s[0] === ws.step);
     const halfheal = g.repairFrac(run) < 1;
@@ -288,21 +286,20 @@
       h('div', { class: 'ws-heal' + (halfheal ? ' half' : '') }, halfheal ? `✚ PARTIAL REPAIR — ${nextHp}/${B.s.maxHp} HP` : `✚ HULL FULLY REPAIRED — ${B.s.maxHp}/${B.s.maxHp} HP`),
       h('div', { class: 'ws-rr' }, 'REROLLS ', h('b', null, run.rerolls), freeRR ? ' +1 FREE' : ''));
     let center;
-    const offers = ws.step === 'player' ? ws.offersP : ws.step === 'boss' ? ws.offersB : ws.step === 'chassis' ? ws.offersC : null;
+    const offers = ws.step === 'player' ? ws.offersP : ws.step === 'boss' ? ws.offersB : null;
     const confirmSel = () => { if (ui.sel < 0 || performance.now() < ui.lockUntil || !offers) return; const id = offers[ui.sel]; SO.sfx.play('confirm'); g.workshopConfirm(id); };
     const select = i => { if (!offers || i < 0 || i >= offers.length || performance.now() < ui.lockUntil) return; ui.sel = i; SO.sfx.play('select'); document.querySelectorAll('.cards .card').forEach((c, j) => c.classList.toggle('sel', j === i)); const cb = document.getElementById('ws-confirm'); if (cb) { cb.disabled = false; cb.firstChild.textContent = 'Confirm: ' + (ws.step === 'player' ? SO.PLAYER_UP : SO.BOSS_UP)[offers[i]].name; } };
-    const reroll = () => { if (ws.step === 'chassis' || ws.step === 'review' || rrAvail <= 0 || performance.now() < ui.lockUntil) { SO.sfx.play('deny'); return; } g.workshopReroll(); };
+    const reroll = () => { if (ws.step === 'review' || rrAvail <= 0 || performance.now() < ui.lockUntil) { SO.sfx.play('deny'); return; } g.workshopReroll(); };
     if (ws.step === 'review') center = ui.reviewCenter(run, B, bb);
     else {
       const isBoss = ws.step !== 'player';
       const title = ws.step === 'player' ? h('h2', { class: 'ws-title' }, 'Choose an upgrade for ', h('span', { class: 'you' }, 'YOU'), ptotal > 1 ? ` (${(ws.picksP || []).length + 1}/${ptotal} — BONUS!)` : '')
-        : ws.step === 'boss' ? h('h2', { class: 'ws-title' }, 'Now choose an upgrade for ', h('span', { class: 'boss' }, 'THE BOSS'), dbl ? ` (${(ws.bossPicks || []).length + 1}/${need})` : '')
-          : h('h2', { class: 'ws-title' }, h('span', { class: 'boss' }, 'BOSS EVOLUTION'), ' — pick its new chassis');
-      const sub = ws.step === 'player' ? 'Your upgrades are permanent for this run.' : ws.step === 'boss' ? 'You MUST pick one. It keeps every upgrade for the rest of the run. Watch the demos — previews show exactly what changes.' : 'Changes how it moves and fights. All attacks and traits you gave it come along.';
+        : h('h2', { class: 'ws-title' }, 'Now choose an upgrade for ', h('span', { class: 'boss' }, 'THE BOSS'), dbl ? ` (${(ws.bossPicks || []).length + 1}/${need})` : '');
+      const sub = ws.step === 'player' ? 'Your upgrades are permanent for this run.' : 'You MUST pick one. It keeps every upgrade for the rest of the run. Watch the demos — previews show exactly what changes.';
       const cards = h('div', { class: 'cards n' + offers.length }, offers.map((id, i) => { const c = isBoss ? ui.bossCard(id, bb, B, i, run.round) : ui.playerCard(id, B, i, offers.length); c.addEventListener('click', () => { if (ui.sel === i) confirmSel(); else select(i); }); return c; }));
       center = h('div', { class: 'ws-center' }, title, h('div', { class: 'ws-sub' }, sub), cards,
         h('div', { class: 'ws-actions' },
-          ws.step !== 'chassis' ? btn(freeRR ? 'Reroll (FREE)' : 'Reroll (' + run.rerolls + ' left)', reroll, 'small', 'R', rrAvail <= 0 ? { disabled: true } : {}) : null,
+          btn(freeRR ? 'Reroll (FREE)' : 'Reroll (' + run.rerolls + ' left)', reroll, 'small', 'R', rrAvail <= 0 ? { disabled: true } : {}),
           btn('Select a card', confirmSel, isBoss ? 'boss' : 'primary', 'Enter', { id: 'ws-confirm', disabled: true }),
           h('span', { class: 'hintline' }, 'Click a card (or 1–' + offers.length + ') to select · click again or Enter to confirm')));
     }
@@ -328,7 +325,7 @@
   };
   ui.reviewCenter = function (run, B, bb) {
     const g = G(); const ws = run.ws; const pick = ws.pickP ? SO.PLAYER_UP[ws.pickP] : null; const allPicks = (ws.picksP && ws.picksP.length ? ws.picksP : (ws.pickP ? [ws.pickP] : [])).map(id => SO.PLAYER_UP[id]); const bpicks = (ws.bossPicks || []).map(id => SO.BOSS_UP[id]); if (ws.pickC) bpicks.push(SO.BOSS_UP[ws.pickC]);
-    const next = run.round + 1; const ar = SO.arenaForRound(next, run.mode); const A2 = SO.ARENAS[ar.id];
+    const next = run.round + 1; const ar = SO.arenaForRound(next, run.mode, run.seed); const A2 = SO.ARENAS[ar.id];
     const cv = h('canvas', { width: 520, height: 230 });
     const lastB = bpicks[bpicks.length - 1];
     if (lastB) requestAnimationFrame(() => { const before = SO.clone(bb); const bbBefore = g.bossFor(run, true); new Demo(cv, Object.assign(demoCfgFor(lastB.id, bbBefore), {})); });
@@ -389,7 +386,7 @@
     const d = D(); let selId = null;
     const unlocked = id => !SO.WEAPONS[id].unlock || d.unlocks.weapons.includes(id);
     const render = () => {
-      const tabs = h('div', { class: 'tabs' }, [['weapons', 'Weapons (30)'], ['boss', 'Boss Attacks'], ['chassis', 'Chassis'], ['gloss', 'How to read the fight']].map(([k, l]) => h('div', { class: 'tab' + (tab === k ? ' on' : ''), onclick: () => { tab = k; selId = null; render(); } }, l)));
+      const tabs = h('div', { class: 'tabs' }, [['weapons', 'Weapons (30)'], ['boss', 'Boss Attacks'], ['gloss', 'How to read the fight']].map(([k, l]) => h('div', { class: 'tab' + (tab === k ? ' on' : ''), onclick: () => { tab = k; selId = null; render(); } }, l)));
       let list, detail;
       if (tab === 'weapons') {
         selId = selId || 'blaster';
@@ -402,21 +399,14 @@
           h('div', { class: 'evo' }, h('b', null, 'Evolution B — ' + w.evos.b.name + ': '), w.evos.b.desc),
           h('p', { class: 'muted', style: 'font-size:12px' }, 'Evolutions need the weapon plus at least one mod. Picking one locks out the other for the run.'));
       } else if (tab === 'boss') {
-        const ids = SO.BOSS_ATTACK_ORDER; selId = selId || 'spread';
-        list = h('div', { class: 'gl panel scroll' }, ids.map(id => { const a = SO.BOSS_ATTACKS[id]; return h('div', { class: 'gi' + (selId === id ? ' on' : ''), onclick: () => { selId = id; render(); } }, a.name, a.chassisOnly ? h('div', { class: 'muted' }, '(chassis)') : null); }));
+        const ids = SO.BOSS_ATTACK_ORDER.filter(id => !SO.BOSS_ATTACKS[id].chassisOnly); selId = selId || 'spread';
+        list = h('div', { class: 'gl panel scroll' }, ids.map(id => { const a = SO.BOSS_ATTACKS[id]; return h('div', { class: 'gi' + (selId === id ? ' on' : ''), onclick: () => { selId = id; render(); } }, a.name); }));
         const a = SO.BOSS_ATTACKS[selId]; const cv = h('canvas', { width: 380, height: 200 }); const bb = SO.newBossBuild(); bb.attacks = {}; bb.attacks[selId] = {};
-        if (a.chassisOnly) { const map = { bombard: ['walker', 'siege'], sideguns: ['hover', 'fortress'], carousel: ['modular', 'carousel'], hydra: ['modular', 'hydra'], drip: ['crawler', 'dripper'], dive: ['stalker', 'hunter'], payload: ['stalker', 'shade'] }[selId]; bb.chassis = map[0]; bb.tier2 = map[1]; }
         requestAnimationFrame(() => new Demo(cv, { after: bb, attack: selId, label: a.name.toUpperCase() }));
         const sh = a.show(a.params({}, bb));
         detail = h('div', { class: 'gd panel scroll' }, h('h3', null, a.name), cv, h('p', null, a.desc), a.module ? h('p', null, '🔧 Breakable module: ', h('b', null, a.module.name)) : null,
           h('table', null, Object.keys(sh).map(k => h('tr', null, h('td', null, k), h('td', null, String(sh[k])))), h('tr', null, h('td', null, 'Director cost / cooldown'), h('td', null, a.cost + ' / ' + a.cd + 's')), a.big ? h('tr', null, h('td', null, 'Recovery window'), h('td', null, (a.recovery || 1.2) + 's exposed')) : null),
           a.mods.map(m => h('div', { class: 'evo' }, h('b', null, 'Mod — ' + m.name + ': '), m.desc)));
-      } else if (tab === 'chassis') {
-        const ids = Object.keys(SO.CHASSIS); selId = selId || 'proto';
-        list = h('div', { class: 'gl panel scroll', style: 'grid-template-columns:repeat(2,1fr)' }, ids.map(id => h('div', { class: 'gi' + (selId === id ? ' on' : ''), onclick: () => { selId = id; render(); } }, SO.CHASSIS[id].name, h('div', { class: 'muted' }, SO.CHASSIS[id].tier === 2 ? 'Tier 2 · from ' + SO.CHASSIS[SO.CHASSIS[id].base].name : SO.CHASSIS[id].tier === 1 ? 'Tier 1 (after Round 3)' : 'Starting chassis'))));
-        const c = SO.CHASSIS[selId]; const bb = SO.newBossBuild(); if (c.tier === 1) bb.chassis = selId; if (c.tier === 2) { bb.chassis = c.base; bb.tier2 = selId; if (c.grant) bb.attacks[c.grant] = {}; }
-        const cv = h('canvas', { width: 380, height: 200 }); requestAnimationFrame(() => new Demo(cv, { after: bb, label: c.name.toUpperCase(), shoot: true }));
-        detail = h('div', { class: 'gd panel' }, h('h3', null, c.name), cv, h('p', null, c.desc), h('p', { class: 'muted' }, 'After Round 3 you choose between three of the ten Tier-1 chassis; after Round 7, between its two Tier-2 upgrades. Every attack and trait carries over.'));
       } else {
         list = h('div', { class: 'gd panel scroll', style: 'grid-column:1/-1;font-size:14.5px' },
           h('h3', null, 'Reading the fight'),
@@ -509,8 +499,6 @@
         const opts = [['off', 'Off'], ['base', 'Base']]; a.mods.forEach((m, i) => opts.push(['m' + i, '+ ' + m.name])); opts.push(['all', 'All mods']);
         const s = h('select', { onchange: e => { cfg.attacks[id] = e.target.value; render(); } }, opts.map(([k, l]) => h('option', { value: k, selected: v === k ? true : null }, l)));
         return h('div', { class: 'pw boss' + (v !== 'off' ? ' on' : '') }, h('span', null, a.name), s); }));
-      const t1 = ['proto'].concat(SO.CHASSIS_T1);
-      const tier2s = Object.keys(SO.CHASSIS).filter(k => SO.CHASSIS[k].base === cfg.chassis);
       const sel = (label, val, opts, fn) => h('label', null, label + ' ', h('select', { onchange: e => { fn(e.target.value); render(); } }, opts.map(([k, l]) => h('option', { value: k, selected: String(val) === String(k) ? true : null }, l))));
       const tg = (key, label) => h('label', { style: 'display:flex;align-items:center;gap:6px;cursor:pointer', onclick: () => { cfg[key] = !cfg[key]; render(); } }, h('div', { class: 'toggle' + (cfg[key] ? ' on' : '') }), label);
       const start = () => { SO.save.write(); if (!wcount) { ui.toast('Pick at least one weapon.', 'boss'); return; } g.startPractice(cfg); };
@@ -519,8 +507,7 @@
         h('div', { class: 'prac' },
           h('div', { class: 'panel' }, h('h2', null, `YOUR WEAPONS (${wcount}/6)`), wg),
           h('div', { class: 'panel' }, h('h2', null, 'BOSS PATTERNS'), ag,
-            h('div', { class: 'sel-row' }, sel('Chassis', cfg.chassis, t1.map(k => [k, SO.CHASSIS[k].name]), v => { cfg.chassis = v; cfg.tier2 = ''; }), tier2s.length ? sel('Tier 2', cfg.tier2, [['', 'None']].concat(tier2s.map(k => [k, SO.CHASSIS[k].name])), v => cfg.tier2 = v) : null),
-            h('div', { class: 'sel-row' }, sel('Stage', cfg.arena, SO.ARENA_ORDER.map(k => [k, SO.ARENAS[k].name]), v => cfg.arena = v), sel('Round tuning', cfg.round, [[1, 'Round 1'], [3, 'Round 3'], [6, 'Round 6'], [10, 'Round 10']], v => cfg.round = +v)),
+            h('div', { class: 'sel-row' }, sel('Stage', cfg.arena, SO.ARENA_ORDER.map(k => [k, SO.ARENAS[k].name]).concat((SO.ENDLESS_ARENA_ORDER || []).map(k => [k, SO.ARENAS[k].name + ' (Endless)'])), v => cfg.arena = v), sel('Round tuning', cfg.round, [[1, 'Round 1'], [3, 'Round 3'], [6, 'Round 6'], [10, 'Round 10']], v => cfg.round = +v)),
             h('div', { class: 'sel-row', style: 'gap:16px' }, tg('god', 'Invincible'), tg('infinite', 'Endless boss HP'), tg('hazards', 'Stage hazards')))))),
         e => { if (typing()) return; if (e.code === 'Escape') ui.title(); else if (e.code === 'Enter') start(); });
     };

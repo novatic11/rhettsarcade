@@ -71,7 +71,7 @@
       this.vampAcc = Math.max(0, this.vampAcc - dt * 4);
       this.nextBlink -= dt; if (this.nextBlink <= 0) { this.blink = 0.12; this.nextBlink = M.rand(2, 5); } this.blink = Math.max(0, this.blink - dt);
       this.inWater = W.waterY != null && this.y > W.waterY;
-      const heavy = W.challenges.includes('heavy'); const gd = this.gdir; const ice = W.tr.ice ? 0.18 : 1;
+      const heavy = W.challenges.includes('heavy'); const gd = this.gdir; const ice = (W.tr.ice || (W.iceFloor && this.onFloor)) ? 0.18 : 1;
       const dir = (R ? 1 : 0) - (L ? 1 : 0);
       if (ctrl && I.take('util')) this.useUtility();
       // grapple flight overrides physics
@@ -99,7 +99,7 @@
         } else {
         if (dir) { let acc = (this.grounded ? 3000 : 2300) * ice; if (Math.sign(this.vx) !== dir && Math.abs(this.vx) > 20) acc *= 1.8; if (Math.abs(this.vx) > maxSpd && Math.sign(this.vx) === dir) acc = 900; this.vx = M.approach(this.vx, dir * maxSpd, acc * dt); }
         else this.vx = M.approach(this.vx, 0, (this.grounded ? 2600 : 950) * ice * dt);
-        const g = 1500 * (heavy ? 1.35 : 1) * (this.inWater ? 0.45 : 1) * s.gravMul;
+        const g = 1500 * (heavy ? 1.35 : 1) * (this.inWater ? 0.45 : 1) * s.gravMul * (W.arenaGrav || 1);
         if (f.grounded) {
           this.thrusting = false; if (this.grounded) { this.jumps = 2; if (ctrl) I.take('down', 1e7); }
           if (ctrl && I.take('thrust') && this.jumps > 0) { this.vy = -720 * Math.sqrt(s.thrustMul) * (this.inWater ? 0.75 : 1); this.jumps--; this.slamming = false; this.platform = null; this.sx = 0.8; this.sy = 1.25; W.fxPuff(this.x, this.y + 12, 9, P.paperDeep); W.sfx('dash', 0.4); }
@@ -122,6 +122,7 @@
       if (this.grounded && this.platform) { this.x += this.platform.dx || 0; this.y += this.platform.dy || 0; }
       this.x += this.vx * dt; this.y += this.vy * dt;
       if (this.grounded && this.onFloor && W.floorPush && !this.dashing) this.x += W.floorPush * dt;
+      if (W.windX && !this.dashing) this.x += W.windX * dt;
       this.collide(prevBottom, D);
       if (this.slamming && (this.grounded || this.dashing)) { const landed = this.grounded; this.slamming = false; if (landed) this.groundPound(); }
       // squash & stretch recovery
@@ -183,7 +184,7 @@
       if (bot >= A.B) { this.y = A.B - half - this.bodyOff; if (this.vy > 0) this.vy = 0; this.grounded = true; this.onFloor = true; this.platform = null; }
       else if (this.vy >= 0 && this.gdir > 0 && this.dropT <= 0 && !this.grapple) {
         for (const p of W.platforms) {
-          if (this.x + half * 0.7 < p.x || this.x - half * 0.7 > p.x + p.w) continue;
+          if (p.ghost || this.x + half * 0.7 < p.x || this.x - half * 0.7 > p.x + p.w) continue;
           if (prevBottom <= p.y + 6 + Math.abs(p.dy || 0) && bot >= p.y) { this.y = p.y - half - this.bodyOff; this.vy = 0; this.grounded = true; this.platform = p; break; }
         }
       }
@@ -276,7 +277,8 @@
       if (this.gdir < 0) this.sy = -Math.abs(this.sy);
       art.drawPlayer(ctx, this, { paint: set.paint, time: t, char: this.B.char, noJet: !!this.B.f.grounded });
       if (this.gdir < 0) this.sy = Math.abs(this.sy);
-      if (!this.pod && !this.B.f.original) art.drawPlayerGuns(ctx, this, this.gunList, t);
+      if (!this.pod && W.classic) SO.CLASSIC.drawGuns(ctx, this, this.gunList);
+      else if (!this.pod && !this.B.f.original) art.drawPlayerGuns(ctx, this, this.gunList, t);
       ctx.restore();
       if (this.pod) {
         const pd = this.pod; ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = 'rgba(27,26,46,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(this.x, this.y + this.bodyOff); ctx.lineTo(pd.x, pd.y); ctx.stroke(); ctx.restore();

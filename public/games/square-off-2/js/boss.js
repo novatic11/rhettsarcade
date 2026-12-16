@@ -682,7 +682,7 @@
     }[k];
     bup({ id: 'bp_' + k, kind: 'passive', passive: k, name: d.name, threat: d.threat, max: d.max || 1, desc: d.desc, punishes: d.punishes, counters: d.counters, fallback: d.fallback, req: (bb, B) => !d.fallback && (bb.passives[k] || 0) < (d.max || 1) && (!extra || extra(bb, B)), apply: bb => { bb.passives[k] = (bb.passives[k] || 0) + 1; } });
   }
-  for (const k in SO.CHASSIS) { if (k === 'proto') continue; const d = SO.CHASSIS[k]; bup({ id: 'ch_' + k, kind: 'chassis', chassis: k, name: d.name, threat: 3, desc: d.desc, punishes: [], counters: [], req: () => false, apply: bb => { if (d.tier === 1) bb.chassis = k; else { bb.tier2 = k; if (d.grant && !bb.attacks[d.grant]) bb.attacks[d.grant] = {}; } } }); }
+  for (const k in SO.CHASSIS) { if (k === 'proto') continue; const d = SO.CHASSIS[k]; bup({ id: 'ch_' + k, kind: 'chassis', chassis: k, name: d.name, threat: 3, desc: d.desc, punishes: [], counters: [], req: () => false, apply: () => { } }); } // chassis evolutions were removed; old saved picks do nothing
 
   SO.applyBossUp = function (bb, id) { const u = BBY[id]; if (!u) return; u.apply(bb); bb.counts[id] = (bb.counts[id] || 0) + 1; };
   SO.bossAttackList = function (bb) {
@@ -703,7 +703,7 @@
     const oc = Math.pow(0.88, bb.passives.overclock || 0) * (bb.cdMul || 1);
     return {
       'Max HP (next round)': SO.bossHp(round, bb, 'standard', false), Armor: pc(SO.bossArmor(bb)), 'Attack cooldowns': pc(oc), Attacks: SO.bossAttackList(bb).length,
-      Chassis: SO.CHASSIS[bb.chassis].name + (bb.tier2 ? ' → ' + SO.CHASSIS[bb.tier2].name : ''), 'Projectile speed': pc((bb.passives.tempered ? 1.12 : 1) * Math.pow(1.04, bb.passives.escal || 0) * (bb.bspeed || 1)), 'Attack damage': pc(bb.dmgMul || 1), 'Bullet size': '+' + (bb.bsize || 0) + 'px',
+      'Projectile speed': pc((bb.passives.tempered ? 1.12 : 1) * Math.pow(1.04, bb.passives.escal || 0) * (bb.bspeed || 1)), 'Attack damage': pc(bb.dmgMul || 1), 'Bullet size': '+' + (bb.bsize || 0) + 'px',
       'Pattern budget': '+' + ((bb.passives.combo ? 0.4 : 0)).toFixed(1)
     };
   };
@@ -733,11 +733,7 @@
     while (picks.length < n) picks.push(BBY.bp_escal);
     return picks.map(u => u.id);
   };
-  SO.chassisOptions = function (bb, rng) {
-    if (bb.chassis === 'proto') return M.shuffle(SO.CHASSIS_T1.slice(), rng).slice(0, 3).map(k => 'ch_' + k);
-    if (!bb.tier2) { const opts = Object.keys(SO.CHASSIS).filter(k => SO.CHASSIS[k].base === bb.chassis); return opts.map(k => 'ch_' + k); }
-    return [];
-  };
+  SO.chassisOptions = () => [];
   // counter-play hints vs the player's build
   SO.bossHints = function (id, B) {
     const u = BBY[id]; const tags = SO.buildTags(B); const good = [], bad = [];

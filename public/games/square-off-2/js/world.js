@@ -21,7 +21,7 @@
       this.hazardsOn = !!o.hazards; this.mechanics = o.mechanics !== false;
       this.hazardT = this.arena.hazard ? this.arena.hazard.interval * 0.6 + 3 : 99;
       this.platforms = (this.arena.platforms || []).map(p => Object.assign({ h: 16 }, SO.clone(p), { x0: p.x, y0: p.y, dx: 0, dy: 0 }));
-      this.waterY = null; this.floorPush = 0; this.inSpotlight = false;
+      this.waterY = null; this.floorPush = 0; this.inSpotlight = false; this.windX = 0; this.arenaGrav = 1; this.iceFloor = false;
       this.stats = { dmgBySource: {}, dmgTaken: {}, hitsTaken: 0, dashes: 0, utils: 0, modulesBroken: 0, time: 0, lastHitBy: null, crits: 0, peakHit: 0, erased: 0 };
       this.tr = o.trial || {}; this.timeScale = this.tr.fast || 1; this.trialInfo = o.trialInfo || null; this.trialChip = null;
       this.player = new SO.Player(this, this.build, { hp: o.playerHp, x: o.px, y: o.py });
@@ -29,6 +29,7 @@
       if (!this.boss) this.state = 'fight';
       this.enemyScale = 1; this.dilateT = 0; this.decoy = null;
       this.shakeAmt = 0; this.shakeX = 0; this.shakeY = 0; this.hitstopT = 0; this.flashT = 0; this.hurtFlash = 0;
+      this.classic = !!(this.build.f && this.build.f.original) && !this.demoMode; // Square: Square Off 1 look
       this.wordCd = {}; this.echoHit = {}; this.grid = new Map(); this.mouseOverride = null; this.renderScale = 1;
       this.inkQuake = this.build.weapons.some(w => w.id === 'ink' && w.evo === 'a');
       this.twin = this.build.f.twin ? { x: 0, y: 0, ws: null } : null;
@@ -36,7 +37,22 @@
       this.bossHpMul = o.bossHpMul || 1; this.bossCdMul = o.bossCdMul || 1; this.contract = null;
       if (this.boss && this.bossHpMul !== 1 && !o.bossHp) { this.boss.maxHp = Math.round(this.boss.maxHp * this.bossHpMul); this.boss.hp = this.boss.maxHp; for (const m of this.boss.modules) { m.maxHp *= this.bossHpMul; m.hp = m.maxHp; } }
     }
-    get mouse() { return this.mouseOverride || SO.input.mouse; }
+    get mouse() { return this.mouseOverride || this.arrowAim || SO.input.mouse; }
+    // Arrow keys aim the guns (diagonals combine). Let go of every arrow and aim returns to the mouse.
+    // Light aim assist: a target within ~14° of the arrow direction pulls the aim 55% of the way onto it.
+    updateArrowAim() {
+      const k = SO.input.keys; const dx = (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), dy = (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0);
+      if (this.aiControl || this.attract || this.demoMode || (!dx && !dy)) { this.arrowAim = null; return; }
+      const Pl = this.player, ox = Pl.gx, oy = Pl.gy, base = Math.atan2(dy, dx);
+      const CONE = 0.245, PULL = 0.55; let best = null, bd = CONE;
+      const consider = (x, y) => { const d = Math.abs(M.wrap(M.ang(ox, oy, x, y) - base)); if (d < bd) { bd = d; best = { x, y }; } };
+      const b = this.boss;
+      if (b && b.alive && b.intro <= 0) { consider(b.x, b.y); for (const m of b.modules) if (!m.broken) consider(m.x, m.y); }
+      for (const e of this.enemies) if (e.shootable && !e.dead && e.hp > 0) consider(e.x, e.y);
+      let a = base, dist = 380;
+      if (best) { a = base + M.wrap(M.ang(ox, oy, best.x, best.y) - base) * PULL; dist = M.clamp(M.dist(ox, oy, best.x, best.y), 120, 900); }
+      this.arrowAim = { x: ox + Math.cos(a) * dist, y: oy + Math.sin(a) * dist, assist: !!best };
+    }
     sfx(n, v) { if (!this.quiet) SO.sfx.play(n, v); }
     later(t, fn) { this.timers.push({ t, fn }); }
 
@@ -65,6 +81,7 @@
       this.platforms = this.platforms.filter(p => p.life == null || p.life > 0);
       // actors
       this.pBeams.length = 0;
+      this.updateArrowAim();
       if (this.state !== 'defeat') this.player.update(sdt);
       if (this.twin && this.state === 'fight') this.updateTwin(sdt);
       if (this.build.f.medkit && this.state === 'fight') { this.medkitT = (this.medkitT == null ? 8 : this.medkitT) - sdt; if (this.medkitT <= 0) { this.medkitT = 14; this.addAlly(SO.makeMedkit(this, M.clamp(this.player.x + M.rand(-220, 220), A.L + 40, A.R - 40))); } }
@@ -683,7 +700,7 @@
       this.word('K.O.!', this.player.x, this.player.y - 50, 'hurt'); this.sfx('defeat'); this.shake(12);
       this.events.push({ type: 'defeat', src });
     }
-    surfaceBelow(x, y) { let s = A.B; for (const p of this.platforms) if (x >= p.x && x <= p.x + p.w && p.y >= y - 4 && p.y < s) s = p.y; return s; }
+    surfaceBelow(x, y) { let s = A.B; for (const p of this.platforms) if (!p.ghost && x >= p.x && x <= p.x + p.w && p.y >= y - 4 && p.y < s) s = p.y; return s; }
     addPlatform(p) { this.platforms.push(Object.assign({ h: 16, dx: 0, dy: 0, x0: p.x }, p)); }
     addAlly(o) { this.allies.push(o); return o; }
 
@@ -731,6 +748,7 @@
       ctx.save(); ctx.translate(this.shakeX, this.shakeY);
       // backdrop
       if (this.demoMode) { ctx.fillStyle = '#efe2c4'; ctx.fillRect(0, 0, SO.W, SO.H); ctx.fillStyle = art.halftone(ctx, 'rgba(27,26,46,0.1)', 14, 3); ctx.fillRect(0, 0, SO.W, SO.H); ctx.fillStyle = '#c9a774'; ctx.fillRect(0, A.B, SO.W, SO.H - A.B); ctx.fillStyle = P.ink; ctx.fillRect(0, A.B, SO.W, 5); }
+      else if (this.classic) SO.CLASSIC.drawStage(ctx, this);
       else {
         const bg = SO.arenaBg(this.arenaId, this.renderScale); const px = -(P2.x - 640) * 0.012;
         ctx.drawImage(bg, px - 8, -4, SO.W + 16, SO.H + 8);
@@ -738,8 +756,8 @@
         // depth haze: painted scenery recedes so platforms, warnings and shots pop
         ctx.fillStyle = this.arena.haze || 'rgba(21,35,56,0.25)'; ctx.fillRect(-20, -20, SO.W + 40, A.B - 16 + 20);
       }
-      for (const d of this.decals) { ctx.save(); ctx.globalAlpha = Math.max(0, 0.7 * (1 - d.t / 9)); art.text(ctx, 'SQUARE OFF 2', d.x, d.y - 8, 18, P.blueDeep, 'center', 0); ctx.restore(); }
-      for (const p of this.platforms) { if (this.arena.drawPlatform) this.arena.drawPlatform(ctx, p); else art.inkRect(ctx, p.x, p.y, p.w, 16, 3, P.paperDeep, 3); }
+      if (!this.classic) for (const d of this.decals) { ctx.save(); ctx.globalAlpha = Math.max(0, 0.7 * (1 - d.t / 9)); art.text(ctx, 'SQUARE OFF 2', d.x, d.y - 8, 18, P.blueDeep, 'center', 0); ctx.restore(); }
+      for (const p of this.platforms) { if (this.classic) SO.CLASSIC.drawPlatform(ctx, p); else if (this.arena.drawPlatform) this.arena.drawPlatform(ctx, p); else art.inkRect(ctx, p.x, p.y, p.w, 16, 3, P.paperDeep, 3); }
       for (const h of this.hazards) h.draw(ctx);
       if (this.tr.lava) { const k = 0.55 + 0.2 * Math.sin(t * 5); ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = P.coral; ctx.fillRect(A.L, A.B - 8, A.R - A.L, 10); ctx.globalAlpha = k * 0.35; ctx.fillStyle = P.warn; ctx.fillRect(A.L, A.B - 26, A.R - A.L, 18); ctx.restore(); }
       // enemy telegraphs (under everything so actors stay readable)
@@ -754,8 +772,9 @@
       if (this.twin && this.twin.ws && this.twin.ws.def.draw) this.twin.ws.def.draw(ctx, this, P2, this.twin.ws, this.twin.ws.p);
       // friendly projectiles
       ctx.save(); ctx.globalAlpha = set.friendlyAlpha != null ? set.friendlyAlpha : 0.8;
-      for (const s of this.pShots) this.drawPShot(ctx, s);
-      for (const b of this.pBeams) { ctx.lineCap = 'round'; ctx.strokeStyle = P.blueDeep; ctx.lineWidth = b.w + 4; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.strokeStyle = b.col; ctx.lineWidth = b.w; ctx.stroke(); ctx.strokeStyle = P.white; ctx.lineWidth = Math.max(1.5, b.w * 0.35); ctx.stroke(); }
+      for (const s of this.pShots) { if (this.classic) SO.CLASSIC.drawPShot(ctx, s); else this.drawPShot(ctx, s); }
+      if (this.classic) for (const b of this.pBeams) { ctx.lineCap = 'round'; ctx.strokeStyle = '#8fe4ff30'; ctx.lineWidth = b.w + 10; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.strokeStyle = '#8fe4ff'; ctx.lineWidth = Math.max(2, b.w * 0.5); ctx.stroke(); ctx.strokeStyle = '#e4fcff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      else for (const b of this.pBeams) { ctx.lineCap = 'round'; ctx.strokeStyle = P.blueDeep; ctx.lineWidth = b.w + 4; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.strokeStyle = b.col; ctx.lineWidth = b.w; ctx.stroke(); ctx.strokeStyle = P.white; ctx.lineWidth = Math.max(1.5, b.w * 0.35); ctx.stroke(); }
       for (const w of this.whips) { const k = w.t / 0.18; ctx.strokeStyle = P.warn; ctx.lineWidth = 6 * (1 - k) + 1; ctx.beginPath(); ctx.arc(w.x, w.y, w.r * (0.6 + 0.4 * k), w.a - w.half * (1 - k * 0.3), w.a + w.half * (1 - k * 0.3)); ctx.stroke(); ctx.strokeStyle = P.white; ctx.lineWidth = 2; ctx.stroke(); }
       ctx.restore();
       if (this.twin) { ctx.save(); ctx.globalAlpha = 0.55; const tw = { x: this.twin.x, y: this.twin.y, size: P2.size, bodyOff: -4, facing: -P2.facing, look: this.twin.aim || 0, thrusting: P2.thrusting, dashing: P2.dashing, sx: P2.sx, sy: P2.sy, mood: 'focus', aim: this.twin.aim || 0 }; art.drawPlayer(ctx, tw, { paint: 'news', time: t }); ctx.restore(); }
@@ -763,13 +782,15 @@
       else if (this.decoy) { ctx.save(); ctx.globalAlpha = 0.8; art.inkRect(ctx, this.decoy.x - 18, this.decoy.y - 22, 36, 36, 4, '#c9a774', 3); art.text(ctx, '?', this.decoy.x, this.decoy.y - 4, 22, P.cream, 'center', 4); ctx.restore(); }
       if (this.state !== 'defeat' || Math.floor(t * 10) % 2) P2.draw(ctx);
       // enemy projectiles ON TOP of friendly ones for readability
-      for (const s of this.eShots) this.drawEShot(ctx, s);
+      for (const s of this.eShots) { if (this.classic) SO.CLASSIC.drawEShot(ctx, s); else this.drawEShot(ctx, s); }
       for (const be of this.beamsE) if (be.phase !== 'warn') be.draw(ctx);
-      if (this.arena.front && this.mechanics) this.arena.front(ctx, this);
+      if (this.classic) { if (this.waterY != null) { ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = '#8fe4ff'; ctx.fillRect(A.L, this.waterY, A.R - A.L, A.B - this.waterY); ctx.globalAlpha = 0.6; ctx.fillRect(A.L, this.waterY, A.R - A.L, 2); ctx.restore(); } }
+      else if (this.arena.front && this.mechanics) this.arena.front(ctx, this);
       this.drawFx(ctx);
-      for (const w of this.words) art.word(ctx, w);
+      if (this.classic) { ctx.save(); ctx.font = '700 15px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; for (const w of this.words) { ctx.globalAlpha = Math.max(0, 1 - w.t / w.dur); ctx.fillStyle = SO.CLASSIC.white; ctx.fillText(w.text, w.x, w.y - w.t * 30); } ctx.restore(); }
+      else for (const w of this.words) art.word(ctx, w);
       ctx.restore();
-      if (!this.demoMode) SO.drawStageFrame(ctx, t, this.arena.accent);
+      if (this.classic) SO.CLASSIC.drawFrame(ctx, this); else if (!this.demoMode) SO.drawStageFrame(ctx, t, this.arena.accent);
       if (this.flashT > 0) { ctx.fillStyle = `rgba(255,250,240,${this.flashT * 0.5})`; ctx.fillRect(0, 0, SO.W, SO.H); }
       if (this.hurtFlash > 0) { const a = set.reducedFlash ? this.hurtFlash * 0.35 : this.hurtFlash; const g = ctx.createRadialGradient(640, 360, 300, 640, 360, 760); g.addColorStop(0, 'rgba(255,47,99,0)'); g.addColorStop(1, `rgba(255,47,99,${a * 0.55})`); ctx.fillStyle = g; ctx.fillRect(0, 0, SO.W, SO.H); }
       if (this.tr.dark && !this.demoMode) { const px = P2.x + this.shakeX, py = P2.y + this.shakeY; const g = ctx.createRadialGradient(px, py, 70, px, py, 240); g.addColorStop(0, 'rgba(6,8,18,0)'); g.addColorStop(1, 'rgba(6,8,18,0.96)'); ctx.fillStyle = g; ctx.fillRect(0, 0, SO.W, SO.H); }

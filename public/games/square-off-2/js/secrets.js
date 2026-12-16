@@ -11,7 +11,7 @@
     original: { name: 'Square', title: 'the Original', role: 'Secret', secret: true, stars: 3, icon: 'blaster',
       look: { body: '#d5ff63', dark: '#a6bf67', off: '#596446', plate: '#d5ff63', jet: '#596446', acc: null, original: true },
       desc: 'The square that started it all, straight out of the first Square Off. He plays by the old rules — and so does his boss.',
-      traits: ['Peashooter (Blaster), no utility, and no dash until he finds Air Dash', 'Classic Upgrades: he draws ONLY from his own pool of Square Off 1 upgrades, modernized', 'Classic Boss: the boss starts with a single cannon and only gets Square Off 1 upgrades too — no chassis evolutions'],
+      traits: ['Peashooter (Blaster), no utility, and no dash until he finds Air Dash', 'Classic Upgrades: he draws ONLY from his own pool of Square Off 1 upgrades, modernized', 'Classic Boss: the boss starts with a single cannon and only gets Square Off 1 upgrades too'],
       get unlockText() { const b = SO.so1Best(); return 'Beat Round 5 in the original Square Off (your best there: ' + (b ? 'Round ' + b : 'none yet') + ')'; }, weapons: ['blaster'], utility: null, ups: [], flags: { original: 1, noDash: 1 }, mods: B => { B.s.critChance = 0; } },
     vortrox: { name: 'Vortrox', title: 'the Wave', role: 'Secret', secret: true, stars: 4, icon: 'mobility',
       look: { body: '#3ad6ff', dark: '#1a7fb0', off: '#ff3fb4', plate: '#e8fbff', jet: '#152338', acc: 'wave' },
@@ -128,7 +128,7 @@
   trial('glassduel', 'Glass Duel', 3, 'You and the boss both fight with half your health.', { pHp: 0.5, bossHp: 0.5 });
   trial('clock', 'Against the Clock', 4, 'Win every round within 75 seconds or the run ends.', { timeLimit: 75 });
   trial('twofeet', 'Two Left Feet', 4, 'Your dash is disabled for the whole run.', { noDash: true });
-  trial('bossrush', 'Boss Rush', 3, 'Start at Round 6. You both get 5 random upgrades, and the boss gets a random chassis.', { startRound: 6, freeUps: 5 });
+  trial('bossrush', 'Boss Rush', 3, 'Start at Round 6. You and the boss both get 5 random upgrades.', { startRound: 6, freeUps: 5 });
   trial('ice', 'Black Ice', 4, 'Your movement slips and slides. Plan your stops early.', { ice: true });
   trial('mirror', 'Mirror World', 3, 'Left is right and right is left.', { mirror: true });
   trial('lava', 'The Floor Is Lava', 4, 'Standing on the arena floor burns you. Platforms and the air are safe.', { lava: true });

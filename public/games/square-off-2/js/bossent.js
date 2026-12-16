@@ -8,6 +8,7 @@
     side: [[-1.06, 0.48], [1.06, 0.48]], eye: [[-0.66, -0.98]], ring: [[0, 0]], fins: [[-1.06, 0.82]], ram: [[1.04, 0.62]], crown: [[0.0, -1.1]],
     legs: [[0.5, 1.04]], coil: [[-1.08, -0.1]], dome: [[0.32, -1.1]], rail: [[1.06, -0.42]], wing: [[1.2, 0.0]], core: [[0, 0]]
   };
+  const BOSS_HULL = '#4a2233', BOSS_DARK = '#24101b';
   const SPARE = [[-0.95, 0.95], [0.95, 0.95], [-0.3, -1.12], [0.85, -0.85], [-1.08, 0.2], [1.08, -0.15], [0, 1.1], [-0.9, -0.95]];
 
   class Boss {
@@ -319,62 +320,75 @@
       if (this.tele) { const k = 1 - this.tele.t / this.tele.dur; ctx.save(); ctx.translate(this.tele.x, this.tele.y); ctx.rotate(t * 3); ctx.globalAlpha = 0.45 + 0.45 * k; ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = P.violet; const s = h * (1.6 - 0.6 * k); art.rr(ctx, -s, -s, s * 2, s * 2, 12); ctx.stroke(); ctx.restore(); }
       if (this.diveAim != null && this.charging === 'warn') { ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 30); ctx.strokeStyle = P.warn; ctx.lineWidth = 6; ctx.setLineDash([16, 10]); ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(this.x + Math.cos(this.diveAim) * 900, this.y + Math.sin(this.diveAim) * 900); ctx.stroke(); ctx.restore(); }
       if (this.chassisDef.move === 'swing' && this.pivX != null) { ctx.save(); ctx.strokeStyle = P.ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(this.pivX, A.T); ctx.lineTo(this.x, this.y - h); ctx.stroke(); ctx.strokeStyle = P.paperDeep; ctx.lineWidth = 3; ctx.setLineDash([9, 5]); ctx.stroke(); ctx.restore(); art.inkRect(ctx, this.pivX - 22, A.T - 4, 44, 14, 4, P.blueMid, 3); }
-      ctx.save(); ctx.translate(this.x, this.y);
-      if (this.teleFade != null) ctx.globalAlpha = 0.2 + 0.8 * this.teleFade;
-      const dead = !this.alive;
-      // segments ring
-      if (this.segments.length) { ctx.save(); ctx.setLineDash([6, 8]); ctx.lineWidth = 3; ctx.strokeStyle = P.blueMid; art.circ(ctx, 0, 0, this.segRad || S); ctx.stroke(); ctx.restore(); }
-      ctx.scale(this.sx, this.sy);
-      const fl = this.flip; // -1..1 horizontal facing (for mounts we use facing sign)
-      // back attachments
-      for (const id of this.attackIds) { const mt = this.mount[id]; if (!mt || mt.seg != null) continue; if (mt.slot === 'back' || mt.slot === 'ring') this.drawAttach(ctx, id, mt, t); }
-      // chassis under-parts
-      this.drawChassis(ctx, t);
-      // body
-      const hot = this.charging || (this.stompPhase && this.stompPhase !== 'recover');
-      const bodyCol = this.frozen > 0 ? '#bfe9ff' : (this.face.hurt > 0.1 ? P.coralLight : P.coral);
-      art.ink(ctx, () => art.rr(ctx, -h, -h, S, S, 12), bodyCol, 4, P.blueMid);
-      ctx.save(); art.rr(ctx, -h, -h, S, S, 12); ctx.clip();
-      ctx.beginPath(); ctx.moveTo(-h, h * 0.2); ctx.lineTo(h, -h * 0.35); ctx.lineTo(h, h); ctx.lineTo(-h, h); ctx.closePath(); art.shade(ctx, 0.35, P.coralDark, 5, 1.6);
-      ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(-h + 8, -h + 6, S * 0.5, 4);
-      if (hot) { ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 30); ctx.fillStyle = art.stripes(ctx); ctx.fillRect(-h, h * 0.45, S, h * 0.55); ctx.globalAlpha = 1; }
-      ctx.restore();
-      if (hot) { ctx.lineWidth = 5; ctx.strokeStyle = P.warn; art.rr(ctx, -h - 5, -h - 5, S + 10, S + 10, 15); ctx.stroke(); }
-      // armor panels / heavy bolts
-      const armorLv = (this.bb.passives.armor || 0) + (this.chassisDef.ground ? 1 : 0);
-      if (armorLv) { for (let i = 0; i < armorLv; i++) { const yy = -h + 10 + i * 14; art.inkRect(ctx, -h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); art.inkRect(ctx, h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); } }
-      ctx.fillStyle = P.ink; const bolts = 4 + 2 * (this.bb.passives.heavy || 0);
-      for (let i = 0; i < bolts; i++) { const a = i / bolts * Math.PI * 2 + 0.4; art.circ(ctx, Math.cos(a) * (h - 7) * 1.0, Math.sin(a) * (h - 7) * 1.0, 2.4); ctx.fill(); }
-      // passive decorations
-      this.drawPassives(ctx, t);
-      // face
-      this.drawFace(ctx, t);
-      // exposed core hatch
-      if (this.exposed > 0 || (this.segments.length && this.exposed > 0)) {
-        const k = Math.min(1, this.exposed * 4);
-        art.inkRect(ctx, -h * 0.42, h * 0.18, h * 0.84, h * 0.62, 6, P.blueDeep, 3);
-        ctx.save(); ctx.globalAlpha = k; art.inkCirc(ctx, 0, h * 0.49, h * 0.22 * (1 + 0.08 * Math.sin(t * 14)), P.cream, 3); art.inkCirc(ctx, 0, h * 0.49, h * 0.1, P.teal, 2);
+      if (W.classic) SO.CLASSIC.drawBoss(ctx, this, t);
+      else {
+        ctx.save(); ctx.translate(this.x, this.y);
+        if (this.teleFade != null) ctx.globalAlpha = 0.2 + 0.8 * this.teleFade;
+        const dead = !this.alive;
+        // segments ring
+        if (this.segments.length) { ctx.save(); ctx.setLineDash([6, 8]); ctx.lineWidth = 3; ctx.strokeStyle = P.blueMid; art.circ(ctx, 0, 0, this.segRad || S); ctx.stroke(); ctx.restore(); }
+        ctx.scale(this.sx, this.sy);
+        const fl = this.flip; // -1..1 horizontal facing (for mounts we use facing sign)
+        // back attachments
+        for (const id of this.attackIds) { const mt = this.mount[id]; if (!mt || mt.seg != null) continue; if (mt.slot === 'back' || mt.slot === 'ring') this.drawAttach(ctx, id, mt, t); }
+        // chassis under-parts
+        this.drawChassis(ctx, t);
+        // body
+        const hot = this.charging || (this.stompPhase && this.stompPhase !== 'recover');
+        // armored warmachine: dark hull, chamfered corners, horns, spikes and a pulsing red aura
+        const bodyCol = this.frozen > 0 ? '#bfe9ff' : (this.face.hurt > 0.1 ? '#8a3a52' : BOSS_HULL);
+        const chamf = (k, c) => art.poly(ctx, [-k + c, -k, k - c, -k, k, -k + c, k, k - c, k - c, k, -k + c, k, -k, k - c, -k, -k + c]);
+        if (this.alive && !art.light) { const pulse = this.raging ? 0.36 + 0.14 * Math.sin(t * 9) : 0.2 + 0.07 * Math.sin(t * 2.6); const g = ctx.createRadialGradient(0, 0, h * 0.5, 0, 0, h * 2); g.addColorStop(0, `rgba(255,47,99,${pulse})`); g.addColorStop(1, 'rgba(255,47,99,0)'); ctx.fillStyle = g; ctx.fillRect(-h * 2, -h * 2, h * 4, h * 4); }
+        for (const s of [-1, 1]) {
+          art.ink(ctx, () => art.poly(ctx, [s * h * 0.2, -h + 3, s * h * 0.55, -h - 34, s * h * 0.78, -h - 30, s * h * 0.62, -h + 3]), BOSS_DARK, 3.5);
+          ctx.fillStyle = P.enemy; ctx.beginPath(); ctx.moveTo(s * h * 0.55, -h - 34); ctx.lineTo(s * h * 0.78, -h - 30); ctx.lineTo(s * h * 0.66, -h - 20); ctx.closePath(); ctx.fill();
+          for (const yy of [-0.42, 0.1, 0.62]) art.ink(ctx, () => art.poly(ctx, [s * (h - 2), yy * h - 9, s * (h + 15), yy * h, s * (h - 2), yy * h + 9]), BOSS_DARK, 3);
+        }
+        art.ink(ctx, () => chamf(h, 18), bodyCol, 4.5, P.enemyDark);
+        ctx.save(); chamf(h, 18); ctx.clip();
+        ctx.beginPath(); ctx.moveTo(-h, h * 0.15); ctx.lineTo(h, -h * 0.4); ctx.lineTo(h, h); ctx.lineTo(-h, h); ctx.closePath(); art.shade(ctx, 0.5, '#12070d', 5, 1.8);
+        ctx.fillStyle = 'rgba(255,140,160,0.16)'; ctx.fillRect(-h + 12, -h + 6, S * 0.45, 4);
+        if (hot) { ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 30); ctx.fillStyle = art.stripes(ctx); ctx.fillRect(-h, h * 0.45, S, h * 0.55); ctx.globalAlpha = 1; }
         ctx.restore();
-        ctx.save(); ctx.translate(0, -h - 34 + Math.sin(t * 9) * 4); art.burst(ctx, 0, 0, 22, 8, P.teal, t, 3); art.text(ctx, 'HIT!', 0, 1, 15, P.ink, 'center', 0); ctx.restore();
-      } else {
-        art.inkRect(ctx, -h * 0.42, h * 0.18, h * 0.84, h * 0.62, 6, P.coralDark, 3);
-        ctx.strokeStyle = P.ink; ctx.lineWidth = 2; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-h * 0.34, h * 0.18 + i * h * 0.155); ctx.lineTo(h * 0.34, h * 0.18 + i * h * 0.155); ctx.stroke(); }
-      }
-      // front attachments
-      for (const id of this.attackIds) { const mt = this.mount[id]; if (!mt || mt.seg != null) continue; if (mt.slot !== 'back' && mt.slot !== 'ring') this.drawAttach(ctx, id, mt, t); }
-      // statuses
-      this.drawStatus(ctx, t);
-      ctx.restore();
-      // segments with their attachments
-      for (const s of this.segments) {
-        const L = s.lunge || s;
-        ctx.save(); ctx.translate(L.x, L.y);
-        if (s.lunge) { ctx.save(); ctx.strokeStyle = P.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(s.x - L.x, s.y - L.y); ctx.lineTo(0, 0); ctx.stroke(); ctx.restore(); }
-        const ss = S * 0.36; const hot2 = !!s.lunge;
-        art.inkRect(ctx, -ss, -ss, ss * 2, ss * 2, 6, hot2 ? P.warn : P.blueLight, 3, P.coral);
-        ctx.save(); art.rr(ctx, -ss, -ss, ss * 2, ss * 2, 6); ctx.clip(); ctx.beginPath(); ctx.rect(-ss, 0, ss * 2, ss); art.shade(ctx, 0.3, P.blueDeep); ctx.restore();
-        s.ids.forEach((id, j) => { const a = M.ang(this.x, this.y, s.x, s.y); ctx.save(); ctx.rotate(a); ctx.translate(ss * 0.4, (j - (s.ids.length - 1) / 2) * ss * 0.8); this.drawAttachGfx(ctx, id, ss / 30, t, true); ctx.restore(); });
+        ctx.save(); chamf(h - 8, 13); ctx.lineWidth = 2; ctx.strokeStyle = this.raging ? P.enemy : 'rgba(255,47,99,0.55)'; ctx.stroke(); ctx.restore();
+        if (hot) { ctx.lineWidth = 5; ctx.strokeStyle = P.warn; chamf(h + 6, 22); ctx.stroke(); }
+        // armor panels / heavy bolts
+        const armorLv = (this.bb.passives.armor || 0) + (this.chassisDef.ground ? 1 : 0);
+        if (armorLv) { for (let i = 0; i < armorLv; i++) { const yy = -h + 10 + i * 14; art.inkRect(ctx, -h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); art.inkRect(ctx, h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); } }
+        ctx.fillStyle = P.ink; const bolts = 4 + 2 * (this.bb.passives.heavy || 0);
+        for (let i = 0; i < bolts; i++) { const a = i / bolts * Math.PI * 2 + 0.4; art.circ(ctx, Math.cos(a) * (h - 7) * 1.0, Math.sin(a) * (h - 7) * 1.0, 2.4); ctx.fill(); }
+        // passive decorations
+        this.drawPassives(ctx, t);
+        // face
+        this.drawFace(ctx, t);
+        // exposed core hatch
+        if (this.exposed > 0 || (this.segments.length && this.exposed > 0)) {
+          const k = Math.min(1, this.exposed * 4);
+          art.inkRect(ctx, -h * 0.42, h * 0.18, h * 0.84, h * 0.62, 6, P.blueDeep, 3);
+          ctx.save(); ctx.globalAlpha = k; art.inkCirc(ctx, 0, h * 0.49, h * 0.22 * (1 + 0.08 * Math.sin(t * 14)), P.cream, 3); art.inkCirc(ctx, 0, h * 0.49, h * 0.1, P.teal, 2);
+          ctx.restore();
+          ctx.save(); ctx.translate(0, -h - 34 + Math.sin(t * 9) * 4); art.burst(ctx, 0, 0, 22, 8, P.teal, t, 3); art.text(ctx, 'HIT!', 0, 1, 15, P.ink, 'center', 0); ctx.restore();
+        } else {
+          art.inkRect(ctx, -h * 0.42, h * 0.18, h * 0.84, h * 0.62, 6, BOSS_DARK, 3);
+          ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 4); ctx.fillStyle = P.enemy; ctx.fillRect(-h * 0.34, h * 0.24, h * 0.68, h * 0.5); ctx.restore();
+          ctx.strokeStyle = P.ink; ctx.lineWidth = 3; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-h * 0.34, h * 0.18 + i * h * 0.155); ctx.lineTo(h * 0.34, h * 0.18 + i * h * 0.155); ctx.stroke(); }
+        }
+        // front attachments
+        for (const id of this.attackIds) { const mt = this.mount[id]; if (!mt || mt.seg != null) continue; if (mt.slot !== 'back' && mt.slot !== 'ring') this.drawAttach(ctx, id, mt, t); }
+        // statuses
+        this.drawStatus(ctx, t);
         ctx.restore();
+        // segments with their attachments
+        for (const s of this.segments) {
+          const L = s.lunge || s;
+          ctx.save(); ctx.translate(L.x, L.y);
+          if (s.lunge) { ctx.save(); ctx.strokeStyle = P.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(s.x - L.x, s.y - L.y); ctx.lineTo(0, 0); ctx.stroke(); ctx.restore(); }
+          const ss = S * 0.36; const hot2 = !!s.lunge;
+          art.inkRect(ctx, -ss, -ss, ss * 2, ss * 2, 6, hot2 ? P.warn : P.blueLight, 3, P.coral);
+          ctx.save(); art.rr(ctx, -ss, -ss, ss * 2, ss * 2, 6); ctx.clip(); ctx.beginPath(); ctx.rect(-ss, 0, ss * 2, ss); art.shade(ctx, 0.3, P.blueDeep); ctx.restore();
+          s.ids.forEach((id, j) => { const a = M.ang(this.x, this.y, s.x, s.y); ctx.save(); ctx.rotate(a); ctx.translate(ss * 0.4, (j - (s.ids.length - 1) / 2) * ss * 0.8); this.drawAttachGfx(ctx, id, ss / 30, t, true); ctx.restore(); });
+          ctx.restore();
+        }
       }
       // modules (HP pips + broken state)
       for (const m of this.modules) {
@@ -424,9 +438,11 @@
         this.drawNewChassis(ctx, t, h, ch, t2);
       } else {
         // prototype thruster
-        art.inkRect(ctx, -h * 0.35, h - 6, h * 0.7, 16, 4, P.blue, 3);
-        const fl = 14 + Math.sin(t * 40) * 5; ctx.fillStyle = P.warn; ctx.beginPath(); ctx.moveTo(-h * 0.22, h + 10); ctx.lineTo(0, h + 10 + fl); ctx.lineTo(h * 0.22, h + 10); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke();
-        ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.beginPath(); ctx.moveTo(h * 0.5, -h); ctx.lineTo(h * 0.62, -h - 22); ctx.stroke(); art.inkCirc(ctx, h * 0.62, -h - 24, 5, P.warn, 2);
+        for (const s of [-1, 1]) {
+          art.inkRect(ctx, s * h * 0.42 - h * 0.17, h - 6, h * 0.34, 16, 4, BOSS_DARK, 3);
+          const fl = 16 + Math.sin(t * 40 + s) * 6; ctx.fillStyle = P.enemy; ctx.beginPath(); ctx.moveTo(s * h * 0.42 - h * 0.12, h + 10); ctx.lineTo(s * h * 0.42, h + 10 + fl); ctx.lineTo(s * h * 0.42 + h * 0.12, h + 10); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke();
+          ctx.fillStyle = P.warn; ctx.beginPath(); ctx.moveTo(s * h * 0.42 - h * 0.05, h + 10); ctx.lineTo(s * h * 0.42, h + 10 + fl * 0.55); ctx.lineTo(s * h * 0.42 + h * 0.05, h + 10); ctx.fill();
+        }
       }
     }
     drawNewChassis(ctx, t, h, ch, t2) {
@@ -493,33 +509,29 @@
     drawFace(ctx, t) {
       const h = this.h, f = this.face, look = f.look;
       const mood = this.stagger > 0 || this.frozen > 0 ? 'dizzy' : this.exposed > 0 ? 'worried' : (this.charging || this.angry > 0 || this.raging) ? 'angry' : this.director.active.length ? 'focus' : 'idle';
-      const ex = h * 0.36, ey = -h * 0.32, ew = h * 0.24, eh = h * 0.3;
-      art.inkRect(ctx, -h * 0.8, -h * 0.72, h * 1.6, h * 0.8, 10, P.cream, 3);
+      const ex = h * 0.36, ey = -h * 0.36, ew = h * 0.27, eh = h * 0.15;
+      const glowCol = mood === 'worried' ? P.warn : this.raging ? '#fff1f4' : P.enemy;
+      // visor slab with a heavy brow ridge
+      art.ink(ctx, () => art.poly(ctx, [-h * 0.84, -h * 0.66, h * 0.84, -h * 0.66, h * 0.76, -h * 0.08, -h * 0.76, -h * 0.08]), '#140a10', 3.5);
+      const lx = Math.cos(look) * ew * 0.25, ly = Math.sin(look) * eh * 0.3;
       for (const s of [-1, 1]) {
         const cx = s * ex, cy = ey;
-        if (f.blink > 0 && mood !== 'dizzy') { ctx.lineWidth = 4; ctx.strokeStyle = P.ink; ctx.beginPath(); ctx.moveTo(cx - ew, cy); ctx.lineTo(cx + ew, cy); ctx.stroke(); continue; }
-        ctx.fillStyle = P.white; ctx.beginPath(); ctx.ellipse(cx, cy, ew, eh, 0, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.stroke();
-        if (mood === 'dizzy') { ctx.lineWidth = 2.5; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i * 0.7 + t * 10 * s, r = 1 + i * 0.6; i ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + r, cy); } ctx.stroke(); }
-        else {
-          const pr = mood === 'angry' ? ew * 0.5 : ew * 0.58; const lx = Math.cos(look) * ew * 0.42, ly = Math.sin(look) * eh * 0.4;
-          ctx.fillStyle = this.raging ? P.enemy : P.ink; art.circ(ctx, cx + lx, cy + ly, pr); ctx.fill();
-          ctx.fillStyle = P.white; art.circ(ctx, cx + lx - pr * 0.35, cy + ly - pr * 0.4, pr * 0.3); ctx.fill();
-        }
-        // brows
-        ctx.lineWidth = 5; ctx.strokeStyle = P.ink; ctx.beginPath();
-        const by = cy - eh - 4;
-        if (mood === 'angry' || mood === 'focus') { ctx.moveTo(cx - ew * s, by - 6); ctx.lineTo(cx + ew * s, by + (mood === 'angry' ? 6 : 2)); }
-        else if (mood === 'worried') { ctx.moveTo(cx - ew * s, by + 4); ctx.lineTo(cx + ew * s, by - 6); }
-        else { ctx.moveTo(cx - ew, by); ctx.lineTo(cx + ew, by - 2); }
-        ctx.stroke();
+        if (mood === 'dizzy') { ctx.lineWidth = 2.5; ctx.strokeStyle = P.enemy; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i * 0.7 + t * 10 * s, r = 1 + i * 0.55; i ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + r, cy); } ctx.stroke(); continue; }
+        if (f.blink > 0) { ctx.lineWidth = 3; ctx.strokeStyle = P.enemyDark; ctx.beginPath(); ctx.moveTo(cx - ew, cy); ctx.lineTo(cx + ew, cy); ctx.stroke(); continue; }
+        // slanted, glowing eye slit (inner corner low = permanent scowl)
+        const tilt = mood === 'worried' ? -0.35 : mood === 'angry' ? 0.75 : 0.5, open = mood === 'worried' ? 1.35 : mood === 'angry' ? 0.75 : 1;
+        const eye = () => art.poly(ctx, [cx - ew, cy - eh * open + s * eh * tilt, cx + ew, cy - eh * open - s * eh * tilt, cx + ew * 0.8, cy + eh * open, cx - ew * 0.8, cy + eh * open]);
+        if (!art.light) { ctx.save(); ctx.shadowColor = P.enemy; ctx.shadowBlur = mood === 'angry' ? 22 : 14; eye(); ctx.fillStyle = glowCol; ctx.fill(); ctx.restore(); }
+        eye(); ctx.fillStyle = glowCol; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke();
+        ctx.fillStyle = '#fff6f8'; art.circ(ctx, cx + lx, cy + ly, Math.max(2, eh * 0.45 * open)); ctx.fill();
       }
       if (mood === 'worried') { ctx.fillStyle = P.blueLight; ctx.beginPath(); ctx.moveTo(h * 0.75, -h * 0.6); ctx.quadraticCurveTo(h * 0.86, -h * 0.4, h * 0.75, -h * 0.34); ctx.quadraticCurveTo(h * 0.64, -h * 0.4, h * 0.75, -h * 0.6); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke(); }
-      // mouth
-      ctx.lineWidth = 3.5; ctx.strokeStyle = P.ink; ctx.beginPath();
-      if (mood === 'angry') { ctx.moveTo(-h * 0.3, -h * 0.02); for (let i = 1; i <= 6; i++) ctx.lineTo(-h * 0.3 + i * h * 0.1, -h * 0.02 + (i % 2 ? -6 : 0)); }
-      else if (mood === 'dizzy' || mood === 'worried') { ctx.ellipse(0, -h * 0.03, h * 0.1, 5, 0, 0, 7); }
-      else { ctx.moveTo(-h * 0.22, -h * 0.05); ctx.quadraticCurveTo(0, -h * 0.05 + (mood === 'focus' ? 0 : 4), h * 0.22, -h * 0.05); }
-      ctx.stroke();
+      // jaw grille with teeth; it gapes wider when angry
+      const jw = h * 0.5, jy = -h * 0.02, gap = mood === 'angry' ? 9 : mood === 'focus' ? 5 : mood === 'dizzy' || mood === 'worried' ? 7 : 3;
+      art.inkRect(ctx, -jw, jy - 1, jw * 2, 10 + gap, 3, '#140a10', 3);
+      if (gap > 3 && !art.light) { ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 12); ctx.fillStyle = P.enemy; ctx.fillRect(-jw + 4, jy + 4, jw * 2 - 8, gap); ctx.restore(); }
+      ctx.fillStyle = '#efe6e0'; const n = 7, tw = jw * 2 / n;
+      for (let i = 0; i < n; i++) { const x0 = -jw + i * tw; ctx.beginPath(); ctx.moveTo(x0 + 1, jy + 1); ctx.lineTo(x0 + tw - 1, jy + 1); ctx.lineTo(x0 + tw / 2, jy + 6 + gap * 0.35); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(x0 + 1, jy + 9 + gap); ctx.lineTo(x0 + tw - 1, jy + 9 + gap); ctx.lineTo(x0 + tw / 2, jy + 4 + gap * 0.65); ctx.closePath(); ctx.fill(); }
     }
     drawStatus(ctx, t) {
       const h = this.h, s = this.st;

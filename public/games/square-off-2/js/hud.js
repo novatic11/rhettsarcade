@@ -20,9 +20,9 @@
     ctx.save();
     // ---- player block ----
     ctx.save(); ctx.translate(38, 8);
-    art.inkRect(ctx, 0, 2, 34, 34, 7, P.teal, 2.5); ctx.fillStyle = P.cream; ctx.fillRect(5, 7, 24, 12); ctx.fillStyle = P.ink; art.circ(ctx, 12, 13, 2.5); ctx.fill(); art.circ(ctx, 22, 13, 2.5); ctx.fill();
+    art.inkRect(ctx, 0, 2, 34, 34, 7, W.classic ? SO.CLASSIC.lime : P.teal, 2.5); ctx.fillStyle = P.cream; ctx.fillRect(5, 7, 24, 12); ctx.fillStyle = P.ink; art.circ(ctx, 12, 13, 2.5); ctx.fill(); art.circ(ctx, 22, 13, 2.5); ctx.fill();
     const hpf = Pl.hp / Pl.maxHp; const low = hpf < 0.3;
-    bar(ctx, 46, 4, 250, 18, hpf, low && !set.reducedFlash && Math.floor(t * 4) % 2 ? P.coral : low ? P.coral : P.teal);
+    bar(ctx, 46, 4, 250, 18, hpf, low ? P.coral : W.classic ? SO.CLASSIC.lime : P.teal, W.classic ? '#222b3c' : P.blueDeep);
     art.text(ctx, Math.ceil(Pl.hp) + ' / ' + Pl.maxHp, 290, 14, 15, P.cream, 'right', 4);
     art.text(ctx, 'HP', 52, 14, 14, P.cream, 'left', 4);
     if (Pl.maxShield > 0 || Pl.tempShield > 0) { const mx = Math.max(Pl.maxShield, 1); bar(ctx, 46, 28, 250 * Math.min(1, (Pl.maxShield + 20) / 120), 6, Pl.shield / mx, P.blueLight); if (Pl.tempShield > 0) { ctx.fillStyle = P.white; ctx.fillRect(46, 28, 250 * (Pl.tempShield / 120), 6); } }
@@ -71,9 +71,9 @@
       const bx = 852, bw = 392; const f = b.hp / b.maxHp;
       trailT += 1 / 60; if (f > bossTrail || !b.alive) bossTrail = f; else if (trailT > 0.4) bossTrail = Math.max(f, bossTrail - 0.01);
       if (Math.abs(f - (W._lastBossF || 1)) > 0.0001) trailT = 0; W._lastBossF = f;
-      const nm = (SO.CHASSIS[b.bb.chassis].name + (b.bb.tier2 ? ' · ' + SO.CHASSIS[b.bb.tier2].name : '')).toUpperCase() + '  MK-' + W.round;
+      const nm = W.classic ? 'THE BOSS  ·  ROUND ' + String(W.round).padStart(2, '0') : (SO.CHASSIS[b.bb.chassis].name + (b.bb.tier2 ? ' · ' + SO.CHASSIS[b.bb.tier2].name : '')).toUpperCase() + '  MK-' + W.round;
       art.text(ctx, nm, bx + bw, 11, 12, P.coralLight, 'right', 3);
-      bar(ctx, bx, 18, bw, 16, f, b.exposed > 0 ? P.warn : P.coral, P.blueDeep, bossTrail);
+      bar(ctx, bx, 18, bw, 16, f, b.exposed > 0 ? P.warn : W.classic ? SO.CLASSIC.pink : P.coral, W.classic ? '#222b3c' : P.blueDeep, bossTrail);
       ctx.strokeStyle = P.ink; ctx.lineWidth = 3; for (const ph of b.phases) { ctx.beginPath(); ctx.moveTo(bx + bw * ph, 14); ctx.lineTo(bx + bw * ph, 38); ctx.stroke(); }
       art.text(ctx, Math.ceil(b.hp), bx + 6, 27, 13, P.cream, 'left', 3);
       let sx = bx + bw; const chips = [];
@@ -105,7 +105,7 @@
     if (Pl.hp > 0 && Pl.hp / Pl.maxHp < 0.25 && W.state === 'fight') { const a = set.reducedFlash ? 0.25 : 0.2 + 0.15 * Math.sin(t * 6); ctx.save(); ctx.strokeStyle = `rgba(255,47,99,${a})`; ctx.lineWidth = 16; ctx.strokeRect(A.L + 8, A.T + 8, A.R - A.L - 16, A.B - A.T - 16); ctx.restore(); }
     // crosshair
     if (W.state !== 'defeat' && !W.hideCrosshair) {
-      const m = SO.input.mouse; ctx.save(); ctx.translate(m.x, m.y);
+      const m = W.arrowAim || SO.input.mouse; ctx.save(); ctx.translate(m.x, m.y); if (W.arrowAim) { ctx.globalAlpha = 0.85; if (W.arrowAim.assist) ctx.rotate(Math.PI / 4); }
       ctx.strokeStyle = P.ink; ctx.lineWidth = 5; art.circ(ctx, 0, 0, 11); ctx.stroke(); ctx.strokeStyle = P.cream; ctx.lineWidth = 2.5; ctx.stroke();
       for (const [x1, y1, x2, y2] of [[-18, 0, -7, 0], [7, 0, 18, 0], [0, -18, 0, -7], [0, 7, 0, 18]]) { ctx.strokeStyle = P.ink; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.strokeStyle = P.cream; ctx.lineWidth = 2.5; ctx.stroke(); }
       ctx.fillStyle = P.coral; art.circ(ctx, 0, 0, 2.5); ctx.fill(); ctx.restore();
