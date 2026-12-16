@@ -215,7 +215,7 @@ const svg=path=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+path
 function pageEntries(){
  const label=link=>link.textContent.replace(/\s+/g,' ').replace(/\bNEW\b/,'').replace(/\d+$/,'').trim();
  const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Casino':'Games of chance played with Tokens','Prize Arcade':'Games of chance played with Tokens','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
- return qa('.sidebar nav a,.sidebar nav button').map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};});
+ return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};});
 }
 function actionEntries(query){
  const list=[

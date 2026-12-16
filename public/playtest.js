@@ -222,4 +222,6 @@ q('#secret-delete').onclick=()=>{
  catch(error){q('#secret-message').textContent=error.message;}
 };
 window.arcadePlaytest={page,open};
+// The owner's profile unlocks Playtest by itself once its owner key arrives.
+addEventListener('arcade-admin-unlocked',()=>{if(page.isConnected&&!owner)open();});
 dispatchEvent(new Event('arcade-playtest-ready'));

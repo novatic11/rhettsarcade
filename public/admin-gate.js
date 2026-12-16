@@ -1,6 +1,9 @@
 // Admin tab lock and login log. The Admin tab opens with a password; the server checks it on
 // every admin request (X-Arcade-Admin header). It's kept for this browser tab session only.
-const KEY='rhetts-admin-key-v1',ADMIN_API=['/api/requests/','/api/teasers/','/api/login-log','/api/playtest-access/','/api/trailers/'];
+// Signed in as Rhett's own profile (novatic11), the page fetches an owner key instead, so the Admin tab,
+// Playtest and the Roadmap editor open without a password.
+import {account} from './account.js';
+const KEY='rhetts-admin-key-v1',OWNER='novatic11',ADMIN_API=['/api/requests/','/api/teasers/','/api/login-log','/api/playtest-access/','/api/trailers/','/api/roadmap/','/api/playtest/'];
 const q=s=>document.querySelector(s);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const read=()=>{try{return sessionStorage.getItem(KEY)||'';}catch{return '';}};
@@ -24,7 +27,8 @@ const row=el('div','admin-lock-row');row.append(pw,go);
 lock.append(el('span','admin-lock-icon','🔒'),el('h2','','This tab is locked'),label,row,msg);lock.firstChild.setAttribute('aria-hidden','true');
 const relock=el('button','secondary-action admin-relock','Lock');relock.type='button';
 heading.append(relock);heading.after(lock);
-function paint(){const open=!!read();section.classList.toggle('admin-locked',!open);lock.hidden=open;relock.hidden=!open;if(!open&&!section.hidden)setTimeout(()=>pw.focus(),0);}
+const ownerKeyIn=k=>k.startsWith('owner.');
+function paint(){const open=!!read();section.classList.toggle('admin-locked',!open);lock.hidden=open;relock.hidden=!open||ownerKeyIn(read());if(!open&&!section.hidden&&!ownerProfile())setTimeout(()=>pw.focus(),0);}
 lock.onsubmit=async e=>{
  e.preventDefault();go.disabled=true;msg.textContent='Checking…';
  try{const r=await plainFetch('/api/admin/unlock',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value})});
@@ -34,6 +38,26 @@ lock.onsubmit=async e=>{
  }catch(err){msg.textContent=err.message;pw.select();}finally{go.disabled=false;}
 };
 relock.onclick=()=>{write('');paint();logList.replaceChildren();dispatchEvent(new Event('arcade-admin-locked'));};
+
+// ---------- Owner profile ----------
+const ownerProfile=()=>account.state.status==='ready'&&String(account.state.profile?.username||'').toLowerCase()===OWNER;
+let ownerLoading=null,ownerRetryAt=0;
+function syncOwner(){
+ const key=read();
+ if(!ownerProfile()){
+  // Signed out of (or switched away from) the owner profile: its key goes too. A typed password stays.
+  if(ownerKeyIn(key)&&account.state.status!=='loading'&&account.state.status!=='offline'){write('');paint();logList.replaceChildren();dispatchEvent(new Event('arcade-admin-locked'));}
+  return;
+ }
+ if(key&&(!ownerKeyIn(key)||Number(key.split('.')[1])>Date.now()+5*60*1000))return;
+ if(ownerLoading||Date.now()<ownerRetryAt)return;
+ ownerLoading=plainFetch('/api/saves/profile/owner',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r)).then(d=>{
+  if(!ownerProfile()||typeof d.key!=='string')return;
+  write(d.key);msg.textContent='';paint();dispatchEvent(new Event('arcade-admin-unlocked'));if(!section.hidden)loadLog();
+ }).catch(()=>{ownerRetryAt=Date.now()+30000;}).finally(()=>{ownerLoading=null;});
+}
+account.subscribe(syncOwner);addEventListener('arcade-admin-locked',()=>setTimeout(syncOwner,0));
+setInterval(syncOwner,60*1000);
 new MutationObserver(()=>{paint();if(!section.hidden&&read())loadLog();}).observe(section,{attributes:true,attributeFilter:['hidden']});
 
 // ---------- Login log ----------
@@ -58,7 +82,7 @@ async function loadLog(append=false){
  try{
   const params=new URLSearchParams();if(filter.value)params.set('kind',filter.value);if(append&&next)params.set('before',next);
   const r=await fetch('/api/login-log'+(params.size?'?'+params:''),{credentials:'same-origin',cache:'no-store'}),d=await r.json().catch(()=>({}));
-  if(r.status===401){write('');paint();throw Error('Enter the admin password again.');}
+  if(r.status===401){write('');paint();syncOwner();throw Error(ownerProfile()?'Reconnecting your owner access…':'Enter the admin password again.');}
   if(!r.ok)throw Error(d.message||'The login log couldn’t load.');
   if(!append){logList.replaceChildren();lastDay='';}
   stats.replaceChildren();for(const [v,t] of [[d.stats.day,'players in the last 24 hours'],[d.stats.week,'players in the last 7 days'],[d.stats.joined,'new save passwords this week']]){const c=el('div','login-log-stat');c.append(el('strong','',v.toLocaleString()),el('span','',t));stats.append(c);}
@@ -77,3 +101,4 @@ async function loadLog(append=false){
 }
 filter.onchange=()=>loadLog();refresh.onclick=()=>loadLog();more.onclick=()=>loadLog(true);
 paint();if(!section.hidden&&read())loadLog();
+syncOwner();
