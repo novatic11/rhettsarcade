@@ -1,5 +1,18 @@
 [
   {
+    "id": "the-undercroft-2-launch",
+    "gameId": "the-undercroft-2",
+    "date": "2026-12-16T21:39:20.224Z",
+    "title": "The Undercroft II is here",
+    "summary": "The stained-glass sequel to The Undercroft leaves Playtest with five new wardens and more varied runs.",
+    "changes": [
+      "Five new wardens: the Gravedigger, the Siren Abbess, the Carillon, the Moth Queen and the Forge Abbot. Each act picks one of two wardens for its biome.",
+      "Choose one of eight omens at the start of a run, each with a gift and a price.",
+      "Fights can now bring reinforcements, a champion with a gilded chest, or a golden quarry that escapes if you are too slow.",
+      "Three new room modifiers, two new strangers, and a wandering event after some fights."
+    ]
+  },
+  {
     "id": "guanlong-rush-launch",
     "gameId": "guanlong-rush",
     "date": "2026-12-14T04:21:05.369Z",

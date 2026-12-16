@@ -407,5 +407,18 @@
       "Swipe or use the arrows or WASD to change lanes, jump and slide.",
       "Collect 12 amber, then tap Dash or press Shift to smash obstacles. Press P to pause."
     ]
+  },
+  "the-undercroft-2": {
+    "session": "15–40 min",
+    "features": [
+      "Four acts drawn from five biomes. Each biome has two possible wardens, ten in all.",
+      "Choose an omen in the Narthex to twist the whole run, then face fights with reinforcements, champions and fleeing gilded quarries.",
+      "28 weapons, 36 relics, four pilgrims and an endless Undermost after victory."
+    ],
+    "controls": [
+      "Click a lantern to grapple to it.",
+      "Drag and release to flick. Weapons aim and fire on their own.",
+      "Press Esc to pause."
+    ]
   }
 }

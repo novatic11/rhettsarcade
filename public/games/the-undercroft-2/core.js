@@ -29,6 +29,7 @@ function computeStats() {
   const add = src => { if (src?.s) for (const [k, v] of Object.entries(src.s)) s[k] = (s[k] || 0) + v; };
   for (const id of run.relics) add(UC.RELIC[id]);
   for (const id of run.curses) add(UC.CURSES[id]);
+  if (run.omen) add(UC.OMEN[run.omen]);
   s.armor = Math.min(.6, s.armor); s.scrap = Math.max(.2, s.scrap); s.discount = Math.min(.6, s.discount);
   run.s = s; return s;
 }
@@ -49,6 +50,8 @@ function rr() { const run = G.run; const f = UC.mulberry(run.rngState); const v 
 G.rr = rr; G.R = () => UC.R(rr);
 G.depth = () => { const run = G.run, n = run.node; return Math.max(1, (n.act - 1) * 5 + Math.max(1, n.floor)) + run.loop * 20; };
 G.biome = () => G.run.node.type === 'entry' ? 'narthex' : G.run.biomes[(G.run.node.act - 1) % 4];
+// Which of the biome's two wardens waits at the end of this act. Seeded, so a Daily Crypt is the same for everyone.
+G.warden = () => { const run = G.run, b = G.biome(), opts = UC.BIOME_WARDENS[b] || [UC.BIOME_BOSS[b]]; return opts[UC.hash(run.seed, 'warden', b, run.loop) % opts.length]; };
 // Enemies are tougher, hit harder, move faster and attack more often than they used to.
 G.hpScale = () => { const d = G.depth(); return 1.6 * (1 + .24 * (d - 1)) * Math.pow(1.3, G.run.loop); };
 G.dmgScale = () => { const d = G.depth(); return 1.5 * (1 + .07 * (d - 1)) * Math.pow(1.12, G.run.loop); };
@@ -201,9 +204,11 @@ function killEnemy(e) {
   else { sfx('shatter', { x: e.x, big: e.elite }); hitstop(e.elite ? .08 : .035); addShake(e.elite ? 6 : 2.5); }
   // Scraps and the occasional heart.
   if (!e.minion) {
-    const base = (e.isBoss ? 60 : e.elite ? 16 : 4 + Math.floor(G.depth() * .7)) * s.scrap * (G.room?.mod === 'gilded' ? 2 : 1), coins = Math.min(e.isBoss ? 18 : 6, Math.max(2, Math.round(base / 4)));
+    const mod = G.room?.mod, quarry = e.kind === 'quarry', blood = e.elite && run.omen === 'bloodmoon';
+    const base = (e.isBoss ? 60 : quarry ? 40 + G.depth() * 5 : e.elite ? 16 : 4 + Math.floor(G.depth() * .7)) * s.scrap * (mod === 'gilded' ? 2 : 1) * (mod === 'frenzied' ? 1.5 : 1) * (blood ? 2 : 1) * (e.champion ? 2 : 1), coins = Math.min(e.isBoss || quarry ? 18 : 8, Math.max(2, Math.round(base / 4)));
     for (let i = 0; i < coins; i++) G.pickups.push({ kind: 'scrap', x: e.x, y: e.y, vx: rand(-180, 180), vy: rand(-380, -160), value: base / coins, age: 0, rot: rand(0, TAU) });
-    if (Math.random() < (e.elite ? .3 : .05)) G.pickups.push({ kind: 'heart', x: e.x, y: e.y, vx: rand(-60, 60), vy: -300, value: 8 + G.depth() * .3, age: 0, rot: 0 });
+    if (blood || e.champion || Math.random() < (e.elite ? .3 : mod === 'sanctified' ? .22 : .05)) G.pickups.push({ kind: 'heart', x: e.x, y: e.y, vx: rand(-60, 60), vy: -300, value: 8 + G.depth() * .3, age: 0, rot: 0 });
+    if (quarry) { floatText(e.x, e.y - 30, 'CAUGHT!', '#ffd84a', 20); sfx('buy'); }
   }
   if (s.killHeal) run.hp = Math.min(run.maxHp, run.hp + s.killHeal);
   // On-death behaviours.
@@ -233,10 +238,13 @@ G.hurtPlayer = hurtPlayer;
 // ------------------------------------------------------------ Enemies
 let EID = 0;
 function spawnEnemy(kind, x, y, opts = {}) {
-  const def = UC.ENEMIES[kind], elite = !!opts.elite, hpm = G.hpScale() * (opts.hpMult || 1);
+  const def = UC.ENEMIES[kind], elite = !!opts.elite, hpm = G.hpScale() * (opts.hpMult || 1) * (G.run?.omen === 'hoard' ? 1.2 : 1);
   const e = { id: ++EID, kind, def, x, y, hx: x, hy: y, r: def.r * 1.15 * (elite ? 1.3 : 1), vx: 0, vy: 0, face: 1, t: rand(0, 6), cd: opts.cd ?? rand(1.3, 2.8), tele: 0, aim: null, flash: 0, burn: 0, burnDps: 0, poison: 0, poisonDps: 0, slow: 0, spawn: .6, platform: opts.platform || null, elite, trait: opts.trait || null, exposed: 0, shieldHp: 0, lunge: 0, minion: !!opts.minion, tx: G.player?.x || 640, ty: G.player?.y || 400 };
   e.max = e.hp = def.hp * hpm * (elite ? 2.7 : 1) * rand(.92, 1.1);
+  if (opts.champion) { e.champion = true; e.elite = true; e.r *= 1.25; e.max = e.hp = e.max * 2.2; e.trait = opts.trait || 'armored'; }
   if (e.trait === 'shielded') { e.shieldMax = e.shieldHp = e.max * .35; }
+  else if (G.room?.mod === 'ironclad' && kind !== 'quarry') { e.shieldMax = e.shieldHp = e.max * .3; }
+  if (kind === 'quarry') { e.flee = e.fleeMax = 11; e.cd = 99; }
   G.enemies.push(e); return e;
 }
 G.spawnEnemy = spawnEnemy;
@@ -262,7 +270,7 @@ function enemyAttack(e) {
 G.enemyAttack = enemyAttack;
 function pickHome(e) { const p = G.player; for (let k = 0; k < 14; k++) { const x = rand(LEFT + 70, RIGHT - 70), y = rand(TOP + 70, FLOOR - 190), d = Math.hypot(x - p.x, y - p.y); if (d > 200 && d < 470) { e.hx = x; e.hy = y; return; } } }
 function updateEnemy(e, dt) {
-  const p = G.player, def = e.def, a = def.atk, slowF = e.slow > 0 ? .5 : 1, haste = e.trait === 'hasted' ? 1.35 : 1, ai = def.ai;
+  const p = G.player, def = e.def, a = def.atk, slowF = e.slow > 0 ? .5 : 1, haste = (e.trait === 'hasted' ? 1.35 : 1) * (G.run.omen === 'swift' ? 1.15 : 1) * (G.room.mod === 'frenzied' ? 1.4 : 1), ai = def.ai;
   e.t += dt; e.tx = p.x; e.ty = p.y; e.flash = Math.max(0, e.flash - dt); e.slow = Math.max(0, e.slow - dt); e.exposed = Math.max(0, e.exposed - dt);
   if (e.spawn > 0) { e.spawn -= dt; return; }
   if (e.burn > 0) { e.burn -= dt; e.burnTick = (e.burnTick || 0) - dt; if (e.burnTick <= 0) { e.burnTick = .35; damageEnemy(e, e.burnDps * .35, { canCrit: false, color: '#ff8a3a' }); sfx('burn', { x: e.x }); if (e.dead) return; } }
@@ -309,6 +317,19 @@ function updateEnemy(e, dt) {
     if (e.tele > 0) teleTick(() => { e.dive = .75; e.aim = e.aim ?? aimAt(e); sfx('lunge', { x: e.x }); e.tele = 0; });
     else { e.cd -= step; if (ready && e.cd <= 0) startTele(); }
     if (e.dive > 0) e.cd = (a.cd || 3) * G.aggro() * rand(.85, 1.15) / haste;
+    return;
+  }
+  // The Gilded Quarry never attacks. It runs from you and escapes when its time is up.
+  if (ai === 'quarry') {
+    e.flee -= dt; e.face = Math.sign(e.x - p.x) || 1;
+    if (!e.homeT || G.time > e.homeT || Math.hypot(e.hx - p.x, e.hy - p.y) < 200) {
+      e.homeT = G.time + rand(.9, 1.6); let best = 0;
+      for (let k = 0; k < 16; k++) { const x = rand(LEFT + 70, RIGHT - 70), y = rand(TOP + 70, FLOOR - 140), d = Math.hypot(x - p.x, y - p.y); if (d > best) { best = d; e.hx = x; e.hy = y; } }
+    }
+    const sp = 2.4 * slowF; e.x += (e.hx - e.x) * Math.min(1, dt * sp); e.y += (e.hy + Math.sin(e.t * 5) * 12 - e.y) * Math.min(1, dt * sp);
+    e.x = clamp(e.x, LEFT + e.r, RIGHT - e.r); e.y = clamp(e.y, TOP + e.r, FLOOR - e.r - 30);
+    if (Math.random() < .4) G.particles.push({ x: e.x + rand(-8, 8), y: e.y + rand(-8, 8), vx: 0, vy: 30, life: .4, max: .4, color: '#ffd84a', r: 4, glow: true });
+    if (e.flee <= 0) { e.dead = true; emit(e.x, e.y, '#ffd84a', 24, 260, { glow: true }); sfx('tele', { x: e.x, high: true }); UC.Run?.toast('The quarry slipped away with its scraps.'); UC.Run?.checkClear(); }
     return;
   }
   // Flyers, turrets, blinkers, mortars, lasers, healers.
@@ -368,6 +389,7 @@ function updateHazards(dt) {
 }
 function activateHazard(h) {
   if (h.type === 'circle') { emit(h.x, h.y, h.color, 16, 260, { glow: true }); G.rings.push({ x: h.x, y: h.y, r: 4, max: h.r, life: .25, maxLife: .25, color: h.color, w: 6 }); sfx('explode', { x: h.x }); addShake(3); }
+  if (h.type === 'circle' && h.src === 'anvil') { for (const dir of [-1, 1]) addHazard({ type: 'wave', x: h.x + dir * 20, y: FLOOR, dir, speed: 420, h: 40, life: 2.6, dmg: h.dmg * .8, color: '#ff7a2a' }); addShake(6); }
   if (h.type === 'column') { emit(h.x, FLOOR - 10, h.color, 12, 200, { up: 200 }); sfx(h.src === 'geyser' ? 'splash' : 'explode', { x: h.x }); addShake(2); }
   if (h.type === 'band') { sfx('splash'); addShake(5); }
   if (h.type === 'beam') { sfx('beam', { x: h.x }); }
@@ -375,13 +397,18 @@ function activateHazard(h) {
 
 // ------------------------------------------------------------ Wardens
 function makeBoss(id) {
-  const def = UC.BOSSES[id], act = G.run.node.act, scale = (1.6 + .2 * (act - 1)) * (1 + .28 * (act - 1)) * Math.pow(1.6, G.run.loop) * (id === 'rival' ? (1 + .12 * G.depth()) : 1);
+  const def = UC.BOSSES[id], act = G.run.node.act, scale = (1.6 + .2 * (act - 1)) * (1 + .28 * (act - 1)) * Math.pow(1.6, G.run.loop) * (id === 'rival' ? (1 + .12 * G.depth()) : 1) * (G.run.omen === 'wardens' && id !== 'rival' ? 1.3 : 1);
   const b = { id: ++EID, kind: id, isBoss: true, bossId: id, name: def.name, def: { pal: ['#ffffff'], name: def.name }, x: 640, y: 220, r: def.r, max: def.hp * scale, hp: def.hp * scale, vx: 0, vy: 0, face: -1, t: 0, phase: 1, cur: null, rest: 1.6, last: null, flash: 0, burn: 0, burnDps: 0, poison: 0, poisonDps: 0, slow: 0, spawn: 0, tele: 0, exposed: 0, shieldHp: 0, intro: true };
   if (id === 'bishop') { b.side = 1; b.x = 1060; b.y = FLOOR - 110; }
   if (id === 'astrolabe') { b.x = 640; b.y = 300; }
   if (id === 'bloom') { b.x = 640; b.y = 400; b.petals = 8; }
   if (id === 'saint') { b.x = 640; b.y = 210; }
   if (id === 'rival') { b.x = 1000; b.y = FLOOR - b.r; b.state = 'pick'; b.face = -1; }
+  if (id === 'digger') { b.x = 1000; b.y = FLOOR - b.r * 1.25; }
+  if (id === 'siren') { b.x = 640; b.y = 240; }
+  if (id === 'carillon') { b.x = 640; b.y = 168; }
+  if (id === 'mothqueen') { b.x = 900; b.y = 260; b.hx = 900; b.hy = 260; }
+  if (id === 'abbot') { b.x = 640; b.y = 230; b.hx = 640; }
   G.enemies.push(b); G.meta.seen.bosses[id] = 1; return b;
 }
 G.makeBoss = makeBoss;
@@ -391,8 +418,15 @@ const BOSS_ATTACKS = {
   bishop: { 1: ['tide', 'bubbles', 'eels', 'geysers'], 2: ['tide', 'bubbles', 'eels', 'geysers', 'submerge'], 3: ['tide', 'geysers', 'eels', 'bubbles', 'submerge'] },
   astrolabe: { 1: ['lasers', 'gears', 'clock'], 2: ['lasers', 'gears', 'clock', 'drones'], 3: ['lasers', 'clock', 'gears', 'drones'] },
   bloom: { 1: ['spiral', 'roots', 'pollen'], 2: ['spiral', 'roots', 'pollen', 'sporelings'], 3: ['petals', 'roots', 'spiral', 'pollen'] },
-  saint: { 1: ['firewave', 'meteors', 'lance', 'teleport'], 2: ['firewave', 'meteors', 'halo', 'lance', 'teleport'], 3: ['halo', 'meteors', 'firewave', 'lance', 'teleport'] }
+  saint: { 1: ['firewave', 'meteors', 'lance', 'teleport'], 2: ['firewave', 'meteors', 'halo', 'lance', 'teleport'], 3: ['halo', 'meteors', 'firewave', 'lance', 'teleport'] },
+  digger: { 1: ['slam', 'coffins', 'graves', 'summon'], 2: ['slam', 'coffins', 'graves', 'burrow', 'summon'], 3: ['burrow', 'skulls', 'slam', 'graves', 'coffins'] },
+  siren: { 1: ['hymn', 'lure', 'rain'], 2: ['hymn', 'lure', 'rain', 'mirror'], 3: ['whirl', 'hymn', 'rain', 'mirror', 'lure'] },
+  carillon: { 1: ['pendulum', 'toll', 'hammers'], 2: ['pendulum', 'toll', 'hammers', 'cuckoos'], 3: ['pendulum', 'peal', 'hammers', 'toll', 'cuckoos'] },
+  mothqueen: { 1: ['blink', 'wings', 'dust'], 2: ['blink', 'wings', 'dust', 'brood'], 3: ['flurry', 'wings', 'dust', 'blink', 'brood'] },
+  abbot: { 1: ['anvils', 'brand', 'sparks', 'slag'], 2: ['anvils', 'brand', 'sparks', 'slag', 'crucible'], 3: ['crucible', 'anvils', 'brand', 'slag', 'sparks'] }
 };
+const SUMMONS = ['summon', 'drones', 'sporelings', 'cuckoos', 'brood'];
+function blinkSpot(minD = 260) { const p = G.player; for (let k = 0; k < 16; k++) { const x = rand(LEFT + 120, RIGHT - 120), y = rand(TOP + 90, FLOOR - 230); if (Math.hypot(x - p.x, y - p.y) > minD) return { x, y }; } return { x: 640, y: 220 }; }
 function bossShoot(b, a, sp, dmg, o) { enemyBullet(b.x, b.y, a, sp * G.speedScale(), dmg * G.dmgScale(), o); }
 function liveAdds() { return G.enemies.filter(e => !e.dead && !e.isBoss).length; }
 function updateBoss(b, dt) {
@@ -409,10 +443,15 @@ function updateBoss(b, dt) {
   if (id === 'astrolabe') { b.x = 640 + Math.sin(t * .35) * 220; b.y = 290 + Math.sin(t * .7) * 60; }
   if (id === 'saint' && !b.tp) { b.y += (b.hy ?? 210) - b.y > 0 ? Math.min(60 * dt, (b.hy ?? 210) - b.y) : 0; b.x += Math.sin(t * .8) * 30 * dt; }
   if (id === 'bishop') { if (b.submerged) { b.subT -= dt; if (b.subT <= 0) { b.submerged = false; b.side *= -1; b.x = b.side > 0 ? 1060 : 220; sfx('splash', { x: b.x }); emit(b.x, FLOOR - 30, '#9ff0e0', 20, 240, { up: 240 }); } } b.y = FLOOR - 110 + Math.sin(t * 1.2) * 8; b.face = Math.sign(p.x - b.x) || -1; }
+  if (id === 'digger' && !b.submerged) { const walk = !b.cur || b.cur.name === 'coffins' || b.cur.name === 'summon' || b.cur.name === 'skulls'; b.face = Math.sign(p.x - b.x) || b.face; if (walk && !G.bossIntro && Math.abs(p.x - b.x) > 90) b.x = clamp(b.x + b.face * (b.phase === 3 ? 88 : 60) * dt, LEFT + b.r, RIGHT - b.r); b.y = FLOOR - b.r * 1.25 - Math.abs(Math.sin(t * 4)) * 3; }
+  if (id === 'siren') { if (b.cur?.name !== 'lure') { b.x += (640 + Math.sin(t * .4) * 320 - b.x) * Math.min(1, dt * 1.2); b.y += (235 + Math.sin(t * .9) * 36 - b.y) * Math.min(1, dt * 2); } b.face = Math.sign(p.x - b.x) || -1; }
+  if (id === 'carillon') { b.x = 640 + Math.sin(t * .3) * 90; b.y = 168 + Math.sin(t * 1.1) * 5; b.ring = Math.max(0, (b.ring || 0) - dt * 2); }
+  if (id === 'mothqueen') { b.x += (b.hx + Math.sin(t * 1.3) * 40 - b.x) * Math.min(1, dt * 1.5); b.y += (b.hy + Math.cos(t * 2.1) * 22 - b.y) * Math.min(1, dt * 1.5); b.face = Math.sign(p.x - b.x) || -1; }
+  if (id === 'abbot') { b.x += ((b.hx ?? 640) - b.x) * Math.min(1, dt * .8); b.y = 225 + Math.sin(t * .9) * 18; b.face = Math.sign(p.x - b.x) || -1; }
   if (G.bossIntro) return;
   if (!b.cur) {
     b.rest -= dt * (b.phase === 3 ? 1.35 : b.phase === 2 ? 1.15 : 1);
-    if (b.rest <= 0 && !b.submerged) { const list = BOSS_ATTACKS[id][b.phase].filter(n => n !== b.last && !(n === 'summon' || n === 'drones' || n === 'sporelings') || (liveAdds() < 3 && n !== b.last)); const name = pick(list.length ? list : BOSS_ATTACKS[id][b.phase]); b.cur = { name, t: 0, done: {}, dur: 2 }; b.last = name; }
+    if (b.rest <= 0 && !b.submerged) { const list = BOSS_ATTACKS[id][b.phase].filter(n => n !== b.last && (!SUMMONS.includes(n) || liveAdds() < 3)); const name = pick(list.length ? list : BOSS_ATTACKS[id][b.phase]); b.cur = { name, t: 0, done: {}, dur: 2 }; b.last = name; if (id === 'abbot') b.hx = clamp(640 + rand(-320, 320), LEFT + 200, RIGHT - 200); }
     return;
   }
   const a = b.cur; a.t += dt; b.tele = 0; b.jaw = Math.max(0, (b.jaw || 0) - dt * 3);
@@ -442,9 +481,48 @@ function updateBoss(b, dt) {
     case 'saint:halo': a.dur = 3.2; a.acc = (a.acc || 0) + dt; while (a.acc > .1 && a.t > .4 && a.t < 3) { a.acc -= .1; b.spin = (b.spin || 0) + .15; for (let i = 0; i < 6; i++) bossShoot(b, b.spin + i / 6 * TAU, 190, 11, { r: 6, kind: 'fire' }); if (ph > 2) bossShoot(b, -b.spin * 1.6, 150, 11, { r: 6, kind: 'fire' }); } break;
     case 'saint:lance': { a.dur = 2.6; for (const [k, at] of [['a', 0], ['b', .75], ['c', 1.5]]) if (once(a, k, at)) { addHazard({ type: 'beam', x: b.x, y: b.y, a: aimAt(b, .1), len: 1700, w: 22, fuse: .7, active: .3, dmg: 18 * G.dmgScale(), color: '#ffb040', owner: b }); sfx('tele', { x: b.x, high: true }); } break; }
     case 'saint:teleport': a.dur = .9; if (once(a, 'tp', .3)) { emit(b.x, b.y, '#ffb040', 24, 260); let x = 640, y = 210; for (let k = 0; k < 10; k++) { x = rand(LEFT + 160, RIGHT - 160); y = rand(TOP + 110, 330); if (Math.abs(x - p.x) > 220) break; } b.x = x; b.hy = y; b.y = y; emit(b.x, b.y, '#ffb040', 24, 260); sfx('nova', { x: b.x }); } break;
+    // The Gravedigger: a walking warden that shakes the floor and comes up from under it.
+    case 'digger:slam': a.dur = ph > 1 ? 1.9 : 1.4; b.raise = a.t < .7 ? a.t / .7 : (ph > 1 && a.t < 1.25 ? (a.t - .7) / .55 : 0); b.tele = b.raise; if (once(a, 'tele', 0)) sfx('tele', { x: b.x });
+      for (const [k, at, sp] of [['s1', .7, 470], ['s2', 1.25, 380]]) { if (k === 's2' && ph < 2) continue; if (once(a, k, at)) { for (const dir of [-1, 1]) addHazard({ type: 'wave', x: b.x + dir * b.r, y: FLOOR, dir, speed: sp, h: 48, life: 3, dmg: 16 * G.dmgScale(), color: '#e8c890' }); emit(b.x + b.face * b.r, FLOOR, '#c8a070', 22, 260, { up: 220 }); sfx('explode', { x: b.x }); addShake(9); } } break;
+    case 'digger:coffins': { a.dur = 2.1; const n = ph > 1 ? 3 : 2; for (let i = 0; i < n; i++) if (once(a, 'c' + i, .3 + i * .45)) { const tx = i === 0 ? clamp(p.x, LEFT + 60, RIGHT - 60) : clamp(p.x + rand(-260, 260), LEFT + 60, RIGHT - 60); addHazard({ type: 'circle', x: tx, y: groundUnder(tx, p.y), r: 72, fuse: 1.05, active: .3, dmg: 15 * G.dmgScale(), color: '#e0b070', src: 'coffin', shell: { x: b.x, y: b.y - b.r } }); sfx('eshot', { x: b.x, low: true }); b.jaw = 1; } break; }
+    case 'digger:graves': { a.dur = 2.6; if (once(a, 'g', .1)) { const n = 9, dir = b.x > 640 ? -1 : 1, gap = Math.floor(rand(2, n - 2)), cw = (RIGHT - LEFT - 120) / n; for (let i = 0; i < n; i++) { if (i === gap || (ph < 2 && i === gap + 1)) continue; const k = dir > 0 ? i : n - 1 - i; addHazard({ type: 'column', x: LEFT + 60 + cw * (k + .5), w: cw + 4, fuse: .85 + i * .13, active: .28, dmg: 14 * G.dmgScale(), color: '#efe2c6', src: 'grave' }); } sfx('warn'); } break; }
+    case 'digger:burrow': a.dur = 2.3; if (once(a, 'down', .25)) { b.submerged = true; emit(b.x, FLOOR, '#a08060', 26, 260, { up: 260 }); sfx('land', { x: b.x }); addShake(5); }
+      if (once(a, 'mark', .7)) { a.tx = clamp(p.x, LEFT + 80, RIGHT - 80); addHazard({ type: 'circle', x: a.tx, y: FLOOR - 20, r: 88, fuse: .9, active: .3, dmg: 18 * G.dmgScale(), color: '#e0b070', src: 'mound' }); sfx('warn'); }
+      if (once(a, 'up', 1.6)) { b.submerged = false; b.x = a.tx ?? b.x; for (let k = 0; k < (ph > 1 ? 2 : 1); k++) { const off = rand(0, TAU); for (let i = 0; i < 14; i++) { const ang = off + i / 14 * TAU; if (Math.sin(ang) > .3) continue; bossShoot(b, ang, 210 - k * 60, 11, { r: 6, color: '#efe2c6' }); } } emit(b.x, FLOOR, '#c8a070', 30, 320, { up: 320 }); addShake(10); sfx('roar'); } break;
+    case 'digger:summon': a.dur = 1.1; b.raise = Math.min(1, a.t * 2); if (once(a, 's', .5)) { for (const x of [LEFT + 80, RIGHT - 80]) { const e = spawnEnemy(G.depth() > 4 ? 'rattler' : 'skulker', x, FLOOR - 20, {}); e.cd = 1.5; } sfx('roar'); } break;
+    case 'digger:skulls': a.dur = 1.8; for (const [k, at] of [['a', .4], ['b', .8], ['c', 1.2]]) if (once(a, k, at)) { const dir = Math.sign(p.x - b.x) || 1; for (let i = 0; i < 3; i++) bossShoot(b, -Math.PI / 2 + dir * (.35 + i * .25), rand(330, 420), 12, { r: 9, grav: 520, bounce: 2, life: 5, color: '#efe2c6' }); sfx('eshot', { x: b.x }); b.jaw = 1; } break;
+    // The Siren Abbess: song rings with a gap, a pull toward her, and rain from the vault.
+    case 'siren:hymn': { a.dur = 2.3; const waves = ph > 1 ? [.4, .95, 1.5] : [.4, 1.1]; waves.forEach((w0, wi) => { if (once(a, 'h' + wi, w0)) { const n = 26, gapAt = aimAt(b) + rand(-1.1, 1.1); for (let i = 0; i < n; i++) { const ang = i / n * TAU, d = Math.abs(((ang - gapAt + Math.PI) % TAU + TAU) % TAU - Math.PI); if (d < .4) continue; bossShoot(b, ang, 150, 11, { r: 8, kind: 'bubble' }); } sfx('eshot', { x: b.x, low: true }); b.jaw = 1; } }); break; }
+    case 'siren:lure': { a.dur = 2.8; b.tele = a.t < 2.4 ? 1 : 0; if (once(a, 's', 0)) { sfx('tele', { x: b.x }); if (!b.luredOnce) { b.luredOnce = true; UC.Run?.toast('The Abbess sings you closer. Pull away from her!'); } }
+      if (a.t > .4 && a.t < 2.4) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > 80) { const f = (ph > 2 ? 640 : 500) * dt; p.vx += dx / d * f; p.vy += dy / d * f * .6; } if (Math.random() < dt * 14) G.particles.push({ x: p.x + rand(-30, 30), y: p.y + rand(-30, 30), vx: dx / d * 220, vy: dy / d * 220, life: .5, max: .5, color: '#9ff0e0', r: 4, glow: true }); a.acc = (a.acc || 0) + dt; while (a.acc > .5) { a.acc -= .5; const off = rand(0, TAU); for (let i = 0; i < 6; i++) bossShoot(b, off + i / 6 * TAU, 110, 10, { r: 9, kind: 'bubble', life: 6 }); } }
+      break; }
+    case 'siren:rain': { a.dur = ph > 1 ? 2.8 : 2.0; const waves = ph > 1 ? [0, .7, 1.4] : [0, .8]; waves.forEach((w0, wi) => { if (once(a, 'r' + wi, w0)) { const gx = rand(LEFT + 120, RIGHT - 120); for (let x = LEFT + 20; x < RIGHT; x += 46) { if (Math.abs(x - gx) < 80) continue; enemyBullet(x + rand(-6, 6), TOP + 6, Math.PI / 2, rand(170, 210) * G.speedScale(), 10 * G.dmgScale(), { r: 6, kind: 'bubble', life: 6 }); } sfx('splash'); } }); break; }
+    case 'siren:mirror': a.dur = 1.9; b.mirror = a.t < 1.5 ? 1 : 0; for (const [k, at] of [['a', .5], ['b', 1.2]]) if (once(a, k, at)) { const mx = 1280 - b.x; for (const sx of [b.x, mx]) { const base = Math.atan2(p.y - b.y, p.x - sx); for (let i = -3; i <= 3; i++) enemyBullet(sx, b.y, base + i * .13, 260 * G.speedScale(), 11 * G.dmgScale(), { r: 6, color: '#9ff0e0' }); } emit(mx, b.y, '#9ff0e0', 16, 180); sfx('eshot', { x: b.x }); b.jaw = 1; } break;
+    case 'siren:whirl': a.dur = 2.8; a.acc = (a.acc || 0) + dt; while (a.acc > .11 && a.t > .3 && a.t < 2.6) { a.acc -= .11; b.spin = (b.spin || 0) + .21; for (let i = 0; i < 3; i++) bossShoot(b, b.spin + i / 3 * TAU, 170, 10, { r: 7, kind: 'bubble' }); } break;
+    // The Carillon: a swinging pendulum, tolling rings and hammers that strike in order.
+    case 'carillon:pendulum': { a.dur = ph > 1 ? 4.2 : 3.4; const spd = ph > 2 ? 2.3 : 1.85; if (once(a, 'h', 0)) { a.side = Math.random() < .5 ? 1 : -1; const mk = () => addHazard({ type: 'beam', x: b.x, y: b.y, a: Math.PI / 2, len: 480, w: 24, fuse: 1.0, active: a.dur - 1.0, dmg: 16 * G.dmgScale(), color: '#ffcf5a', owner: b }); a.beams = [mk()]; if (ph > 2) a.beams.push(mk()); sfx('tele', { x: b.x }); }
+      a.beams.forEach((h, i) => { h.a = Math.PI / 2 + (i ? -1 : 1) * a.side * 1.2 * Math.cos(Math.max(0, a.t - 1.0) * spd); }); b.pends = a.beams.map(h => h.a); break; }
+    case 'carillon:toll': a.dur = ph > 1 ? 2.4 : 1.8; for (const [k, at, off] of [['a', .5, 0], ['b', 1.1, .5], ['c', 1.7, 0]]) { if (ph < 2 && k === 'c') continue; if (once(a, k, at)) { const n = 18; b.tollOff = b.tollOff ?? rand(0, TAU); for (let i = 0; i < n; i++) bossShoot(b, b.tollOff + (i + off) / n * TAU, 175, 11, { r: 7 }); sfx('roar'); addShake(4); b.ring = 1; } } break;
+    case 'carillon:hammers': { a.dur = ph > 1 ? 3.1 : 2.5; const n = 8, dirs = ph > 1 ? [1, -1] : [Math.random() < .5 ? 1 : -1]; dirs.forEach((dir, wi) => { if (once(a, 'w' + wi, wi * 1.1)) { const gap = Math.floor(rand(1, n - 1)), cw = (RIGHT - LEFT) / n; for (let i = 0; i < n; i++) { if (i === gap) continue; const k = dir > 0 ? i : n - 1 - i; addHazard({ type: 'column', x: LEFT + cw * (k + .5), w: cw - 6, fuse: .75 + i * .16, active: .25, dmg: 14 * G.dmgScale(), color: '#ffcf5a', src: 'hammer' }); } sfx('warn'); } }); break; }
+    case 'carillon:cuckoos': a.dur = 1.2; b.ring = Math.max(b.ring || 0, .6); if (once(a, 'd', .4)) { for (let i = 0; i < 2; i++) { const e = spawnEnemy('drone', b.x + (i ? 90 : -90), b.y + 40, {}); e.cd = 1.6; pickHome(e); } sfx('tele', { x: b.x }); } break;
+    case 'carillon:peal': a.dur = 2.8; b.ring = 1; a.acc = (a.acc || 0) + dt; while (a.acc > .09 && a.t > .4 && a.t < 2.6) { a.acc -= .09; b.spin = (b.spin || 0) + .24; for (let i = 0; i < 3; i++) bossShoot(b, b.spin + i / 3 * TAU, 200, 10, { r: 5 }); } if (once(a, 's', .4)) sfx('roar'); break;
+    // The Moth Queen: telegraphed blinks, scissoring wing beams and drifting dust.
+    case 'mothqueen:blink': { const hops = ph > 2 ? 2 : 1; a.dur = .4 + hops * .9; for (let k = 0; k < hops; k++) { if (once(a, 'pick' + k, k * .9)) { b.blink = blinkSpot(); sfx('tele', { x: b.blink.x, high: true }); }
+      if (once(a, 'go' + k, k * .9 + .75) && b.blink) { emit(b.x, b.y, '#e6c0ff', 18, 200); b.x = b.hx = b.blink.x; b.y = b.hy = b.blink.y; b.blink = null; emit(b.x, b.y, '#e6c0ff', 18, 200); const base = aimAt(b), n = ph > 1 ? 9 : 7; for (let i = 0; i < n; i++) bossShoot(b, base + (i - (n - 1) / 2) * .16, 280, 11, { r: 6, kind: 'petal' }); sfx('eshot', { x: b.x }); } } b.tele = b.blink ? 1 : 0; break; }
+    case 'mothqueen:wings': a.dur = 3.0; b.wings = 1; if (once(a, 'h', 0)) { const base = aimAt(b), sets = ph > 1 ? [0, Math.PI] : [0]; for (const o of sets) for (const s of [-1, 1]) addHazard({ type: 'beam', x: b.x, y: b.y, a: base + o + s * .7, len: 1700, w: 14, fuse: 1.0, active: 1.8, av: -s * (ph > 1 ? .55 : .42), dmg: 14 * G.dmgScale(), color: '#d8a0ff', owner: b }); sfx('tele', { x: b.x, high: true }); } break;
+    case 'mothqueen:dust': { a.dur = 2.6; b.wings = 1; const gap = ph > 1 ? .13 : .18; a.acc = (a.acc || 0) + dt; while (a.acc > gap && a.t > .3 && a.t < 2.4) { a.acc -= gap; bossShoot(b, rand(0, TAU), rand(70, 110), 10, { r: 7, kind: 'spore', homing: .55, life: 6.5, color: '#e6c0ff' }); } break; }
+    case 'mothqueen:brood': a.dur = 1.2; if (once(a, 's', .4)) { for (const dx of [-90, 90]) { const e = spawnEnemy('moth', clamp(b.x + dx, LEFT + 60, RIGHT - 60), clamp(b.y, TOP + 80, FLOOR - 200), {}); e.cd = 1.8; } sfx('roar'); } break;
+    case 'mothqueen:flurry': a.dur = 2.4; for (let k = 0; k < 3; k++) { if (once(a, 'pick' + k, k * .7)) { b.blink = blinkSpot(220); sfx('tele', { x: b.blink.x, high: true }); }
+      if (once(a, 'go' + k, k * .7 + .55) && b.blink) { emit(b.x, b.y, '#e6c0ff', 14, 180); b.x = b.hx = b.blink.x; b.y = b.hy = b.blink.y; b.blink = null; const off = rand(0, TAU); for (let i = 0; i < 14; i++) bossShoot(b, off + i / 14 * TAU, 190, 11, { r: 6, kind: 'petal' }); sfx('eshot', { x: b.x }); } } b.tele = b.blink ? 1 : 0; break;
+    // The Forge Abbot: anvils, level brands, rising slag and showers of sparks.
+    case 'abbot:anvils': { const n = ph > 2 ? 4 : ph > 1 ? 3 : 2; a.dur = .8 + n * .4; for (let i = 0; i < n; i++) if (once(a, 'a' + i, i * .4)) { const x = i === 0 ? clamp(p.x, LEFT + 60, RIGHT - 60) : rand(LEFT + 80, RIGHT - 80); addHazard({ type: 'circle', x, y: FLOOR - 28, r: 58, fuse: 1.05, active: .25, dmg: 17 * G.dmgScale(), color: '#ff8a3a', src: 'anvil' }); sfx('warn'); } b.raise = Math.min(1, a.t * 2); break; }
+    case 'abbot:brand': { const n = ph > 1 ? 3 : 2; a.dur = .5 + n * .75; for (let i = 0; i < n; i++) if (once(a, 'b' + i, i * .75)) { if (ph > 2 && i === 1) { const x = clamp(p.x, LEFT + 30, RIGHT - 30); addHazard({ type: 'beam', x, y: TOP, a: Math.PI / 2, len: FLOOR - TOP, w: 24, fuse: .85, active: .3, dmg: 17 * G.dmgScale(), color: '#ffb040' }); } else { const y = clamp(p.y + (i ? rand(-170, 170) : 0), TOP + 40, FLOOR - 20); addHazard({ type: 'beam', x: LEFT, y, a: 0, len: RIGHT - LEFT, w: 22, fuse: .85, active: .3, dmg: 17 * G.dmgScale(), color: '#ffb040' }); } sfx('tele', { x: 640, high: true }); } b.jaw = 1; break; }
+    case 'abbot:slag': a.dur = 2.4; if (once(a, 'h', 0)) { addHazard({ type: 'band', y0: FLOOR - (ph > 2 ? 200 : 160), y1: FLOOR + 40, fuse: 1.3, active: .6, dmg: 17 * G.dmgScale(), color: '#ff6a2a', src: 'slag' }); sfx('roar'); if (!b.slagTold) { b.slagTold = true; UC.Run?.toast('Molten slag is rising. Get up high!'); } } break;
+    case 'abbot:sparks': a.dur = 2.0; for (const [k, at] of [['a', .4], ['b', 1.0]]) if (once(a, k, at)) { const n = ph > 1 ? 14 : 10; for (let i = 0; i < n; i++) bossShoot(b, -Math.PI / 2 + rand(-1.25, 1.25), rand(260, 420), 11, { r: 6, kind: 'fire', grav: 420, life: 5 }); sfx('explode', { x: b.x }); b.jaw = 1; addShake(3); } break;
+    case 'abbot:crucible': a.dur = 3.0; a.acc = (a.acc || 0) + dt; while (a.acc > .12 && a.t > .4 && a.t < 2.8) { a.acc -= .12; b.spin = (b.spin || 0) + .17; for (let i = 0; i < 5; i++) bossShoot(b, b.spin + i / 5 * TAU, 180, 11, { r: 6, kind: 'fire' }); if (ph > 2) bossShoot(b, -b.spin * 1.5, 150, 11, { r: 6, kind: 'fire' }); } break;
     default: a.dur = 0.1;
   }
-  if (a.t >= a.dur) { b.cur = null; b.rest = id === 'saint' ? .7 : 1.0; b.jaw = 0; }
+  if (a.t >= a.dur) { b.cur = null; b.rest = id === 'saint' || id === 'abbot' ? .75 : 1.0; b.jaw = 0; b.raise = 0; b.pends = null; b.mirror = 0; b.wings = 0; b.blink = null; b.tele = 0; }
 }
 function updateRival(b, dt) {
   const p = G.player, anchors = G.room.anchors;
@@ -639,6 +717,9 @@ function updateRoom(dt) {
   }
   for (const pad of room.pads) pad.squish = Math.max(0, (pad.squish || 0) - dt);
   if (room.mod === 'windswept') { room.windT = (room.windT || 0) - dt; if (room.windT <= 0) { room.windT = rand(3, 5); room.wind = (Math.random() < .5 ? -1 : 1) * rand(260, 380); } }
+  // Reinforcements arrive once the first group is nearly gone.
+  const w = G.pendingWave;
+  if (w && !G.cleared && G.roomTime > 2) { const live = G.enemies.filter(e => !e.dead && !e.isBoss && e.kind !== 'quarry').length; if (live <= w.at) { G.pendingWave = null; w.fire(); } }
 }
 function step(dt) {
   G.roomTime += dt; G.run.time += dt;

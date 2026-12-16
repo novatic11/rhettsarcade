@@ -267,5 +267,12 @@
     "mode": "bundled",
     "source": "C:/Users/rhett/Documents/Codex/Rhetts Arcade for Claude/public/games/rustbound-2-helios",
     "collection": "junkyard"
+  },
+  {
+    "id": "the-undercroft-2",
+    "title": "The Undercroft II",
+    "mode": "bundled",
+    "source": "public/games/the-undercroft-2",
+    "originalSource": "Playtest build playtest/games/the-undercroft-2"
   }
 ]

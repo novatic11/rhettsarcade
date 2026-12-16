@@ -3,7 +3,7 @@
 (() => {
 const UC = window.UC = window.UC || {};
 UC.W = 1280; UC.H = 720; UC.FLOOR = 648; UC.LEFT = 44; UC.RIGHT = 1236; UC.TOP = 58;
-UC.VERSION = 'Playtest 0.1';
+UC.VERSION = 'Version 1.0';
 
 UC.clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 UC.lerp = (a, b, t) => a + (b - a) * t;
@@ -166,6 +166,7 @@ UC.ENEMIES = {
   imp: { name: 'Cinder Imp', ai: 'flyer', body: 'imp', r: 15, hp: 28, speed: 1.6, biomes: ['ember'], depth: 1, atk: { p: 'burst', count: 3, speed: 300, dmg: 9, warn: .7, cd: 2.6 }, pal: ['#ff8a4a', '#c83a2a', '#6a1414'], eye: '#fff2a0', desc: 'Fast and twitchy. Fires three-shot bursts.' },
   golem: { name: 'Magma Golem', ai: 'golem', body: 'golem', r: 28, hp: 120, speed: 32, biomes: ['ember'], depth: 2, atk: { p: 'slam', dmg: 16, warn: 1.0, cd: 4 }, pal: ['#8a4a3a', '#5a2a22', '#2a1210'], eye: '#ffb030', desc: 'Slams the ground and sends shockwaves along the floor. Stay in the air.' },
   flamecenser: { name: 'Flame Censer', ai: 'flyer', body: 'bell', r: 19, hp: 50, speed: .4, biomes: ['ember'], depth: 3, atk: { p: 'spiral', count: 8, speed: 190, dmg: 10, warn: .8, cd: 3.2 }, pal: ['#ffb050', '#c0602a', '#5a2a10'], eye: '#ffffff', desc: 'Swings out turning rings of fire.' },
+  quarry: { name: 'Gilded Quarry', ai: 'quarry', body: 'orb', r: 15, hp: 70, speed: 1, biomes: [], depth: 99, atk: { p: 'aimed', count: 1, speed: 0, dmg: 0, warn: 99, cd: 99 }, pal: ['#ffd84a', '#d89a20', '#7a5010'], eye: '#ffffff', desc: 'A golden thief stuffed with scraps. It flees and escapes if you’re too slow.' },
   salamander: { name: 'Salamander', ai: 'diver', body: 'eel', r: 16, hp: 40, speed: 1, biomes: ['ember', 'drowned'], depth: 3, atk: { p: 'dive', speed: 920, dmg: 14, warn: .8, cd: 3.2 }, pal: ['#ffb070', '#e0502a', '#7a1c10'], eye: '#ffffff', desc: 'Telegraphs a line, then dives along it.' }
 };
 UC.BOSSES = {
@@ -174,9 +175,22 @@ UC.BOSSES = {
   astrolabe: { id: 'astrolabe', name: 'The Astrolabe', title: 'Warden of the Brass Reliquary', biome: 'clockwork', hp: 2200, r: 56 },
   bloom: { id: 'bloom', name: 'The Mother Bloom', title: 'Warden of the Mycelium Nave', biome: 'mycelium', hp: 2200, r: 60 },
   saint: { id: 'saint', name: 'The Kiln Saint', title: 'Heart of the Undercroft', biome: 'ember', hp: 3600, r: 40 },
-  rival: { id: 'rival', name: 'The Blue Rival', title: 'An old friend from the first descent', biome: null, hp: 900, r: 17 }
+  digger: { id: 'digger', name: 'The Gravedigger', title: 'Warden of the Ossuary', biome: 'ossuary', hp: 1550, r: 60, desc: 'Walks the floor with a shovel. Slams send shockwaves, coffins land where you stand, and it burrows up beneath you.' },
+  siren: { id: 'siren', name: 'The Siren Abbess', title: 'Warden of the Drowned Chapel', biome: 'drowned', hp: 2050, r: 46, desc: 'Sings rings of bubbles with one gap in each, pulls you toward her, and calls down a rain of water.' },
+  carillon: { id: 'carillon', name: 'The Carillon', title: 'Warden of the Brass Reliquary', biome: 'clockwork', hp: 2250, r: 54, desc: 'A great bell hung from the vault. Its pendulum sweeps the room, its hammers strike in order, and every toll leaves a gap.' },
+  mothqueen: { id: 'mothqueen', name: 'The Moth Queen', title: 'Warden of the Mycelium Nave', biome: 'mycelium', hp: 2150, r: 44, desc: 'Shows where she will blink, then fires from there. Her wings cast crossing beams and a cloud of slow dust.' },
+  abbot: { id: 'abbot', name: 'The Forge Abbot', title: 'Heart of the Undercroft', biome: 'ember', hp: 3500, r: 46, desc: 'Drops anvils that send fire along the floor, brands the room with level beams, and floods it with molten slag.' },
+  rival: { id: 'rival', name: 'The Blue Rival', title: 'An old friend from the first descent', biome: null, hp: 900, r: 17, desc: 'Waits once in Act III. Beat the Rival for an extra weapon slot.' }
 };
+UC.BOSSES.choir.desc = 'A floating choir of skulls. Rings of shots, falling bone columns, and it calls the dead to fight for it.';
+UC.BOSSES.bishop.desc = 'Raises the tide, sends homing eels and geysers, and sinks to come up on the other side.';
+UC.BOSSES.astrolabe.desc = 'Spinning laser arms, bouncing gears and clock rings with a single gap.';
+UC.BOSSES.bloom.desc = 'Spirals of spores, roots under your feet, and a burst of petals when enraged.';
+UC.BOSSES.saint.desc = 'Fire along the floor, meteors, a burning halo and lances. It teleports between attacks.';
+// Each act's warden is drawn from its biome's pair, so the same biome can end with a different fight.
+UC.BIOME_WARDENS = { ossuary: ['choir', 'digger'], drowned: ['bishop', 'siren'], clockwork: ['astrolabe', 'carillon'], mycelium: ['bloom', 'mothqueen'], ember: ['saint', 'abbot'] };
 UC.BIOME_BOSS = { ossuary: 'choir', drowned: 'bishop', clockwork: 'astrolabe', mycelium: 'bloom', ember: 'saint' };
+UC.FINAL_WARDENS = ['saint', 'abbot'];
 
 // ---------------------------------------------------------------- Rooms
 UC.ROOM_TYPES = {
@@ -198,8 +212,29 @@ UC.MODIFIERS = [
   { id: 'crumbling', name: 'Crumbling', desc: 'Ledges fall shortly after you land on them.', minDepth: 4 },
   { id: 'windswept', name: 'Windswept', desc: 'A strong draft pushes everything sideways.', minDepth: 5 },
   { id: 'volatile', name: 'Volatile', desc: 'Enemies explode into shots when they die.', minDepth: 6 },
-  { id: 'hallowed', name: 'Hallowed', desc: 'Lanterns heal you a little each time you grab one.', minDepth: 2 }
+  { id: 'hallowed', name: 'Hallowed', desc: 'Lanterns heal you a little each time you grab one.', minDepth: 2 },
+  { id: 'frenzied', name: 'Frenzied', desc: 'Enemies attack much more often. Kills drop more scraps.', minDepth: 4 },
+  { id: 'sanctified', name: 'Sanctified', desc: 'Enemies you kill may drop a small heart.', minDepth: 2 },
+  { id: 'ironclad', name: 'Ironclad', desc: 'Every enemy carries a shield that must break first.', minDepth: 6 }
 ];
+// Combat rooms can roll a variant, so two fights in a row rarely play the same way.
+UC.ROOM_VARIANTS = {
+  waves: { name: 'Reinforcements', desc: 'More enemies arrive when the first group falls.', minDepth: 2 },
+  champion: { name: 'Champion', desc: 'A champion leads this fight. It leaves a gilded chest.', minDepth: 3 },
+  hunt: { name: 'Gilded Quarry', desc: 'A golden thief flees through the room. Catch it before it escapes.', minDepth: 2 }
+};
+// Omens: one run-wide twist chosen in the Narthex. Each has an upside and a price.
+UC.OMENS = [
+  { id: 'hoard', name: 'Omen of the Hoard', glyph: '⛁', desc: 'Every chest offers one more choice. Enemies have 20% more health.' },
+  { id: 'bloodmoon', name: 'Blood Moon', glyph: '◐', desc: 'An extra elite joins every fight. Elites drop a heart and twice the scraps.' },
+  { id: 'glass', name: 'Omen of Glass', glyph: '◇', desc: 'Deal 40% more damage. Take 40% more damage.', s: { dmg: .4, dmgTaken: .4 } },
+  { id: 'wanderers', name: 'Omen of Wanderers', glyph: '☗', desc: 'A stranger waits after the second and third fight of every act. Shop prices are 20% higher.', s: { discount: -.2 } },
+  { id: 'swift', name: 'Omen of the Swift', glyph: '➶', desc: '+1 flick and faster grapples. Enemies move and attack 15% faster.', s: { flicks: 1, zip: .25 } },
+  { id: 'chaos', name: 'Omen of Chaos', glyph: '✺', desc: 'Every fight has a room modifier. +40% scraps.', s: { scrap: .4 } },
+  { id: 'wardens', name: 'Omen of the Wardens', glyph: '☠', desc: 'Wardens have 30% more health. Each warden’s hoard lets you choose two.' },
+  { id: 'pauper', name: 'Pauper’s Vow', glyph: '⊘', desc: 'Lose all your scraps now. Every normal chest also offers a rare relic.' }
+];
+UC.OMEN = Object.fromEntries(UC.OMENS.map(o => [o.id, o]));
 
 UC.SHRINES = [
   { id: 'blood', name: 'Altar of Blood', text: 'Lose 20 max health. Gain a legendary relic.', ok: run => run.maxHp > 45 },
@@ -210,7 +245,7 @@ UC.SHRINES = [
   { id: 'dark', name: 'Candle of Shadows', text: 'Take Guttering Light. Gain 2 rare relics.', ok: () => true },
   { id: 'haunt', name: 'Bell of the Dead', text: 'Take Haunted. Your weapons deal +20% damage.', ok: () => true }
 ];
-UC.EVENTS = ['rival', 'gambler', 'ambush', 'statue', 'pilgrim', 'armory'];
+UC.EVENTS = ['rival', 'gambler', 'ambush', 'statue', 'pilgrim', 'armory', 'chalice', 'tomb'];
 
 UC.TIPS = [
   'Grazing an enemy shot, letting it pass very close without hitting you, gives you scraps and keeps the combo going.',
@@ -218,7 +253,9 @@ UC.TIPS = [
   'Weapons aim and fire by themselves. Your job is to keep moving.',
   'Picking up a weapon you already have upgrades it.',
   'Every third room leaves a premium chest. Save your scraps to open it.',
-  'Every act has four rooms and ends with a warden.',
+  'Every act has four rooms and ends with a warden. Each biome has two possible wardens.',
+  'Choose an omen in the Narthex to change how the whole run plays.',
+  'A Gilded Quarry runs away if you take too long. Catch it for a pile of scraps.',
   'Embers from every run can be spent in the Reliquary on the main menu.',
   'Red lines and circles are warnings. Get out of them before they fill in.',
   'Censers and blades that circle you also block enemy shots.'

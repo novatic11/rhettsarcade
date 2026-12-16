@@ -329,7 +329,101 @@ function drawBoss(ctx, b, t) {
     for (const s of [-1, 1]) gem(ctx, x + s * r * 1.2, y + r * .1, [[x + s * r * .6, y - r * .1], [x + s * r * 1.9, y - r * .6 + Math.sin(t * 3) * 6], [x + s * r * 1.7, y - r * .3 + Math.sin(t * 3) * 6], [x + s * r * .7, y + r * .4]], '#8a1830', o);
     gem(ctx, x, y - r * .55, ngon(x, y - r * .55, r * .55, 7, -Math.PI / 2), '#ffe08a', o);
     ctx.fillStyle = OUT; ctx.beginPath(); ctx.ellipse(x, y - r * .45, r * .32, r * .26, 0, 0, TAU); ctx.fill(); eye(ctx, x - 7, y - r * .48, 3, '#ffffff'); eye(ctx, x + 7, y - r * .48, 3, '#ffffff');
+  } else if (b.bossId === 'digger') drawDigger(ctx, b, t, o);
+  else if (b.bossId === 'siren') { if (b.mirror) { ctx.save(); ctx.globalAlpha *= .35; drawSiren(ctx, { ...b, x: 1280 - b.x }, t, o); ctx.restore(); } drawSiren(ctx, b, t, o); }
+  else if (b.bossId === 'carillon') drawCarillon(ctx, b, t, o);
+  else if (b.bossId === 'mothqueen') { if (b.blink) { ctx.save(); ctx.strokeStyle = alpha('#e6c0ff', .5 + .4 * Math.sin(t * 16)); ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 40; ctx.beginPath(); ctx.arc(b.blink.x, b.blink.y, r * 1.3, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha *= .3; drawMoth(ctx, { ...b, x: b.blink.x, y: b.blink.y }, t, o); ctx.restore(); } drawMoth(ctx, b, t, o); }
+  else if (b.bossId === 'abbot') drawAbbot(ctx, b, t, o);
+}
+function drawDigger(ctx, b, t, o) {
+  const x = b.x, y = b.y, r = b.r, f = b.face || -1, raise = b.raise || 0;
+  // Shovel behind the body when resting, swung overhead when it slams.
+  const a0 = 1.22 + (-2.07 - 1.22) * raise, ang = f > 0 ? a0 : Math.PI - a0, hx = x + f * r * .72, hy = y + r * .02, ca = Math.cos(ang), sa = Math.sin(ang), ex = hx + ca * r * 1.5, ey = hy + sa * r * 1.5, px = -sa, py = ca;
+  ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(hx - ca * r * .35, hy - sa * r * .35); ctx.lineTo(ex, ey); ctx.stroke(); ctx.strokeStyle = '#8a5a30'; ctx.lineWidth = 5; ctx.stroke(); ctx.lineCap = 'butt';
+  gem(ctx, ex + ca * 20, ey + sa * 20, [[ex + px * 15, ey + py * 15], [ex + ca * 34 + px * 13, ey + sa * 34 + py * 13], [ex + ca * 44, ey + sa * 44], [ex + ca * 34 - px * 13, ey + sa * 34 - py * 13], [ex - px * 15, ey - py * 15]], '#a8b0b0', o);
+  // Robe, apron and hood.
+  gem(ctx, x, y + r * .55, [[x - r * .9, y + r * 1.25], [x - r * .72, y - r * .2], [x + r * .72, y - r * .2], [x + r * .9, y + r * 1.25]], '#4a4038', o);
+  gem(ctx, x, y + r * .55, [[x - r * .42, y + r * 1.15], [x - r * .36, y], [x + r * .36, y], [x + r * .42, y + r * 1.15]], '#7a5a3a', { ...o, lw: 3 });
+  ctx.strokeStyle = OUT; ctx.lineWidth = 2; for (const k of [.35, .7]) { ctx.beginPath(); ctx.moveTo(x - r * .38, y + r * k); ctx.lineTo(x + r * .38, y + r * k); ctx.stroke(); }
+  gem(ctx, x, y - r * .45, [[x - r * 1.02, y - r * .02], [x - r * .78, y - r * .72], [x, y - r * 1.38], [x + r * .78, y - r * .72], [x + r * 1.02, y - r * .02]], '#3a322c', o);
+  ctx.fillStyle = OUT; ctx.beginPath(); ctx.ellipse(x + f * r * .08, y - r * .62, r * .38, r * .42, 0, 0, TAU); ctx.fill();
+  const sx = x + f * r * .1, sy = y - r * .74, s = r * .26; skullAt(ctx, sx, sy, s, '#e8dcc0'); eye(ctx, sx - s * .38, sy + s * .1, 3, '#ff8a3a'); eye(ctx, sx + s * .38, sy + s * .1, 3, '#ff8a3a');
+  // Belt lantern and the hand on the shovel.
+  const lx = x - f * r * .55, ly = y + r * .32; drawGlow(ctx, lx, ly, 44, '#ffb050', .7); gem(ctx, lx, ly, ngon(lx, ly, 9, 6, Math.PI / 6), '#ffd27a', { lw: 2 });
+  ctx.fillStyle = '#d8ccb0'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(hx, hy, 8, 0, TAU); ctx.fill(); ctx.stroke();
+}
+function drawSiren(ctx, b, t, o) {
+  const x = b.x, y = b.y, r = b.r, sw = Math.sin(t * 1.6);
+  // Tail and fins.
+  let tx = x, ty = y + r * .7; const segs = 4;
+  for (let i = 0; i < segs; i++) { const w = r * (.55 - i * .1), nx = x + Math.sin(t * 1.6 + i * .7) * (8 + i * 7), ny = ty + r * .42; gem(ctx, (tx + nx) / 2, (ty + ny) / 2, [[tx - w, ty], [tx + w, ty], [nx + w * .8, ny], [nx - w * .8, ny]], i % 2 ? '#2a7a80' : '#3f9a9a', { ...o, lw: 3 }); tx = nx; ty = ny; }
+  for (const s of [-1, 1]) gem(ctx, tx + s * 14, ty + 10, [[tx, ty - 4], [tx + s * r * .7, ty + r * .2 + sw * 4], [tx + s * r * .45, ty + r * .55], [tx, ty + 8]], '#86e3d4', { ...o, lw: 2.5 });
+  // Robe and veil.
+  gem(ctx, x, y + r * .25, [[x - r * .75, y + r * .85], [x - r * .5, y - r * .25], [x + r * .5, y - r * .25], [x + r * .75, y + r * .85]], '#1d6f7a', o);
+  gem(ctx, x, y - r * .5, [[x - r * .78, y + r * .3], [x - r * .62, y - r * .7], [x, y - r * 1.2], [x + r * .62, y - r * .7], [x + r * .78, y + r * .3], [x + r * .4, y - r * .1], [x - r * .4, y - r * .1]], '#e8f0e8', o);
+  ctx.strokeStyle = '#9ccfc0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - r * .48, r * .48, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  ctx.fillStyle = '#cfe8e0'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, y - r * .45, r * .32, r * .38, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  eye(ctx, x - r * .13, y - r * .52, 3.2, '#bff8ff'); eye(ctx, x + r * .13, y - r * .52, 3.2, '#bff8ff');
+  const m = .25 + (b.jaw || 0) * .75 + (b.tele || 0) * .5 * (.6 + .4 * Math.sin(t * 14)); ctx.fillStyle = OUT; ctx.beginPath(); ctx.ellipse(x, y - r * .27, r * .08, r * .1 * m, 0, 0, TAU); ctx.fill();
+  // Hands holding a glowing shell.
+  for (const s of [-1, 1]) { ctx.fillStyle = '#cfe8e0'; ctx.beginPath(); ctx.arc(x + s * r * .2, y + r * .2, 6, 0, TAU); ctx.fill(); ctx.stroke(); }
+  drawGlow(ctx, x, y + r * .12, 40, '#8ff0e0', .8); gem(ctx, x, y + r * .12, ngon(x, y + r * .12, 9, 5, -Math.PI / 2), '#f4fff8', { lw: 2 });
+  // Circling bubbles, and song rings while she sings.
+  for (let i = 0; i < 5; i++) { const a = t * .9 + i / 5 * TAU, bx = x + Math.cos(a) * r * 1.35, by = y + Math.sin(a) * r * .6; ctx.strokeStyle = alpha('#bff8ec', .8); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by, 5 + (i % 2) * 2, 0, TAU); ctx.stroke(); }
+  if (b.tele) for (let i = 0; i < 3; i++) { const k = (t * 1.4 + i / 3) % 1; ctx.strokeStyle = alpha('#9ff0e0', .55 * (1 - k)); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - r * .3, r * (.8 + k * 2.4), 0, TAU); ctx.stroke(); }
+}
+function drawCarillon(ctx, b, t, o) {
+  const x = b.x, y = b.y, r = b.r, TOPY = 58;
+  // Chains to the vault.
+  for (const s of [-1, 1]) { ctx.strokeStyle = OUT; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x + s * r * .35, TOPY); ctx.lineTo(x + s * r * .25, y - r * 1.05); ctx.stroke(); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.setLineDash([7, 4]); ctx.stroke(); ctx.setLineDash([]); }
+  // Pendulum rods and bobs.
+  for (const pa of b.pends || []) { const ex = x + Math.cos(pa) * 480, ey = y + Math.sin(pa) * 480; ctx.strokeStyle = OUT; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.strokeStyle = '#b08040'; ctx.lineWidth = 3; ctx.stroke(); drawGlow(ctx, ex, ey, 60, '#ffcf5a', .6); gem(ctx, ex, ey, ngon(ex, ey, 24, 8, t * 2), '#e0b052', o); eye(ctx, ex, ey, 5, '#ff6a3a'); }
+  ctx.save(); ctx.translate(x, y); ctx.rotate((b.ring || 0) * Math.sin(t * 14) * .14);
+  // The bell.
+  gem(ctx, 0, 0, [[-r * .35, -r * 1.05], [r * .35, -r * 1.05], [r * .6, -r * .55], [r * .72, r * .2], [r * 1.05, r * .75], [-r * 1.05, r * .75], [-r * .72, r * .2], [-r * .6, -r * .55]], '#d8a040', o);
+  ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 4; for (const k of [-.55, .35]) { ctx.beginPath(); ctx.moveTo(-r * (k < 0 ? .62 : .78), r * k); ctx.lineTo(r * (k < 0 ? .62 : .78), r * k); ctx.stroke(); }
+  ctx.fillStyle = OUT; ctx.beginPath(); ctx.ellipse(0, r * .75, r * 1.0, r * .18, 0, 0, TAU); ctx.fill();
+  const cl = (b.ring || 0) * Math.sin(t * 14) * r * .4; ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, r * .2); ctx.lineTo(cl, r * .78); ctx.stroke(); gem(ctx, cl, r * .85, ngon(cl, r * .85, 10, 6), '#a07a34', { lw: 2.5 });
+  // Clock face with a single eye.
+  ctx.fillStyle = '#f4e2b0'; ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -r * .15, r * .34, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = OUT; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; ctx.fillRect(Math.cos(a) * r * .27 - 1.5, -r * .15 + Math.sin(a) * r * .27 - 1.5, 3, 3); }
+  ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -r * .15); ctx.lineTo(Math.cos(t * .8) * r * .2, -r * .15 + Math.sin(t * .8) * r * .2); ctx.stroke();
+  ctx.restore();
+  eye(ctx, x, y - r * .15, 6, (b.tele || 0) > .1 || b.ring > .3 ? '#ff4a3a' : '#ffb04a');
+}
+function drawMoth(ctx, b, t, o) {
+  const x = b.x, y = b.y, r = b.r, flap = b.wings ? 1 : .72 + .28 * Math.sin(t * 7);
+  for (const s of [-1, 1]) {
+    gem(ctx, x + s * r * .9, y - r * .5, [[x + s * 4, y - 6], [x + s * r * 1.9, y - r * 1.35 * flap], [x + s * r * 2.15, y - r * .25], [x + s * r * .6, y + r * .1]], '#b07ae0', o);
+    gem(ctx, x + s * r * .7, y + r * .45, [[x + s * 4, y + 6], [x + s * r * 1.45, y + r * .45], [x + s * r * 1.05, y + r * 1.3 * flap], [x + s * r * .25, y + r * .65]], '#7a4ab0', o);
+    const ex = x + s * r * 1.35, ey = y - r * .55 * flap; ctx.fillStyle = '#ffe08a'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, ey, r * .2, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = OUT; ctx.beginPath(); ctx.arc(ex, ey, r * .08, 0, TAU); ctx.fill();
   }
+  if (b.wings) drawGlow(ctx, x, y, r * 3, '#d8a0ff', .35);
+  gem(ctx, x, y + r * .35, ngon(x, y + r * .35, r * .32, 7, Math.PI / 2, .8, 1.5), '#e8d8f0', o);
+  gem(ctx, x, y - r * .25, ngon(x, y - r * .25, r * .36, 8, 0), '#f4ecff', o);
+  for (const s of [-1, 1]) { ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + s * 5, y - r * .55); ctx.quadraticCurveTo(x + s * r * .4, y - r * 1.4, x + s * r * .8, y - r * 1.25); ctx.stroke(); for (let k = 1; k < 5; k++) { const qx = x + s * (5 + k * r * .16), qy = y - r * (.6 + k * .16); ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(qx + s * 6, qy - 7); ctx.stroke(); } }
+  for (let i = -1; i <= 1; i++) { ctx.fillStyle = '#ffd27a'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + i * 9 - 4, y - r * .55); ctx.lineTo(x + i * 9, y - r * .8 - (i ? 0 : 6)); ctx.lineTo(x + i * 9 + 4, y - r * .55); ctx.fill(); ctx.stroke(); }
+  eye(ctx, x - r * .15, y - r * .25, 4.5, '#ffffff'); eye(ctx, x + r * .15, y - r * .25, 4.5, '#ffffff');
+}
+function drawAbbot(ctx, b, t, o) {
+  const x = b.x, y = b.y, r = b.r, f = b.face || -1, raise = b.raise || 0;
+  for (let i = 0; i < 6; i++) { const k = (t * .6 + i / 6) % 1, ex = x + Math.sin(i * 2.3 + t) * r * .8, ey = y + r * 1.4 - k * r * 2.6; drawGlow(ctx, ex, ey, 10, '#ffb040', .8 * (1 - k)); }
+  drawGlow(ctx, x, y, r * 3, '#ff6a2a', .35);
+  // Robe trailing into embers.
+  gem(ctx, x, y + r * .4, [[x - r * .55, y - r * .2], [x + r * .55, y - r * .2], [x + r * .9, y + r * 1.1], [x + r * .3, y + r * 1.45], [x, y + r * 1.2], [x - r * .3, y + r * 1.45], [x - r * .9, y + r * 1.1]], '#5a1a14', o);
+  gem(ctx, x, y + r * .4, [[x - r * .22, y - r * .1], [x + r * .22, y - r * .1], [x + r * .25, y + r * 1.1], [x - r * .25, y + r * 1.1]], '#2a1a18', { ...o, lw: 2.5 });
+  drawGlow(ctx, x, y + r * .25, 30, '#ffb040', .9); gem(ctx, x, y + r * .25, ngon(x, y + r * .25, 8, 4, 0), '#ffe08a', { lw: 2 });
+  // Hammer, lifted to drop the anvils.
+  const hx = x + f * r * .7, hy = y + r * .1 - raise * r * .9, hy2 = hy - r * 1.1, hd = f * r * .1;
+  ctx.strokeStyle = OUT; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy + r * .2); ctx.lineTo(hx + hd, hy2); ctx.stroke(); ctx.strokeStyle = '#6a4a30'; ctx.lineWidth = 5; ctx.stroke(); ctx.lineCap = 'butt';
+  gem(ctx, hx + hd, hy2, [[hx + hd - r * .38, hy2 - r * .2], [hx + hd + r * .38, hy2 - r * .2], [hx + hd + r * .42, hy2 + r * .18], [hx + hd - r * .42, hy2 + r * .18]], '#5a5a64', o);
+  ctx.fillStyle = '#3a2a24'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(hx, hy, 8, 0, TAU); ctx.fill(); ctx.stroke();
+  // Hood, iron mask and mitre.
+  gem(ctx, x, y - r * .45, [[x - r * .62, y - r * .05], [x - r * .5, y - r * .8], [x + r * .5, y - r * .8], [x + r * .62, y - r * .05]], '#3a1410', o);
+  gem(ctx, x, y - r * .45, ngon(x, y - r * .45, r * .34, 6, Math.PI / 2, .9, 1.1), '#6a6a72', o);
+  ctx.fillStyle = OUT; ctx.fillRect(x - r * .24, y - r * .52, r * .48, 5); drawGlow(ctx, x, y - r * .5, 30, '#ffb040', .9); ctx.fillStyle = '#ffd27a'; ctx.fillRect(x - r * .2, y - r * .51, r * .4, 2.5);
+  gem(ctx, x, y - r * 1.05, [[x - r * .4, y - r * .75], [x - r * .32, y - r * 1.25], [x, y - r * 1.5], [x + r * .32, y - r * 1.25], [x + r * .4, y - r * .75]], '#3a3a42', o);
+  ctx.strokeStyle = '#ffb040'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y - r * .8); ctx.lineTo(x, y - r * 1.4); ctx.moveTo(x - r * .15, y - r * 1.15); ctx.lineTo(x + r * .15, y - r * 1.15); ctx.stroke();
 }
 
 // ------------------------------------------------------------ Props

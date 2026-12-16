@@ -39,6 +39,11 @@ export function gameRecord(id,storage){
   if(id==='laserline')return {label:'Circuits cleared',value:Math.min(6,n(prototype.cleared))+' / 6',extra:'Best score '+n(prototype.best).toLocaleString()};
   return {label:id==='midnight-kitchen'?'Best shift earnings':'Best score',value:n(prototype.best).toLocaleString(),extra:''};
  }
+ if(id==='the-undercroft-2'){
+  const save=readJSON(storage,'undercroft2-save-v1');
+  if(!save||!save.runs)return null;
+  return {label:'Deepest floor',value:n(save.best).toLocaleString(),extra:n(save.wins)+' victories'};
+ }
  if(id==='guanlong-rush'){
   const best=storage.getItem('guanlongBest'),closet=readJSON(storage,'guanlongCloset');
   if(best===null&&!closet)return null;

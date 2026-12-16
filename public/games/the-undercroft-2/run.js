@@ -17,7 +17,7 @@ function genRoom(node) {
   const slots = [170, 340, 510, 680, 850, 1030];
   const addPlat = (x, y, w) => { x = clamp(Math.round(x), LEFT + 20, RIGHT - 20 - w); y = Math.round(y); if (room.platforms.some(p => x < p.x + p.w + 30 && x + w > p.x - 30 && Math.abs(p.y - y) < 70)) return; room.platforms.push({ x, y, w, crumbly: false }); };
   if (style === 'boss') {
-    if (node.type === 'boss' && UC.BIOME_BOSS[biomeId] === 'bloom') { addPlat(190, 470, 170); addPlat(920, 470, 170); addPlat(330, 320, 130); addPlat(820, 320, 130); }
+    if (node.type === 'boss' && G.warden() === 'bloom') { addPlat(190, 470, 170); addPlat(920, 470, 170); addPlat(330, 320, 130); addPlat(820, 320, 130); }
     else { addPlat(170, 500, 170); addPlat(940, 500, 170); addPlat(420, 380, 150); addPlat(710, 380, 150); if (room.water) addPlat(555, 540, 170); }
   } else {
     const cols = R.shuffle(slots).slice(0, room.water ? 5 : style === 'towers' ? R.int(2, 3) : R.int(2, 5)).sort((a, b) => a - b), rev = R.chance(.5);
@@ -51,7 +51,10 @@ function genRoom(node) {
   }
   if (biomeId === 'mycelium' && !room.water && R.chance(.65)) for (let i = 0; i < 2; i++) room.pads.push({ x: R.range(300, RIGHT - 120), w: 64 });
   // Modifier.
-  if ((node.type === 'combat' || node.type === 'elite') && D >= 2 && R.chance(Math.min(.5, .18 + D * .02))) { const opts = UC.MODIFIERS.filter(m => D >= m.minDepth); if (opts.length) room.mod = R.pick(opts).id; }
+  const chaos = run.omen === 'chaos';
+  if ((node.type === 'combat' || node.type === 'elite') && (chaos || (D >= 2 && R.chance(Math.min(.5, .18 + D * .02))))) { const opts = UC.MODIFIERS.filter(m => D >= m.minDepth || (chaos && m.minDepth <= 4)); if (opts.length) room.mod = R.pick(opts).id; }
+  // Room variant: reinforcements, a champion, or a fleeing quarry. Never in the first room of a run.
+  if (node.type === 'combat' && D >= 2 && R.chance(Math.min(.55, .3 + D * .015))) { const opts = Object.keys(UC.ROOM_VARIANTS).filter(k => D >= UC.ROOM_VARIANTS[k].minDepth); if (opts.length) room.variant = R.pick(opts); }
   if (room.mod === 'crumbling') for (const p of room.platforms) if (p.x > LEFT + 40) p.crumbly = true;
   if (room.mod === 'windswept') { room.wind = 300; room.windT = 0; }
   room.bg = UC.Art.buildBackground(room);
@@ -63,7 +66,11 @@ function spawnFight(room, R, opts = {}) {
   let count = clamp(5 + Math.floor(D * .5), 5, 14) + (run.s.extraEnemies || 0), hpMult = 1, elites = 0;
   if (node.type === 'elite' || opts.elite) { elites = D >= 8 ? 2 : 1; count = Math.max(2, count - 2); }
   else if (D >= 3 && R.chance(Math.min(.6, .15 + D * .03))) { elites = D >= 12 ? 2 : 1; count = Math.max(3, count - 1); }
+  if (run.omen === 'bloodmoon') { elites++; count = Math.max(3, count - 1); }
   if (room.mod === 'swarm') { count = Math.round(count * 1.6); hpMult = .55; }
+  const variant = opts.elite ? null : room.variant;
+  if (variant === 'champion') { elites = Math.max(0, elites - 1); count = Math.max(3, count - 2); }
+  if (variant === 'waves') count = Math.round(count * 1.35);
   const maxDepth = act === 1 ? Math.max(1, node.floor) : node.floor + 2 + act;
   const pool = Object.entries(UC.ENEMIES).filter(([, d]) => d.biomes.includes(biome) && d.depth <= maxDepth).map(([k]) => k);
   const specific = pool.filter(k => UC.ENEMIES[k].biomes.length < 5);
@@ -88,12 +95,22 @@ function spawnFight(room, R, opts = {}) {
     }
     return null;
   };
-  for (let i = 0; i < elites; i++) place(R.pick(pool.filter(k => UC.ENEMIES[k].hp >= 30)) || 'wisp', true);
-  for (let i = 0; i < count; i++) { const k = specific.length && R.chance(.6) ? R.pick(specific) : R.pick(pool); place(k, false); }
+  const strong = pool.filter(k => UC.ENEMIES[k].hp >= 30);
+  for (let i = 0; i < elites; i++) place(R.pick(strong) || 'wisp', true);
+  if (variant === 'champion') {
+    // The biggest enemy this biome has to offer, with two traits.
+    const kind = strong.slice().sort((a, b) => UC.ENEMIES[b].hp - UC.ENEMIES[a].hp)[0] || 'wisp', c = place(kind, true);
+    if (c) { const traits = R.shuffle(['hasted', 'armored', 'volatile', 'shielded']); c.champion = true; c.trait = traits[0]; c.trait2 = traits[1]; c.r *= 1.2; c.max = c.hp = c.max * 2.2; if (c.trait === 'shielded' || c.trait2 === 'shielded') c.shieldMax = c.shieldHp = c.max * .3; if (c.platform) c.y = c.platform.y - c.r; else if (['walker', 'golem', 'shield'].includes(c.def.ai)) c.y = FLOOR - c.r; }
+  }
+  if (variant === 'hunt') G.spawnEnemy('quarry', R.range(800, RIGHT - 100), R.range(TOP + 120, 320), {});
+  const first = variant === 'waves' ? Math.ceil(count * .55) : count;
+  const placeSome = n => { for (let i = 0; i < n; i++) { const k = specific.length && R.chance(.6) ? R.pick(specific) : R.pick(pool); place(k, false); } };
+  placeSome(first);
+  if (variant === 'waves' && count > first) G.pendingWave = { at: 1, fire: () => { used.length = 0; placeSome(count - first); sfx('roar'); toast('Reinforcements!'); G.audio.setIntensity(1); } };
 }
 
 // ------------------------------------------------------------ Entering rooms
-function resetWorld() { Object.assign(G, { enemies: [], pb: [], eb: [], hazards: [], pickups: [], particles: [], shards: [], rings: [], bolts: [], texts: [], chests: [], doors: [], props: [], cleared: false, roomTime: 0, bossIntro: 0, hitstop: 0, slow: 0, shake: 0, chestNag: false, rivalFight: false, ambushFight: false }); }
+function resetWorld() { Object.assign(G, { enemies: [], pb: [], eb: [], hazards: [], pickups: [], particles: [], shards: [], rings: [], bolts: [], texts: [], chests: [], doors: [], props: [], cleared: false, roomTime: 0, bossIntro: 0, hitstop: 0, slow: 0, shake: 0, chestNag: false, rivalFight: false, ambushFight: false, pendingWave: null }); }
 function enterNode(node, opts = {}) {
   const run = G.run, prevAct = run.node?.act, prevType = run.node?.type;
   run.node = node; UC.Core.computeStats(); if (node.type !== 'entry') tutorialStep = 0;
@@ -105,8 +122,8 @@ function enterNode(node, opts = {}) {
   let song = biome.music, intensity = 1;
   if (type === 'combat' || type === 'elite') spawnFight(room, R);
   else if (type === 'boss') {
-    const id = UC.BIOME_BOSS[room.biome], b = G.makeBoss(id); G.bossIntro = 2.6; b.intro = true;
-    song = id === 'saint' ? 'finale' : 'boss';
+    const id = G.warden(), b = G.makeBoss(id); G.bossIntro = 2.6; b.intro = true;
+    song = UC.FINAL_WARDENS.includes(id) ? 'finale' : 'boss';
     setTimeout(() => { if (G.room === room) { sfx('roar'); UC.FX.addShake(12); } }, 600);
   } else if (type === 'rival') {
     G.rivalFight = true; const b = G.makeBoss('rival'); b.intro = true; G.bossIntro = 1.6; song = 'rival';
@@ -122,16 +139,27 @@ function enterNode(node, opts = {}) {
   G.audio.play(song); G.audio.setIntensity(intensity);
   // Titles.
   const actStart = node.floor === 1 && (prevType === 'entry' || prevAct !== node.act || opts.resume);
-  const tname = type === 'boss' ? UC.BOSSES[UC.BIOME_BOSS[room.biome]].name : type === 'entry' ? 'The Narthex' : UC.ROOM_TYPES[type].name;
+  const tname = type === 'boss' ? UC.BOSSES[G.warden()].name : type === 'entry' ? 'The Narthex' : room.variant ? UC.ROOM_VARIANTS[room.variant].name : UC.ROOM_TYPES[type].name;
   if (actStart && type !== 'entry') actCard(node.act, room.biome);
   else banner(type === 'entry' ? 'The Narthex' : `${biome.name}`, type === 'entry' ? biome.sub : `Floor ${node.floor} of 5 · ${tname}${room.mod ? ' · ' + UC.MODIFIERS.find(m => m.id === room.mod).name : ''}`);
-  if (room.mod) setTimeout(() => toast(UC.MODIFIERS.find(m => m.id === room.mod).desc), actStart ? 2600 : 900);
+  const notes = [room.variant && UC.ROOM_VARIANTS[room.variant].desc, room.mod && UC.MODIFIERS.find(m => m.id === room.mod).desc].filter(Boolean);
+  notes.forEach((n, i) => setTimeout(() => { if (G.room === room) toast(n); }, (actStart ? 2600 : 900) + i * 3300));
+  if (type === 'entry' && !run.omenChosen && !opts.resume) setTimeout(() => { if (G.room === room && !G.panel) omenPanel(); }, 1300);
   if (type === 'boss') setTimeout(() => bossTitle(G.enemies.find(e => e.isBoss)), actStart ? 2400 : 200);
   G.saveRun(); G.saveMeta();
   updateHud(true);
 }
-function eventProp(R) { const run = G.run, pool = UC.EVENTS.filter(e => e !== 'rival' || (run.node.act >= 2 && !run.metRival)), ev = R.pick(pool); return { rival: 'pilgrim', gambler: 'idol', ambush: 'vault', statue: 'statue', pilgrim: 'pilgrim', armory: 'armory' }[ev] + ':' + ev; }
-function propLabel(kind) { const k = kind.split(':')[0]; return { merchant: 'Click to trade', shrine: 'Click to pray', campfire: 'Click to rest', idol: 'Click the idol', vault: 'Click the reliquary', statue: 'Click the statue', pilgrim: 'Click the stranger', armory: 'Click the armory' }[k] || 'Click to interact'; }
+function eventProp(R, noRival) { const run = G.run, pool = UC.EVENTS.filter(e => e !== 'rival' || (!noRival && run.node.act >= 2 && !run.metRival)), ev = R.pick(pool); return { rival: 'pilgrim', gambler: 'idol', ambush: 'vault', statue: 'statue', pilgrim: 'pilgrim', armory: 'armory', chalice: 'idol', tomb: 'vault' }[ev] + ':' + ev; }
+// Omens: offered once, in the Narthex, at the start of a run.
+function omenPanel() {
+  const run = G.run, R = UC.R(UC.mulberry(UC.hash(run.seed, 'omens'))), offers = R.shuffle(UC.OMENS).slice(0, 3);
+  openPanel('event', `<div class="panel-eyebrow">THREE OMENS FLICKER IN THE NARTHEX</div><h2>Choose how this descent will go.</h2><p class="panel-sub">An omen lasts the whole run. Each one has a gift and a price.</p><div class="choices">${offers.map((o, i) => `<button class="choice" data-i="${i}"><strong>${o.glyph} ${esc(o.name)}</strong><span>${esc(o.desc)}</span></button>`).join('')}<button class="choice" data-i="-1"><strong>✦ No omen</strong><span>Descend as you are.</span></button></div>`, el => el.querySelectorAll('.choice').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; closePanel(); run.omenChosen = true;
+    if (i >= 0) { const o = offers[i]; run.omen = o.id; if (o.id === 'pauper') run.scraps = 0; UC.Core.computeStats(); G.player.flicks = run.s.flicks; sfx('relic'); toast(`${o.name}: ${o.desc}`); } else sfx('click');
+    G.saveRun(); updateHud(true);
+  }));
+}
+function propLabel(kind) { const [k, ev] = kind.split(':'); if (ev === 'chalice') return 'Click the chalice'; if (ev === 'tomb') return 'Click the tomb'; return { merchant: 'Click to trade', shrine: 'Click to pray', campfire: 'Click to rest', idol: 'Click the idol', vault: 'Click the reliquary', statue: 'Click the statue', pilgrim: 'Click the stranger', armory: 'Click the armory' }[k] || 'Click to interact'; }
 function premiumCost() { return Math.round((70 + G.depth() * 9) * (1 - (G.run.s.discount || 0))); }
 function makeChest(kind, x) { const c = { kind, x, y: FLOOR, opened: false, ready: true, drop: -260, vy: 0, label: kind === 'boss' ? 'Claim the warden’s reliquary' : kind === 'elite' || kind === 'rival' ? 'Open the gilded chest' : 'Click to open' }; if (kind === 'premium') { c.cost = premiumCost(); c.label = `Premium chest · ¤ ${c.cost}`; } return c; }
 
@@ -188,14 +216,20 @@ function checkClear() {
   const lastX = clamp(G.lastKillX ?? 640, LEFT + 120, RIGHT - 120);
   let kind = node.type === 'boss' ? 'boss' : node.type === 'elite' ? 'elite' : 'normal';
   if (G.rivalFight) { kind = 'rival'; G.rivalFight = false; run.metRival = true; G.audio.play(UC.BIOMES[G.room.biome].music); }
-  if (G.ambushFight) { kind = 'elite'; G.ambushFight = false; }
+  if (G.ambushFight) { kind = 'elite'; G.ambushFight = false; G.room.ambush = true; }
+  if (G.room.variant === 'champion' && kind === 'normal') kind = 'elite';
   const chestX = node.type === 'boss' ? 640 : lastX;
   // Every third room also leaves a premium chest, opened with scraps, as in the first Undercroft.
   const premium = kind === 'normal' && G.depth() % 3 === 0, premX = chestX > 640 ? chestX - 190 : chestX + 190;
   // The last room before each warden also brings a small merchant selling premium goods at low prices.
   const preBoss = node.type === 'combat' && node.floor === 4, taken = [chestX, ...(premium ? [premX] : [])];
-  const shopX = [230, 450, 640, 830, 1050].reduce((best, x) => Math.min(...taken.map(t => Math.abs(t - x))) > Math.min(...taken.map(t => Math.abs(t - best))) ? x : best, 230);
-  setTimeout(() => { if (G.room && G.cleared) { G.chests.push(makeChest(kind, chestX)); if (premium) G.chests.push(makeChest('premium', premX)); if (preBoss) G.props.push({ kind: 'merchant', small: true, x: shopX, ready: true, used: false, label: 'Click to trade', shop: null, event: null }); sfx('chest', { x: chestX }); spawnDoors(chestX); if (premium) toast(`Chamber cleared. A premium chest waits too: ¤ ${G.chests.at(-1).cost} to open.`); if (preBoss) toast('A peddler has set up before the warden’s door. Premium goods, cheap.'); } }, 650);
+  const freeX = () => [230, 450, 640, 830, 1050].reduce((best, x) => Math.min(...taken.map(t => Math.abs(t - x))) > Math.min(...taken.map(t => Math.abs(t - best))) ? x : best, 230);
+  const shopX = freeX(); if (preBoss) taken.push(shopX);
+  // A wandering stranger: always after fights 2 and 3 with the Omen of Wanderers, otherwise sometimes, once per act.
+  const wR = UC.R(UC.mulberry(UC.hash(run.seed, 'wander', node.act, node.floor, run.loop)));
+  const wanderer = node.type === 'combat' && !G.room.ambush && (node.floor === 2 || node.floor === 3) && (run.omen === 'wanderers' || (run.wanderAct !== node.act + run.loop * 10 && wR.chance(.3)));
+  let wanderEv = null, wanderX = 0; if (wanderer) { run.wanderAct = node.act + run.loop * 10; wanderEv = eventProp(wR, true); wanderX = freeX(); }
+  setTimeout(() => { if (G.room && G.cleared) { G.chests.push(makeChest(kind, chestX)); if (premium) G.chests.push(makeChest('premium', premX)); if (preBoss) G.props.push({ kind: 'merchant', small: true, x: shopX, ready: true, used: false, label: 'Click to trade', shop: null, event: null }); if (wanderEv) G.props.push({ kind: wanderEv.split(':')[0], x: wanderX, ready: true, used: false, label: propLabel(wanderEv), shop: null, event: wanderEv }); sfx('chest', { x: chestX }); spawnDoors(chestX); if (premium) toast(`Chamber cleared. A premium chest waits too: ¤ ${G.chests.at(-1).cost} to open.`); if (preBoss) toast('A peddler has set up before the warden’s door. Premium goods, cheap.'); if (wanderEv && !premium && !preBoss) toast('Something waits in the room now that the fighting is over.'); } }, 650);
   if (node.type === 'boss') { run.bosses++; const heal = Math.round(run.maxHp * .3); run.hp = Math.min(run.maxHp, run.hp + heal); setTimeout(() => toast(`The warden falls. You recover ${heal} health.`), 900); }
   G.saveMeta();
 }
@@ -224,6 +258,14 @@ function chestOffers(kind) {
   const R = G.R(), ex = [];
   const rel = (min) => { const o = offerRelic(R, min, ex); if (o.id) ex.push(o.id); return o; };
   const wep = (o) => { const w = offerWeapon(R, { ...o, exclude: ex }); ex.push(w.id); return w; };
+  const run = G.run;
+  if (kind !== 'rival' && kind !== 'legend' && (run.omen === 'hoard' || (run.omen === 'pauper' && kind === 'normal'))) {
+    // Omens that add a choice: the Hoard adds a weapon or relic, the Pauper’s Vow a rare relic.
+    const base = chestOffersBase(kind, R, rel, wep); base.push(run.omen === 'pauper' ? rel(1) : R.chance(.5) ? wep({ minTier: 1 }) : rel(1)); return base;
+  }
+  return chestOffersBase(kind, R, rel, wep);
+}
+function chestOffersBase(kind, R, rel, wep) {
   if (kind === 'normal') { const run = G.run; return [wep(), rel(0), run.hp < run.maxHp * .5 ? { kind: 'heal', amount: Math.round(run.maxHp * .3) } : R.chance(.5) ? wep() : rel(0)]; }
   if (kind === 'premium') return [rel(1), wep({ minTier: 2, maxTier: 3 }), rel(1), R.chance(.5) ? rel(0) : wep({ minTier: 1 })];
   if (kind === 'treasure') return [wep(), rel(0), rel(0)];
@@ -282,10 +324,10 @@ function openChest(c) {
   if (c.kind === 'premium') { if (G.run.scraps < c.cost) { sfx('deny'); toast(`The premium chest needs ${c.cost} scraps. You have ${Math.floor(G.run.scraps)}.`); return; } G.run.scraps -= c.cost; }
   c.opened = true; sfx('chest', { x: c.x }); UC.FX.emit(c.x, c.y - 20, '#ffe8a0', 24, 220, { glow: true });
   if (c.kind === 'treasure') { const amt = Math.round((20 + G.depth() * 3) * G.run.s.scrap); G.run.scraps += amt; UC.FX.floatText(c.x, c.y - 70, '+' + amt + ' scraps', '#ffd27a', 15); }
-  rewardPanel(c.kind, chestOffers(c.kind), c.kind === 'premium' ? { picks: 2, noSkip: true } : {});
+  rewardPanel(c.kind, chestOffers(c.kind), c.kind === 'premium' ? { picks: 2, noSkip: true } : c.kind === 'boss' && G.run.omen === 'wardens' ? { picks: 2 } : {});
 }
 function rewardPanel(kind, offers, opts = {}) {
-  const run = G.run, picks = opts.picks || 1, titles = { premium: ['PREMIUM CACHE', picks > 1 ? 'Choose two.' : 'Choose one more.'], normal: ['A SMALL FIND', 'Choose one.'], treasure: ['THE TREASURY', 'Choose one.'], elite: ['A GILDED RELIQUARY', 'Choose one relic.'], boss: ['THE WARDEN’S HOARD', 'Choose one.'], legend: ['THE ALTAR ANSWERS', 'Choose a legendary relic.'], rival: ['THE RIVAL’S CACHE', 'A gift from an old friend.'], gift: ['A GIFT', 'Choose one.'] }[kind] || ['A FIND', 'Choose one.'];
+  const run = G.run, picks = opts.picks || 1, titles = { premium: ['PREMIUM CACHE', picks > 1 ? 'Choose two.' : 'Choose one more.'], normal: ['A SMALL FIND', 'Choose one.'], treasure: ['THE TREASURY', 'Choose one.'], elite: ['A GILDED RELIQUARY', 'Choose one relic.'], boss: ['THE WARDEN’S HOARD', picks > 1 ? 'Choose two.' : 'Choose one.'], legend: ['THE ALTAR ANSWERS', 'Choose a legendary relic.'], rival: ['THE RIVAL’S CACHE', 'A gift from an old friend.'], gift: ['A GIFT', 'Choose one.'] }[kind] || ['A FIND', 'Choose one.'];
   const canReroll = run.rerolls > 0 && kind !== 'rival' && !opts.noReroll;
   openPanel('reward', `<div class="panel-eyebrow">${titles[0]}</div><h2>${titles[1]}</h2><div class="cards">${offers.map((o, i) => cardHtml(o, i)).join('')}</div><div class="panel-actions">${canReroll ? `<button class="btn ghost" data-act="reroll">↻ Reroll (${run.rerolls})</button>` : ''}${kind !== 'rival' && !opts.noSkip ? `<button class="btn ghost" data-act="skip">Skip · +20 scraps</button>` : ''}</div>`, el => {
     el.querySelectorAll('.card').forEach(c => c.onclick = () => { const i = +c.dataset.i, o = offers[i]; closePanel(); grant(o, () => { updateHud(true); if (picks > 1) rewardPanel(kind, offers.filter((_, j) => j !== i), { ...opts, picks: picks - 1, noReroll: true }); else opts.after?.(); }); });
@@ -374,6 +416,12 @@ function eventPanel(prop) {
   else if (ev === 'pilgrim') P('A LOST PILGRIM', '“Please… I can’t go back up.”', 'A hooded pilgrim huddles by a dead lantern. They offer you an old relic in exchange for help.', [
     { name: '♥ Give 15 health', text: 'Gain a rare relic.', disabled: run.hp <= 20, fn: () => { prop.used = true; run.hp -= 15; grant(offerRelic(G.R(), 1), () => updateHud(true)); } },
     { name: '¤ Give 45 scraps', text: 'They show you how to tune a random weapon (+1 level).', disabled: run.scraps < 45, fn: () => { prop.used = true; run.scraps -= 45; const w = run.weapons.filter(w => w.lvl < 5); if (w.length) { const x = w[Math.floor(Math.random() * w.length)]; x.lvl++; toast(`${G.weaponName(x)} is now level ${UC.roman(x.lvl)}.`); } sfx('pick'); } }, { ...leave, fn: () => { prop.used = true; } }]);
+  else if (ev === 'chalice') { const cost = Math.max(1, Math.round(run.hp * .25)); P('A BLEEDING CHALICE', 'It is never empty.', 'A stone chalice brims with something dark and warm. Drinking it would cost you, but it would sharpen everything you carry.', [
+    { name: '♥ Drink deep', text: `Lose ${cost} health. Your weapons deal +12% damage for the rest of the run.`, disabled: run.hp <= cost + 5, fn: () => { prop.used = true; run.hp -= cost; run.bonusDmg += .12; UC.Core.computeStats(); sfx('relic'); toast('Your weapons deal 12% more damage.'); } },
+    { name: '¤ Pour it out', text: 'The stone underneath is studded with scraps. Gain 45.', fn: () => { prop.used = true; run.scraps += 45; sfx('buy'); } }, leave]); }
+  else if (ev === 'tomb') P('A PILGRIM’S TOMB', 'Someone made it this far.', 'A sealed tomb bears a lantern carved in the lid. Whoever lies here was buried with their relics.', [
+    { name: '⚒ Pry it open', text: 'Gain a rare relic, but take the Haunted curse.', disabled: run.curses.includes('haunted'), fn: () => { prop.used = true; addCurse('haunted'); grant(offerRelic(G.R(), 1), () => updateHud(true)); toast('Something climbs out after you.'); } },
+    { name: '✚ Pay your respects', text: `Restore ${Math.round(run.maxHp * .25)} health and gain 1 chest reroll.`, fn: () => { prop.used = true; run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * .25)); run.rerolls++; sfx('heal'); } }]);
   else if (ev === 'armory') P('A FORGOTTEN ARMORY', 'Racks of old weapons.', 'Most of these weapons are rusted through, but a few still look usable.', [
     { name: '⚔ Take a blade', text: 'Take a rare weapon.', fn: () => { prop.used = true; grant(offerWeapon(G.R(), { minTier: 2, maxTier: 2 }), () => updateHud(true)); } },
     { name: '⚒ Temper', text: 'A random weapon gains 2 levels. You also take a random curse.', fn: () => { prop.used = true; const w = run.weapons[Math.floor(Math.random() * run.weapons.length)]; w.lvl = Math.min(5, w.lvl + 2); const c = Object.keys(UC.CURSES).filter(c => !run.curses.includes(c)); if (c.length) addCurse(c[Math.floor(Math.random() * c.length)]); sfx('pick'); toast(`${G.weaponName(w)} is now level ${UC.roman(w.lvl)}.`); } }]);
@@ -409,7 +457,7 @@ const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 function statsHtml(earned) {
   const run = G.run;
   return `<div class="stats"><div><b>${G.depth()}</b><span>Floor</span></div><div><b>${run.kills}</b><span>Kills</span></div><div><b>${fmtTime(run.time)}</b><span>Time</span></div><div><b>${run.grazes}</b><span>Grazes</span></div><div><b class="ember">✦ ${earned}</b><span>Embers</span></div></div>
-  <div class="build"><div>${run.weapons.map(w => `<span class="chip" style="--c:${UC.TIER_COLORS[UC.WEAPON[w.id].tier]}">${UC.WEAPON[w.id].glyph} ${esc(G.weaponName(w))} ${UC.roman(w.lvl)}</span>`).join('')}</div><div>${run.relics.map(r => `<span class="chip" title="${esc(UC.RELIC[r].desc)}" style="--c:${UC.RARITY_COLORS[UC.RELIC[r].rarity]}">${UC.RELIC[r].glyph} ${esc(UC.RELIC[r].name)}</span>`).join('')}${run.curses.map(c => `<span class="chip curse">${UC.CURSES[c].glyph} ${esc(UC.CURSES[c].name)}</span>`).join('')}</div></div>`;
+  <div class="build"><div>${run.weapons.map(w => `<span class="chip" style="--c:${UC.TIER_COLORS[UC.WEAPON[w.id].tier]}">${UC.WEAPON[w.id].glyph} ${esc(G.weaponName(w))} ${UC.roman(w.lvl)}</span>`).join('')}</div><div>${run.relics.map(r => `<span class="chip" title="${esc(UC.RELIC[r].desc)}" style="--c:${UC.RARITY_COLORS[UC.RELIC[r].rarity]}">${UC.RELIC[r].glyph} ${esc(UC.RELIC[r].name)}</span>`).join('')}${run.omen ? `<span class="chip" title="${esc(UC.OMEN[run.omen].desc)}" style="--c:#c8b0ff">${UC.OMEN[run.omen].glyph} ${esc(UC.OMEN[run.omen].name)}</span>` : ""}${run.curses.map(c => `<span class="chip curse">${UC.CURSES[c].glyph} ${esc(UC.CURSES[c].name)}</span>`).join('')}</div></div>`;
 }
 function playerDied() {
   const run = G.run; if (run.over) return; run.over = true; G.clearRun();
@@ -425,7 +473,7 @@ function playerDied() {
 function victory() {
   const run = G.run, earned = settle(true); G.clearRun();
   sfx('victory'); G.audio.play('menu'); G.flash = .6; G.flashColor = '#fff4dc';
-  openPanel('victory', `<div class="panel-eyebrow gold">THE KILN SAINT IS UNMADE</div><h2>You reached the bottom of the Undercroft.</h2><p class="panel-sub">Light pours down through every window you passed. ${run.loop ? `Undermost cleared ${run.loop} time${run.loop > 1 ? 's' : ''}.` : ''}</p>${statsHtml(earned)}<div class="panel-actions"><button class="btn" data-act="endless">Keep descending · the Undermost</button><button class="btn ghost" data-act="menu">Return to the Narthex</button></div>`, el => {
+  openPanel('victory', `<div class="panel-eyebrow gold">${esc(UC.BOSSES[G.warden()].name.toUpperCase())} IS UNMADE</div><h2>You reached the bottom of the Undercroft.</h2><p class="panel-sub">Light pours down through every window you passed. ${run.loop ? `Undermost cleared ${run.loop} time${run.loop > 1 ? 's' : ''}.` : ''}</p>${statsHtml(earned)}<div class="panel-actions"><button class="btn" data-act="endless">Keep descending · the Undermost</button><button class="btn ghost" data-act="menu">Return to the Narthex</button></div>`, el => {
     el.querySelector('[data-act=endless]').onclick = () => { closePanel(); run.loop++; transition(() => enterNode({ type: 'combat', act: 1, floor: 1 }, { resume: true })); };
     el.querySelector('[data-act=menu]').onclick = () => { closePanel(); run.over = true; UC.UI.toMenu(); };
   });
@@ -474,7 +522,7 @@ function updateHud(force) {
   const p = G.player, fl = run.s.flicks; setHtml('hud-flicks', Array.from({ length: fl }, (_, i) => `<i class="${i < (p?.flicks ?? fl) ? 'on' : ''}"></i>`).join(''));
   const node = run.node, biome = UC.BIOMES[G.room.biome];
   setText('hud-loc', node.type === 'entry' ? 'The Narthex' : `Act ${UC.roman(node.act)} · ${biome.name} · Floor ${node.floor}/5${run.loop ? ' · Undermost ' + run.loop : ''}`);
-  setText('hud-mod', G.room.mod ? UC.MODIFIERS.find(m => m.id === G.room.mod).name : '');
+  setText('hud-mod', [G.room.variant && UC.ROOM_VARIANTS[G.room.variant].name, G.room.mod && UC.MODIFIERS.find(m => m.id === G.room.mod).name, run.omen && UC.OMEN[run.omen].name].filter(Boolean).join(' · '));
   setText('hud-scraps', String(Math.floor(run.scraps)));
   setHtml('hud-weapons', run.weapons.map(w => { const b = UC.WEAPON[w.id]; return `<span class="wslot" style="--c:${UC.TIER_COLORS[b.tier]}" title="${esc(G.weaponName(w))}: ${esc(b.desc)}"><i>${b.glyph}</i><b>${UC.roman(w.lvl)}</b></span>`; }).join('') + Array.from({ length: Math.max(0, run.slots - run.weapons.length) }, () => '<span class="wslot empty"><i>+</i></span>').join(''));
   setHtml('hud-relics', run.relics.map(r => `<span class="rel" style="--c:${UC.RARITY_COLORS[UC.RELIC[r].rarity]}" title="${esc(UC.RELIC[r].name)}: ${esc(UC.RELIC[r].desc)}">${UC.RELIC[r].glyph}</span>`).join('') + run.curses.map(c => `<span class="rel curse" title="${esc(UC.CURSES[c].name)}: ${esc(UC.CURSES[c].desc)}">${UC.CURSES[c].glyph}</span>`).join(''));

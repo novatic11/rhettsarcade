@@ -10,16 +10,6 @@
     "url": "/api/playtest/game/rustbound-2-colonies/index.html"
   },
   {
-    "id": "the-undercroft-2",
-    "title": "The Undercroft II",
-    "genre": "Action",
-    "description": "Grapple and flick through a stained-glass crypt while your weapons fire on their own. Clear room after room of enemies, open a chest after each one, build weapons and relics, and beat the wardens on the way down.",
-    "controls": "Click lanterns to grapple · Drag to flick · Esc to pause",
-    "cover": "/api/playtest/game/the-undercroft-2/cover.webp",
-    "coverAlt": "A hooded pilgrim swings on a golden chain before a huge stained-glass rose window as orbiting blades strike wraiths and a horned warden looms.",
-    "url": "/api/playtest/game/the-undercroft-2/index.html"
-  },
-  {
     "id": "backrooms-for-science-2",
     "branch": true,
     "version": "2.0",
