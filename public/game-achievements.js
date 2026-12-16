@@ -29,6 +29,9 @@ const stars=(game,field)=>s=>vals(s.obj(game+'-prototype-v1')[field]).map(num);
 const swy=s=>obj(s.json('switchyard-stats-v1'));
 const sqProgress=s=>obj(s.obj('squircle-siege-v1').progress);
 const frontier=s=>obj(s.obj('frontier-save-v1').colony);
+const uc2=s=>s.obj('undercroft2-save-v1');
+const UC2_CHARS=['lampwright','tinker','penitent','thief'];
+const UC2_WARDENS=['choir','bishop','astrolabe','bloom','saint','digger','siren','carillon','mothqueen','abbot','rival'];
 
 // Guanlong Rush banks run records alongside the closet. Older saves still have distance and skin IDs.
 const rushRecord=key=>s=>num(obj(s.obj('guanlongCloset').records)[key]);
@@ -127,6 +130,18 @@ export const GAME_ACHIEVEMENTS={
   ['twenty-five','Deeper Still','Reach room twenty-five.',150,s=>[num(s.obj('undercroft-save').best),25]],
   ['fifty','Where the Light Ends','Reach room fifty.',350,s=>[num(s.obj('undercroft-save').best),50]],
   ['hoard','Ember Hoard','Hold 250 embers at once.',120,s=>[num(s.obj('undercroft-save').embers),250]]
+ ],
+ 'the-undercroft-2':[
+  ['descent','Into the Crypt','Begin your first descent.',20,s=>[num(uc2(s).runs),1]],
+  ['first-warden','Face the Warden','Reach floor 5.',35,s=>[num(uc2(s).best),5]],
+  ['act-three','Halfway Down','Reach floor 11.',80,s=>[num(uc2(s).best),11]],
+  ['light','Ascend to the Light','Win a run.',200,s=>[num(uc2(s).wins),1]],
+  ['five-wins','Pilgrim’s Return','Win five runs.',300,s=>[num(uc2(s).wins),5]],
+  ['loop','Down Again','Reach floor 25.',260,s=>[num(uc2(s).best),25]],
+  ['pilgrims','Full Procession','Unlock all four pilgrims.',150,s=>[UC2_CHARS.filter(id=>obj(uc2(s).chars)[id]===true).length,4]],
+  ['wardens','Every Warden','Meet all eleven wardens.',220,s=>[UC2_WARDENS.filter(id=>obj(obj(uc2(s).seen).bosses)[id]).length,11]],
+  ['slayer','Crowded Crypt','Defeat 1,000 foes.',120,s=>[num(uc2(s).kills),1000]],
+  ['kindled','Kindled','Collect 500 embers in total.',90,s=>[num(uc2(s).totalEmbers),500]]
  ],
  'car-spleef':[
   ['standing','Still Standing','Be the last car on the board.',30,s=>[num(s.obj('car-spleef-stats-v1').wins),1]],
