@@ -28,5 +28,9 @@ const partial=new Storage(original);await api.restoreSaves(partial,{entries:[['u
 // A compressed expansion larger than the format limit must be rejected.
 const large=new TextEncoder().encode('x'.repeat(8*1024*1024+1));const zipped=new Uint8Array(await new Response(new Blob([large]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const hash=Buffer.from(await webcrypto.subtle.digest('SHA-256',large)).toString('hex');await assert.rejects(()=>api.decodeSaveCode('RA1.G.'+hash+'.'+Buffer.from(zipped).toString('base64url')),/too much/);
-assert.equal(api.SAVE_GROUPS.filter(g=>g.id!=='library').length,JSON.parse(fs.readFileSync(new URL('../public/games.json',import.meta.url),'utf8')).length+JSON.parse(fs.readFileSync(new URL('../public/junkyard-games.json',import.meta.url),'utf8')).length+JSON.parse(fs.readFileSync(new URL('../public/secret-games.json',import.meta.url),'utf8')).filter(g=>g.status!=='coming-soon').length);
+const playtestGames=JSON.parse(fs.readFileSync(new URL('../playtest/catalog.json',import.meta.url),'utf8'));
+const earlyGroups=api.SAVE_GROUPS.filter(g=>g.playtest);
+for(const group of earlyGroups)assert(playtestGames.some(game=>game.id===group.id));
+assert.equal(api.saveGroup('takeFlightCareer1')?.id,'take-flight');
+assert.equal(api.SAVE_GROUPS.filter(g=>g.id!=='library').length,JSON.parse(fs.readFileSync(new URL('../public/games.json',import.meta.url),'utf8')).length+JSON.parse(fs.readFileSync(new URL('../public/junkyard-games.json',import.meta.url),'utf8')).length+JSON.parse(fs.readFileSync(new URL('../public/secret-games.json',import.meta.url),'utf8')).filter(g=>g.status!=='coming-soon').length+earlyGroups.length);
 console.log('PASS: all six games, Unicode/exact strings, plain+compressed round trips, corruption/unknown/duplicate key rejection, private data exclusion, durable backup before writes, quota rollback, undo, partial import, bounded decompression.');

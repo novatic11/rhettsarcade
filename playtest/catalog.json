@@ -23,5 +23,15 @@
     "cover": "/covers/backrooms-for-science.webp",
     "coverAlt": "A first-person view down an endless yellow office hallway, holding a scanner that flashes a warning.",
     "url": "/branches/backrooms-for-science-2/"
+  },
+  {
+    "id": "take-flight",
+    "title": "Take Flight",
+    "genre": "Simulation",
+    "description": "Start in a wooden plane and earn your way to experimental jets. Thread the skyline, fly missions for cash, or leave the city behind and explore at your own pace. Keep an eye on your fuel.",
+    "controls": "Mouse or WASD to fly · Scroll or Q/E throttle · M missions · G hangar · V cockpit · P pause",
+    "cover": "/api/playtest/game/take-flight/cover.svg",
+    "coverAlt": "A twin-tail jet climbs above a waterfront skyline into the setting sun.",
+    "url": "/api/playtest/game/take-flight/index.html"
   }
 ]
