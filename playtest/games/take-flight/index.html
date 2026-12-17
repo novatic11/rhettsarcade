@@ -164,30 +164,76 @@ select{background:#24384b;color:white;border:0;padding:3px}input{accent-color:#f
 #dispatchAction[hidden]{display:none}#dispatchAction.ready{background:#aef4cc;color:#09241b}
 #snap{position:absolute;inset:0;pointer-events:none;background:white;opacity:0;transition:opacity .14s}
 @media(max-width:670px){#sheet .browseRow{grid-template-columns:repeat(3,1fr)}#branches{grid-column:span 3}#sheet .contracts{max-height:110px}#dispatchAction{bottom:14%;font-size:11px}}
+/* 2026 HUD refresh: one type family, tabular numbers, quieter panels. */
+#hud{--panel:#0a1724cc;--line:#ffffff1f;--gold:#ffd28a;--mint:#8ee8c8;--warn:#ffb36b;font:500 13px system-ui,sans-serif;font-variant-numeric:tabular-nums;background:linear-gradient(#06121f59,transparent 18%,transparent 74%,#06121f80)}
+#hud kbd,#menu kbd{display:inline-block;font:600 11px system-ui;letter-spacing:0;padding:2px 6px;border-radius:4px;background:#ffffff1c;border:1px solid #ffffff2e;border-bottom-width:2px;color:#fff;margin:0 3px 0 9px}
+#hud header{top:22px;left:24px;right:24px;align-items:flex-start}
+#hud .logo{font:800 15px system-ui;letter-spacing:3px}#hud #current{font:500 11px system-ui;letter-spacing:.4px;text-transform:none;color:#c9dae5;margin-top:3px}
+#hud nav{gap:7px}#hud nav button{width:38px;height:38px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(6px)}
+#hud nav button:hover{background:#e9f1f5;color:#10212f}#hud #garage{width:auto;padding:0 14px;border-radius:19px;font:600 12px system-ui;letter-spacing:.3px}
+#hud .chip{display:flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:19px;background:var(--panel);border:1px solid var(--line);font:700 13px system-ui;letter-spacing:0;color:var(--gold);backdrop-filter:blur(6px);width:auto}
+#hud #clockChip{color:#e6eef3;font-weight:600}#hud #clockChip:hover{background:#e9f1f5;color:#10212f}
+#hud #brief{cursor:pointer;color:#fff;text-align:left;top:76px;left:24px;min-width:250px;max-width:330px;padding:12px 15px 11px;border-radius:10px;border:1px solid var(--line);border-left:3px solid var(--gold);background:var(--panel);backdrop-filter:blur(8px);font:500 13px system-ui;line-height:1.4;box-shadow:0 8px 24px #02091222}
+#hud #brief:hover{background:#0d1f30e6}
+#hud #wallet{font:700 10px system-ui;letter-spacing:1.4px;text-transform:uppercase;color:#9fb6c6;white-space:normal}
+#hud #brief b{font:700 17px system-ui;color:#fff;margin:2px 0 1px;letter-spacing:-.2px}
+#hud #objective{color:var(--gold);font-weight:600}#hud #brief small{font:500 12px system-ui;letter-spacing:0;text-transform:none;margin:2px 0;color:#c4d4de}
+#hud #legbar{height:4px;border-radius:2px;margin:8px 0 6px;overflow:hidden}#hud #legfill{height:4px;background:linear-gradient(90deg,#ffc36b,#ffe2a8);border-radius:2px;transition:width .25s}
+#hud #stage{color:#e8f0f4!important;font-weight:600!important}
+#hud .keycap{display:block;margin-top:7px;font:600 10px system-ui;letter-spacing:1px;text-transform:uppercase;color:#8ea8ba}
+#hud #compass{top:22px;width:24%}#hud #tape{font:600 11px system-ui}
+#mapwrap{position:absolute;top:76px;right:24px;width:184px;height:184px;border-radius:50%;overflow:hidden;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 1px #ffffff30,0 0 0 5px #0a172488,0 8px 24px #02091233;background:#0b2232}
+#minimap{width:100%;height:100%;display:block}
+#mapN{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#e54b2f;color:white;font:800 10px/18px system-ui;text-align:center;pointer-events:none}
+#mapPlace{position:absolute;left:0;right:0;bottom:15px;text-align:center;font:700 9px system-ui!important;letter-spacing:1.2px!important;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px #000c;margin:0}
+#hud footer{left:28px;right:28px;bottom:26px}
+#hud .gauge small{font:700 10px system-ui;letter-spacing:1.6px;color:#a9c0cf;margin:0 0 2px}
+#hud .gauge strong{font:300 clamp(30px,3.6vw,50px)/1 system-ui;letter-spacing:-1.5px}#hud .gauge em{font:600 12px system-ui;letter-spacing:.5px;margin-left:5px;color:#c9d9e3}
+#hud .gauge.right{text-align:right}#hud #vsi,#hud #agl{font:600 12px system-ui;letter-spacing:0;color:#d4e3ec;margin-top:5px;text-transform:none}
+#hud #boost{bottom:24px;width:min(300px,30vw);max-width:none}
+#hud #boost .row{justify-content:center}#hud #power{font:700 10px system-ui;letter-spacing:1.6px;color:#dbe8ef;margin:0 0 6px}
+#hud #bar{height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#hud #fill{background:linear-gradient(90deg,#9fe9ff,#fff);border-radius:3px}
+#hud .meters{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:9px}
+#hud .meter{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;font:600 11px system-ui}
+#hud .meter i{font-style:normal;color:#a9c0cf;font-size:10px;letter-spacing:1px;text-transform:uppercase}#hud .meter div{height:4px;border-radius:2px;background:#ffffff22;overflow:hidden}
+#hud .meter b{display:block;height:100%;background:var(--mint);transition:width .3s,background .3s}#hud .meter.low b{background:var(--warn)}#hud .meter.low span{color:var(--warn)}
+#hud .meter.low{animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.55}}
+#hud #warning{bottom:118px;font:700 13px system-ui;letter-spacing:2px;color:#ffe0a3;text-shadow:0 1px 6px #000a}
+#hud #hint{bottom:96px;background:#07121dbb;border-radius:8px;padding:9px 14px;font:500 12px system-ui;border:1px solid var(--line)}#hud #hint kbd:first-child{margin-left:0}
+#hud #toast{font:600 15px system-ui;letter-spacing:.5px}
+#hud #dispatchAction{bottom:150px;border-radius:20px;padding:9px 16px;font:600 13px system-ui;background:#0b1b2bdd;border-color:#ffffff40}
+#hud.pilot>:is(#mapwrap){opacity:.85}
+@media(max-width:800px),(max-height:550px){#mapwrap{width:120px;height:120px;top:66px;right:14px}#hud #brief{top:66px;left:14px;min-width:0;max-width:56vw;padding:8px 11px}#hud #brief b{font-size:14px}#hud #brief small{font-size:11px}#hud .keycap,#hud .chip#clockChip{display:none}#hud header{top:14px;left:14px;right:14px}#hud .meters{gap:8px}#hud #hint{display:none}}
+@media(max-width:520px){#mapwrap{width:96px;height:96px}#mapPlace{display:none}#hud #cashChip,#hud #compass,#hud #agl,#hud #vsi{display:none}#hud #boost{width:44vw;bottom:20px}#hud .meters{grid-template-columns:1fr}#hud .gauge strong{font-size:28px}#hud #current{max-width:120px}}
+#menu .pauseGrid{grid-template-columns:.85fr 1.1fr 1fr!important;gap:22px!important}#menu section{width:min(900px,96vw)!important}
+#menu h2{font:700 11px system-ui;letter-spacing:1.6px;text-transform:uppercase;color:#93acbd;margin:4px 0 8px}
+#menu .keys p{font:500 12px system-ui!important}#menu kbd{margin:0}#menu .keys small{display:block;margin-top:10px;color:#9fb5c4;letter-spacing:0;text-transform:none;font:500 11px/1.5 system-ui}
+#menu .flightActions button{border-radius:7px!important;margin-top:6px}
+@media(max-width:800px){#menu .pauseGrid{display:flex!important;flex-direction:column}#menu .keys{display:none}}
+#atlas:not([hidden]){position:absolute;inset:0;z-index:12;background:#061420;display:block}
+#atlasCanvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}#atlasCanvas:active{cursor:grabbing}
+.atlasBar{position:absolute;left:20px;right:20px;top:18px;display:flex;align-items:center;gap:16px;font:500 13px system-ui;color:#fff;pointer-events:none}
+.atlasBar>div{background:#0a1724e6;border:1px solid #ffffff22;border-radius:10px;padding:10px 15px}.atlasBar b{font:800 15px system-ui;letter-spacing:2px;display:block}.atlasBar small{display:block;color:#bcd0dc;margin-top:3px;font:500 12px system-ui;letter-spacing:0;text-transform:none}
+.atlasTip{margin-left:auto;color:#cfe0ea;background:#0a1724bb;padding:8px 12px;border-radius:8px}
+#atlas button{pointer-events:auto;width:auto;height:auto;border-radius:20px;padding:10px 16px;background:#f3d79f;color:#10202d;border:0;font:700 13px system-ui}
+@media(max-width:700px){.atlasTip{display:none}}
+#sheet button small{width:100%;text-align:left;font:500 11px system-ui;letter-spacing:.2px;text-transform:none;color:#a9bfcc}#sheet .tabs button small,#sheet .ports button small{text-align:center}
+#sheet #routeMap{position:static;display:block;width:100%;height:clamp(120px,24vh,210px);border-radius:6px}
 </style></head><body><canvas id="sky"></canvas><div id="hud">
-<header><div><div class="logo"><i></i>TAKE FLIGHT</div><small id="current">Port Meridian</small></div><nav><button id="garage">Hangar</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id="waves" fill="none" stroke="white" stroke-width="2" d="M15 8Q20 12 15 16M18 5Q26 12 18 19"/></svg></button><button id="pause" aria-label="Pause and controls">Ⅱ</button></nav></header>
-<button id="brief" title="Flight board (M)"><span id="wallet"></span><b id="jobName"></b><span id="objective"></span><small id="conditions"></small><div id="legbar"><div id="legfill"></div></div><small id="stage"></small><small>M &nbsp; Flight board &amp; stations ↗</small></button><div id="beacon"></div>
-<svg id="radar" viewBox="-52 -52 104 104" aria-label="City navigation">
-<defs><pattern id="streets" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="3.6" height="3.6" fill="#9ab8c3" opacity=".26"/></pattern></defs>
-<path fill="url(#streets)" d="M-38 -42H38V42H-38Z"/><path stroke="#3d92b3" stroke-width="4" d="M0 -42V42"/>
-<path stroke="#b9d0d6" stroke-width=".8" d="M-3 20H3M-3 7H3M-3 -10H3M-3 -21H3"/>
-<circle r="26" stroke="#fff3" stroke-width=".4" fill="none"/>
-<path stroke="#dfe9e9" stroke-width="2.6" d="M0 -26V-42M0 26V42M-36.5 -8V8M36.5 -8V8"/>
-<text y="-44">N</text><text y="48">S</text><text x="-44" y="2">W</text><text x="44" y="2">E</text>
-<line id="vector" stroke="#ffdc85" stroke-width=".85" stroke-dasharray="2 2"/>
-<circle id="pin" r="3.8" stroke="#ffda78" fill="#ffcf5944"/>
-<path id="here" d="M0 -5L3 3L0 1.8L-3 3Z" fill="white" stroke="#183749" stroke-width=".5"/>
-</svg><div id="compass" class="center"><div id="tape"></div></div><div id="target"></div><div id="warning" class="center"></div><div id="aim"></div><div id="toast" class="center"></div>
-<footer><div><small>Airspeed</small><strong id="speed"></strong> <em>KM/H</em></div><div style="text-align:right"><small>Altitude</small><strong id="alt"></strong> <em>M</em></div></footer><div class="center" id="boost"><small id="power">Throttle</small><div id="bar"><div id="fill"></div></div></div>
+<header><div class="brand"><div class="logo">TAKE FLIGHT</div><small id="current">Port Meridian</small></div><nav><span class="chip" id="cashChip"></span><button class="chip" id="clockChip" title="Skip ahead (L)"></button><button id="garage">Hangar</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id="waves" fill="none" stroke="white" stroke-width="2" d="M15 8Q20 12 15 16M18 5Q26 12 18 19"/></svg></button><button id="pause" aria-label="Pause and controls">Ⅱ</button></nav></header>
+<div id="brief" role="button" tabindex="0" title="Flight board (M)"><span id="wallet"></span><b id="jobName"></b><span id="objective"></span><small id="conditions"></small><div id="legbar"><div id="legfill"></div></div><small id="stage"></small><em class="keycap">M  Flight board</em></div><div id="beacon"></div>
+<div id="mapwrap" title="World map (N)"><canvas id="minimap"></canvas><span id="mapN">N</span><small id="mapPlace"></small></div>
+<div id="compass" class="center"><div id="tape"></div></div><div id="target"></div><div id="warning" class="center"></div><div id="aim"></div><div id="toast" class="center"></div>
+<footer><div class="gauge"><small>Airspeed</small><div><strong id="speed"></strong><em>km/h</em></div><small id="vsi"></small></div><div class="gauge right"><small>Altitude</small><div><strong id="alt"></strong><em>m</em></div><small id="agl"></small></div></footer>
+<div class="center" id="boost"><div class="row"><small id="power">Throttle</small></div><div id="bar"><div id="fill"></div></div><div class="meters"><div class="meter" id="fuelMeter"><i>Fuel</i><div><b id="fuelBar"></b></div><span id="fuelText"></span></div><div class="meter" id="hullMeter"><i>Hull</i><div><b id="hullBar"></b></div><span id="hullText"></span></div></div></div>
 <div class="center" aria-live="polite" id="figure" hidden><small id="moveName"></small><div id="rail"><div id="progress"></div></div></div>
-<div id="snap"></div><button id="dispatchAction" hidden></button><div id="hint" class="center">M missions　 •　 G hangar　 •　 Mouse to steer　 •　 Scroll for power　 •　 F replay　 •　 L light　 •　 V cockpit　 •　 P controls</div>
+<div id="snap"></div><button id="dispatchAction" hidden></button><div id="hint" class="center"><kbd>Mouse</kbd> steer <kbd>Wheel</kbd> throttle <kbd>M</kbd> missions <kbd>N</kbd> map <kbd>G</kbd> hangar <kbd>V</kbd> cockpit <kbd>P</kbd> pause</div>
 <div id="pad"><div id="stick"></div></div><div id="touch"><button id="go">Power</button><button id="slow">Brake</button></div>
-<div id="menu" hidden><section><small id="stats"></small><h1>Flight paused</h1><div class="pauseGrid"><div class="flightControls"><p>Look around <b>Right-click + drag</b></p><p>Steer <b>Mouse or WASD</b></p><p>Inside / outside loop <b>Top / bottom edge</b></p><p>Roll left / right <b>Side edges</b></p><p>Stop rotating <b>Center the mouse</b></p><small>Combine pitch and roll at a corner. Watch your altitude.</small><p>Throttle <b>Wheel or Q / E</b></p><p>Full power / Airbrake <b>Shift / Space</b></p><p>Camera / Hide HUD / Recover <b>C / H / R</b></p>
-<p>Rudder left / right <b>Z / X</b></p><p>Cockpit <b>V</b></p>
-<p>Wingtip smoke · T <input id="smoke" type="checkbox"></p><p title="Adds lift in gentle turns to reduce altitude loss">Turn assist <input id="assist" type="checkbox" checked></p><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p>
-<p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Light <select id="light"><option value=".26" selected>Late afternoon</option><option value=".065">Sunset</option><option value=".95">Midday</option><option value="-.18">Moonlight</option></select></p>
-<p>Flight board / Admin <b>M / F2</b></p>
-</div><div class="flightActions"><button id="resume">Resume flight</button><button id="watch">Instant replay · F</button><button id="selectRoute">Flight board · M</button><button id="retry">Restart race</button><button id="garage2">Aircraft hangar · G</button><button id="cam">Camera · Chase</button><button id="reset">Recover to airfield</button><button id="mainMenu">Save & return to title</button></div></div></section></div></div>
+<div id="menu" hidden><section><small id="stats"></small><h1>Flight paused</h1><div class="pauseGrid"><div class="flightActions"><button id="resume">Resume flight</button><button id="watch">Instant replay · F</button><button id="selectRoute">Flight board · M</button><button id="openAtlas">World map · N</button><button id="retry">Restart race</button><button id="garage2">Aircraft hangar · G</button><button id="cam">Camera · Chase</button><button id="reset">Recover to airfield · R</button><button id="mainMenu">Save &amp; return to title</button></div>
+<div class="settings"><h2>Settings</h2><p title="Adds lift in gentle turns to reduce altitude loss">Turn assist <input id="assist" type="checkbox" checked></p><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p><p>Wingtip smoke · T <input id="smoke" type="checkbox"></p>
+<p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day · L <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day / night cycle <input id="cycle" type="checkbox" checked></p></div>
+<div class="keys"><h2>Controls</h2><p>Steer<kbd>Mouse · WASD</kbd></p><p>Loop / roll<kbd>Screen edges</kbd></p><p>Stop rotating<kbd>Center mouse</kbd></p><p>Throttle<kbd>Wheel · Q E</kbd></p><p>Full power / brake<kbd>Shift · Space</kbd></p><p>Rudder<kbd>Z X</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera / cockpit<kbd>C · V</kbd></p><p>Hide HUD<kbd>H</kbd></p><p>Mission action<kbd>J</kbd></p><p>Board / map<kbd>M · N</kbd></p><p>Replay / recover<kbd>F · R</kbd></p><small>Push the mouse to a screen edge for a full-rate roll or loop. Watch your altitude.</small></div></div></section></div></div>
+<div id="atlas" hidden><canvas id="atlasCanvas"></canvas><div class="atlasBar"><div><b>Port Meridian</b><small id="atlasInfo"></small></div><span class="atlasTip">Drag to pan · Scroll to zoom · Click an airfield to set course</span><button id="atlasClose">Close · N</button></div></div>
 <div id="fleet" hidden>
 <aside><small>TAKE FLIGHT &nbsp; / &nbsp; 31 AIRCRAFT</small><h2>Hangar</h2><div id="roster"></div></aside>
 <div id="showroom"><div id="rotatePreview"></div>
@@ -262,6 +308,19 @@ uniform vec3 source;
 uniform vec3 eye;
 float n(vec2 p){return texture2D(grain,p/256.).r;}
 float fb(vec2 p){return .51*n(p)+.27*n(p*2.11)+.15*n(p*4.32)+.07*n(p*9.1);}
+float riverX(float z){
+ if(z>2300.)return -560.*smoothstep(0.,1.,(z-2300.)/900.)+430.*sin((z-4600.)/1500.)*smoothstep(0.,1.,(z-4600.)/1200.)+260.*sin((z-4600.)/610.)*smoothstep(0.,1.,(z-6200.)/1600.);
+ if(z< -2300.)return -560.*smoothstep(0.,1.,(-2300.-z)/900.)-300.*sin((-4300.-z)/1300.)*smoothstep(0.,1.,(-4300.-z)/900.);
+ return 0.;
+}
+bool streets(vec2 p){
+ if(abs(p.x)>3900.||abs(p.y)>4220.)return false;
+ float w=abs(p.y)<2300.?218.:mix(218.,p.y>0.?120.:240.,smoothstep(0.,1.,(abs(p.y)-2300.)/4000.));
+ if(abs(p.x-riverX(p.y))<w+8.)return false;
+ if(abs(p.x)>3150.&&abs(p.y)<1310.||abs(p.y)>3600.&&abs(p.x)>2500.)return false;
+ if(abs(p.x)<260.&&abs(p.y)>2420.)return false;
+ return true;
+}
 void main(){
 if(mode==13.){
  float edge=smoothstep(.145,.16,abs(local.x));
@@ -527,7 +586,7 @@ if(night>0.){
  float streak=pow(max(0.,dot(reflect(r,normal),normalize(vec3(.41,.286,1.)))),60.);
  lamps=vec3(.37,.55,.82)*streak*.65;
  float ripple=n(vec2(floor((world.z+w*26.)*.084),.18));
- lamps+=vec3(.92,.565,.25)*ripple*ripple*pow(clamp(abs(world.x)/218.,0.,1.),2.)*smoothstep(.45,.7,b)*.85*(1.-smoothstep(213.,230.,abs(world.x)));
+ lamps+=vec3(.92,.565,.25)*ripple*ripple*pow(clamp(abs(world.x-riverX(world.z))/218.,0.,1.),2.)*smoothstep(.45,.7,b)*.85*(1.-smoothstep(213.,230.,abs(world.x-riverX(world.z))))*step(abs(world.z),4300.);
 }
 float beach=max(0.,-N.z);
 float foam=1.-smoothstep(0.,3.5+sin(time+world.x*.4)+b*4.,beach);
@@ -544,7 +603,7 @@ c*=mix(vec3(.59,.64,.65),vec3(1.06,1.04,.99),smoothstep(.36,.67,fb(uv*.011)+.19*
 c=mix(vec3(.49,.45,.37)*(.64+.55*b),c,smoothstep(2.,13.,world.y+3.*a));
 c=mix(c,vec3(.82,.84,.84)*(.78+.35*b),smoothstep(398.,485.,world.y+75.*a));
 c*=.76+.24*smoothstep(.31,.64,fb(world.xz*.0015+time*.003));
-if(abs(world.x)<3900.&&abs(world.x)>226.&&abs(world.z)<4220.&&world.y>6.){
+if(world.y>6.&&world.y<12.&&streets(world.xz)){
  vec2 grid=abs(mod(world.xz+60.,120.)-60.);
  float curb=min(grid.x,grid.y);
  float lane=grid.x<grid.y?world.z:world.x;
@@ -628,45 +687,134 @@ function finish(){let m=mesh(data);data=[];return m}
 function rand(i,j){let h=Math.imul(i,374761393)+Math.imul(j,668265263);h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296}
 function noise(x,z){let i=floor(x),j=floor(z),a=x-i,b=z-j;a*=a*(3-2*a);b*=b*(3-2*b);return mix(mix(rand(i,j),rand(i+1,j),a),mix(rand(i,j+1),rand(i+1,j+1),a),b)}
 const crossings=[-2040,-720,960,2140];
-const bases=[['Southport',0,-3400],['North Point',0,3400],['Westfield',-3650,0],['East Bay',3650,0]];
-function height(x,z){
- let edge=max(abs(x)-4150,abs(z)-4900),inlet=abs(x)-218;
- let core=clamp(inlet*.55,-58,8);
- if(abs(z)>2450&&abs(x)<205)core=max(core,clamp((180-abs(x))*.5,-40,8));
- let rim=noise(x/1240+7,z/1240+3)*880+noise(x/480,z/480)*197+noise(x/180,z/180)*48-552;
- return mix(core,rim,smooth(clamp(edge/1300)))
+// Airfields: name, x, z, ground elevation. The first four indexes are stable across saves.
+const bases=[['Southport',0,-3400,0],['North Point',0,3400,0],['Westfield',-3650,0,0],['East Bay',3650,0,0],['Gull Island',3000,-9800,14],['Summit Field',-3400,9600,620],['Lakeside',-8200,-1600,34]];
+const elev=i=>bases[i][3]||0;
+// The Meridian river runs straight through downtown, bends around both
+// city airports, winds north through Ardent Gorge and meets the sea in the south.
+function riverX(z){
+ if(z>2300)return -560*smooth(clamp((z-2300)/900))+430*sin((z-4600)/1500)*smooth(clamp((z-4600)/1200))+260*sin((z-4600)/610)*smooth(clamp((z-6200)/1600));
+ if(z<-2300)return -560*smooth(clamp((-2300-z)/900))-300*sin((-4300-z)/1300)*smooth(clamp((-4300-z)/900));
+ return 0
 }
-const districts=[],buildings=new Map();
+const riverW=z=>abs(z)<2300?218:mix(218,z>0?120:240,smooth(clamp((abs(z)-2300)/4000)));
+// Coast distance, positive inland. The sea wraps the south and east of the map.
+function coast(x,z){
+ let south=z-(-6300+520*sin(x/2100+.7)+260*sin(x/830+2)-max(0,-x-6500)*.8);
+ let east=(6100+520*sin(z/1700+1)+max(0,z-1200)*1.15)-x;
+ return min(south,east)
+}
+const pads=[...bases.slice(4).map(([,x,z,h],k)=>[x,z,230,1000,h+8,[420,750,600][k]]),[-8750,-250,300,190,42,320],[4950,-7350,150,130,12,200]];
+const ponds=[[1500,1740,175,118],[-1890,2890,118,92],[-1610,3020,104,86],[-8900,1700,1500,1050]];
+function natural(x,z){
+ let base=noise(x/1240+7,z/1240+3)*760+noise(x/480,z/480)*197+noise(x/180,z/180)*48-345;
+ let ring=smooth(clamp(1-max(abs(x)-4150,abs(z)-4900,0)/2600));base=mix(base,max(base,22+noise(x/300,z/300)*70),ring);
+ let north=smooth(clamp((z-5000)/2600)),west=smooth(clamp((-x-5000)/2400))*(1-north);
+ let farm=22+noise(x/950,z/950)*95+noise(x/260,z/260)*20;
+ let ridge=(1-abs(2*noise(x/1500+11,z/1500)-1))*1150+(1-abs(2*noise(x/620,z/620+5)-1))*360+noise(x/170,z/170)*45;
+ let peak=1500*Math.exp(-((x-2400)**2+(z-11200)**2)/2.6e6)+900*Math.exp(-((x+300)**2+(z-14200)**2)/2e6);
+ let mtn=max(base*.5,60)+ridge*north+peak;
+ let summit=hypot(x+3400,z-9600);
+ if(summit<4200)mtn=min(mtn,mix(640,mtn,smooth(clamp((summit-1500)/2700))));
+ let land=mix(mix(base,farm,west),mtn,north);
+ let c=coast(x,z);
+ land=min(land,3+max(c,0)*.32);
+ let sea=max(-130,-6+c*.06);
+ for(let [X,Z,R,H] of [[3000,-9250,1000,30],[3000,-10350,1000,30],[1700,-8000,460,70],[4900,-7350,520,26],[5200,-11300,700,120]]){
+  let d=hypot(x-X,z-Z)/R;if(d<1.4)sea=max(sea,mix(-30,H+noise(x/150,z/150)*28,smooth(clamp((1.25-d)/.6))))}
+ return c>0?mix(sea,land,smooth(clamp(c/260))):sea
+}
+function height(x,z){
+ let ex=abs(x)-2950,ez=abs(z)-3700,edge=hypot(max(ex,0),max(ez,0))+min(max(ex,ez),0)-1200-noise(x/900+4,z/900+9)*950,rx=riverX(z),inlet=abs(x-rx)-riverW(z);
+ let core=clamp(inlet*.55,-58,8);
+ let m=smooth(clamp(edge/1300)),h=mix(core,natural(x,z),m);
+ // Carve the river valley through whatever terrain lies outside town.
+ if(m>0){let bank=inlet<0?max(-40,inlet*.45):3+max(0,inlet-90)*(.55+.5*noise(x/400,z/400));h=min(h,bank+(1-smooth(clamp(m*6)))*6)}
+ for(let [X,Z,a,b] of ponds){let d=hypot((x-X)/a,(z-Z)/b);if(d<1.5)h=min(h,mix(-14,h,smooth(clamp((d-.82)/.55))))}
+ for(let [X,Z,w,d,H,blend] of pads){let q=max(abs(x-X)-w,abs(z-Z)-d);if(q<blend)h=mix(h,H,smooth(clamp(1-q/blend)))}
+ return h
+}
+// Cells of the street grid that carry buildings.
+function urban(x,z){
+ if(abs(x)>3820||abs(z)>4180)return false;
+ if(abs(x-riverX(z))<riverW(z)+30)return false;
+ if(abs(x)>3150&&abs(z)<1310||abs(z)>3600&&abs(x)>2500)return false;
+ if(abs(x)<260&&abs(z)>2420)return false;
+ for(let [X,Z,a,b] of ponds.slice(0,3))if(hypot((x-X)/a,(z-Z)/b)<1.25)return false;
+ return true
+}
+const districts=[],buildings=new Map(),turbines=[];let skyline=0;
 function collision(x,y,z){
- if(y>690)return false;
+ if(y>skyline)return false;
  let list=buildings.get(floor(x/120)+','+floor(z/120));
  return list&&list.some(b=>abs(x-b[0])<b[2]&&abs(z-b[1])<b[3]&&y<=b[4]&&y>=b[5])
 }
+// Named places for the map, minimap and mission board.
+const landmarks=[['Beacon Tower',300,60],['Meridian Stadium',2460,850],['Old Town',-970,860],['Civic Center',-680,-1680],['Lake Gardens',1500,1740],['Wind Point',1450,3500],['East Works',2620,-1570],['Rail Yard',2010,-2710],['South Docks',-950,-2470],['Twin Lakes',-1760,2940],['Ardent Gorge',-300,7400],['Mount Ardent',2400,11200],['Lake Serein',-8900,1700],['Cape Lumen',4950,-7350],['Gull Causeway',3000,-7050],['Westmoor Farms',-7000,-4200],['Summit Village',-3700,9200]];
 function city(){
  let cement=[.53,.536,.54],slate=[.206,.246,.278],glass=[.25,.362,.418],ivory=[.82,.8,.72],asphalt=[.175,.184,.192],yellow=[1,.716,.185];
- let pts=[];
+ let brick=[[.55,.33,.24],[.64,.47,.32],[.72,.62,.47],[.5,.42,.36],[.78,.72,.6],[.6,.55,.5]],roofs=[[.43,.18,.12],[.29,.3,.33],[.52,.27,.16],[.21,.24,.27],[.56,.36,.21]];
+ let pts=[],reserved=new Set();
+ function reserve(X,Z,R){for(let i=floor((X-R)/120);i<=floor((X+R)/120);i++)for(let j=floor((Z-R)/120);j<=floor((Z+R)/120);j++)reserved.add(i+','+j)}
  function wall(a,b,c,d,n,col,kind=0,id=0,h=0){
   for(let p of [a,b,c,a,c,d])pts.push(...p,...col,...n,kind,id,h)
  }
- function block(x,z,w,d,y,H,color,style=0,id=0,solid=true){
+ function solid(x,z,hw,hd,top,bottom){
+  let obj=[x,z,hw,hd,top,bottom];skyline=max(skyline,top+2);
+  for(let i=floor((x-hw)/120);i<=floor((x+hw)/120);i++)for(let j=floor((z-hd)/120);j<=floor((z+hd)/120);j++){
+  let key=i+','+j;if(!buildings.has(key))buildings.set(key,[]);buildings.get(key).push(obj)}
+ }
+ function block(x,z,w,d,y,H,color,style=0,id=0,isSolid=true){
  let l=x-w/2,r=x+w/2,f=z-d/2,b=z+d/2,t=y+H;
  let A=[l,t,f],B=[r,t,f],C=[r,t,b],D=[l,t,b];
  wall(A,B,C,D,[0,1,0],style===1?cement:color,style===1?2:style,id,t);
  if(H<=0)return;
- if(style===1||style===3){
+ if((style===1||style===3)&&y<12){
  let sx=-.43*H,sz=-H*.77;
  for(let [a,e] of [[A,B],[A,D]]){
- let p=[a[0],8.24,a[2]],q=[e[0],8.24,e[2]];
+ let p=[a[0],y+1.24,a[2]],q=[e[0],y+1.24,e[2]];
  wall(p,q,add(q,[sx,0,sz]),add(p,[sx,0,sz]),[0,1,0],[.112,.134,.145],5,id,0)
  }}
  for(let [a,e,n] of [[A,B,[0,0,-1]],[B,C,[1,0,0]],[C,D,[0,0,1]],[D,A,[-1,0,0]]])
  wall(a,e,[e[0],y,e[2]],[a[0],y,a[2]],n,color,style,id,t);
- if(solid&&H>2){
- let obj=[x,z,w/2,d/2,t,y];
- for(let i=floor(l/120);i<=floor(r/120);i++)for(let j=floor(f/120);j<=floor(b/120);j++){
- let key=i+','+j;if(!buildings.has(key))buildings.set(key,[]);buildings.get(key).push(obj)}
- }}
- function pack(x,z,s){if(pts.length)districts.push({x,z,s,m:mesh(pts,12)});pts=[]}
+ if(isSolid&&H>2)solid(x,z,w/2,d/2,t,y)
+ }
+ // A pitched roof with its gable ends.
+ function roof(x,z,w,d,y,H,col,ends,alongX){
+  let hx=w/2,hz=d/2,r=y+H;
+  if(alongX){
+   let A=[x-hx,y,z-hz],B=[x+hx,y,z-hz],C=[x+hx,y,z+hz],D=[x-hx,y,z+hz],P=[x-hx,r,z],Q=[x+hx,r,z];
+   wall(A,B,Q,P,unit([0,hz,-H]),col,2);wall(C,D,P,Q,unit([0,hz,H]),col,2);
+   wall(A,P,D,D,[-1,0,0],ends);wall(B,C,Q,Q,[1,0,0],ends)
+  }else{
+   let A=[x-hx,y,z-hz],B=[x-hx,y,z+hz],C=[x+hx,y,z+hz],D=[x+hx,y,z-hz],P=[x,r,z-hz],Q=[x,r,z+hz];
+   wall(A,B,Q,P,unit([-H,hx,0]),col,2);wall(C,D,P,Q,unit([H,hx,0]),col,2);
+   wall(A,P,D,D,[0,0,-1],ends);wall(B,C,Q,Q,[0,0,1],ends)
+  }
+ }
+ function house(x,z,w,d,y,H,wallCol,roofCol,alongX,pitch=.5,style=0,id=0){
+  block(x,z,w,d,y,H,wallCol,style,id);roof(x,z,w+1.4,d+1.4,y+H,(alongX?d:w)*pitch,roofCol,wallCol,alongX)
+ }
+ function cylinder(x,z,y,r,H,col,n=10,style=0,top=r){
+  for(let i=0;i<n;i++){
+   let a=i*T/n,b=(i+1)*T/n,p=[x+r*cos(a),y,z+r*sin(a)],q=[x+r*cos(b),y,z+r*sin(b)],P=[x+top*cos(a),y+H,z+top*sin(a)],Q=[x+top*cos(b),y+H,z+top*sin(b)];
+   wall(p,q,Q,P,unit([cos(a/2+b/2),(r-top)/H,sin(a/2+b/2)]),col,style,0,y+H);
+   if(top>0)wall(P,Q,[x,y+H,z],[x,y+H,z],[0,1,0],col,2)
+  }
+ }
+ function tree(X,Z,Y,H,dark=0){
+  let R=H*.43;
+  block(X,Z,1.5,1.5,Y,H*.56,[.23,.185,.142],0,0,false);
+  for(let j=0;j<7;j++){
+   let pt=(n,h,r)=>[X+R*r*cos(n*T/7),Y+H*h,Z+R*r*sin(n*T/7)];
+   let u=pt(j,.58,1),v=pt(j+1,.58,1),w=pt(j+1,.91,.59),q=pt(j,.91,.59);
+   let color=[.099+.066*rand(X,j)-dark,.184+.146*rand(j,Z)-dark,.111];
+   wall(u,v,w,q,unit([cos(j*T/7),.65,sin(j*T/7)]),color,6);
+   wall(q,w,pt(0,1,0),pt(0,1,0),[0,1,0],color,6);
+   wall(u,v,pt(0,.25,0),pt(0,.25,0),[0,-1,0],color,6)
+  }
+ }
+ function pack(x,z,s,y=250){if(pts.length)districts.push({x,z,s,y,m:mesh(pts,12)});pts=[]}
  function tower(x,z,w,d,h,id){
  let color=[[.375,.414,.443],[.46,.441,.397],[.559,.499,.413],[.24,.333,.389],[.347,.412,.47],[.56,.568,.55]][floor(id*6)];
  let style=h>100&&id>.34?3:1;
@@ -677,29 +825,88 @@ function city(){
  if(id>.82)block(x,z,1.6,1.6,h+12+h*.071,18,ivory);
  }else block(x+w*.18,z,8,6,h+7,2.6,slate)
  }
+ function turbine(x,z,y,face,H=82){
+  cylinder(x,z,y,2.6,H,[.88,.9,.9],8,0,1.5);block(x+sin(face)*1.5,z+cos(face)*1.5,3.4,3.4,y+H-1,3.4,[.9,.92,.92],0,0,false);
+  solid(x,z,4,4,y+H+2,y);turbines.push([x+sin(face)*4.2,y+H+.7,z+cos(face)*4.2,face])
+ }
+ function airport(name,x,z,Y){
+ block(x,z,282,1690,8.52+Y,0,[.274,.309,.257]);
+ block(x,z,70,1550,8.9+Y,0,asphalt);
+ for(let side of [-1,1]){
+ block(x+side*32,z,1.6,1540,9.13+Y,0,ivory);
+ for(let i=-15;i<=15;i++)block(x+side*35,z+i*50,1.85,2,9.12+Y,.9,[.88,1,1],4);
+ for(let t=-4;t<=4;t++)block(x+t*6,z+side*706,3,69,9.17+Y,0,ivory);
+ for(let i=1;i<=6;i++)block(x,z+side*(775+i*30),3.2,2,9.1+Y,1.1,[1,.86,.55],4,0,false);
+ }
+ for(let i=-12;i<=12;i++)block(x,z+50*i,2.9,28,9.17+Y,0,ivory);
+ block(x+89,z,102,652,8.92+Y,0,cement);block(x+88,z,4,580,9.23+Y,0,yellow);
+ for(let j of [-260,-160,170,270]){house(x+106,z+j,64,83,9+Y,15,[.548,.596,.605],[.36,.4,.42],false,.18);block(x+73,z+j,2,60,9+Y,13,slate)}
+ block(x+121,z+66,16,16,8+Y,39,cement);block(x+121,z+66,26,26,47+Y,11,glass,3,.67);
+ block(x+121,z+66,30,30,58+Y,2,ivory);block(x+121,z+66,2,2,60+Y,5,[1,.1,.05],4,0,false);
+ for(let t of [-1,1]){
+ block(x+48,z+106*t,43,22,9.04+Y,0,asphalt);
+ block(x+48,z+106*t,43,1.3,9.2+Y,0,yellow);
+ for(let k=0;k<5;k++)block(x+91,z+t*(53+10*k),17,.55,9.15+Y,0,ivory)
+ }
+ block(x+90,z,48,71,24+Y,3,[.89,.244,.078]);block(x+90,z,49,72,27+Y,1,ivory);
+ for(let j of [-24,0,24]){block(x+90,z+j,2,2,9+Y,15,cement);block(x+87,z+j,4,4,9+Y,4,yellow)}
+ // A windsock on its pole beside the threshold.
+ block(x-70,z-600,.6,.6,9+Y,8,cement,0,0,false);cylinder(x-70,z-598,17+Y,.9,0,[1,.42,.1]);block(x-70,z-597,1.4,1.4,16.3+Y,1.4,[1,.42,.1],0,0,false);
+ pack(x,z,1800,Y+60)
+ }
+ function town(X,Z,R,n,seed,steep=.5,church=true){
+  let placed=[];
+  for(let k=0;k<n*3&&placed.length<n;k++){
+   let a=rand(seed,k)*T,d=R*Math.sqrt(rand(k,seed+3)),x=X+cos(a)*d,z=Z+sin(a)*d;
+   let y=ground(x,z);
+   if(y<3||abs(ground(x+9,z)-y)+abs(ground(x,z+9)-y)>3.2||placed.some(p=>hypot(p[0]-x,p[1]-z)<22))continue;
+   placed.push([x,z]);
+   let r=rand(seed+k,7),w=10+r*7,dd=8+rand(k,seed)*6,tall=d<R*.3&&r>.6;
+   house(x,z,w,dd,y-.5,tall?11+r*6:5.5+r*2.5,brick[floor(r*6)],roofs[floor(rand(k,9)*5)],r>.5,steep,tall?1:0,r);
+   if(rand(k,seed+11)>.55)tree(x+12,z+rand(k,4)*14-7,ground(x+12,z),7+r*5)
+  }
+  if(church){let y=ground(X,Z);house(X,Z,14,30,y-.5,13,[.83,.8,.72],[.3,.32,.35],false,.7);block(X,Z-19,9,9,y-.5,24,[.83,.8,.72]);cylinder(X,Z-19,y+23.5,6.4,15,[.3,.32,.35],4,0,0)}
+ }
+ const inZone=(x,z,list)=>list.some(([X,Z,R])=>hypot(x-X,z-Z)<R);
+ const industry=[[2620,-1570,480],[2010,-2710,430],[-950,-2470,380]],oldTown=[[-970,860,440]],forest=[[-2700,1810,300]];
+ // Landmarks reserve their cells before the street grid fills in.
+ reserve(2460,850,190);reserve(-970,860,70);reserve(-680,-1680,150);reserve(1450,3500,200);
  for(let i=-8;i<8;i++)for(let j=-9;j<9;j++){
  for(let a=0;a<4;a++)for(let b=0;b<4;b++){
  let x=i*480+a*120+60,z=j*480+b*120+60;
- if(abs(x)<240||abs(x)>3820||abs(z)>4180||abs(x)>3150&&abs(z)<1310)continue;
- if(abs(z)>3600&&abs(x)>2500)continue;
+ if(!urban(x,z)||reserved.has(floor(x/120)+','+floor(z/120)))continue;
  let r=rand(x,z),core=max(Math.exp(-hypot(x-590,z-130)/670),.78*Math.exp(-hypot(x+970,z-860)/610),.62*Math.exp(-hypot(x+626,z+1700)/590));
  if(x===300&&z===60){
  for(let k=0;k<6;k++)block(x,z,91-k*10,90-k*10,7+k*75,75,[.263,.389,.459],3,.61);
- block(x,z,19,19,457,36,ivory,1,.24);block(x,z,3,3,493,63,cement);continue}
- if(r<.075||abs(x+1620)<245&&abs(z+420)<430||abs(x-1500)<180&&abs(z-1740)<280){
- block(x,z,97,97,8.32,0,[.175,.319,.155]);
- for(let k=0;k<8;k++){
- let X=x+rand(x+k,z)*80-40,Z=z+rand(z+k,x)*80-40;let H=6+rand(k,z)*8,R=H*.43;
- block(X,Z,1.5,1.5,8,H*.56,[.23,.185,.142],0,0,false);
- for(let j=0;j<7;j++){
- let pt=(n,h,r)=>[X+R*r*cos(n*T/7),8+H*h,Z+R*r*sin(n*T/7)];
- let u=pt(j,.58,1),v=pt(j+1,.58,1),w=pt(j+1,.91,.59),q=pt(j,.91,.59);
- let color=[.099+.066*rand(X,j),.184+.146*rand(j,Z),.111];
- wall(u,v,w,q,unit([cos(j*T/7),.65,sin(j*T/7)]),color,6);
- wall(q,w,pt(0,1,0),pt(0,1,0),[0,1,0],color,6);
- wall(u,v,pt(0,.25,0),pt(0,.25,0),[0,-1,0],color,6)
- }}
+ block(x,z,19,19,457,36,ivory,1,.24);block(x,z,3,3,493,63,cement);block(x,z,2,2,556,3,[1,.08,.04],4,0,false);continue}
+ let lake=abs(x-1500)<330&&abs(z-1740)<260||hypot(x+1760,z-2950)<360,woods=inZone(x,z,forest);
+ if(r<.075||abs(x+1620)<245&&abs(z+420)<430||lake||woods){
+ block(x,z,97,97,8.32,0,woods?[.14,.24,.12]:[.175,.319,.155]);
+ for(let k=0;k<(woods?16:8);k++){
+ let X=x+rand(x+k,z)*80-40,Z=z+rand(z+k,x)*80-40;
+ if(lake&&!urban(X,Z))continue;
+ tree(X,Z,8,6+rand(k,z)*(woods?12:8),woods?.03:0)}
  continue}
+ if(inZone(x,z,industry)){
+  let tone=[[.55,.52,.47],[.42,.45,.47],[.6,.42,.33]][floor(r*3)];
+  if(r<.3){for(let s of [-1,1])cylinder(x+s*22,z-14,8,14,16+r*20,[.78,.78,.74],12);block(x,z+26,80,30,8,9,tone)}
+  else{house(x,z,86,64,8,10+r*9,tone,[.33,.36,.38],r>.6,.14);
+  if(r>.82){cylinder(x+34,z+24,8,3.6,62+r*30,[.62,.32,.25],8,0,2.4);solid(x+34,z+24,4,4,100+r*30,8)}}
+  if(hypot(x-2010,z+2710)<430)for(let k=-2;k<=2;k++)block(x,z+k*9,118,1.4,8.35,0,[.24,.2,.17]);
+  continue}
+ if(inZone(x,z,oldTown)){
+  for(let s=0;s<4;s++)for(let k=0;k<4;k++){
+   let along=-36+k*24,q=rand(x+s*7,z+k*13),h=11+q*13,c=brick[floor(q*6)];
+   let px=s<2?x+along:x+(s===2?-38:38),pz=s<2?z+(s===0?-38:38):z+along;
+   house(px,pz,s<2?22:18,s<2?18:22,7.5,h,c,roofs[floor(rand(k,s+x)*5)],s<2,.55,1,q*.3)}
+  continue}
+ if(core<.06&&(abs(x)>2050||abs(z)>2650)){
+  block(x,z,97,97,8.32,0,[.25,.34,.2]);
+  for(let s of [-1,1])for(let t of [-1,1]){
+   let q=rand(x+s,z+t),hx=x+s*24,hz=z+t*24;
+   house(hx,hz,13+q*6,10+q*4,8,5.5+q*2.5,brick[floor(q*6)],roofs[floor(rand(z+s,x+t)*5)],q>.5);
+   if(q>.35)tree(hx+s*13,hz-t*10,8,7+q*5)}
+  continue}
  let h=12+rand(z,x)*26+core*core*460*(.22+.74*r);
  if(abs(z)>2000&&abs(x)<850)h*=.49;
  if(r>.39&&r<.49&&h<70){
@@ -711,6 +918,35 @@ function city(){
  }
  pack(i*480+240,j*480+240,620)
  }
+ // Meridian Stadium.
+ {let X=2460,Z=850,n=32;
+ block(X,Z,330,250,8.3,0,[.3,.32,.3]);block(X,Z,170,112,8.6,0,[.2,.46,.18]);block(X,Z,1.2,112,8.7,0,ivory);
+ for(let i=0;i<n;i++){
+  let p=(k,s)=>[X+cos(k*T/n)*150*s,0,Z+sin(k*T/n)*110*s],a=p(i,1),b=p(i+1,1),c=p(i+1,.66),d=p(i,.66),mid=(i+.5)*T/n;
+  let A=[a[0],8,a[2]],B=[b[0],8,b[2]],A2=[a[0],36,a[2]],B2=[b[0],36,b[2]],C=[c[0],12,c[2]],D=[d[0],12,d[2]];
+  wall(A,B,B2,A2,[cos(mid),0,sin(mid)],[.78,.78,.76],0,0,36);
+  wall(A2,B2,C,D,unit([-cos(mid),1.4,-sin(mid)]),i%2?[.75,.17,.12]:[.86,.84,.8],2);
+  wall(D,C,[c[0],8,c[2]],[d[0],8,d[2]],[-cos(mid),0,-sin(mid)],[.4,.4,.4]);
+ }
+ for(let s of [-1,1])for(let t of [-1,1]){block(X+s*135,Z+t*100,3,3,8,64,cement);block(X+s*135,Z+t*100,9,2,72,5,[1,.96,.8],4,0,false)}
+ solid(X,Z-92,150,20,36,0);solid(X,Z+92,150,20,36,0);solid(X-128,Z,24,110,36,0);solid(X+128,Z,24,110,36,0);
+ pack(X,Z,400)}
+ // Old Town cathedral.
+ {let X=-970,Z=860;block(X,Z,110,110,8.3,0,[.6,.58,.54]);house(X,Z+10,30,74,8,30,[.78,.74,.64],[.25,.28,.3],false,.62);
+ block(X,Z-38,20,20,8,74,[.78,.74,.64]);cylinder(X,Z-38,82,13.5,48,[.25,.28,.3],4,0,0);block(X,Z-38,1,1,130,9,[1,.84,.4],4,0,false);
+ pack(X,Z,200)}
+ // Civic Center plaza and capitol dome.
+ {let X=-680,Z=-1680;block(X,Z,230,230,8.3,0,[.68,.66,.6]);
+ house(X,Z,118,58,8,26,[.86,.84,.78],[.62,.64,.62],true,.12);
+ for(let k=-5;k<=5;k++)block(X+k*10,Z-33,2.6,2.6,8,22,[.94,.93,.88],0,0,false);
+ cylinder(X,Z,34,22,16,[.86,.84,.78],16,0,22);
+ for(let k=0;k<5;k++)cylinder(X,Z,50+k*6,22*cos(k*.33),6,[.48,.62,.6],16,0,max(0,22*cos((k+1)*.33)));
+ block(X,Z,1,1,80,14,cement,0,0,false);solid(X,Z,24,24,82,8);
+ for(let s of [-1,1])for(let k=0;k<6;k++)tree(X+s*(70+k%2*25),Z-70+k*28,8,9);
+ pack(X,Z,260)}
+ // Wind Point turbines along the north shore.
+ for(let k=0;k<6;k++)turbine(1200+k*95,3380+(k%2)*150,8,PI);
+ pack(1450,3500,500);
  for(let z of crossings){
  block(0,z,500,29,32,5,slate);block(0,z,500,1,37.2,0,ivory);
  for(let x of [-152,152]){
@@ -725,28 +961,41 @@ function city(){
  }
  pack(0,z,540)
  }
- for(let [name,x,z] of bases){
- block(x,z,282,1690,8.52,0,[.274,.309,.257]);
- block(x,z,70,1550,8.9,0,asphalt);
- for(let side of [-1,1]){
- block(x+side*32,z,1.6,1540,9.13,0,ivory);
- for(let i=-15;i<=15;i++)block(x+side*35,z+i*50,1.85,2,9.12,.9,[.88,1,1],4);
- for(let t=-4;t<=4;t++)block(x+t*6,z+side*706,3,69,9.17,0,ivory);
+ for(let [name,x,z,Y] of bases)airport(name,x,z,Y);
+ // Gull Causeway: a long low sea bridge with a raised navigation span.
+ {let X=3000,from=-5950,to=-8350;
+ for(let z=from;z>to;z-=60){
+  let off=abs(z-30-(from+to)/2),mid=off<190,deck=34+28*smooth(clamp(1-(off-150)/520));
+  block(X,z-30,22,61,deck,3,[.5,.5,.48]);block(X,z-30,22,.8,deck+3.05,0,ivory);
+  for(let s of [-1,1])block(X+s*10.5,z-30,1,61,deck+3,1.3,[.75,.74,.7],0,0,false);
+  if((z-from)%120)continue;
+  if(!mid){for(let s of [-1,1])block(X+s*7,z,4,4,-20,deck+20,cement);for(let s of [-1,1])block(X+s*9,z-60,.8,.8,deck+3,5,[1,.8,.5],4,0,false)}
+  }
+ for(let s of [-1,1]){let z=(from+to)/2+s*150;for(let t of [-1,1])block(X+t*9,z,5,5,-20,190,cement);block(X,z,23,5,180,6,cement);block(X,z,2,2,196,2,[1,.08,.04],4,0,false);
+  for(let k=1;k<=6;k++)for(let t of [-1,1]){let p=[X+t*9,186,z],q=[X+t*10,65,z-s*k*26];wall(p,q,add(q,[0,.9,0]),add(p,[0,.9,0]),[1,0,0],ivory)}}
+ pack(X,(from+to)/2,1300,40)}
+ // Cape Lumen lighthouse.
+ {let X=4950,Z=-7350,y=ground(X,Z);
+ for(let k=0;k<5;k++)cylinder(X,Z,y+k*9,6.5-k*.5,9,k%2?[.95,.94,.9]:[.82,.16,.1],12,0,6-k*.5);
+ cylinder(X,Z,y+45,4,6,[1,.92,.62],10,4);cylinder(X,Z,y+51,5,3,[.15,.17,.18],10,0,0);
+ house(X+18,Z,16,12,y,6,[.95,.94,.9],[.82,.16,.1],true);solid(X,Z,7,7,y+56,y-5);
+ pack(X,Z,200,60)}
+ // Lakeside, its marina and the farms of Westmoor.
+ town(-8750,-250,330,48,71,.55);
+ for(let k=0;k<8;k++)block(-8640+k*28,610,4,46,1.2,0,[.45,.36,.26]);
+ pack(-8750,-250,800,80);
+ town(-3720,9250,190,16,23,.95,false);pack(-3720,9250,500,700);
+ for(let k=0;k<46;k++){
+  let x=-5600-rand(k,301)*6400,z=-6500+rand(301,k)*9000,y=ground(x,z);
+  if(y<6||y>160||abs(ground(x+30,z)-y)+abs(ground(x,z+30)-y)>6||hypot(x+8900,z-1700)<1700||hypot(x+8200,z+1600)<1300)continue;
+  let barn=k%3?[.62,.2,.14]:[.55,.5,.42],a=rand(k,5)>.5;
+  house(x,z,22,14,y-.6,8,barn,[.3,.3,.3],a,.6);cylinder(x+(a?16:0),z+(a?0:16),y-.5,4,18,[.76,.76,.72],10,0,4);
+  for(let t=0;t<3;t++)tree(x-18+t*9,z-16,ground(x-18+t*9,z-16),8+t);
  }
- for(let i=-12;i<=12;i++)block(x,z+50*i,2.9,28,9.17,0,ivory);
- block(x+89,z,102,652,8.92,0,cement);block(x+88,z,4,580,9.23,0,yellow);
- for(let j of [-260,-160,170,270]){block(x+106,z+j,64,83,9,21,[.548,.596,.605]);block(x+73,z+j,2,60,9,15,slate)}
- block(x+121,z+66,16,16,8,39,cement);block(x+121,z+66,26,26,47,11,glass,3,.67);
- block(x+121,z+66,30,30,58,2,ivory);
- for(let t of [-1,1]){
- block(x+48,z+106*t,43,22,9.04,0,asphalt);
- block(x+48,z+106*t,43,1.3,9.2,0,yellow);
- for(let k=0;k<5;k++)block(x+91,z+t*(53+10*k),17,.55,9.15,0,ivory)
- }
- block(x+90,z,48,71,24,3,[.89,.244,.078]);block(x+90,z,49,72,27,1,ivory);
- for(let j of [-24,0,24]){block(x+90,z+j,2,2,9,15,cement);block(x+87,z+j,4,4,9,4,yellow)}
- pack(x,z,1800)
- }
+ pack(-8800,-2000,9000,120);
+ // Wind farm along the western ridge.
+ for(let k=0;k<9;k++){let x=-6200-k*160,z=-5200+k*230,y=ground(x,z);if(y>4)turbine(x,z,y-1,PI*.25)}
+ pack(-6900,-4300,1600,160)
 }
 const L=960,S=40,cache=new Map(),white=[.59,.64,.67],orange=[.27,.32,.37],dark=[.115,.136,.15],ice=[.18,.16,.14];
 // The outer mesh reuses every fourth elevation sample. Morph the last
@@ -796,17 +1045,20 @@ for(let l=0;l<3;l++){let t=T*l/3;tube([0,0,0],[sin(t)*32,cos(t)*32,0],1.94,.22,w
 const rotor=finish();
 function world(x,z,heading,tilt,eye,view,zoom,aspect){
 const right=view.slice(0,3),up=view.slice(3,6),front=view.slice(6);
-function visible(X,Z,span){
- let p=[X-eye[0],250-eye[1],Z-eye[2]],r=hypot(span*.708,315),depth=dot(p,front);
+function visible(X,Z,span,Y=600,tall=1500){
+ let p=[X-eye[0],Y-eye[1],Z-eye[2]],r=hypot(span*.708,tall),depth=dot(p,front);
  return depth>=-r&&abs(dot(p,right))*zoom<=depth*aspect+r*hypot(zoom,aspect)&&abs(dot(p,up))*zoom<=depth+r*hypot(zoom,1)
 }
 gl.uniform1f(U.distant,0);
-for(let a of districts)if(visible(a.x,a.z,a.s))draw(a.m,zero,I,15);
-let i=floor(x/L),j=floor(z/L),keep=new Set();
+for(let a of districts)if(visible(a.x,a.z,a.s,a.y,315))draw(a.m,zero,I,15);
+for(let [tx,ty,tz,face] of turbines)if(hypot(tx-x,tz-z)<9000)draw(rotor,[tx,ty,tz],basis(face,0,clock*1.3+tx),1);
+let i=floor(x/L),j=floor(z/L),keep=new Set(),budget=5,farBudget=2,missing=[];
 for(let a=i-7;a<=i+7;a++)for(let b=j-7;b<=j+7;b++){
 let dx=(a+.5)*L-x,dz=(b+.5)*L-z,d=hypot(dx,dz);if(d>7230)continue;
 let key=a+','+b;keep.add(key);if(!visible(dx+x,dz+z,L))continue;
-if(!cache.has(key))cache.set(key,tile(a,b));let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300)draw(trees,zero,I,5)}
+if(!cache.has(key)){if(d>2600){missing.push([d,a,b,key]);continue}cache.set(key,tile(a,b))}let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300)draw(trees,zero,I,5)}
+// Distant tiles stream in a few per frame, nearest first, so new ground never stalls a frame.
+missing.sort((p,q)=>p[0]-q[0]);for(let [d,a,b,key] of missing.slice(0,budget)){cache.set(key,tile(a,b));let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300)draw(trees,zero,I,5)}
 for(let [key,ms] of cache)if(!keep.has(key)){ms.forEach(m=>gl.deleteBuffer(m.buf));cache.delete(key)}
 gl.uniform1f(U.distant,1);
 let keepFar=new Set(),ix=floor(x/farSpan),iz=floor(z/farSpan);
@@ -815,7 +1067,7 @@ for(let a=ix-7;a<=ix+7;a++)for(let b=iz-7;b<=iz+7;b++){
  if(d>26800)continue;
  let key=a+','+b;keepFar.add(key);
  if(d<3400||!visible(X,Z,farSpan))continue;
- if(!farCache.has(key))farCache.set(key,tile(a,b,true));
+ if(!farCache.has(key)){if(farBudget--<=0)continue;farCache.set(key,tile(a,b,true))}
  let [land,sea]=farCache.get(key);
  draw(land,zero,I,3);draw(sea,zero,I,2)
 }
@@ -1167,12 +1419,12 @@ const adjacent=(id,delta)=>catalog[(fleet[id].order+delta+catalog.length)%catalo
 const serviceRate=i=>i?1.4+airframe().running*1.35:.45+airframe().running;
 const cash=n=>'$'+n.toLocaleString('en-US'),saveKey='takeFlightCareer1';
 let logbook={selected:0,cash:250,planes:{0:[100,100]},job:0,progress:[0,0,0,0,0,0],total:0};
-try{let o=JSON.parse(localStorage.getItem(saveKey));if(o?.planes?.[o.selected]&&fleet[o.selected]&&Array.isArray(o.progress)&&o.job>=0&&o.job<240)logbook=o}catch{}
+try{let o=JSON.parse(localStorage.getItem(saveKey));if(o?.planes?.[o.selected]&&fleet[o.selected]&&Array.isArray(o.progress)&&o.job>=0&&o.job<400)logbook=o}catch{}
 slot=logbook.selected;
 const state=()=>logbook.planes[slot]||[100,100];
 let panelMode='',typed='',landing=null,parked=-1,route=-1,elapsed=0,savedOK=true;
-function saveCareer(){try{logbook.smoke=smoke;logbook.controls={assist:turnAssist,steer:$('mouse').checked,sensitivity:+$('sens').value,muted};localStorage.setItem(saveKey,JSON.stringify(logbook))}catch{savedOK=false}}
-const port=i=>[bases[i][0],bases[i][1],140,bases[i][2],i];
+function saveCareer(){try{logbook.smoke=smoke;logbook.phase=dayPhase;logbook.cycle=dayCycle;logbook.controls={assist:turnAssist,steer:$('mouse').checked,sensitivity:+$('sens').value,muted};localStorage.setItem(saveKey,JSON.stringify(logbook))}catch{savedOK=false}}
+const port=i=>[bases[i][0],bases[i][1],140+elev(i),bases[i][2],i];
 const jobs=[
  ['Skyline survey',400,['Beacon Tower',300,240,60]],
  ['River patrol',650,['Iron Bridge',0,180,960],['North Crossing',0,180,2140]],
@@ -1260,7 +1512,7 @@ const tasks=[
  ['Check trim','Full power','Bank test','Stall margin','High ceiling','Fast climb','Load check','Reverse bank','Air brakes','Roll rate','Hot engine','Pitch test','Slow approach','Steep climb','Cold start','Edge speed','Endurance','Certification'],
  ['New territory','South loop','Lake tour','Northern arc','Forest edge','Steel coast','Historic tour','Lakes circuit','Rail trail','Arena run','Hill country','Civic trail','Wind farms','Southern rim','Tower trail','Grand market','West circuit','All Meridian']
 ];
-const modes=['Drop relief supplies. Line up the predicted impact point, then release.','Locate the orange rescue boat and hold a low search pass.','Photograph the marked district with the wings level.','Pick up cargo at the first airport and deliver it to the last.','Fly through the center opening. Stay above the water and below the deck.','Trade altitude for distance. Pull the throttle back and coast.','Perform the ordered routine in open air. Climb first for recovery room.','Switch to Moonlight with L and patrol the indicated sector.','Hold the survey band over each target to build a terrain map.','Cross the amber gates in sequence. Blue shows the next turn.','Complete the handling checks in any aircraft. Speed targets scale with your plane.','Combine navigation, photography and fieldwork in one trip.'];
+const modes=['Drop relief supplies. Line up the predicted impact point, then release.','Locate the orange rescue boat and hold a low search pass.','Photograph the marked district with the wings level.','Pick up cargo at the first airport and deliver it to the last.','Fly through the center opening. Stay above the water and below the deck.','Trade altitude for distance. Pull the throttle back and coast.','Perform the ordered routine in open air. Climb first for recovery room.','Patrol the indicated sector after dark. Wait for nightfall or press L to skip ahead.','Hold the survey band over each target to build a terrain map.','Cross the amber gates in sequence. Blue shows the next turn.','Complete the handling checks in any aircraft. Speed targets scale with your plane.','Combine navigation, photography and fieldwork in one trip.'];
 const series=i=>i<24?floor(i/6):4+floor((i-24)/18),startID=c=>c<4?c*6:24+(c-4)*18,seriesSize=c=>c<4?6:18;
 const members=c=>Array.from({length:seriesSize(c)},(_,n)=>startID(c)+n);
 const goldTimes={};targets.forEach((v,k)=>goldTimes[k+6]=v);
@@ -1310,6 +1562,34 @@ for(let c=0;c<12;c++)for(let n=0;n<18;n++){
  if(n===0&&c>=8)parents=[24+(c-8)*18, [12,6,18,0][c-8]];
  if(n===7||n===12)parents.push(24+((c+1)%12)*18+n-4);
  req.push(parents)
+}
+// Frontier: eighteen contracts for the coast, the farmland and the mountains (IDs 240-257).
+chapters.push('Frontier');
+{
+ const at=(n,x,z,above)=>[n,x,z,max(8,height(x,z))+above];
+ const cape=at('Cape Lumen',4950,-7350,140),bridge=at('Gull Causeway',3000,-7100,150),serein=at('Lake Serein',-8900,1700,190),village=at('Lakeside village',-8750,-250,170);
+ const farms=at('Westmoor Farms',-7000,-4200,260),gorge=at('Ardent Gorge',riverX(7400),7400,330),peak=at('Mount Ardent',2400,11200,260),hamlet=at('Summit Village',-3720,9250,220),island=at('Gull Island',3000,-9800,170);
+ const river=z=>gate(riverX(z),75,z,Math.atan2(riverX(z+60)-riverX(z-60),120),70);
+ const add=(name,pay,brief,parents,...legs)=>{jobs.push([name,pay,...legs]);briefs.push(brief);req.push(parents.map(n=>240+n))};
+ add('Island hop',1400,'Follow the coast south and land on Gull Island. Approach low over the water.',[],port(4));
+ add('Lighthouse keeper',1650,'Photograph Cape Lumen lighthouse from the sea side, then land at Gull Island.',[0],photo(cape),port(4));
+ add('Causeway weave',1900,'Weave beside the Gull Causeway from the mainland to the island. Keep clear of the deck.',[0],...[-6350,-6720,-7090,-7460,-7830,-8200].map((z,k)=>gate(3000+(k%2?78:-78),44,z,PI,32)));
+ add('Lake Serein survey',1500,'Map the western lake from low altitude.',[1],field(serein,4));
+ add('Westmoor drop',1750,'Drop seed crates on the Westmoor farms, then land at Lakeside.',[0],drop(farms),port(6));
+ add('Lakeside mail',1600,'Collect the post at Lakeside and deliver it to Westfield.',[4],port(6),port(2));
+ add('Gorge run',2600,'Race north up Ardent Gorge below the rim. Follow the river around every bend.',[3],...[5300,6100,6900,7700,8500,9300,10100].map(river));
+ add('Mountain post',2100,'Climb out of the city and land at Summit Field, 620 m up in the Ardent Range.',[0],port(5));
+ add('Summit supplies',2400,'Drop winter stores on Summit Village, then land at Summit Field.',[7],drop(hamlet),port(5));
+ add('Peak portrait',2300,'Photograph the summit of Mount Ardent. Climb early and keep your wings level.',[8],photo(peak));
+ add('Snowline survey',2700,'Survey the gorge, then hold a reading above the peak.',[9],field(gorge,5),field(peak,4));
+ add('Night causeway',2200,'Patrol the causeway after dark, then land on Gull Island.',[2],point(bridge,'night',4),port(4));
+ add('Coast to coast',2500,'Fly from Gull Island to Lakeside across the whole south coast.',[5],port(4),port(6));
+ add('Three fields',3100,'Touch down at all three frontier airfields.',[12],port(5),port(6),port(4));
+ add('Gorge rescue',2600,'A raft is stranded in Ardent Gorge. Find it and hold a low search pass.',[8],['Stranded raft',riverX(8200),116,8200,'boat',4]);
+ add('Grand tour',3600,'Photograph the lighthouse, Lakeside and Summit Village, then come home to Southport.',[11,13],photo(cape),photo(village),photo(hamlet),port(0));
+ add('Frontier atlas',3900,'Survey four corners of the frontier.',[10],field(island,4),field(serein,4),field(farms,4),field(gorge,4));
+ add('Long haul',3300,'Fly from the mountains to the sea in one trip: Summit Field to Gull Island.',[13],port(5),port(4));
+ goldTimes[242]=46;goldTimes[246]=92;
 }
 const available=i=>!!jobs[i]&&(!req[i].length||!!logbook.records[i]||logbook.progress[i]>0||req[i].some(k=>logbook.records[k]));
 const children=i=>req.flatMap((p,n)=>p.includes(i)?[n]:[]);
@@ -1373,7 +1653,7 @@ function nextLeg(){
  logbook.job=suggested[0]??children(i).find(n=>!grade(n))??jobs.findIndex((_,n)=>available(n)&&!grade(n));
  if(logbook.job<0)logbook.job=i;
  lastWin=j[0]+'   +'+cash(pay);
- let detail=old!==rank()?'Promoted to '+rank():racing(i)?(gold?'Gold  ·  ':'Finish  ·  ')+raceTime.toFixed(2)+' s':first?'First clear  ·  '+completed()+' / 240':'Contract complete';
+ let detail=old!==rank()?'Promoted to '+rank():racing(i)?(gold?'Gold  ·  ':'Finish  ·  ')+raceTime.toFixed(2)+' s':first?'First clear  ·  '+completed()+' / '+jobs.length:'Contract complete';
  message(lastWin);$('rewardLine').textContent=bonus?'Branch cleared · '+rank():suggested.length?'Unlocked '+suggested.map(n=>jobs[n][0]).join(' / ')+' · M to choose':detail+' · Free flight';noteUntil=clock+4;bell(true);raceTime=0;
  }else{
  if(racing(i)){
@@ -1393,7 +1673,7 @@ function how(g){
  case 'drop':return 'Release with J at 90–810 m';
  case 'under':return 'Under the center span · 3–30 m';
  case 'boat':return 'Within 470 m · 55–175 m for '+g[5]+' s';
- case 'night':return 'L for Moonlight · '+(g[2]-75)+'–'+(g[2]+75)+' m';
+ case 'night':return 'After dark (L skips ahead) · '+(g[2]-75)+'–'+(g[2]+75)+' m';
  case 'smoking':return 'T · Leave a smoke trail for '+g[5]+' s';
  case 'banked':return 'Hold 30–60° bank for '+g[5]+' s';
  case 'fast':return 'Above '+Math.ceil(airframe().speed*4.05)+' km/h for '+g[5]+' s';
@@ -1410,7 +1690,7 @@ function how(g){
  case 'invert':return 'Hold inverted for '+g[5]+' seconds';
  case 'level':return 'Bank and pitch under 10° · '+g[5]+' s'
  }
- return g.length===5?'Within 550 m • below 300 m':'Within 400 m • 110–650 m altitude'
+ return g.length===5?'Descend within 550 m to land':'Within 400 m • 110–650 m altitude'
 }
 function measure(g){
  if(['roll','left','right','loop'].includes(g[4]))return abs(effort)/T;
@@ -1422,7 +1702,7 @@ function checkTask(dt,g,x,y,z){
  let dx=x-g[1],dz=z-g[3],kind=g[4],r=hypot(dx,dz);
  if(['drop','photo','under'].includes(kind))return;
  if(['boat','night','smoking','banked','fast','slow','glide'].includes(kind)){
- let ok=kind==='boat'?r<=470&&y>=55&&y<=175:kind==='night'?+$('light').value<0&&r<=500&&abs(y-g[2])<=75:kind==='smoking'?smoke:kind==='banked'?abs(bank)>=PI/6&&abs(bank)<=PI/3:kind==='fast'?velocity>=airframe().speed*1.125:kind==='slow'?velocity<=airframe().speed*.85&&velocity>airframe().speed*.45:power<.08&&!keys.Space;
+ let ok=kind==='boat'?r<=470&&y>=55&&y<=175:kind==='night'?sunLight()<0&&r<=500&&abs(y-g[2])<=75:kind==='smoking'?smoke:kind==='banked'?abs(bank)>=PI/6&&abs(bank)<=PI/3:kind==='fast'?velocity>=airframe().speed*1.125:kind==='slow'?velocity<=airframe().speed*.85&&velocity>airframe().speed*.45:power<.08&&!keys.Space;
  effort=ok?effort+dt:0;
  if(effort>=g[5])nextLeg();
  return
@@ -1443,14 +1723,15 @@ function checkTask(dt,g,x,y,z){
  if(g.length>5&&measure(g)>=1)nextLeg()
 }
 
+const dropFloor=g=>max(8,ground(g[1],g[3]));
 function releaseInfo(g){
- let t=clamp((vel[1]+Math.sqrt(vel[1]**2+19.62*max(pos[1]-8,0)))/9.81,0,15);
+ let t=clamp((vel[1]+Math.sqrt(vel[1]**2+19.62*max(pos[1]-dropFloor(g),0)))/9.81,0,15);
  let dx=pos[0]+vel[0]*t-g[1],dz=pos[2]+vel[2]*t-g[3];
  return {t,miss:hypot(dx,dz)}
 }
 function actionReady(g){
  let range=hypot(pos[0]-g[1],pos[2]-g[3]);
- return g[4]==='drop'?releaseInfo(g).miss<=215&&pos[1]>=90&&pos[1]<=810:
+ return g[4]==='drop'?releaseInfo(g).miss<=215&&pos[1]-dropFloor(g)>=90&&pos[1]-dropFloor(g)<=810:
  g[4]==='photo'&&range<540&&abs(bank)<.35&&abs(pos[1]-g[2])<155
 }
 let parcel=null,rescueMesh=null,crate=null;
@@ -1530,15 +1811,12 @@ function drawGates(){
 const ringMeshes=new Map();
 function careerHUD(eye,v,zoom,aspect){
  let [fuel,hp]=state(),g=goal(),d=sub(g.slice(1,4),eye),depth=dot(d,v.slice(6)),x=dot(d,v.slice(0,3)),y=dot(d,v.slice(3,6)),distM=hypot(pos[0]-g[1],pos[2]-g[3]);
- let factor=46/max(4600,hypot(pos[0],pos[2])),X=pos[0]*factor,Y=-pos[2]*factor;
- $('here').setAttribute('transform','translate('+X+' '+Y+') rotate('+yaw*360/T+')');
- $('pin').setAttribute('cx',g[1]/100);$('pin').setAttribute('cy',-g[3]/100);
- for(let [k,n] of [['x1',X],['y1',Y],['x2',g[1]/100],['y2',-g[3]/100]])$('vector').setAttribute(k,n);
  let idle=free&&route<0,point=!idle&&geo(g);
- for(let id of ['pin','vector'])$(id).style.display=point?'':'none';
- promptTask(idle,g);let label=landing?'Auto landing':route>=0?'Fuel & repair':idle?'Free flight':jobs[logbook.job][0]+'   +'+cash(bounty(logbook.job));
- $('wallet').textContent=cash(logbook.cash)+'    /    Fuel '+Math.ceil(fuel)+'%    /    Hull '+Math.ceil(hp)+'%';
- $('wallet').style.color=fuel<20||hp<30?'#ffc083':'#dcf1ef';
+ drawMinimap(point?g:null);
+ promptTask(idle,g);let label=landing?'Auto landing':route>=0?'Fuel & repair · '+bases[route][0]:idle?'Free flight':jobs[logbook.job][0]+'  ·  '+cash(bounty(logbook.job));
+ $('wallet').textContent=landing?'Approach':route>=0?'Course set':idle?placeName():chapters[chapter(logbook.job)];
+ $('cashChip').textContent=cash(logbook.cash);$('clockChip').textContent=(sunLight()<0?'☾ ':'☀ ')+clockText();
+ for(let [id,v] of [['fuel',fuel],['hull',hp]]){$(id+'Bar').style.width=v+'%';$(id+'Text').textContent=Math.ceil(v)+'%';$(id+'Meter').classList.toggle('low',v<(id==='fuel'?20:30))}
  $('jobName').textContent=label;
  $('objective').textContent=!fuel||!hp?'Engine offline • R for service':landing?bases[landing.id][0]:idle?airframe().name:!point?g[0]:g[0]+'  ·  '+(distM/1000).toFixed(2)+' km';
  $('conditions').textContent=landing?'Approach locked':idle?'Explore Port Meridian':logbook.job===0&&logbook.blocked&&route<0?'Fly 530 m away to reset':how(g);
@@ -1552,13 +1830,13 @@ function careerHUD(eye,v,zoom,aspect){
  if(idle&&!landing)$('conditions').textContent='Fly under four bridges for $1,750';
  if(point&&!landing&&locationTask(g)){
  let h=g[2],tol=g[4]==='under'?12:g[4]==='boat'?58:g[4]==='photo'?155:g[4]==='night'?75:360;
- if(g[4]==='drop')h=450;
+ if(g[4]==='drop')h=dropFloor(g)+450;
  let gap=pos[1]-h;
  if(abs(gap)>tol)$('stage').textContent+=(gap>0?' ↓ ':' ↑ ')+Math.ceil(abs(gap)-tol)+' m';
  }
  if(point&&!landing&&!locationTask(g)){
- let high=g.length===5?299:g[4]==='ring'?g[2]+g[6]:g[4]==='scan'?g[2]+75:650;
- let low=g.length===5?0:g[4]==='ring'?g[2]-g[6]:g[4]==='scan'?g[2]-75:110;
+ let high=g.length===5?299+elev(g[4]):g[4]==='ring'?g[2]+g[6]:g[4]==='scan'?g[2]+75:650;
+ let low=g.length===5?-1e9:g[4]==='ring'?g[2]-g[6]:g[4]==='scan'?g[2]-75:110;
  if(pos[1]>high||pos[1]<low)$('stage').textContent+=(pos[1]>high?'  ↓ ':'  ↑ ')+Math.ceil(max(pos[1]-high,low-pos[1]))+' m';
  }
  let marker=$('beacon'),px=x*zoom/max(1,depth)/aspect,py=-y*zoom/max(1,depth),side=depth<0||abs(px)>.85||abs(py)>.67;
@@ -1575,9 +1853,9 @@ function careerStep(dt){
  let g=goal(),[x,y,z]=pos;
  if(logbook.blocked!=null&&hypot(x-300,z-60)>530)delete logbook.blocked;
  checkTask(dt,g,x,y,z);
- if(y<300&&(free||route>=0||!racing(logbook.job)))for(let i=0;i<bases.length;i++){
+ if(vel[1]<-.4&&(free||route>=0||!racing(logbook.job)))for(let i=0;i<bases.length;i++){
  let [,X,Z]=bases[i];
- if(hypot(x-X,z-Z)<550){
+ if(y-elev(i)<300&&hypot(x-X,z-Z)<550){
  let sign=abs(Z-z)<55?(cos(yaw)>0?1:-1):(Z>z?1:-1);
  landing={id:i,start:pos.slice(),time:0,sign,heading:yaw,initial:pitch,roll:bank,speed:velocity,length:clamp(830/max(velocity,29),6,29)};
  clear();return
@@ -1587,7 +1865,7 @@ function approach(dt){
  let a=landing,[,x,z]=bases[a.id],t=clamp((a.time+=dt)/a.length),u=smooth(clamp(t*1.85)),s=a.sign;
  let finish=z+s*min(325,max(88,a.speed*1.6)),coast=smooth(t)+t*(1-t)**2*clamp(a.speed*a.length/abs(finish-a.start[2]),.4,1.65);
  let p0=a.start,old=pos;
- pos=[mix(p0[0],x,u),mix(p0[1],11,smooth(clamp(t/.75))),mix(p0[2],finish,coast)];
+ pos=[mix(p0[0],x,u),mix(p0[1],11+elev(a.id),smooth(clamp(t/.75))),mix(p0[2],finish,coast)];
  yaw=a.heading+Math.atan2(sin((s<0?PI:0)-a.heading),cos((s<0?PI:0)-a.heading))*u;
  bank=a.roll*(1-u);pitch=mix(a.initial,-.092,u)+.13*smooth(clamp((t-.47)*4))-.038*smooth(clamp((t-.75)*4));
  body=basis(yaw,pitch,bank);vel=sub(pos,old).map(n=>n/dt);velocity=hypot(...vel);
@@ -1608,7 +1886,7 @@ function recover(){
  receipt="Recovery · No delivery credit";
  let closest=Infinity;
  bases.forEach(([,x,z],i)=>{let d=hypot(pos[0]-x,pos[2]-z);if(d<closest){closest=d;parked=i}});
- landing=null;route=-1;reset();let [,x,z]=bases[parked];pos=[x,11,z];velocity=power=0;saveCareer();service()
+ landing=null;route=-1;reset();let [,x,z]=bases[parked];pos=[x,11+elev(parked),z];velocity=power=0;saveCareer();service()
 }
 function service(){
  let [fuel,hp]=state(),cost=[Math.ceil((100-fuel)*serviceRate(0)),Math.ceil((100-hp)*serviceRate(1))];
@@ -1620,18 +1898,10 @@ function service(){
 }
 function depart(){
  let b=bases[parked];parked=-1;landing=null;dismiss();reset();
- if(b){let s=b[2]>0?-1:1;pos=[b[1],205,b[2]+s*910];yaw=s>0?0:PI;initializeAirframe()}
+ if(b){let s=b[2]>0?-1:1;pos=[b[1],205+(b[3]||0),b[2]+s*910];yaw=s>0?0:PI;initializeAirframe()}
  saveCareer()
 }
-function missionMap(i){
- let pts=jobs[i].slice(2).filter(geo),p=g=>[g[1]/31,-g[3]/31];
- return '<svg class="chart" viewBox="-184 -128 368 256"><defs><pattern id="blocks" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#223c4a"/></pattern></defs><path fill="url(#blocks)" d="M-124 -135H124V135H-124Z"/><path stroke="#356e87" stroke-width="13" d="M0 -128V128"/><path stroke="#829ca6" stroke-width="2" d="M-7 66H7M-7 23H7M-7 -31H7M-7 -69H7"/>'+
- bases.map(([n,x,z])=>'<rect x="'+(x/31-2)+'" y="'+(-z/31-22)+'" width="4" height="44" fill="#92b0b8"/><text x="'+(x/31+(x<0?-34:34))+'" y="'+(-z/31)+'">'+n+'</text>').join('')+
- '<polyline stroke="#ffcd83" fill="none" stroke-width="2" stroke-dasharray="5 3" points="'+pts.map(p).join(' ')+'"/>'+
- pts.map((g,j)=>'<g transform="translate('+p(g)+')"><circle r="9" fill="'+(j<logbook.progress[i]?'#8de0c2':'#ffd48b')+'"/><text y="3" style="fill:#132635">'+(j+1)+'</text></g>').join('')+
- '<path transform="translate('+pos[0]/31+' '+(-pos[2]/31)+') rotate('+yaw*360/T+')" fill="#fff" stroke="#0b2432" d="M0 -9L5 6L0 3L-5 6Z"/>'+
- (pts.length?'':'<text y="-35" style="font-size:14px">OPEN AIRSPACE</text>')+'</svg>'
-}
+function missionMap(i){return '<canvas class="chart" id="routeMap"></canvas>'}
 function chooseMission(i){
  if(!available(i))return;
  clearSpans();logbook.idle=false;nearby=-1;
@@ -1667,7 +1937,8 @@ function board(i=logbook.job,mode='branch'){
  let path=legs.map((g,n)=>'<span class="'+(n<k?'past':n===k?'now':'')+'">'+(n<k?'✓ ':'')+g[0]+'</span>').join(' → ');
  let action=available(i)?'<button class="primary" id="accept">'+(racing(i)?'Start at course':k?'Continue mission':'Track mission')+'　 ·　'+cash(bounty(i))+'</button>':'';
  let desc='<div class="pilotline">'+chapters[c]+'　 /　 '+(rec?rec.wins+' clears':'First clear +$400 included')+'</div><h3>'+j[0]+'</h3>'+briefs[i]+'<div class="itinerary">'+path+'</div><div class="pilotline">'+status+'</div>'+action+unlock;
- sheet('board','Flight board','<div class="pilotline">'+rank()+'  +'+payBoost()+'% pay　 /　 '+completed()+' of '+jobs.length+' complete　 /　 '+jobs.filter((_,n)=>available(n)&&!grade(n)).length+' new jobs ready</div>'+nav+'<div class="columns"><div class="contracts">'+list+'</div><div class="mission">'+missionMap(i)+desc+'</div></div><div class="ports"><button id="freeMode">Free flight · J for jobs</button><button id="back">Resume　 ·　 Esc</button></div><div class="intro">Finish this branch for '+(c<4?'$1,500 and '+trails[c+1]+' smoke':'$5,000')+'. Checkpoints save between jobs except races. <button id="trail">Smoke · '+(smoke?trails[logbook.dye||0]:'Off')+' ↻</button></div><div class="intro">Fuel & repairs　 /　 Fly within 550 m below 300 m for auto landing. R for recovery.</div><div class="tabs">'+bases.map(([n,x,z],a)=>'<button id="base'+a+'">'+n+'<small>'+(hypot(x-pos[0],z-pos[2])/1000).toFixed(1)+' km</small></button>').join('')+'</div><button id="riverRun">River sweep<b>+$1,750</b><small>Start south · Fly under all four bridges, less than 90 s apart</small></button>');
+ sheet('board','Flight board','<div class="pilotline">'+rank()+'  +'+payBoost()+'% pay　 /　 '+completed()+' of '+jobs.length+' complete　 /　 '+jobs.filter((_,n)=>available(n)&&!grade(n)).length+' new jobs ready</div>'+nav+'<div class="columns"><div class="contracts">'+list+'</div><div class="mission">'+missionMap(i)+desc+'</div></div><div class="ports"><button id="freeMode">Free flight · J for jobs</button><button id="back">Resume　 ·　 Esc</button></div><div class="intro">Finish this branch for '+(c<4?'$1,500 and '+trails[c+1]+' smoke':'$5,000')+'. Checkpoints save between jobs except races. <button id="trail">Smoke · '+(smoke?trails[logbook.dye||0]:'Off')+' ↻</button></div><div class="intro">Fuel & repairs　 /　 Descend below 300 m within 550 m of any airfield for auto landing. R for recovery.</div><div class="tabs">'+bases.map(([n,x,z],a)=>'<button id="base'+a+'">'+n+'<small>'+(hypot(x-pos[0],z-pos[2])/1000).toFixed(1)+' km</small></button>').join('')+'</div><button id="riverRun">River sweep<b>+$1,750</b><small>Start south · Fly under all four bridges, less than 90 s apart</small></button>');
+ drawRouteMap(i);
  $('branches').onchange=()=>{let c=+$('branches').value;board(members(c).find(n=>available(n)&&!grade(n))??startID(c))};
  $('treeTab').onclick=()=>board(i);$('unplayed').onclick=()=>board(i,'open');$('localTab').onclick=()=>board(-1,'near');
  $(mode==='branch'?'treeTab':mode==='near'?'localTab':'unplayed').classList.toggle('chosen',true);
@@ -1692,19 +1963,26 @@ function board(i=logbook.job,mode='branch'){
  if(titleBoard)$('back').textContent='Back to departures · Esc';
  $('back').onclick=()=>{let home=titleBoard;dismiss();if(home)startScreen()}
 }
-const dayTimes=['.95','.26','.065','-.18'],timeNames=['Midday','Afternoon','Sunset','Moonlight'];
-function applyTime(i){
- $('light').value=dayTimes[i];logbook.light=dayTimes[i];$('lighting').textContent=timeNames[i]+'   ↻'
-}
-function cycleTime(){let i=(dayTimes.indexOf($('light').value)+1)%4;applyTime(i);saveCareer();if(!paused)message(timeNames[i])}
+// A short day: sunrise, midday, sunset and a moonlit night every eight minutes.
+const dayLength=480,dayKeys=[[0,-.18],[.06,-.18],[.14,.065],[.24,.5],[.34,.95],[.5,.95],[.6,.42],[.7,.065],[.78,-.18],[1.001,-.18]];
+const presets=[.42,.62,.7,.9],timeNames=['Midday','Afternoon','Sunset','Moonlight'];
+let dayPhase=logbook.phase>=0&&logbook.phase<1?+logbook.phase:.62,dayCycle=logbook.cycle!==false;
+function sunLight(){let i=dayKeys.findIndex(k=>k[0]>dayPhase),a=dayKeys[i-1],b=dayKeys[i];return mix(a[1],b[1],smooth(clamp((dayPhase-a[0])/(b[0]-a[0]))))}
+function timeName(){let l=sunLight();return l<0?'Night':l<.2?(dayPhase<.5?'Dawn':'Sunset'):l>.8?'Midday':dayPhase<.5?'Morning':'Afternoon'}
+function clockText(){let m=floor(((dayPhase*24+3)%24)*60);return String(floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function syncTime(){$('lighting').textContent=timeName()+'  ·  '+clockText()+'   ↻';$('light').value=String(presets.reduce((b,p,k)=>abs(p-dayPhase)<abs(presets[b]-dayPhase)?k:b,0));$('cycle').checked=dayCycle}
+function applyTime(i){dayPhase=presets[i];logbook.phase=dayPhase;syncTime()}
+function cycleTime(){let i=presets.findIndex(p=>p>dayPhase+.01);i=i<0?0:i;applyTime(i);saveCareer();if(!paused)message(timeNames[i]+'  ·  '+clockText())}
+function advanceDay(dt){if(!dayCycle)return;let night=sunLight()<0;dayPhase=(dayPhase+dt/dayLength)%1;if(night!==sunLight()<0&&!welcome)message(night?'Sunrise  ·  '+clockText():'Nightfall  ·  '+clockText())}
 $('lighting').onclick=cycleTime;
-$('light').onchange=()=>{applyTime(dayTimes.indexOf($('light').value));saveCareer()};
-applyTime(dayTimes.includes(logbook.light)?dayTimes.indexOf(logbook.light):1);
+$('light').onchange=()=>{applyTime(+$('light').value);saveCareer()};
+$('cycle').onchange=()=>{dayCycle=$('cycle').checked;saveCareer()};
+syncTime();
 let homeOrbit=0,homeDrag=null,fromTitle=false,titleBoard=false;
 function pilotBook(){
  let medals=jobs.filter((j,i)=>racing(i)&&grade(i)?.best<=goldTimes[i]).length;
  let next=[1,5,10,17,24].find(n=>completed()<n);
- $('clubPage').innerHTML='<div class="inkTop">PM　 /　 PILOT LOGBOOK <b>✦ '+rank().toUpperCase()+'</b></div><h2>'+completed()+' of 240 missions</h2><div class="ledger">'+logbook.total+' jobs flown　·　'+medals+' gold times　·　'+Object.keys(logbook.planes).length+' aircraft</div><div class="stamps">'+chapters.map((title,c)=>'<div><b>'+title+'</b><div>'+clears(c)+' / '+seriesSize(c)+' complete'+'</div></div>').join('')+'</div><div class="ledger">Rank pay bonus　+'+payBoost()+'%<br>'+(next?'Complete '+(next-completed())+' more unique missions for the next rank.':'All ranks earned.')+'</div><h3>Course records</h3>'+Object.keys(goldTimes).map(k=>'<div class="timing">'+jobs[k][0]+'<b>'+(grade(k)?(grade(k).best<=goldTimes[k]?'★ ':'')+grade(k).best.toFixed(2)+' s':'—')+'</b></div>').join('');
+ $('clubPage').innerHTML='<div class="inkTop">PM　 /　 PILOT LOGBOOK <b>✦ '+rank().toUpperCase()+'</b></div><h2>'+completed()+' of '+jobs.length+' missions</h2><div class="ledger">'+logbook.total+' jobs flown　·　'+medals+' gold times　·　'+Object.keys(logbook.planes).length+' aircraft</div><div class="stamps">'+chapters.map((title,c)=>'<div><b>'+title+'</b><div>'+clears(c)+' / '+seriesSize(c)+' complete'+'</div></div>').join('')+'</div><div class="ledger">Rank pay bonus　+'+payBoost()+'%<br>'+(next?'Complete '+(next-completed())+' more unique missions for the next rank.':'All ranks earned.')+'</div><h3>Course records</h3>'+Object.keys(goldTimes).map(k=>'<div class="timing">'+jobs[k][0]+'<b>'+(grade(k)?(grade(k).best<=goldTimes[k]?'★ ':'')+grade(k).best.toFixed(2)+' s':'—')+'</b></div>').join('');
  $('clubLog').hidden=false
 }
 function presentPlane(id){
@@ -1720,11 +1998,11 @@ function openShop(){
  let id=slot;fromTitle=true;welcome=false;panelMode='';$('home').hidden=true;
  selectPlane(logbook.selected);hangar();preview(id)
 }
-function startScreen(){
+function startScreen(){syncTime();
  welcome=true;panelMode='home';paused=true;homeOrbit=0;homeDrag=null;
  $('hud').hidden=true;$('home').hidden=false;
  let i=logbook.job,j=jobs[i],g=goal();
- $('profile').textContent='✦  '+rank()+'   /   '+completed()+' of 240';
+ $('profile').textContent='✦  '+rank()+'   /   '+completed()+' of '+jobs.length;
  $('credits').textContent=cash(logbook.cash);
  $('flightID').textContent='PM '+String(101+i);
  $('flaps').innerHTML=Array.from(j[0].toUpperCase()).map((v,k)=>'<i style="animation-delay:'+k*26+'ms">'+v+'</i>').join('');
@@ -2081,7 +2359,7 @@ $('sky').addEventListener('pointerdown',e=>{
 $('sky').addEventListener('lostpointercapture',()=>{if(dragFlight){dragFlight=false;center()}});
 document.onwheel=e=>{if(!paused&&!landing&&!e.ctrlKey){e.preventDefault();throttle=clamp(throttle-clamp(e.deltaY*(e.deltaMode?16:1)*.00085,-.12,.12));active=true;audio()}};
 function clear(){dragFlight=false;orbit=false;look=tiltOffset=0;center();keys={};jx=jy=0;$('stick').style.transform=''}
-function pause(v){$('selectRoute').disabled=$('garage2').disabled=!!impact||!!landing;$('watch').disabled=film.length<3||!!impact||!!landing;$('retry').style.display=racing(logbook.job)&&!free&&!landing&&!impact?'':'none';if(crashGain&&v)crashGain.gain.value=0;paused=v;$('hud').classList.toggle('open',v);clear();$('menu').hidden=!v;$('stats').textContent=(dist/1000).toFixed(1)+' km flown　•　'+Math.round(clock)+' s';if(v&&gain)gain.gain.setTargetAtTime(0,ac.currentTime,.04)}
+function pause(v){if(v)syncTime();$('selectRoute').disabled=$('garage2').disabled=!!impact||!!landing;$('watch').disabled=film.length<3||!!impact||!!landing;$('retry').style.display=racing(logbook.job)&&!free&&!landing&&!impact?'':'none';if(crashGain&&v)crashGain.gain.value=0;paused=v;$('hud').classList.toggle('open',v);clear();$('menu').hidden=!v;$('stats').textContent=(dist/1000).toFixed(1)+' km flown　•　'+Math.round(clock)+' s';if(v&&gain)gain.gain.setTargetAtTime(0,ac.currentTime,.04)}
 function camera(mode){viewMode=typeof mode==='number'?mode:(viewMode+1)%4;$('cam').textContent='Camera · '+['Chase','Wide','Cockpit','Close'][viewMode]}
 $('cam').onclick=camera;$('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false);$('reset').onclick=recover;
 $('sound').onclick=()=>{muted=!muted;if(muted&&crashGain)crashGain.gain.value=0;$('waves').setAttribute('d',muted?'M16 9L22 15M22 9L16 15':'M15 8Q20 12 15 16M18 5Q26 12 18 19');audio()};
@@ -2093,6 +2371,7 @@ if(replay){
  else if(e.code==='Space')togglePlayback();else if(e.code==='KeyC')replayAngle();else if(e.code==='KeyH')$('film').classList.toggle('clean');
  return
 }
+if(atlas){if(['Escape','KeyN','KeyM'].includes(e.code)){e.preventDefault();closeAtlas()}return}
 if(e.code==='F2'){e.preventDefault();if(!e.repeat){if(panelMode==='admin')leavePanel();else admin()}return}
 if(panelMode==='admin'){if(e.code==='Escape')leavePanel();return}
 if(!e.repeat&&e.key?.length===1){typed=(typed+e.key.toLowerCase()).slice(-5);if(typed==='admin'){typed='';e.preventDefault();admin();return}}
@@ -2107,6 +2386,7 @@ if(welcome){
  else if(e.code==='KeyM'&&!typed.endsWith('adm'))launchHome(1);
  return}if(panelMode){if(panelMode==='finish'&&e.code==='Escape')dismiss();else if(panelMode==='board'&&['Escape','KeyM'].includes(e.code))$('back').onclick();return}
 if(e.code==='KeyJ'&&!e.repeat&&!hang){interact();return}
+if(e.code==='KeyN'&&!e.repeat&&!hang){openAtlas();return}
 if(e.code==='KeyB'&&!e.repeat&&!hang&&!free&&!landing&&!impact&&route<0&&racing(logbook.job)){chooseMission(logbook.job);return}
 if(e.code==='KeyF'&&!e.repeat&&!hang){watch();return}
 if(e.code==='KeyL'&&!e.repeat&&!hang){cycleTime();return}
@@ -2190,7 +2470,7 @@ if(landing){approach(dt);return}
 if(impact>0){clock+=dt;impact-=dt;if(impact<1.6)$('toast').textContent='R  /  RECOVER';if(impact<=0)recover();return}
 brakeFlap=mix(brakeFlap,keys.Space?1:0,1-Math.exp(-dt*5));cameraDistance=mix(cameraDistance,viewMode==1?26:viewMode==3?11.3:15.5,1-Math.exp(-dt*4.8));
 if(!orbit){look*=Math.exp(-dt*6);tiltOffset*=Math.exp(-dt*6)}
-clock+=dt;let k=keys,dx=clamp(mx+jx+!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft),-1,1),dy=clamp(my+jy+!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown),-1,1);
+clock+=dt;advanceDay(dt);let k=keys,dx=clamp(mx+jx+!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft),-1,1),dy=clamp(my+jy+!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown),-1,1);
 throttle=clamp(throttle+dt*.46*((k.KeyE||0)-(k.KeyQ||0)));
 power=mix(power,k.Space?0:(k.ShiftLeft||k.ShiftRight)?1:throttle,1-Math.exp(-dt*2.85));
 let beforeZ=pos[2];careerStep(dt);if(!landing&&!finishCard){fly(dt,dx,dy);checkSpans(beforeZ)}else clearSpans()
@@ -2583,7 +2863,7 @@ camPitch=Math.atan2(originPoint[1]+5+age*3.5-eye[1],distance);
 v=basis(heading+shake*sin(age*85),camPitch+shake*cos(age*94),shake*sin(age*62))}
 let w=innerWidth,h=innerHeight,dpr=min(devicePixelRatio,1.6,1900/w);
 if(gl.canvas.width!=Math.round(w*dpr)||gl.canvas.height!=Math.round(h*dpr)){gl.canvas.width=Math.round(w*dpr);gl.canvas.height=Math.round(h*dpr);gl.viewport(0,0,gl.canvas.width,gl.canvas.height)}
-gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.aspect,w/h);gl.uniform1f(U.zoom,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36));gl.uniform1f(U.time,clock);gl.uniform1f(U.light,+$('light').value);gl.uniform3fv(U.eye,eye);gl.uniformMatrix3fv(U.view,false,[v[0],v[3],v[6],v[1],v[4],v[7],v[2],v[5],v[8]]);
+gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.aspect,w/h);gl.uniform1f(U.zoom,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36));gl.uniform1f(U.time,clock);gl.uniform1f(U.light,sunLight());gl.uniform3fv(U.eye,eye);gl.uniformMatrix3fv(U.view,false,[v[0],v[3],v[6],v[1],v[4],v[7],v[2],v[5],v[8]]);
 careerHUD(eye,v,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36),w/h);
 world(x,z,heading,camPitch,eye,v,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36),w/h);
 gl.uniform1f(U.planeId,slot);gl.uniform1f(U.thrust,power);
@@ -2595,8 +2875,9 @@ draw(skyMesh,zero,I,0);if(!impact&&(!seat||airframe().count===2||airframe().old)
 if(!impact&&viewMode!=2&&!airframe().prop)drawExhaust(shipPos,m);
 if(impact)effects(age,v,eye);if(seat)drawCabin(m);
 $('speed').textContent=Math.round(velocity*3.6);$('alt').textContent=Math.round(y);$('fill').style.width=power*100+'%';$('power').textContent=keys.Space?'AIRBRAKE':'THR '+Math.round(power*100)+'%';
-let agl=y-ground(x,z);
-$('warning').textContent=impact?'':abs(alpha)>.29?'STALL  •  LOWER NOSE':velocity<airframe().speed*.46?'LOW SPEED  •  ADD POWER':agl<45?'LOW ALTITUDE  '+Math.round(agl)+' M':'';
+let agl=y-ground(x,z),climb=vel?vel[1]:0,[fuelLeft,hullLeft]=state();
+$('vsi').textContent=(abs(climb)<.5?'Level':(climb>0?'▲ ':'▼ ')+abs(climb).toFixed(1)+' m/s');$('agl').textContent=Math.round(agl)+' m above ground';
+$('warning').textContent=impact||landing?'':!fuelLeft?'OUT OF FUEL  •  GLIDE TO AN AIRFIELD':abs(alpha)>.29?'STALL  •  LOWER NOSE':velocity<airframe().speed*.46?'LOW SPEED  •  ADD POWER':agl<45?'LOW ALTITUDE  '+Math.round(agl)+' M':fuelLeft<15&&clock%6<3?'LOW FUEL  •  LAND AT ANY AIRFIELD':hullLeft<25&&clock%6<3?'HULL DAMAGED  •  LAND FOR REPAIRS':'';
 let angle=yaw*32/T;Array.from($('tape').children).forEach((el,i)=>{let n=floor(angle)+i-8;el.style.left=(n-angle)*29+'px';el.textContent=n%4?'':labels[(n/4%8+8)%8];el.style.opacity=n%4?.55:1});
 if(!replay&&noteUntil&&clock>noteUntil&&!impact){noteUntil=0;$('toast').textContent=''}
 if(clock>8||active&&clock>4)$('hint').style.opacity=0;
@@ -2669,6 +2950,117 @@ function previewFrame(dt){
  draw(ship,p,m,4);drawProps(p,m,previewTime*.68);draw(skyMesh,zero,I,0);
  gl.viewport(0,0,gl.canvas.width,gl.canvas.height)
 }
+// World map: baked in slices from the terrain itself, then shared by the
+// minimap, the full-screen atlas and the flight board's route chart.
+const MAP={size:768,span:32000,ox:-16000,oz:-16000,row:0,ready:false,canvas:document.createElement('canvas')};
+MAP.canvas.width=MAP.canvas.height=MAP.size;
+const mapCtx=MAP.canvas.getContext('2d'),mapImg=mapCtx.createImageData(MAP.size,MAP.size);
+function bakeMap(rows){
+ if(MAP.ready)return;
+ let N=MAP.size,k=MAP.span/N,d=mapImg.data;
+ for(let n=0;n<rows&&MAP.row<N;n++,MAP.row++){
+  let j=MAP.row,z=MAP.oz+MAP.span-(j+.5)*k;
+  for(let i=0;i<N;i++){
+   let x=MAP.ox+(i+.5)*k,h=height(x,z),c;
+   if(h<=.3){let t=clamp(-h/120);c=[mix(70,24,t),mix(150,84,t),mix(172,126,t)]}
+   else{
+    let shade=clamp(1+((h-height(x+k,z))*.8+(height(x,z+k)-h)*.55)/k,.6,1.4),t=clamp(h/1500);
+    c=h<5?[206,198,160]:t<.22?[mix(92,124,t/.22),mix(136,142,t/.22),mix(80,86,t/.22)]:t<.55?[mix(124,140,(t-.22)/.33),mix(142,126,(t-.22)/.33),mix(86,104,(t-.22)/.33)]:[mix(140,238,(t-.55)/.45),mix(126,240,(t-.55)/.45),mix(104,244,(t-.55)/.45)];
+    if(urban(x,z)){let street=((x%120)+120)%120<42||((z%120)+120)%120<42;c=x*x/9e6+z*z/1.6e7<.06?[176,178,182]:[156,154,148];if(street)c=c.map(v=>v*.78)}
+    c=c.map(v=>v*shade)
+   }
+   let p=(j*N+i)*4;d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2];d[p+3]=255
+  }}
+ mapCtx.putImageData(mapImg,0,0);
+ if(MAP.row>=N){MAP.ready=true;
+  let s=N/MAP.span,P=(x,z)=>[(x-MAP.ox)*s,(MAP.oz+MAP.span-z)*s];
+  mapCtx.lineCap='round';
+  mapCtx.strokeStyle='#ffffffd0';mapCtx.lineWidth=2;
+  for(let [,x,z] of bases){let [a,b]=P(x,z);mapCtx.beginPath();mapCtx.moveTo(a,b-845*s);mapCtx.lineTo(a,b+845*s);mapCtx.stroke()}
+  mapCtx.strokeStyle='#e8e4da';mapCtx.lineWidth=1.3;
+  for(let z of crossings){let [a,b]=P(-250,z),[c]=P(250,z);mapCtx.beginPath();mapCtx.moveTo(a,b);mapCtx.lineTo(c,b);mapCtx.stroke()}
+  {let [a,b]=P(3000,-5950),[,c]=P(3000,-8350);mapCtx.beginPath();mapCtx.moveTo(a,b);mapCtx.lineTo(a,c);mapCtx.stroke()}
+ }
+}
+// Plan view helper: meters to canvas pixels around a center, optionally heading-up.
+function planView(ctx,W,H,cx,cz,mPerPx,turn=0){
+ let co=cos(turn),si=sin(turn);
+ const P=(x,z)=>{let a=(x-cx)/mPerPx,b=-(z-cz)/mPerPx;return [W/2+a*co-b*si,H/2+a*si+b*co]};
+ ctx.save();ctx.fillStyle='#174058';ctx.fillRect(0,0,W,H);
+ ctx.translate(W/2,H/2);ctx.rotate(turn);ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(MAP.canvas,(MAP.ox-cx)/mPerPx,-(MAP.oz+MAP.span-cz)/mPerPx,MAP.span/mPerPx,MAP.span/mPerPx);
+ ctx.restore();return P
+}
+function placeName(){
+ let [x,,z]=pos,best=null,bd=1e9;
+ for(let [n,X,Z] of [...landmarks,...bases])if(hypot(x-X,z-Z)<bd){bd=hypot(x-X,z-Z);best=n}
+ if(bd<1100)return best;
+ if(urban(x,z)||abs(x)<4300&&abs(z)<4600)return 'Port Meridian';
+ return height(x,z)<=0?'Meridian Sound':z>5200?'Ardent Range':x<-5000?'Westmoor':'Meridian countryside'
+}
+const mini=$('minimap'),miniCtx=mini.getContext('2d');let miniTick=0;
+function drawMinimap(g){
+ if((miniTick++)%2||$('mapwrap').offsetParent===null)return;
+ let W=Math.round(mini.clientWidth*min(2,devicePixelRatio||1));if(!W)return;if(mini.width!==W)mini.width=mini.height=W;
+ let c=miniCtx,range=clamp(2300+velocity*13,2300,6200),m=range/(W/2),P=planView(c,W,W,pos[0],pos[2],m,-yaw),R=W/2;
+ c.lineCap='round';c.lineWidth=max(2,W/60);c.strokeStyle='#ffffff';
+ if(g){let [a,b]=P(g[1],g[3]),dx=a-R,dy=b-R,d=hypot(dx,dy),edge=R-W*.08;
+  c.setLineDash([W/45,W/60]);c.strokeStyle='#ffd88acc';c.beginPath();c.moveTo(R,R);c.lineTo(d>edge?R+dx/d*edge:a,d>edge?R+dy/d*edge:b);c.stroke();c.setLineDash([]);
+  if(d>edge){let ang=Math.atan2(dy,dx);c.save();c.translate(R+dx/d*edge,R+dy/d*edge);c.rotate(ang);c.fillStyle='#ffd27a';c.beginPath();c.moveTo(W*.05,0);c.lineTo(-W*.03,-W*.035);c.lineTo(-W*.03,W*.035);c.fill();c.restore()}
+  else{c.fillStyle='#ffd27a';c.strokeStyle='#0b1c29';c.lineWidth=W/90;c.beginPath();c.arc(a,b,W*.035,0,T);c.fill();c.stroke()}}
+ for(let [n,x,z] of bases){let [a,b]=P(x,z);if(hypot(a-R,b-R)>R*.86)continue;c.fillStyle='#ffffff';c.font='700 '+Math.round(W/17)+'px system-ui';c.textAlign='center';c.shadowColor='#000';c.shadowBlur=W/60;c.fillText('✈ '+n,a,b-W*.05);c.shadowBlur=0}
+ c.fillStyle='#fff';c.strokeStyle='#0b1c29';c.lineWidth=W/80;c.beginPath();c.moveTo(R,R-W*.06);c.lineTo(R+W*.04,R+W*.045);c.lineTo(R,R+W*.025);c.lineTo(R-W*.04,R+W*.045);c.closePath();c.stroke();c.fill();
+ let n=$('mapN').style,rr=mini.clientWidth/2-13;n.left=(mini.clientWidth/2-rr*sin(yaw))+'px';n.top=(mini.clientWidth/2-rr*cos(yaw))+'px';
+ $('mapPlace').textContent=placeName()
+}
+// Full-screen atlas.
+let atlas=null;
+function openAtlas(){
+ if(welcome||hang||replay||impact||landing||atlas)return;
+ atlas={cx:pos[0],cz:pos[2],m:min(18,MAP.span/innerWidth),was:paused};
+ if(!atlas.was)pause(true);$('menu').hidden=true;$('atlas').hidden=false;drawAtlas()
+}
+function closeAtlas(){if(!atlas)return;let w=atlas.was;atlas=null;$('atlas').hidden=true;pause(w)}
+function drawAtlas(){
+ if(!atlas)return;
+ let cv=$('atlasCanvas'),dpr=min(2,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ atlas.cx=clamp(atlas.cx,MAP.ox+innerWidth*atlas.m/2,MAP.ox+MAP.span-innerWidth*atlas.m/2);atlas.cz=clamp(atlas.cz,MAP.oz+innerHeight*atlas.m/2,MAP.oz+MAP.span-innerHeight*atlas.m/2);
+ let c=cv.getContext('2d'),m=atlas.m/dpr,P=planView(c,W,H,atlas.cx,atlas.cz,m),fs=v=>Math.round(v*dpr)+'px system-ui';
+ c.textAlign='center';c.lineJoin=c.lineCap='round';
+ for(let [n,x,z] of landmarks){let [a,b]=P(x,z);c.font='600 '+fs(12);c.lineWidth=3*dpr;c.strokeStyle='#0a1a26aa';c.strokeText(n,a,b);c.fillStyle='#eef5f8';c.fillText(n,a,b)}
+ atlas.hit=bases.map(([n,x,z],i)=>{let [a,b]=P(x,z);
+  c.fillStyle=route===i?'#ffd27a':'#ffffff';c.beginPath();c.arc(a,b,7*dpr,0,T);c.fill();c.strokeStyle='#10202d';c.lineWidth=2*dpr;c.stroke();
+  c.font='800 '+fs(13);c.lineWidth=4*dpr;c.strokeStyle='#0a1a26';c.strokeText('✈ '+n,a,b-14*dpr);c.fillStyle=route===i?'#ffd27a':'#fff';c.fillText('✈ '+n,a,b-14*dpr);
+  return [a/dpr,b/dpr,i]});
+ let idle=free&&route<0;
+ if(!idle){let pts=(route>=0?[port(route)]:jobs[logbook.job].slice(2+logbook.progress[logbook.job])).filter(geo);
+  c.setLineDash([8*dpr,6*dpr]);c.strokeStyle='#ffd27a';c.lineWidth=2.5*dpr;c.beginPath();c.moveTo(...P(pos[0],pos[2]));for(let g of pts)c.lineTo(...P(g[1],g[3]));c.stroke();c.setLineDash([]);
+  pts.forEach((g,k)=>{let [a,b]=P(g[1],g[3]);c.fillStyle='#ffd27a';c.beginPath();c.arc(a,b,10*dpr,0,T);c.fill();c.fillStyle='#13212d';c.font='800 '+fs(12);c.fillText(k+1,a,b+4*dpr)})}
+ let [a,b]=P(pos[0],pos[2]);c.save();c.translate(a,b);c.rotate(yaw);c.fillStyle='#fff';c.strokeStyle='#0b1c29';c.lineWidth=2*dpr;c.beginPath();c.moveTo(0,-13*dpr);c.lineTo(9*dpr,10*dpr);c.lineTo(0,5*dpr);c.lineTo(-9*dpr,10*dpr);c.closePath();c.stroke();c.fill();c.restore();
+ $('atlasInfo').textContent=placeName()+'  ·  '+(idle?'Free flight':route>=0?'Course: '+bases[route][0]:jobs[logbook.job][0])+'  ·  '+timeName()+' '+clockText()
+}
+{let cv=$('atlasCanvas'),drag=null;
+ cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,atlas.cx,atlas.cz,0];cv.setPointerCapture(e.pointerId)};
+ cv.onpointermove=e=>{if(!drag||!atlas)return;drag[4]=max(drag[4],hypot(e.clientX-drag[0],e.clientY-drag[1]));atlas.cx=drag[2]-(e.clientX-drag[0])*atlas.m;atlas.cz=drag[3]+(e.clientY-drag[1])*atlas.m;drawAtlas()};
+ cv.onpointerup=e=>{if(drag&&drag[4]<5&&atlas){let hit=atlas.hit.find(([a,b])=>hypot(a-e.clientX,b-e.clientY)<22);if(hit){cancelRun();route=hit[2];closeAtlas();message('Course set  ·  '+bases[hit[2]][0])}}drag=null};
+ cv.onwheel=e=>{e.preventDefault();if(!atlas)return;let k=Math.exp(e.deltaY*.0012),nm=clamp(atlas.m*k,3,MAP.span/max(innerWidth,innerHeight)),wx=atlas.cx+(e.clientX-innerWidth/2)*atlas.m,wz=atlas.cz-(e.clientY-innerHeight/2)*atlas.m;atlas.m=nm;atlas.cx=wx-(e.clientX-innerWidth/2)*nm;atlas.cz=wz+(e.clientY-innerHeight/2)*nm;drawAtlas()};
+ $('atlasClose').onclick=closeAtlas;$('mapwrap').onclick=openAtlas;$('openAtlas').onclick=()=>{pause(false);openAtlas()};$('clockChip').onclick=cycleTime;
+ addEventListener('resize',()=>atlas&&drawAtlas())}
+// Route chart on the flight board.
+function drawRouteMap(i){
+ let cv=$('routeMap');if(!cv)return;
+ let W=Math.round(cv.clientWidth*min(2,devicePixelRatio||1)),H=Math.round(cv.clientHeight*min(2,devicePixelRatio||1));if(!W)return;cv.width=W;cv.height=H;
+ let pts=jobs[i].slice(2).filter(geo),xs=[pos[0],...pts.map(g=>g[1])],zs=[pos[2],...pts.map(g=>g[3])];
+ let x0=min(...xs),x1=max(...xs),z0=min(...zs),z1=max(...zs),m=max((x1-x0+1800)/W,(z1-z0+1800)/H,7000/W);
+ let c=cv.getContext('2d'),P=planView(c,W,H,(x0+x1)/2,(z0+z1)/2,m),k=W/400;
+ c.textAlign='center';c.lineCap=c.lineJoin='round';
+ for(let [n,x,z] of bases){let [a,b]=P(x,z);if(a<0||b<0||a>W||b>H)continue;c.font='700 '+Math.round(10*k)+'px system-ui';c.fillStyle='#fff';c.strokeStyle='#0a1a26';c.lineWidth=3*k;c.strokeText('✈ '+n,a,b);c.fillText('✈ '+n,a,b)}
+ c.setLineDash([6*k,4*k]);c.strokeStyle='#ffd27a';c.lineWidth=2*k;c.beginPath();pts.forEach((g,n)=>c[n?'lineTo':'moveTo'](...P(g[1],g[3])));c.stroke();c.setLineDash([]);
+ pts.forEach((g,n)=>{let [a,b]=P(g[1],g[3]);c.fillStyle=n<logbook.progress[i]?'#8de0c2':'#ffd48b';c.beginPath();c.arc(a,b,9*k,0,T);c.fill();c.fillStyle='#132635';c.font='800 '+Math.round(10*k)+'px system-ui';c.fillText(n+1,a,b+3.5*k)});
+ let [a,b]=P(pos[0],pos[2]);c.save();c.translate(a,b);c.rotate(yaw);c.fillStyle='#fff';c.strokeStyle='#0b2432';c.lineWidth=1.5*k;c.beginPath();c.moveTo(0,-9*k);c.lineTo(6*k,7*k);c.lineTo(0,3*k);c.lineTo(-6*k,7*k);c.closePath();c.stroke();c.fill();c.restore();
+ if(!pts.length){c.fillStyle='#fff';c.font='700 '+Math.round(13*k)+'px system-ui';c.fillText('OPEN AIRSPACE',W/2,H*.3)}
+}
 city();
 if(logbook.controls){
  $('mouse').checked=logbook.controls.steer!==false;
@@ -2677,7 +3069,7 @@ if(logbook.controls){
 }
 $('assist').checked=turnAssist;$('assist').onchange=()=>{turnAssist=$('assist').checked;saveCareer()};$('mouse').onchange=$('sens').onchange=saveCareer;
 $('smoke').checked=smoke;cancelRun();initHangar();startScreen();globalThis.addEventListener?.("pagehide",saveCareer);
-function frame(t){let dt=min(.08,(t-(last||t))/1000);last=t;if(replay)showFilm(dt);else if(welcome){clock+=dt;propAngle+=dt*37;render()}else if(hang)previewFrame(dt);else if(!paused){while(dt>0){step(min(dt,.006));dt-=.006}recordPose();render()}requestAnimationFrame(frame)}
+function frame(t){let dt=min(.08,(t-(last||t))/1000);last=t;bakeMap(welcome?6:14);if(replay)showFilm(dt);else if(welcome){clock+=dt;propAngle+=dt*37;render()}else if(hang)previewFrame(dt);else if(!paused){while(dt>0){step(min(dt,.006));dt-=.006}recordPose();render()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>
 
