@@ -231,7 +231,7 @@ select{background:#24384b;color:white;border:0;padding:3px}input{accent-color:#f
 <div id="pad"><div id="stick"></div></div><div id="touch"><button id="go">Power</button><button id="slow">Brake</button></div>
 <div id="menu" hidden><section><small id="stats"></small><h1>Flight paused</h1><div class="pauseGrid"><div class="flightActions"><button id="resume">Resume flight</button><button id="watch">Instant replay · F</button><button id="selectRoute">Flight board · M</button><button id="openAtlas">World map · N</button><button id="retry">Restart race</button><button id="garage2">Aircraft hangar · G</button><button id="cam">Camera · Chase</button><button id="reset">Recover to airfield · R</button><button id="mainMenu">Save &amp; return to title</button></div>
 <div class="settings"><h2>Settings</h2><p title="Adds lift in gentle turns to reduce altitude loss">Turn assist <input id="assist" type="checkbox" checked></p><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p><p>Wingtip smoke · T <input id="smoke" type="checkbox"></p>
-<p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day · L <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day / night cycle <input id="cycle" type="checkbox" checked></p></div>
+<p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day · L <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day / night cycle <input id="cycle" type="checkbox" checked></p><p title="Lower resolution, shorter view distance, no trees or jet exhaust, 30 fps cap">Low power mode <input id="lowPower" type="checkbox"></p></div>
 <div class="keys"><h2>Controls</h2><p>Steer<kbd>Mouse · WASD</kbd></p><p>Loop / roll<kbd>Screen edges</kbd></p><p>Stop rotating<kbd>Center mouse</kbd></p><p>Throttle<kbd>Wheel · Q E</kbd></p><p>Full power / brake<kbd>Shift · Space</kbd></p><p>Rudder<kbd>Z X</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera / cockpit<kbd>C · V</kbd></p><p>Hide HUD<kbd>H</kbd></p><p>Mission action<kbd>J</kbd></p><p>Board / map<kbd>M · N</kbd></p><p>Replay / recover<kbd>F · R</kbd></p><small>Push the mouse to a screen edge for a full-rate roll or loop. Watch your altitude.</small></div></div></section></div></div>
 <div id="atlas" hidden><canvas id="atlasCanvas"></canvas><div class="atlasBar"><div><b>Port Meridian</b><small id="atlasInfo"></small></div><span class="atlasTip">Drag to pan · Scroll to zoom · Click an airfield to set course</span><button id="atlasClose">Close · N</button></div></div>
 <div id="fleet" hidden>
@@ -243,7 +243,7 @@ select{background:#24384b;color:white;border:0;padding:3px}input{accent-color:#f
 </div></div><div id="overlay" hidden><div id="sheet"><div id="balance"></div><h2 id="sheetTitle"></h2><div id="sheetBody"></div></div></div><div id="film" hidden><div id="orbitPad"></div><div id="filmBar"><div class="filmTop"><b>INSTANT REPLAY</b><span id="timecode"></span></div><input id="seek" type="range" min="0" max="1000" step=".1" aria-label="Replay timeline"><div class="filmRow"><button id="play">Pause</button><button id="rate">1×</button><button id="angle">Orbit</button><span>Drag to orbit　·　Scroll to zoom　·　H to hide</span><button id="returnLive">Exit replay</button></div></div></div><main id="home" hidden>
 <div id="orbitHome" aria-label="Drag to rotate the aircraft"></div>
 <div class="tower"><div class="brandWings"><svg viewBox="0 0 88 48"><path fill="#ffbf45" d="M1 5h29l6 7H9zm10 11h25l3 6H18zm10 10h18v6H27zM87 5H58l-6 7h27zM77 16H52l-3 6h21zM67 26H49v6h12z"/><path fill="white" d="m44 0 5 17 13 9v4l-15-5-1 11 6 5v3l-8-2-8 2v-3l6-5-1-11-15 5v-4l13-9z"/></svg><div>TAKE FLIGHT<small>PORT MERIDIAN　 /　 FLYING CLUB</small></div></div>
-<div class="toolbar"><button id="lighting">Afternoon</button><button id="logOpen"><span id="profile"></span><strong id="credits"></strong></button></div></div>
+<div class="toolbar"><button id="graphics" title="Low power mode: simpler graphics for slower devices">Graphics · Full</button><button id="lighting">Afternoon</button><button id="logOpen"><span id="profile"></span><strong id="credits"></strong></button></div></div>
 <div class="dispatch">
 <div class="boardTop"><span class="signal"></span> DEPARTURES <span id="flightID"></span></div>
 <div id="flaps"></div>
@@ -266,7 +266,7 @@ varying vec3 N,M,local;
 uniform mat3 view,model;
 uniform vec3 control;
 uniform vec3 eye,offset;
-uniform float mode,aspect,zoom,distant;
+uniform float mode,aspect,zoom,distant,split;
 varying vec3 rgb,world,ray;
 void main(){
 N=model*norm;M=mat;local=pos;
@@ -281,9 +281,9 @@ if(mode==4.&&mat.z>1.5){
  N=model*vec3(norm.x,norm.y*cos(turnAngle)-norm.z*sin(turnAngle),norm.z*cos(turnAngle)+norm.y*sin(turnAngle));
 }
 world=model*local+offset;
-if(mode==2.&&distant<.5){N.z=mix(N.z,N.y,smoothstep(4700.,6100.,distance(world.xz,eye.xz)));N.y=1.;}
+if(mode==2.&&distant<.5){N.z=mix(N.z,N.y,smoothstep(split-1500.,split-100.,distance(world.xz,eye.xz)));N.y=1.;}
 if(mode==3.&&distant<.5){
- float blend=smoothstep(4600.,6150.,distance(world.xz,eye.xz));
+ float blend=smoothstep(split-1600.,split-50.,distance(world.xz,eye.xz));
  world.y=mix(world.y,norm.z,blend);
 }
 if(mode==0.){
@@ -299,7 +299,7 @@ shader(gl.FRAGMENT_SHADER,`
 precision highp float;
 varying vec3 N,M,local;
 varying vec3 rgb,world,ray;
-uniform float mode,time,distant;
+uniform float mode,time,distant,split,fogK;
 uniform sampler2D grain;
 uniform float light,burst,thrust,planeId;
 uniform vec3 flight;
@@ -353,7 +353,7 @@ if(mode==11.){
 if(mode==12.){gl_FragColor=vec4(rgb,1.);return;}
 if(mode==2.||mode==3.){
  float range=length(ray.xz);
- if((distant>.5&&range<6200.)||(distant<.5&&range>=6200.))discard;
+ if((distant>.5&&range<split)||(distant<.5&&range>=split))discard;
 }
 if(mode==16.){gl_FragColor=vec4(rgb,1.);return;}
 if(mode==14.){gl_FragColor=vec4(rgb,.16);return;}
@@ -643,7 +643,7 @@ if(night>0.){
  haze=mix(haze,vec3(.145,.182,.263),night);
 }
 float d=length(ray);
-c=mix(c,haze,mix(1.-exp(-d*.000074),1.,smoothstep(15200.,24000.,d)));
+c=mix(c,haze,mix(1.-exp(-d*.000074*fogK),1.,smoothstep(15200./fogK,24000./fogK,d)));
 }
 if(burst!=0.){
 vec3 delta=world-source;
@@ -670,7 +670,7 @@ let k=127/Math.hypot(dx,dy,198);
 texture.set([v,128+dx*k,128+dy*k,198*k],i*4)}
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,texture);
 gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-const U={};for(let n of 'view model eye offset mode aspect zoom time light burst source thrust control flight distant planeId'.split(' '))U[n]=gl.getUniformLocation(prog,n);
+const U={};for(let n of 'view model eye offset mode aspect zoom time light burst source thrust control flight distant planeId split fogK'.split(' '))U[n]=gl.getUniformLocation(prog,n);
 const {sin,cos,PI,abs,max,min,floor,hypot}=Math,T=2*PI,I=[1,0,0,0,1,0,0,0,1],zero=[0,0,0],add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),sub=(a,b)=>add(a,b,-1),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],unit=a=>a.map(x=>x/(hypot(...a)||1)),clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,k)=>a+(b-a)*k;
 function basis(y,p,b){let f=[sin(y)*cos(p),sin(p),cos(y)*cos(p)],s=[cos(y),0,-sin(y)],r=add(s.map(v=>v*cos(b)),cross(f,s),-sin(b));return [...r,...cross(f,r),...f]}
 function transform(m,v){return [0,1,2].map(i=>m[i]*v[0]+m[i+3]*v[1]+m[i+6]*v[2])}
@@ -1049,24 +1049,24 @@ function visible(X,Z,span,Y=600,tall=1500){
  let p=[X-eye[0],Y-eye[1],Z-eye[2]],r=hypot(span*.708,tall),depth=dot(p,front);
  return depth>=-r&&abs(dot(p,right))*zoom<=depth*aspect+r*hypot(zoom,aspect)&&abs(dot(p,up))*zoom<=depth+r*hypot(zoom,1)
 }
-gl.uniform1f(U.distant,0);
-for(let a of districts)if(visible(a.x,a.z,a.s,a.y,315))draw(a.m,zero,I,15);
-for(let [tx,ty,tz,face] of turbines)if(hypot(tx-x,tz-z)<9000)draw(rotor,[tx,ty,tz],basis(face,0,clock*1.3+tx),1);
+gl.uniform1f(U.distant,0);gl.uniform1f(U.split,lowPower?3400:6200);gl.uniform1f(U.fogK,lowPower?1.75:1);
+for(let a of districts)if((!lowPower||hypot(a.x-x,a.z-z)<11000+a.s)&&visible(a.x,a.z,a.s,a.y,315))draw(a.m,zero,I,15);
+for(let [tx,ty,tz,face] of turbines)if(hypot(tx-x,tz-z)<(lowPower?3500:9000))draw(rotor,[tx,ty,tz],basis(face,0,clock*1.3+tx),1);
 let i=floor(x/L),j=floor(z/L),keep=new Set(),budget=5,farBudget=2,missing=[];
 for(let a=i-7;a<=i+7;a++)for(let b=j-7;b<=j+7;b++){
-let dx=(a+.5)*L-x,dz=(b+.5)*L-z,d=hypot(dx,dz);if(d>7230)continue;
+let dx=(a+.5)*L-x,dz=(b+.5)*L-z,d=hypot(dx,dz);if(d>(lowPower?4430:7230))continue;
 let key=a+','+b;keep.add(key);if(!visible(dx+x,dz+z,L))continue;
-if(!cache.has(key)){if(d>2600){missing.push([d,a,b,key]);continue}cache.set(key,tile(a,b))}let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300)draw(trees,zero,I,5)}
+if(!cache.has(key)){if(d>2600){missing.push([d,a,b,key]);continue}cache.set(key,tile(a,b))}let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300&&!lowPower)draw(trees,zero,I,5)}
 // Distant tiles stream in a few per frame, nearest first, so new ground never stalls a frame.
-missing.sort((p,q)=>p[0]-q[0]);for(let [d,a,b,key] of missing.slice(0,budget)){cache.set(key,tile(a,b));let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300)draw(trees,zero,I,5)}
+missing.sort((p,q)=>p[0]-q[0]);for(let [d,a,b,key] of missing.slice(0,budget)){cache.set(key,tile(a,b));let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300&&!lowPower)draw(trees,zero,I,5)}
 for(let [key,ms] of cache)if(!keep.has(key)){ms.forEach(m=>gl.deleteBuffer(m.buf));cache.delete(key)}
 gl.uniform1f(U.distant,1);
 let keepFar=new Set(),ix=floor(x/farSpan),iz=floor(z/farSpan);
 for(let a=ix-7;a<=ix+7;a++)for(let b=iz-7;b<=iz+7;b++){
  let X=(a+.5)*farSpan,Z=(b+.5)*farSpan,d=hypot(X-x,Z-z);
- if(d>26800)continue;
+ if(d>(lowPower?15000:26800))continue;
  let key=a+','+b;keepFar.add(key);
- if(d<3400||!visible(X,Z,farSpan))continue;
+ if(d<(lowPower?600:3400)||!visible(X,Z,farSpan))continue;
  if(!farCache.has(key)){if(farBudget--<=0)continue;farCache.set(key,tile(a,b,true))}
  let [land,sea]=farCache.get(key);
  draw(land,zero,I,3);draw(sea,zero,I,2)
@@ -1423,7 +1423,7 @@ try{let o=JSON.parse(localStorage.getItem(saveKey));if(o?.planes?.[o.selected]&&
 slot=logbook.selected;
 const state=()=>logbook.planes[slot]||[100,100];
 let panelMode='',typed='',landing=null,parked=-1,route=-1,elapsed=0,savedOK=true;
-function saveCareer(){try{logbook.smoke=smoke;logbook.phase=dayPhase;logbook.cycle=dayCycle;logbook.controls={assist:turnAssist,steer:$('mouse').checked,sensitivity:+$('sens').value,muted};localStorage.setItem(saveKey,JSON.stringify(logbook))}catch{savedOK=false}}
+function saveCareer(){try{logbook.smoke=smoke;logbook.lowPower=lowPower;logbook.phase=dayPhase;logbook.cycle=dayCycle;logbook.controls={assist:turnAssist,steer:$('mouse').checked,sensitivity:+$('sens').value,muted};localStorage.setItem(saveKey,JSON.stringify(logbook))}catch{savedOK=false}}
 const port=i=>[bases[i][0],bases[i][1],140+elev(i),bases[i][2],i];
 const jobs=[
  ['Skyline survey',400,['Beacon Tower',300,240,60]],
@@ -1966,6 +1966,8 @@ function board(i=logbook.job,mode='branch'){
 // A short day: sunrise, midday, sunset and a moonlit night every eight minutes.
 const dayLength=480,dayKeys=[[0,-.18],[.06,-.18],[.14,.065],[.24,.5],[.34,.95],[.5,.95],[.6,.42],[.7,.065],[.78,-.18],[1.001,-.18]];
 const presets=[.42,.62,.7,.9],timeNames=['Midday','Afternoon','Sunset','Moonlight'];
+let lowPower=!!logbook.lowPower;$('lowPower').checked=lowPower;function setLowPower(v){lowPower=v;$('lowPower').checked=v;$('graphics').textContent='Graphics · '+(v?'Low power':'Full');saveCareer()}
+$('lowPower').onchange=()=>setLowPower($('lowPower').checked);$('graphics').onclick=()=>setLowPower(!lowPower);$('graphics').textContent='Graphics · '+(lowPower?'Low power':'Full');
 let dayPhase=logbook.phase>=0&&logbook.phase<1?+logbook.phase:.62,dayCycle=logbook.cycle!==false;
 function sunLight(){let i=dayKeys.findIndex(k=>k[0]>dayPhase),a=dayKeys[i-1],b=dayKeys[i];return mix(a[1],b[1],smooth(clamp((dayPhase-a[0])/(b[0]-a[0]))))}
 function timeName(){let l=sunLight();return l<0?'Night':l<.2?(dayPhase<.5?'Dawn':'Sunset'):l>.8?'Midday':dayPhase<.5?'Morning':'Afternoon'}
@@ -2861,7 +2863,7 @@ eye=add(originPoint,[-sin(heading)*distance,9+age*4,-cos(heading)*distance]);
 eye[1]=max(eye[1],ground(eye[0],eye[2])+9);
 camPitch=Math.atan2(originPoint[1]+5+age*3.5-eye[1],distance);
 v=basis(heading+shake*sin(age*85),camPitch+shake*cos(age*94),shake*sin(age*62))}
-let w=innerWidth,h=innerHeight,dpr=min(devicePixelRatio,1.6,1900/w);
+let w=innerWidth,h=innerHeight,dpr=lowPower?min(devicePixelRatio,1,1100/w):min(devicePixelRatio,1.6,1900/w);
 if(gl.canvas.width!=Math.round(w*dpr)||gl.canvas.height!=Math.round(h*dpr)){gl.canvas.width=Math.round(w*dpr);gl.canvas.height=Math.round(h*dpr);gl.viewport(0,0,gl.canvas.width,gl.canvas.height)}
 gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.aspect,w/h);gl.uniform1f(U.zoom,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36));gl.uniform1f(U.time,clock);gl.uniform1f(U.light,sunLight());gl.uniform3fv(U.eye,eye);gl.uniformMatrix3fv(U.view,false,[v[0],v[3],v[6],v[1],v[4],v[7],v[2],v[5],v[8]]);
 careerHUD(eye,v,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36),w/h);
@@ -2872,7 +2874,7 @@ drawFieldwork();drawGates();let shipPos=pos;
 gl.uniform3fv(U.flight,[pitch,bank,seat?1:0]);
 if(!impact)draw(ship,seat?pos:shipPos,m,4);
 draw(skyMesh,zero,I,0);if(!impact&&(!seat||airframe().count===2||airframe().old))drawProps(shipPos,m,propAngle);smokeTrails(m,shipPos,eye);if(!seat)navLights(v,m);
-if(!impact&&viewMode!=2&&!airframe().prop)drawExhaust(shipPos,m);
+if(!impact&&viewMode!=2&&!airframe().prop&&!lowPower)drawExhaust(shipPos,m);
 if(impact)effects(age,v,eye);if(seat)drawCabin(m);
 $('speed').textContent=Math.round(velocity*3.6);$('alt').textContent=Math.round(y);$('fill').style.width=power*100+'%';$('power').textContent=keys.Space?'AIRBRAKE':'THR '+Math.round(power*100)+'%';
 let agl=y-ground(x,z),climb=vel?vel[1]:0,[fuelLeft,hullLeft]=state();
@@ -2931,7 +2933,7 @@ function initHangar(){
 function previewFrame(dt){
  previewTime+=dt;
  let a=airframe(),w=innerWidth,h=innerHeight;
- let factor=min(devicePixelRatio,1.5,1800/w);
+ let factor=lowPower?min(devicePixelRatio,1,1100/w):min(devicePixelRatio,1.5,1800/w);
  if(gl.canvas.width!==Math.round(w*factor)||gl.canvas.height!==Math.round(h*factor)){
  gl.canvas.width=Math.round(w*factor);gl.canvas.height=Math.round(h*factor)}
  let panelW=w>720?min(w*.29,300):0;
@@ -3069,7 +3071,9 @@ if(logbook.controls){
 }
 $('assist').checked=turnAssist;$('assist').onchange=()=>{turnAssist=$('assist').checked;saveCareer()};$('mouse').onchange=$('sens').onchange=saveCareer;
 $('smoke').checked=smoke;cancelRun();initHangar();startScreen();globalThis.addEventListener?.("pagehide",saveCareer);
-function frame(t){let dt=min(.08,(t-(last||t))/1000);last=t;bakeMap(welcome?6:14);if(replay)showFilm(dt);else if(welcome){clock+=dt;propAngle+=dt*37;render()}else if(hang)previewFrame(dt);else if(!paused){while(dt>0){step(min(dt,.006));dt-=.006}recordPose();render()}requestAnimationFrame(frame)}
+// Low power mode draws at most 30 frames a second.
+let lastDraw=0;
+function frame(t){if(lowPower&&t-lastDraw<31){requestAnimationFrame(frame);return}lastDraw=t;let dt=min(.08,(t-(last||t))/1000);last=t;bakeMap(welcome?6:14);if(replay)showFilm(dt);else if(welcome){clock+=dt;propAngle+=dt*37;render()}else if(hang)previewFrame(dt);else if(!paused){while(dt>0){step(min(dt,.006));dt-=.006}recordPose();render()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>
 
