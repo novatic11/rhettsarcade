@@ -1,5 +1,20 @@
 [
   {
+    "id": "backrooms-for-science-2-0",
+    "gameId": "backrooms-for-science",
+    "date": "2026-12-17T03:27:46.794Z",
+    "title": "Backrooms: For Science 2.0",
+    "summary": "The biggest update yet leaves Playtest, headlined by Rock Bottom, a roguelike night-shift mode.",
+    "changes": [
+      "Rock Bottom, on the title screen: survive nights against a growing roster of 43 new entities and the original 41.",
+      "Choose from 18 researchers, each with its own perk and drawback, and unlock more as you play.",
+      "Four shops, doors that pay more the worse they are, a custom night with all 84 entities, five difficulties, and a logbook.",
+      "Real props on every expedition level, and new hand-made models for many entities.",
+      "Now plays on phones: drag to look, double-tap a side for its door, swipe for cameras and the mask.",
+      "Your old save is safe. The first time you open 2.0, it asks whether to bring your progress in or start fresh."
+    ]
+  },
+  {
     "id": "the-undercroft-2-launch",
     "gameId": "the-undercroft-2",
     "date": "2026-12-16T21:39:20.224Z",

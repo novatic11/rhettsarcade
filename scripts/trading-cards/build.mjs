@@ -65,13 +65,13 @@ function add(pack,game,name,tier,art,text,sub=''){
  }
  if(n!==14)throw Error('Backrooms entities: '+n);
  // Kane Pixels' headliners, as Rock Bottom plays them.
- const rb=read('public/branches/backrooms-for-science-2/rb/rb-ents.js');
+ const rb=read('public/games/backrooms-for-science/rb/rb-ents.js');
  const kp={furniturecrab:['r','crab'],greenlight:['l','greenlight'],growth:['e','growth']};
  const kre=/id: '([\w-]+)', name: '((?:[^'\\]|\\.)*)', ref: "([^"]*)", where: '([^']*)',\s*desc: '((?:[^'\\]|\\.)*)'/g;n=0;
  while((m=kre.exec(rb))){const t=kp[m[1]];if(!t)continue;n++;add('bfs','backrooms-for-science',unq(m[2]),t[0],{k:'obj',s:t[1],bg:'bfs'},m[5],'Kane Pixels · Rock Bottom');}
  if(n!==3)throw Error('Kane Pixels entities: '+n);
  // Rock Bottom's researchers, drawn from their own looks.
- const core=read('public/branches/backrooms-for-science-2/rb/rb-core.js');
+ const core=read('public/games/backrooms-for-science/rb/rb-core.js');
  const rt={halvard:'c',hazmat:'c',intern:'c',megscout:'u',guard:'u',electrician:'u',nurse:'u',radio:'u',broker:'r',cartographer:'r',salesman:'r',gambler:'r',diver:'r',camcorder:'e',funsurvivor:'e',stilllife:'e',director:'l',noclipper:'m'};
  const flavor={halvard:'A lab assistant from Halvard Lab 4 who signed up for one night shift. Still here.',hazmat:'Sealed head to toe in yellow. Whatever is out there, it isn’t getting in.',intern:'First week at the Async Research Institute, and already a clipboard full of questions.',megscout:'Major Explorer Group, field division. Knows which doors to open and which to leave alone.',guard:'Outpost 7 security. One flashlight, one chair and a very long night.',electrician:'Level 2 maintenance. When the lights go out, this is who you call.',nurse:'Outpost 7 infirmary. Never short on almond water or bandages.',radio:'M.E.G. comms. Hears everything on the line, including things that aren’t callers.',broker:'Nonaligned trade, nonaligned morals. Everything has a price, including your way out.',cartographer:'Maps levels that refuse to stay mapped.',salesman:'Backrooms Encyclopedias, Inc. Has knocked on every door down here. Some knocked back.',gambler:'A regular at the B.N.T.G. card table. Bets the whole night on a coin flip.',diver:'Came back from Level 7 with a survey, a wetsuit and a new fear of water.',camcorder:'Still filming. The footage is the only proof any of this happened.',funsurvivor:'Escaped the party. Still finding confetti in strange places.',stilllife:'A copy of a researcher. It remembers being the original.',director:'Async Oversight Board. Signs off on every night, and on every loss.',noclipper:'Fell out of reality twice. The second time, on purpose.'};
  const role=s=>s.split(' ').map((w,i)=>/^(M\.E\.G\.|B\.N\.T\.G\.|BNTG|·|\d+)$/.test(w)?w:i&&/^(THE|OF|A|AN)$/.test(w)?w.toLowerCase():w.replace(/[A-Z]+/,x=>x[0]+x.slice(1).toLowerCase())).join(' ');

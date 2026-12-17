@@ -1,5 +1,5 @@
 // Downloads the Poly Haven props used by Backrooms: For Science 2.0 (all CC0) and packs each one's
-// glTF, .bin and 1k textures into a single .glb in public/branches/backrooms-for-science-2/props/.
+// glTF, .bin and 1k textures into a single .glb in public/games/backrooms-for-science/props/.
 // Run with: node scripts/backrooms-props/fetch.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const out=path.join(root,'public/branches/backrooms-for-science-2/props');
+const out=path.join(root,'public/games/backrooms-for-science/props');
 
 // Props by level theme: l0 = the yellow office rooms, l1 = the supply warehouse, fun = the party level, l2 = the boiler pipes.
 export const PROPS={

@@ -40,17 +40,18 @@
     "title": "Backrooms: For Science",
     "genre": "Horror",
     "status": "released",
-    "description": "Explore the Backrooms and study its entities. Survive your shifts, meet your research quota, and spend your pay on better gear.",
-    "controls": "WASD · Mouse · E to interact",
+    "description": "Explore the Backrooms and study its entities. Survive your shifts, meet your research quota, and spend your pay on better gear. Version 2.0 adds Rock Bottom, a roguelike night-shift mode with 43 new entities and 18 researchers.",
+    "controls": "WASD · Mouse · E to interact · Touch: drag, double-tap, swipe",
     "number": "03",
     "color": "#e8d27a",
     "accent": "#e8d27a",
     "url": "games/backrooms-for-science/",
     "cover": "covers/backrooms-for-science.webp",
     "coverAlt": "A first-person view down an endless yellow office hallway, holding a scanner that flashes a warning.",
-    "buildSha256": "9224e7239f0ea178a1b19067b3c4871b2b216d06d2335080dc8ed309eaf4dd0a",
-    "updatedAt": "2026-12-10T04:59:33.184Z",
-    "releasedAt": "2026-11-20T16:45:21.593Z"
+    "buildSha256": "12256210a00abf396f4a518024c2d00e386ce2004c05e649f1d97bd4d4ab99af",
+    "updatedAt": "2026-12-17T03:27:46.794Z",
+    "releasedAt": "2026-11-20T16:45:21.593Z",
+    "mobileFriendly": true
   },
   {
     "id": "rustbound",
