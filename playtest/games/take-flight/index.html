@@ -218,6 +218,13 @@ select{background:#24384b;color:white;border:0;padding:3px}input{accent-color:#f
 #atlas button{pointer-events:auto;width:auto;height:auto;border-radius:20px;padding:10px 16px;background:#f3d79f;color:#10202d;border:0;font:700 13px system-ui}
 @media(max-width:700px){.atlasTip{display:none}}
 #sheet button small{width:100%;text-align:left;font:500 11px system-ui;letter-spacing:.2px;text-transform:none;color:#a9bfcc}#sheet .tabs button small,#sheet .ports button small{text-align:center}
+#lesson{position:absolute;top:72px;left:50%;transform:translateX(-50%);width:min(400px,38vw);padding:12px 16px 13px;border-radius:10px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 8px 24px #02091233;color:#fff;font:500 14px system-ui;pointer-events:none}
+#lesson[hidden]{display:none}#lesson small{display:block;font:600 11px system-ui;letter-spacing:0;color:#c4d4de}#lesson b{display:block;font:700 18px system-ui;margin:2px 0 3px;color:var(--gold)}#hud #lesson p{display:block;padding:0;border:0;font:500 14px/1.45 system-ui;letter-spacing:0;margin:0 0 10px;color:#fff}
+.lessonBar{height:4px;border-radius:2px;background:#ffffff24;overflow:hidden}#lessonFill{height:100%;width:0;background:var(--gold);transition:width .2s}
+#hud #lessonSkip{position:absolute;top:8px;right:10px;width:auto;height:auto;padding:5px 8px;border:0;background:none;color:#c4d4de;font:500 12px system-ui;letter-spacing:0;pointer-events:auto;cursor:pointer}#hud #lessonSkip:hover{color:#fff;text-decoration:underline}
+#hud.teaching #toast{top:38%}#hud.teaching #hint{display:none}#hud.crash #lesson{display:none}
+#sheet .lessonNote{display:block;border:0;margin:8px 0 12px;padding:10px 13px;border-radius:8px;background:#f3d79f;color:#13212d;font:500 14px/1.45 system-ui;letter-spacing:0}#sheet .lessonNote b{float:none;font-weight:700;color:inherit}
+@media(max-width:800px){#lesson{top:212px;width:min(400px,90vw);padding:9px 12px}#lesson b{font-size:16px}#hud #lesson p{font-size:13px;margin-bottom:8px}#hud.teaching #toast{top:48%}}
 #sheet #routeMap{position:static;display:block;width:100%;height:clamp(120px,24vh,210px);border-radius:6px}
 </style></head><body><canvas id="sky"></canvas><div id="hud">
 <header><div class="brand"><div class="logo">TAKE FLIGHT</div><small id="current">Port Meridian</small></div><nav><span class="chip" id="cashChip"></span><button class="chip" id="clockChip" title="Skip ahead (L)"></button><button id="garage">Hangar</button><button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id="waves" fill="none" stroke="white" stroke-width="2" d="M15 8Q20 12 15 16M18 5Q26 12 18 19"/></svg></button><button id="pause" aria-label="Pause and controls">Ⅱ</button></nav></header>
@@ -227,9 +234,9 @@ select{background:#24384b;color:white;border:0;padding:3px}input{accent-color:#f
 <footer><div class="gauge"><small>Airspeed</small><div><strong id="speed"></strong><em>km/h</em></div><small id="vsi"></small></div><div class="gauge right"><small>Altitude</small><div><strong id="alt"></strong><em>m</em></div><small id="agl"></small></div></footer>
 <div class="center" id="boost"><div class="row"><small id="power">Throttle</small></div><div id="bar"><div id="fill"></div></div><div class="meters"><div class="meter" id="fuelMeter"><i>Fuel</i><div><b id="fuelBar"></b></div><span id="fuelText"></span></div><div class="meter" id="hullMeter"><i>Hull</i><div><b id="hullBar"></b></div><span id="hullText"></span></div></div></div>
 <div class="center" aria-live="polite" id="figure" hidden><small id="moveName"></small><div id="rail"><div id="progress"></div></div></div>
-<div id="snap"></div><button id="dispatchAction" hidden></button><div id="hint" class="center"><kbd>Mouse</kbd> steer <kbd>Wheel</kbd> throttle <kbd>M</kbd> missions <kbd>N</kbd> map <kbd>G</kbd> hangar <kbd>V</kbd> cockpit <kbd>P</kbd> pause</div>
+<div id="lesson" aria-live="polite" hidden><small id="lessonCount"></small><b id="lessonTitle"></b><p id="lessonText"></p><div class="lessonBar"><div id="lessonFill"></div></div><button id="lessonSkip">Skip tutorial</button></div><div id="snap"></div><button id="dispatchAction" hidden></button><div id="hint" class="center"><kbd>Mouse</kbd> steer <kbd>Wheel</kbd> throttle <kbd>M</kbd> missions <kbd>N</kbd> map <kbd>G</kbd> hangar <kbd>V</kbd> cockpit <kbd>P</kbd> pause</div>
 <div id="pad"><div id="stick"></div></div><div id="touch"><button id="go">Power</button><button id="slow">Brake</button></div>
-<div id="menu" hidden><section><small id="stats"></small><h1>Flight paused</h1><div class="pauseGrid"><div class="flightActions"><button id="resume">Resume flight</button><button id="watch">Instant replay · F</button><button id="selectRoute">Flight board · M</button><button id="openAtlas">World map · N</button><button id="retry">Restart race</button><button id="garage2">Aircraft hangar · G</button><button id="cam">Camera · Chase</button><button id="reset">Recover to airfield · R</button><button id="mainMenu">Save &amp; return to title</button></div>
+<div id="menu" hidden><section><small id="stats"></small><h1>Flight paused</h1><div class="pauseGrid"><div class="flightActions"><button id="resume">Resume flight</button><button id="watch">Instant replay · F</button><button id="selectRoute">Flight board · M</button><button id="openAtlas">World map · N</button><button id="retry">Restart race</button><button id="garage2">Aircraft hangar · G</button><button id="cam">Camera · Chase</button><button id="reset">Recover to airfield · R</button><button id="replayLesson">Play tutorial</button><button id="mainMenu">Save &amp; return to title</button></div>
 <div class="settings"><h2>Settings</h2><p title="Adds lift in gentle turns to reduce altitude loss">Turn assist <input id="assist" type="checkbox" checked></p><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p><p>Wingtip smoke · T <input id="smoke" type="checkbox"></p>
 <p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day · L <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day / night cycle <input id="cycle" type="checkbox" checked></p><p title="Lower resolution, shorter view distance, no trees or jet exhaust, 30 fps cap">Low power mode <input id="lowPower" type="checkbox"></p></div>
 <div class="keys"><h2>Controls</h2><p>Steer<kbd>Mouse · WASD</kbd></p><p>Loop / roll<kbd>Screen edges</kbd></p><p>Stop rotating<kbd>Center mouse</kbd></p><p>Throttle<kbd>Wheel · Q E</kbd></p><p>Full power / brake<kbd>Shift · Space</kbd></p><p>Rudder<kbd>Z X</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera / cockpit<kbd>C · V</kbd></p><p>Hide HUD<kbd>H</kbd></p><p>Mission action<kbd>J</kbd></p><p>Board / map<kbd>M · N</kbd></p><p>Replay / recover<kbd>F · R</kbd></p><small>Push the mouse to a screen edge for a full-rate roll or loop. Watch your altitude.</small></div></div></section></div></div>
@@ -1594,11 +1601,12 @@ chapters.push('Frontier');
 const available=i=>!!jobs[i]&&(!req[i].length||!!logbook.records[i]||logbook.progress[i]>0||req[i].some(k=>logbook.records[k]));
 const children=i=>req.flatMap((p,n)=>p.includes(i)?[n]:[]);
 const locationTask=g=>['photo','drop','under','boat','night'].includes(g[4]);
-let suggested=[],nearby=-1,refreshAt=-1;
 
 logbook.progress=jobs.map((j,i)=>clamp(logbook.progress[i]||0,0,j.length-3));
 logbook.records??={};
 if(!available(logbook.job))logbook.job=0;
+let tutor=null;
+if(!logbook.total&&!logbook.progress.some(n=>n))logbook.idle=true;
 let free=false,effort=0,raceTime=0,lastWin='',welcome=false;
 const racing=i=>goldTimes[i]!=null;
 const chapter=series;
@@ -1613,7 +1621,7 @@ function showFinish(){
  finishCard=null;
  sheet('finish',record?'Personal best':'Finish line','<div class="pilotline">'+jobs[i][0]+'　 /　 '+(gold?'GOLD':'FINISHED')+'</div><div class="resultTime">'+time.toFixed(2)+' <em>SEC</em></div><div class="intro">Best '+best.toFixed(2)+' s　 /　 Gold '+goldTimes[i]+' s<br>Paid '+cash(pay)+(gold?' including $650 gold bonus':'')+(bonus?'<br>Branch cleared · '+(i<24?'$1,500':'$5,000')+' bonus':'')+'</div><button class="primary" id="again">Race again</button><button id="nextRace">'+('Choose next mission')+'</button><button id="goBack">Continue flying</button>');
  $('again').onclick=()=>chooseMission(i);
- $('nextRace').onclick=()=>board(suggested[0]??i);
+ $('nextRace').onclick=()=>board(i);
  $('goBack').onclick=dismiss
 }
 const geo=g=>locationTask(g)||g.length===4||g.length===5||['ring','scan'].includes(g[4]);
@@ -1641,7 +1649,7 @@ function nextLeg(){
  if(++logbook.progress[i]>=j.length-2){
  if(i===0)logbook.blocked=true;
  let gold=racing(i)&&raceTime<=goldTimes[i],pay=bounty(i)+(gold?650:0);
- suggested=children(i).filter(n=>!available(n));
+ let opened=children(i).filter(n=>!available(n)).length;
  let rec=grade(i)||{wins:0},record=!rec.best||raceTime<rec.best;rec.wins++;
  if(racing(i)){if(record)rec.splits=splits.slice();rec.best=min(rec.best||Infinity,raceTime)}
  logbook.records[i]=rec;
@@ -1649,12 +1657,10 @@ function nextLeg(){
  if(bonus)pay+=i<24?1500:5000;
  if(racing(i))finishCard={i,time:raceTime,gold,best:rec.best,pay,bonus,record};
  logbook.cash+=pay;logbook.total++;
- logbook.progress[i]=0;free=true;nearby=-1;refreshAt=-1;logbook.idle=true;
- logbook.job=suggested[0]??children(i).find(n=>!grade(n))??jobs.findIndex((_,n)=>available(n)&&!grade(n));
- if(logbook.job<0)logbook.job=i;
+ logbook.progress[i]=0;free=true;logbook.idle=true;
  lastWin=j[0]+'   +'+cash(pay);
  let detail=old!==rank()?'Promoted to '+rank():racing(i)?(gold?'Gold  ·  ':'Finish  ·  ')+raceTime.toFixed(2)+' s':first?'First clear  ·  '+completed()+' / '+jobs.length:'Contract complete';
- message(lastWin);$('rewardLine').textContent=bonus?'Branch cleared · '+rank():suggested.length?'Unlocked '+suggested.map(n=>jobs[n][0]).join(' / ')+' · M to choose':detail+' · Free flight';noteUntil=clock+4;bell(true);raceTime=0;
+ message(lastWin);$('rewardLine').textContent=bonus?'Branch cleared · '+rank():detail+(opened?'  ·  '+opened+' more on the flight board':'');noteUntil=clock+4;bell(true);raceTime=0;
  }else{
  if(racing(i)){
  message(gateNumber?'Gate '+(gateNumber+1)+'   /   '+raceTime.toFixed(2)+' s':'Go  ·  Timer started');
@@ -1736,8 +1742,7 @@ function actionReady(g){
 }
 let parcel=null,rescueMesh=null,crate=null;
 function interact(){
- if(paused||impact||landing||hang||route>=0)return;
- if(free){if(nearby>=0)chooseMission(nearby);return}
+ if(paused||impact||landing||hang||route>=0||free)return;
  let g=goal();
  if(!['photo','drop'].includes(g[4]))return;
  if(!actionReady(g)){message(g[4]==='photo'?'Level out inside the photo zone':'Line up the impact marker');return}
@@ -1767,27 +1772,10 @@ function drawFieldwork(){
  draw(crate,add(add(parcel.origin,parcel.v,t),[0,-4.905*t*t,0]),basis(t,t*.23,0),16)
  }
 }
-function offer(){
- if(clock<refreshAt&&nearby>=0&&available(nearby))return;
- refreshAt=clock+2;
- let best=Infinity;nearby=-1;
- jobs.forEach((j,i)=>{
- if(!available(i)||racing(i)||i===logbook.job&&grade(i))return;
- let g=j[2+logbook.progress[i]];
- if(!geo(g))return;
- let d=hypot(pos[0]-g[1],pos[2]-g[3])+(grade(i)?5000:0);
- if(d<best){best=d;nearby=i}
- })
-}
 function promptTask(idle,g){
  let btn=$('dispatchAction');btn.hidden=true;
  if(welcome||landing||impact||parked>=0||replay||route>=0)return;
- if(idle){
- offer();if(nearby<0)return;
- let t=jobs[nearby][2+logbook.progress[nearby]];
- btn.textContent='J  ·  '+jobs[nearby][0]+'   /   '+(hypot(t[1]-pos[0],t[3]-pos[2])/1000).toFixed(1)+' km   +'+cash(bounty(nearby));
- btn.hidden=false;btn.classList.toggle('ready',false)
- }else if(g[4]==='drop'||g[4]==='photo'){
+ if(!idle&&(g[4]==='drop'||g[4]==='photo')){
  let ready=actionReady(g);btn.hidden=false;btn.classList.toggle('ready',ready);
  btn.textContent=g[4]==='drop'?(ready?'J  ·  Release supplies':'Impact error  '+Math.ceil(releaseInfo(g).miss)+' m  ·  Target ≤215 m'):(ready?'J  ·  Take photo':'Within 540 m  ·  Bank under 20°')
  }
@@ -1819,15 +1807,13 @@ function careerHUD(eye,v,zoom,aspect){
  for(let [id,v] of [['fuel',fuel],['hull',hp]]){$(id+'Bar').style.width=v+'%';$(id+'Text').textContent=Math.ceil(v)+'%';$(id+'Meter').classList.toggle('low',v<(id==='fuel'?20:30))}
  $('jobName').textContent=label;
  $('objective').textContent=!fuel||!hp?'Engine offline • R for service':landing?bases[landing.id][0]:idle?airframe().name:!point?g[0]:g[0]+'  ·  '+(distM/1000).toFixed(2)+' km';
- $('conditions').textContent=landing?'Approach locked':idle?'Explore Port Meridian':logbook.job===0&&logbook.blocked&&route<0?'Fly 530 m away to reset':how(g);
+ $('conditions').textContent=landing?'Approach locked':idle?'No mission tracked':logbook.job===0&&logbook.blocked&&route<0?'Fly 530 m away to reset':how(g);
  let idx=logbook.job,k=logbook.progress[idx],steps=jobs[idx].length-2;
  let task=g.length>5&&!['photo','under','drop','ring'].includes(g[4]),progress=task?clamp(measure(g)):0;
  $('legbar').hidden=idle||route>=0||!!landing;
  $('legfill').style.width=((k+progress)/steps*100)+'%';
  $('stage').textContent=idle||route>=0||landing?rank():(racing(idx)?'Gate ':'Step ')+(k+1)+' / '+steps+(racing(idx)?'   ·   '+raceTime.toFixed(1)+' s / '+goldTimes[idx]+' s':task?'   ·   '+floor(progress*100)+'%':'   ·   '+rank());
  if(chain&&!landing&&idle)$('stage').textContent='Underpass  '+chain+'/4  ·  '+Math.ceil(chainEnd-clock)+' s left';
- else if(idle&&!landing)$('stage').textContent='Bridge record  '+(logbook.bridgeBest||0)+' / 4';
- if(idle&&!landing)$('conditions').textContent='Fly under four bridges for $1,750';
  if(point&&!landing&&locationTask(g)){
  let h=g[2],tol=g[4]==='under'?12:g[4]==='boat'?58:g[4]==='photo'?155:g[4]==='night'?75:360;
  if(g[4]==='drop')h=dropFloor(g)+450;
@@ -1853,8 +1839,8 @@ function careerStep(dt){
  let g=goal(),[x,y,z]=pos;
  if(logbook.blocked!=null&&hypot(x-300,z-60)>530)delete logbook.blocked;
  checkTask(dt,g,x,y,z);
- if(vel[1]<-.4&&(free||route>=0||!racing(logbook.job)))for(let i=0;i<bases.length;i++){
- let [,X,Z]=bases[i];
+ if((vel[1]<-.4||route>=0)&&!(tutor?.n<4)&&(free||route>=0||!racing(logbook.job)))for(let i=0;i<bases.length;i++){
+ let [,X,Z]=bases[i];if(vel[1]>=-.4&&i!==route)continue;
  if(y-elev(i)<300&&hypot(x-X,z-Z)<550){
  let sign=abs(Z-z)<55?(cos(yaw)>0?1:-1):(Z>z?1:-1);
  landing={id:i,start:pos.slice(),time:0,sign,heading:yaw,initial:pitch,roll:bank,speed:velocity,length:clamp(830/max(velocity,29),6,29)};
@@ -1873,6 +1859,7 @@ function approach(dt){
  if(t>=1){
  parked=a.id;landing=null;route=-1;
  receipt="Landing complete";if(!free&&goal()[4]===parked){let prev=logbook.total;nextLeg();receipt=prev===logbook.total?'Checkpoint reached · Next stop — '+goal()[0]:lastWin+' · '+rank()}saveCareer();
+ if(tutor&&(tutor.n===5||logbook.total>tutor.total)){tutor.landed=true;receipt+='<p class="lessonNote"><b>Last step.</b> Refuel and repair here with the money you earn, then press Take off.</p>'}
  service()
  }}
 function dismiss(){titleBoard=false;panelMode='';$('overlay').hidden=true;clear();pause(false)}
@@ -1899,20 +1886,76 @@ function service(){
 function depart(){
  let b=bases[parked];parked=-1;landing=null;dismiss();reset();
  if(b){let s=b[2]>0?-1:1;pos=[b[1],205+(b[3]||0),b[2]+s*910];yaw=s>0?0:PI;initializeAirframe()}
+ if(tutor?.landed)endLesson(true);
  saveCareer()
 }
 function missionMap(i){return '<canvas class="chart" id="routeMap"></canvas>'}
 function chooseMission(i){
  if(!available(i))return;
- clearSpans();logbook.idle=false;nearby=-1;
+ clearSpans();logbook.idle=false;
  if(i!==logbook.job||racing(i))cancelRun();
  route=-1;free=false;logbook.job=i;dismiss();
  if(racing(i)){
  let g=goal();reset();yaw=g[5];pos=[g[1]-430*sin(yaw),g[2],g[3]-430*cos(yaw)];initializeAirframe();
  message('Timer starts at gate 1')
  }else message(jobs[i][0]);
+ if(tutor)lessonStep(4);
  saveCareer()
 }
+// Flight lesson: six short steps for new pilots. logbook.lesson is the step
+// to resume from, or -1 once the lesson has been finished or skipped.
+const touchFlight=()=>matchMedia('(pointer:coarse),(max-width:720px)').matches;
+const newPilot=()=>logbook.lesson>=0||logbook.lesson==null&&!logbook.total;
+const lessons=[
+ ['Turn',()=>touchFlight()?'Push the round stick left or right to bank into a turn.':($('mouse').checked?'Move the mouse left or right':'Hold A or D')+' to bank into a turn. '+($('mouse').checked?'Bring it back to the centre to stop rolling.':'')],
+ ['Add power',()=>touchFlight()?'Hold Power to speed up. Brake slows you down.':'Scroll up or hold E until throttle passes 80%. Scroll down or hold Q for less.'],
+ ['Climb',()=>(touchFlight()?'Push the stick up':$('mouse').checked?'Move the mouse up':'Hold W')+' gently to climb 35 m. Altitude is at the bottom right. If your airspeed drops too low, lower the nose.'],
+ ['Choose a mission',()=>(touchFlight()?'Tap the card at the top left':'Press M')+' to open the flight board. Pick any mission, then press Track mission.'],
+ ['Fly the mission',()=>'Follow the ◇ marker to '+goal()[0]+'. The card at the top left always shows what to do: '+how(goal())+'.'],
+ ['Land',()=>'Missions use fuel, so stop at an airfield. Follow the marker to '+bases[route>=0?route:0][0]+' and fly over it below '+(300+elev(max(route,0)))+' m. The landing is automatic.']
+];
+function nearestBase(){let n=0,best=Infinity;bases.forEach(([,x,z],i)=>{let d=hypot(pos[0]-x,pos[2]-z);if(d<best){best=d;n=i}});return n}
+function lessonStep(n){
+ tutor={n,hold:0,alt:pos[1],total:logbook.total,landed:false};logbook.lesson=n;
+ if(n===5&&route<0)route=nearestBase();
+ saveCareer();drawLesson()
+}
+function startLesson(){
+ let n=logbook.lesson>=0?logbook.lesson:0;
+ if(n===4&&logbook.idle)n=3;
+ if(n!==4){cancelRun();route=-1;free=true;logbook.idle=true}
+ lessonStep(n)
+}
+function endLesson(done){
+ if(tutor?.n===5&&!done)route=-1;
+ tutor=null;logbook.lesson=-1;saveCareer();drawLesson();
+ if(done){message('Lesson complete');$('rewardLine').textContent=(touchFlight()?'Tap the mission card':'Press M')+' whenever you want a mission';noteUntil=clock+6}
+}
+function drawLesson(){
+ $('lesson').hidden=!tutor||!!landing||impact>0;$('hud').classList.toggle('teaching',!!tutor);
+ $('replayLesson').textContent=tutor?'Skip tutorial':'Play tutorial';
+ if(!tutor)return;
+ let [title,text]=lessons[tutor.n],copy=text();
+ $('lessonCount').textContent='Flight lesson  ·  '+(tutor.n+1)+' of '+lessons.length;
+ $('lessonTitle').textContent=title;
+ if($('lessonText').textContent!==copy)$('lessonText').textContent=copy;
+ $('lessonFill').style.width=(tutor.n+clamp(tutor.part||0))/lessons.length*100+'%'
+}
+function teach(dt){
+ if(!tutor)return;
+ let n=tutor.n,t=tutor;
+ if(n===0){if(abs(bank)>.3)t.hold+=dt;t.part=t.hold/1.5}
+ else if(n===1){if(power>.8)t.hold+=dt;t.part=t.hold/1.2}
+ else if(n===2){t.alt=min(t.alt,pos[1]);t.part=(pos[1]-t.alt)/35}
+ else if(n===4){if(logbook.total>t.total)t.part=1;else if(free&&route<0){lessonStep(3);return}}
+ else if(n===5&&route<0)route=nearestBase();
+ if(t.part>=1&&n<5){bell(false);lessonStep(n+1)}else drawLesson()
+}
+$('lessonSkip').onclick=()=>endLesson(false);
+$('replayLesson').onclick=()=>{
+ if(tutor){endLesson(false);pause(false);return}
+ pause(false);logbook.lesson=0;startLesson()
+};
 let browseMode='branch';
 function board(i=logbook.job,mode='branch'){
  if(landing||impact)return;
@@ -1937,7 +1980,7 @@ function board(i=logbook.job,mode='branch'){
  let path=legs.map((g,n)=>'<span class="'+(n<k?'past':n===k?'now':'')+'">'+(n<k?'✓ ':'')+g[0]+'</span>').join(' → ');
  let action=available(i)?'<button class="primary" id="accept">'+(racing(i)?'Start at course':k?'Continue mission':'Track mission')+'　 ·　'+cash(bounty(i))+'</button>':'';
  let desc='<div class="pilotline">'+chapters[c]+'　 /　 '+(rec?rec.wins+' clears':'First clear +$400 included')+'</div><h3>'+j[0]+'</h3>'+briefs[i]+'<div class="itinerary">'+path+'</div><div class="pilotline">'+status+'</div>'+action+unlock;
- sheet('board','Flight board','<div class="pilotline">'+rank()+'  +'+payBoost()+'% pay　 /　 '+completed()+' of '+jobs.length+' complete　 /　 '+jobs.filter((_,n)=>available(n)&&!grade(n)).length+' new jobs ready</div>'+nav+'<div class="columns"><div class="contracts">'+list+'</div><div class="mission">'+missionMap(i)+desc+'</div></div><div class="ports"><button id="freeMode">Free flight · J for jobs</button><button id="back">Resume　 ·　 Esc</button></div><div class="intro">Finish this branch for '+(c<4?'$1,500 and '+trails[c+1]+' smoke':'$5,000')+'. Checkpoints save between jobs except races. <button id="trail">Smoke · '+(smoke?trails[logbook.dye||0]:'Off')+' ↻</button></div><div class="intro">Fuel & repairs　 /　 Descend below 300 m within 550 m of any airfield for auto landing. R for recovery.</div><div class="tabs">'+bases.map(([n,x,z],a)=>'<button id="base'+a+'">'+n+'<small>'+(hypot(x-pos[0],z-pos[2])/1000).toFixed(1)+' km</small></button>').join('')+'</div><button id="riverRun">River sweep<b>+$1,750</b><small>Start south · Fly under all four bridges, less than 90 s apart</small></button>');
+ sheet('board','Flight board',(tutor?'<p class="lessonNote"><b>Pick any unlocked mission.</b> The chart shows where it goes, and the steps and pay are listed with it. Press Track mission to start. Skyline survey is a short one.</p>':'')+'<div class="pilotline">'+rank()+'  +'+payBoost()+'% pay　 /　 '+completed()+' of '+jobs.length+' complete　 /　 '+jobs.filter((_,n)=>available(n)&&!grade(n)).length+' new jobs ready</div>'+nav+'<div class="columns"><div class="contracts">'+list+'</div><div class="mission">'+missionMap(i)+desc+'</div></div><div class="ports"><button id="freeMode">Free flight</button><button id="back">Resume　 ·　 Esc</button></div><div class="intro">Finish this branch for '+(c<4?'$1,500 and '+trails[c+1]+' smoke':'$5,000')+'. Checkpoints save between jobs except races. <button id="trail">Smoke · '+(smoke?trails[logbook.dye||0]:'Off')+' ↻</button></div><div class="intro">Fuel & repairs　 /　 Descend below 300 m within 550 m of any airfield for auto landing. R for recovery.</div><div class="tabs">'+bases.map(([n,x,z],a)=>'<button id="base'+a+'">'+n+'<small>'+(hypot(x-pos[0],z-pos[2])/1000).toFixed(1)+' km</small></button>').join('')+'</div><button id="riverRun">River sweep<b>+$1,750</b><small>Start south · Fly under all four bridges, less than 90 s apart</small></button>');
  drawRouteMap(i);
  $('branches').onchange=()=>{let c=+$('branches').value;board(members(c).find(n=>available(n)&&!grade(n))??startID(c))};
  $('treeTab').onclick=()=>board(i);$('unplayed').onclick=()=>board(i,'open');$('localTab').onclick=()=>board(-1,'near');
@@ -1993,25 +2036,26 @@ function presentPlane(id){
  $('planeType').textContent=a.role;
  $('pickName').textContent=a.name;
  $('planeStats').textContent=Math.round(a.speed*3.6)+' km/h   ·   '+(owned?'Owned':'View in hangar  '+cash(prices[id]));
- $('start').innerHTML=(owned?(logbook.idle?'Choose a mission':logbook.total?'Continue career':'Start career'):'View in hangar')+'<b>→</b>';
+ $('start').innerHTML=(owned?(newPilot()?logbook.lesson>0?'Continue tutorial':'Start tutorial':logbook.idle?'Choose a mission':'Continue mission'):'View in hangar')+'<b>→</b>';
  $('clubHangar').title='Open hangar with '+a.name+' selected'
 }
 function openShop(){
  let id=slot;fromTitle=true;welcome=false;panelMode='';$('home').hidden=true;
  selectPlane(logbook.selected);hangar();preview(id)
 }
-function startScreen(){syncTime();
+function startScreen(){syncTime();tutor=null;drawLesson();
  welcome=true;panelMode='home';paused=true;homeOrbit=0;homeDrag=null;
  $('hud').hidden=true;$('home').hidden=false;
  let i=logbook.job,j=jobs[i],g=goal();
  $('profile').textContent='✦  '+rank()+'   /   '+completed()+' of '+jobs.length;
  $('credits').textContent=cash(logbook.cash);
- $('flightID').textContent='PM '+String(101+i);
- $('flaps').innerHTML=Array.from(j[0].toUpperCase()).map((v,k)=>'<i style="animation-delay:'+k*26+'ms">'+v+'</i>').join('');
- $('routeLine').innerHTML='<span>'+g[0]+'</span><b>+'+cash(bounty(i))+'</b>';
+ let lesson=newPilot(),open=!lesson&&logbook.idle;
+ $('flightID').textContent=lesson||open?'':'PM '+String(101+i);
+ $('flaps').innerHTML=Array.from((lesson?'Flight lesson':open?'Open skies':j[0]).toUpperCase()).map((v,k)=>'<i style="animation-delay:'+k*26+'ms">'+v+'</i>').join('');
+ $('routeLine').innerHTML=lesson?'<span>Learn to fly, take a mission and land</span>':open?'<span>No mission tracked</span>':'<span>'+g[0]+'</span><b>+'+cash(bounty(i))+'</b>';
  $('ownedCount').textContent=Object.keys(logbook.planes).length+' / '+fleet.length;
  presentPlane(logbook.selected);
- $('start').onclick=()=>logbook.planes[slot]?launchHome(logbook.idle?1:0):openShop();
+ $('start').onclick=()=>logbook.planes[slot]?launchHome(newPilot()?3:logbook.idle?1:0):openShop();
  $('browse').onclick=()=>launchHome(1);$('sandbox').onclick=()=>launchHome(2);
  $('clubLog').hidden=true;$('logOpen').onclick=pilotBook;$('logClose').onclick=()=>$('clubLog').hidden=true;
  $('clubHangar').onclick=$('inspect').onclick=openShop;
@@ -2029,7 +2073,7 @@ function launchHome(n,i=logbook.job){
  if(!logbook.planes[slot])selectPlane(logbook.selected);
  logbook.selected=slot;saveCareer();reset();$('current').textContent=airframe().name+'   /   Port Meridian';
  $('clubLog').hidden=true;welcome=false;clock=0;panelMode='';$('home').hidden=true;$('hud').hidden=false;pause(false);
- free=n===2||!!logbook.idle;audio();if(n===1){titleBoard=true;board(i)}else if(!state()[0]||!state()[1])recover();else if(!free&&racing(logbook.job))chooseMission(logbook.job)
+ free=n===2||!!logbook.idle;audio();if(n===3)startLesson();if(n===1){titleBoard=true;board(i)}else if(!state()[0]||!state()[1])recover();else if(!free&&racing(logbook.job))chooseMission(logbook.job)
 }
 function admin(){if(hang)closeHangar(false);if(welcome)launchHome(0);
  sheet('admin','Admin panel','<div class="intro">Enter a plane name to own and fly it, or type <b>free gas</b> or <b>repair</b> for the current aircraft.</div><form id="consoleForm"><input id="command" placeholder="Plane name or command" autocomplete="off" list="options"><datalist id="options">'+['free gas','repair',...fleet.map(a=>a.name)].map(n=>'<option value="'+n+'">').join('')+'</datalist><button class="primary">Run command</button></form><div id="reply"></div><button id="back">Close</button>');
@@ -2275,7 +2319,7 @@ function compose(m,n){
 }
 
 var crashGain;
-function reset(){parcel=null;refreshAt=-1;clearSpans();film=[];cancelRun();center();historyPts=[];noteUntil=0;if(crashGain){crashGain.disconnect();crashGain=null}
+function reset(){parcel=null;clearSpans();film=[];cancelRun();center();historyPts=[];noteUntil=0;if(crashGain){crashGain.disconnect();crashGain=null}
 
 pos=[0,165,-1540];
 brakeFlap=0;yaw=0;pitch=bank=turn=dist=clock=alpha=impact=0;velocity=airframe().speed;power=throttle=.55;initializeAirframe();
@@ -2475,7 +2519,7 @@ if(!orbit){look*=Math.exp(-dt*6);tiltOffset*=Math.exp(-dt*6)}
 clock+=dt;advanceDay(dt);let k=keys,dx=clamp(mx+jx+!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft),-1,1),dy=clamp(my+jy+!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown),-1,1);
 throttle=clamp(throttle+dt*.46*((k.KeyE||0)-(k.KeyQ||0)));
 power=mix(power,k.Space?0:(k.ShiftLeft||k.ShiftRight)?1:throttle,1-Math.exp(-dt*2.85));
-let beforeZ=pos[2];careerStep(dt);if(!landing&&!finishCard){fly(dt,dx,dy);checkSpans(beforeZ)}else clearSpans()
+let beforeZ=pos[2];careerStep(dt);teach(dt);if(!landing&&!finishCard){fly(dt,dx,dy);checkSpans(beforeZ)}else clearSpans()
 }
 
 // Cockpit meshes are specified in metres relative to the pilot's eye.
