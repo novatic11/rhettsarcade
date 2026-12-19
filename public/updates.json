@@ -1,5 +1,19 @@
 [
   {
+    "id": "arcade-studio-towers",
+    "gameId": null,
+    "date": "2026-12-19T22:49:02.572Z",
+    "title": "Arcade Studio: 128 towers and two new art styles",
+    "summary": "Fill your tower defense game with premade towers, and make any game out of paper or crayon.",
+    "changes": [
+      "Choose from 128 premade towers in 16 sets, from Tech and Castle to Dinosaurs, Food and Ninja. Add one or a whole set.",
+      "Every premade tower has two upgrade paths with four upgrades each, and a new look at the end of each path.",
+      "Each tower now follows one path. Buying an upgrade on one path closes the other for that tower. This goes for games you already made too.",
+      "Paper craft and Crayon are two new art styles with their own heroes, ships, enemies, ground and backgrounds.",
+      "The art library has grown from about 900 pictures to more than 3,400."
+    ]
+  },
+  {
     "id": "arcade-studio",
     "gameId": null,
     "date": "2026-12-19T19:10:55.636Z",

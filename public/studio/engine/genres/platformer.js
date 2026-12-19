@@ -1,10 +1,10 @@
-import {TILE} from '../kit.js';
+import {TILE,styled} from '../kit.js';
 import {drawText} from '../draw.js';
 import {Shots,runAttack,volley,bossBrain,shotArt,defaultPhases} from './shots.js';
 import {overlaps,collect,pull,tickPowers,givePower,has,scaled,hurtFoe,beatFoe,wakeBoss,drop,points,powerHud,bubble,dropAssets} from './common.js';
 // Platformer: free movement, terrain, moving parts, enemies, bosses, doors, switches and checkpoints.
 const GRAV=1750,FALL=760,solidTypes=new Set(['block','gate','platform','door']);
-const ART={pixel:'px-broadsword',cartoon:'ct-thing-010',neon:'nx-blade'};
+const ART=styled({pixel:'px-broadsword',cartoon:'ct-thing-010',neon:'nx-blade'});
 const isSolid=e=>!e.dead&&!e.hide&&!e.gone&&(e.t==='block'||e.t==='platform'||e.t==='gate'&&e.shut||e.t==='door'&&!e.open&&e.p.lock&&e.p.does==='pass');
 const thin=e=>e.t==='platform'&&e.p.thin;
 /** Move a body, stopping at ground, blocks and platforms. */
@@ -51,7 +51,7 @@ export default {
  draw(g,ctx){const hero=g.player;g.drawEnts(ctx,e=>e.t==='zone');for(const e of g.ents)if(!e.dead&&!e.hide&&(e.t==='enemy')&&e.hp<e.maxhp&&e.maxhp>1&&e.dying===undefined)bar(ctx,e);
   if(hero&&!hero.dead){if(!(hero.safe>0&&Math.floor(hero.safe*14)%2)||g.over){if(has(g,'star'))hero.fx='rainbow';else if(hero.fx==='rainbow')hero.fx='';g.drawEnt(ctx,hero);if(hero.swing>0)drawSwing(g,ctx,hero);}if(has(g,'shield'))g.assets.put(ctx,'ct-shield-bubble','idle',Math.floor(g.time*6)%3,hero.x,hero.y,hero.h*1.7,hero.h*1.6,0,false,'',.75);}
   g.shots.draw(ctx);g.drawFront(ctx);for(const e of g.ents)if(e.t==='sign'&&!e.dead&&!e.hide&&hero&&Math.hypot(e.x-hero.x,e.y-hero.y)<70&&e.p.s)bubble(g,ctx,e.x,e.y-e.h/2,e.p.s);if(g.talk&&!g.dialog&&!g.over){const e=g.talk;drawText(ctx,g.touch?'Tap ↑ button':'Press ↑',e.x,e.y-e.h/2-12-Math.sin(g.time*5)*2,{size:12,color:'#fff',edge:'#1b1330',align:'center'});}},
- hud(g,ctx){powerHud(g,ctx);const K=g.keys,list=Object.keys(K).filter(k=>K[k]>0);list.forEach((c,i)=>{const a={pixel:'px-key',cartoon:'ct-key-yellow',neon:'nx-key'}[g.def.style],q=g.assets.get(a),s=g.S,w=24*s;if(q)g.assets.put(ctx,a,'idle',0,g.field.x+g.field.w-(26+i*30)*s,g.field.y+66*s,w,w*q.h/q.w,0,false,c==='yellow'?'':{red:'#ff5c6c',blue:'#5c9dff',green:'#6fe07a'}[c]);});}
+ hud(g,ctx){powerHud(g,ctx);const K=g.keys,list=Object.keys(K).filter(k=>K[k]>0);list.forEach((c,i)=>{const a=styled({pixel:'px-key',cartoon:'ct-key-yellow',neon:'nx-key'})[g.def.style],q=g.assets.get(a),s=g.S,w=24*s;if(q)g.assets.put(ctx,a,'idle',0,g.field.x+g.field.w-(26+i*30)*s,g.field.y+66*s,w,w*q.h/q.w,0,false,c==='yellow'?'':{red:'#ff5c6c',blue:'#5c9dff',green:'#6fe07a'}[c]);});}
 };
 function bar(ctx,e){const w=Math.max(24,e.w*.7),y=e.y-e.h/2-8;ctx.fillStyle='#1b1330';ctx.fillRect(e.x-w/2-1,y-1,w+2,6);ctx.fillStyle='#ff5c6c';ctx.fillRect(e.x-w/2,y,w*Math.max(0,e.hp/e.maxhp),4);}
 function drawSwing(g,ctx,p){const s=p.fl?-1:1,k=1-p.swing/p.swingLen,a=g.set.hero.weapon&&g.assets.get(g.set.hero.weapon)?g.set.hero.weapon:ART[g.def.style],q=g.assets.natural(a),h=p.h*.95,w=q.w*h/q.h,ang=(-1.5+k*2.7)*s;const R=p.h*.55;g.assets.put(ctx,a,'idle',0,p.x+Math.sin(ang)*R,p.y+4-Math.cos(ang)*R,w,h,ang,s<0);g.assets.put(ctx,'fx-slash','idle',0,p.x+Math.sin(ang)*R*1.35,p.y-Math.cos(ang)*R*1.35,12,p.h,ang+(s>0?-1.2:1.2),false,'#ffffff',.7*(1-k));}

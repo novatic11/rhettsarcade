@@ -2,7 +2,7 @@
 import {artFor,lookFor} from '../engine/themes.js';
 import {paintScene,sceneSize} from './world.js';
 import {THUMB} from '../engine/validate.js';
-import {TILE} from '../engine/kit.js';
+import {TILE,styled} from '../engine/kit.js';
 
 const COLORS={nature:['#1f7a4d','#ffd23f'],fantasy:['#3a1a7a','#ff9a3d'],scifi:['#102a6b','#35c9ff'],horror:['#1c0d2e','#ff6a1f'],industrial:['#3a3f4f','#ffb02e'],desert:['#b5541c','#ffd98a'],ice:['#1b5fa8','#bff2ff'],candy:['#c22a86','#ffc2e6'],ocean:['#0b4a8a','#3be0d0'],city:['#2a2350','#ffb347'],arcade:['#2a1a5e','#ff5fa2'],farm:['#4c8a2b','#ffe27a'],military:['#39451f','#e0b84a'],abstract:['#231a66','#5ff0c8']};
 /** Text that fits: shorter titles get bigger letters. */
@@ -19,7 +19,7 @@ export const PRESETS=[
  ['clash','Face-off',(d,A,n)=>wrap(d,[art(A,heroOf(d),96,166,150),art(A,bossOf(d),378,148,212,{fl:true,glow:'#ff5c6c'}),{k:'shape',kind:'burst',x:226,y:168,w:96,h:96,r:8,c:'#ffd23f',al:1},{...title(d,'VS',226,172,80,{max:42}),size:38},title(d,n,240,42,440,{max:54,h:72})],{bg:'',fx:'rays'})],
  ['crowd','Gang’s all here',(d,A,n)=>{const f=foesOf(d),b=bossOf(d);return wrap(d,[art(A,b,240,132,190),...[0,1,2,3].map(i=>art(A,f[i%f.length],[60,142,338,420][i],214,78,{fl:i>1})),art(A,heroOf(d),240,206,104),{k:'shape',kind:'ribbon',x:240,y:40,w:430,h:56,r:0,c:'#1b1330',al:.82},title(d,n,240,41,390,{max:40,h:50})],{fx:'vignette'});}],
  ['shot','In the action',(d,A,n,s)=>wrap(d,[s,{k:'shape',kind:'ribbon',x:240,y:232,w:450,h:58,r:-2,c:'#1b1330',al:.9},title(d,n,240,233,400,{r:-2,max:42,h:52})],{fx:'none'})],
- ['badge','Collector',(d,A,n)=>{const it=d.scenes.flatMap(s=>s.objects).find(o=>['treasure','coin','clicker','gen','target'].includes(o.t))?.a||{pixel:'px-gem',cartoon:'ct-gem-blue',neon:'nx-gem'}[d.style];return wrap(d,[art(A,it,240,164,158,{glow:'#ffffff'}),art(A,it,80,190,66,{r:-18}),art(A,it,400,190,66,{r:18}),title(d,n,240,46,440,{max:56,h:80})],{bg:'',fx:'rays'});}],
+ ['badge','Collector',(d,A,n)=>{const it=d.scenes.flatMap(s=>s.objects).find(o=>['treasure','coin','clicker','gen','target'].includes(o.t))?.a||styled({pixel:'px-gem',cartoon:'ct-gem-blue',neon:'nx-gem'})[d.style];return wrap(d,[art(A,it,240,164,158,{glow:'#ffffff'}),art(A,it,80,190,66,{r:-18}),art(A,it,400,190,66,{r:18}),title(d,n,240,46,440,{max:56,h:80})],{bg:'',fx:'rays'});}],
  ['words','Just words',(d,A,n)=>wrap(d,[title(d,n,240,126,430,{max:96,h:200}),art(A,heroOf(d),410,212,92)],{bg:'',fx:'dots'})]
 ];
 /** Keep a captured moment small: zoom in on the middle until it has few enough pieces. */

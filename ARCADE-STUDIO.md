@@ -33,7 +33,9 @@ Everything is in the existing D1 database in tables that start with `studio_`. T
 
 ## Adding to it
 
-- **Art:** add it to `scripts/studio/catalog.mjs`, then run `build-assets.mjs`. Never rename or remove an ID that is already live, because saved games point to it.
+- **Art:** add it to `scripts/studio/catalog.mjs`, then run `build-assets.mjs`. Never rename or remove an ID that is already live, because saved games point to it. Run `build-storybook.mjs` after it: that adds the premade towers, their enemies and shots in all five styles, and the whole Paper craft and Crayon sets.
+- **Premade towers:** one line each in `public/studio/engine/towers.js`, drawn in `scripts/studio/tower-art.mjs`. Run `build-storybook.mjs` and `bundle-player.mjs` afterwards.
+- **Art styles:** `STYLES` in `kit.js`. Paper craft and Crayon reuse the neon names, and `TWIN` lists the exceptions.
 - **Objects, settings, rules:** describe them in `kit.js`, then handle them in the engine. The editor builds its controls from the description.
 - **Templates:** add a module in `engine/genres/`, an entry in `kit.js` and starting layouts in `templates.js`.
 

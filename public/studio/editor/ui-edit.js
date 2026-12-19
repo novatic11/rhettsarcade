@@ -5,14 +5,14 @@ import {Stage} from './stage.js';
 import {paintScene,sceneSize} from './world.js';
 import {uiScale,place,unplace,drawItem} from '../engine/ui.js';
 import {drawBackground} from '../engine/draw.js';
-import {ITEM_KINDS,ITEM_PROPS,SCREEN_PROPS,SCREEN_KINDS,ANCHORS,LIMITS,FONTS,TILE,defaults,newId} from '../engine/kit.js';
+import {ITEM_KINDS,ITEM_PROPS,SCREEN_PROPS,SCREEN_KINDS,ANCHORS,LIMITS,FONTS,TILE,defaults,newId,styled} from '../engine/kit.js';
 import {HUD_PRESETS,hudPreset,SCREEN_PRESETS,screenPreset,lookFor} from '../engine/themes.js';
 
 const DEVICES=[['wide','Computer','screen',960,540],['tablet','Tablet','box',900,675],['phone','Phone','phone',390,780],['side','Phone on its side','phone',780,360]];
 const USES={text:'s font size c edge align skin',counter:'bind s a fmt font size c edge align skin c2',bar:'bind bindMax max s a c c2 font size align',hearts:'bind bindMax a c align',image:'a c',panel:'skin c c2 s font size',button:'s act to ev a skin c2 font size c edge'};
 const LABEL={counter:{s:'Word in front',a:'Icon',c2:'Icon tint'},bar:{c:'Bar colour',c2:'Empty colour',s:'Words on it',a:'Icon'},panel:{c:'Border colour',c2:'Fill colour',s:'Heading'},button:{s:'Words',a:'Icon',c2:'Button colour',c:'Text colour'},hearts:{c:'Colour'},image:{c:'Tint'}};
 const READY=[['Health bar',{k:'bar',bind:'health',bindMax:'maxhealth',c:'#ff5c6c',w:190,h:22,s:'',a:'ic-heart'}],['Hearts',{k:'hearts',bind:'health',bindMax:'maxhealth',w:150,h:24}],['Money counter',{k:'counter',bind:'coins',a:'$coin'}],['Score',{k:'counter',bind:'score',s:'Score',w:160}],['Timer',{k:'counter',bind:'timeleft',fmt:'time',a:'ic-clock'}],['Lives',{k:'counter',bind:'lives',a:'ic-heart',w:80}],['Wave counter',{k:'counter',bind:'wave',s:'Wave',w:130}],['Progress bar',{k:'bar',bind:'progress',max:100,w:220,h:16,c:'#8bdc4a'}],['Boss health bar',{k:'bar',bind:'bosshp',bindMax:'bossmax',show:'boss',w:320,h:22,c:'#ff4f6d',c2:'#3a1030',a:'ic-skull'}],['Words',{k:'text',s:'Your words here',w:220,h:40}],['Picture',{k:'image',a:'$hero',w:80,h:80}],['Button',{k:'button',s:'Button',w:170,h:46}],['Frame',{k:'panel',w:300,h:200}],['Shop button',{k:'button',s:'Shop',act:'shop',a:'ic-bag',w:110,h:38}],['Upgrade button',{k:'button',s:'Upgrade',act:'buy',a:'ic-up',w:140,h:42}]];
-const COIN={pixel:'px-coin',cartoon:'ct-coin',neon:'nx-coin'};
+const COIN=styled({pixel:'px-coin',cartoon:'ct-coin',neon:'nx-coin'});
 
 class UiStage extends Stage{
  constructor(canvas,ed,state){super(canvas,{minZoom:.2,maxZoom:3,rotate:false});this.ed=ed;this.state=state;this.minSize=10;this.t=0;let last=performance.now();const tick=now=>{if(this.dead)return;this.timer=setTimeout(()=>requestAnimationFrame(tick),60);this.t+=Math.min(.2,(now-last)/1000);last=now;this.redraw();};requestAnimationFrame(tick);}

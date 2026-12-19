@@ -1,4 +1,4 @@
-import {TILE} from '../kit.js';
+import {TILE,styled} from '../kit.js';
 import {drawBackground} from '../draw.js';
 import {Shots,runAttack,volley,bossBrain,shotArt,defaultPhases} from './shots.js';
 import {overlaps,collect,pull,tickPowers,givePower,has,scaled,hurtFoe,beatFoe,wakeBoss,drop,points,powerHud,bubble,dropAssets} from './common.js';
@@ -17,7 +17,7 @@ export default {
  clearText:'Stage clear!',arena,
  assets:def=>[...dropAssets(def),'ct-shield-bubble','ct-bomb'],
  begin(g){g.powers={};g.keys={};g.stats.power=Math.min(g.set.weapon.power,1+g.bonus('power'));g.loopN=0;},
- enter(g,s){g.shots=new Shots(g);g.boss=null;g.wave=null;g.waveI=-1;g.waitNext=1.6;const a=arena(g),h=g.set.hero,pl=s.objects.find(o=>o.t==='player');const art=h.a||pl?.a||{pixel:'px-fighter-blue',cartoon:'ct-ship-comet',neon:'nx-ship-dart'}[g.def.style],q=g.assets.natural(art),k=44/Math.max(30,Math.min(64,q.h))*h.size,p=g.makeEnt({id:pl?.id||'p',t:'player',x:pl?Math.min(a.w-20,Math.max(20,pl.x)):a.w/2,y:pl?Math.min(a.h-20,Math.max(20,pl.y)):a.h*.82,w:q.w*k,h:q.h*k,a:art,fx:pl?.fx,fxc:pl?.fxc,c:pl?.c,p:{}});p.bw=p.bh=h.hit*2;p.safe=1;p.face=-Math.PI/2;g.player=p;for(const o of s.objects){if(o.t==='player')continue;const e=g.makeEnt(o);this.setup(g,e);g.addEnt(e);}g.ents.push(p);g.stats.waves=s.p.waves.length;g.stats.wave=0;if(!g.stats.health)g.stats.health=g.stats.maxhealth;},
+ enter(g,s){g.shots=new Shots(g);g.boss=null;g.wave=null;g.waveI=-1;g.waitNext=1.6;const a=arena(g),h=g.set.hero,pl=s.objects.find(o=>o.t==='player');const art=h.a||pl?.a||styled({pixel:'px-fighter-blue',cartoon:'ct-ship-comet',neon:'nx-ship-dart'})[g.def.style],q=g.assets.natural(art),k=44/Math.max(30,Math.min(64,q.h))*h.size,p=g.makeEnt({id:pl?.id||'p',t:'player',x:pl?Math.min(a.w-20,Math.max(20,pl.x)):a.w/2,y:pl?Math.min(a.h-20,Math.max(20,pl.y)):a.h*.82,w:q.w*k,h:q.h*k,a:art,fx:pl?.fx,fxc:pl?.fxc,c:pl?.c,p:{}});p.bw=p.bh=h.hit*2;p.safe=1;p.face=-Math.PI/2;g.player=p;for(const o of s.objects){if(o.t==='player')continue;const e=g.makeEnt(o);this.setup(g,e);g.addEnt(e);}g.ents.push(p);g.stats.waves=s.p.waves.length;g.stats.wave=0;if(!g.stats.health)g.stats.health=g.stats.maxhealth;},
  setup(g,e){if(e.t==='enemy'||e.t==='boss'){e.hp=e.maxhp=Math.max(1,Math.round(e.p.hp*scaled(g,'hp')));e.bw=e.w*.74;e.bh=e.h*.74;e.st={};e.dir=Math.PI/2;e.placed=true;if(e.t==='boss'){e.boss=true;e.hx=e.x;e.hy=e.y;if(!e.p.phases.length)e.p.phases=defaultPhases();e.asleep=true;}}if(e.t==='spawner')e.cd=1;},
  stat(g,k){if(k==='progress'){const n=g.scene?.p.waves.length;return g.scene?.p.win==='time'&&g.scene.p.time?Math.round((1-g.timeLeft/g.scene.p.time)*100):n?Math.round(Math.max(0,g.waveI)/n*100):0;}},
  heroStat:(g,k)=>k==='hp'?g.stats.health:k==='spd'?g.set.hero.spd:k==='dmg'?g.set.weapon.dmg:undefined,setHeroStat(g,k,v){if(k==='hp')g.write('health',v);else if(k==='spd')g.set.hero.spd=Math.min(25,v);else if(k==='dmg')g.set.weapon.dmg=v;else return false;return true;},

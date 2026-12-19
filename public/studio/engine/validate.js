@@ -1,4 +1,4 @@
-import {FORMAT,VERSION,TILE,LIMITS,TEMPLATES,TEMPLATE_IDS,TYPES,SETTINGS,ROSTER,SHOP_ITEM,EFFECTS,ITEM_PROPS,SCREEN_PROPS,SOUND_SLOTS,CONTROLS,TOUCH_STYLES,TRIGGER_MAP,CONDITION_MAP,ACTION_MAP,STAT_IDS,FONTS,AURAS,ANIMS,TAGS,THEMES,allowedIn,propOn,levelProps} from './kit.js';
+import {STYLES,FORMAT,VERSION,TILE,LIMITS,TEMPLATES,TEMPLATE_IDS,TYPES,SETTINGS,ROSTER,SHOP_ITEM,EFFECTS,ITEM_PROPS,SCREEN_PROPS,SOUND_SLOTS,CONTROLS,TOUCH_STYLES,TRIGGER_MAP,CONDITION_MAP,ACTION_MAP,STAT_IDS,FONTS,AURAS,ANIMS,TAGS,THEMES,allowedIn,propOn,levelProps} from './kit.js';
 import {ASSET_IDS,ASSET_INDEX} from './asset-index.js';
 import {SOUND_IDS,TRACK_IDS} from './sound-data.js';
 import {parseFormula,MAX_FORMULA} from './formula.js';
@@ -58,7 +58,7 @@ export function tidyShops(g){
 export function cleanGame(raw){
  if(!isObj(raw)||raw.format!==FORMAT)throw Error('This is not an Arcade Studio game.');if(raw.v!==VERSION)throw Error('This game was made with a newer version of Arcade Studio.');
  const template=raw.template;if(!TEMPLATE_IDS.includes(template))throw Error('This game uses an unknown template.');
- const g={format:FORMAT,v:VERSION,template,style:['pixel','cartoon','neon'].includes(raw.style)?raw.style:'cartoon',theme:THEME_IDS.has(raw.theme)?raw.theme:'arcade'};
+ const g={format:FORMAT,v:VERSION,template,style:STYLES.some(s=>s[0]===raw.style)?raw.style:'cartoon',theme:THEME_IDS.has(raw.theme)?raw.theme:'arcade'};
  g.settings={};for(const s of SETTINGS[template])g.settings[s.id]=cleanProps(s.props,raw.settings?.[s.id]);
  const ids=new Set(),sceneIds=new Set();let total=0;
  g.scenes=arr(raw.scenes).slice(0,LIMITS.scenes).filter(isObj).map(s=>{let id=cleanId(s.id);if(!id||sceneIds.has(id))id='s'+sceneIds.size+'x';sceneIds.add(id);const kind=s.kind==='segment'&&template==='runner'?'segment':'level',p=cleanProps(levelProps(template,{kind}),s.p),rows=kind==='segment'?13:p.h||40,cols=p.w||60;const out={id,name:cleanText(s.name,40)||(kind==='segment'?'Piece':'Level'),kind,p,tiles:cleanTiles(s.tiles,cols,rows),objects:[]};
