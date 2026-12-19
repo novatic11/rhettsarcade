@@ -3,7 +3,7 @@
 // Signed in as Rhett's own profile (novatic11), the page fetches an owner key instead, so the Admin tab,
 // Playtest and the Roadmap editor open without a password.
 import {account} from './account.js';
-const KEY='rhetts-admin-key-v1',OWNER='novatic11',ADMIN_API=['/api/requests/','/api/teasers/','/api/login-log','/api/playtest-access/','/api/trailers/','/api/roadmap/','/api/playtest/'];
+const KEY='rhetts-admin-key-v1',OWNER='novatic11',ADMIN_API=['/api/requests/','/api/teasers/','/api/login-log','/api/playtest-access/','/api/trailers/','/api/roadmap/','/api/playtest/','/api/saves/studio/'];
 const q=s=>document.querySelector(s);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const read=()=>{try{return sessionStorage.getItem(KEY)||'';}catch{return '';}};

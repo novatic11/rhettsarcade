@@ -20,6 +20,13 @@ export function paintScene(c,def,s,assets,{map,t=0,hidden=true,view,skipBg=false
  const list=[...s.objects].sort((a,b)=>order(a)-order(b));let solid=false;
  for(const o of list){if(!solid&&order(o)>=2){solid=true;map.draw(c,v.x,v.y,v.x+v.w,v.y+v.h,'solid');}if(o.hide&&!hidden)continue;if(o.t!=='path'){const r=Math.max(o.w,o.h);if(o.x+r<v.x||o.x-r>v.x+v.w||o.y+r<v.y||o.y-r>v.y+v.h)continue;}paintObject(c,def,o,assets,t);}
  if(!solid)map.draw(c,v.x,v.y,v.x+v.w,v.y+v.h,'solid');
+ if(def.template==='puzzle'&&s.p.mode==='match')matchBoard(c,def,s,assets);
+}
+/** A sample of the board. The real one is dealt fresh every time the level starts. */
+function matchBoard(c,def,s,assets){
+ const g=matchPieces(def,s),n=s.p.cols,r=s.p.rows,z=Math.min(44,Math.floor(Math.min(s.p.w*TILE/n,(s.p.h*TILE-64)/r))),x0=(s.p.w*TILE-n*z)/2,y0=(s.p.h*TILE-r*z)/2;
+ c.fillStyle='rgba(22,13,46,.78)';c.fillRect(x0-9,y0-9,n*z+18,r*z+18);
+ for(let y=0;y<r;y++)for(let x=0;x<n;x++){c.fillStyle=(x+y)%2?'rgba(255,255,255,.07)':'rgba(255,255,255,.12)';c.fillRect(x0+x*z,y0+y*z,z,z);const id=g[(x*2+y*3+(x*y)%3)%g.length],a=assets.get(id);if(a){const k=z*.74/Math.max(a.w,a.h);assets.put(c,id,'idle',0,x0+(x+.5)*z,y0+(y+.5)*z,a.w*k,a.h*k);}}
 }
 function runnerGround(c,def,s,assets,cols){const L=s.kind==='segment'?def.scenes.find(q=>q.kind==='level'):s,a=assets.get(L?.p.ground),lanes=def.settings.run.view==='lanes',n=def.settings.run.lanes;if(!a)return;if(lanes){const y=i=>(7.2+(i-(n-1)/2)*1.75)*TILE;for(let q=Math.floor(y(0)/TILE-.9);q<=Math.ceil(y(n-1)/TILE);q++)for(let x=0;x<cols;x++)assets.tile(c,a,a.k==='floor'?0:15,x*TILE-.15,q*TILE-.15,TILE+.3);c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=3;c.setLineDash([20,18]);for(let i=1;i<n;i++){const z=(y(i-1)+y(i))/2+8;c.beginPath();c.moveTo(0,z);c.lineTo(cols*TILE,z);c.stroke();}c.setLineDash([]);}
  else if(s.kind==='level')for(let y=10;y<13;y++)for(let x=0;x<cols;x++)assets.tile(c,a,a.k==='floor'?0:(y>10?1:0)|2|4|8,x*TILE-.15,y*TILE-.15,TILE+.3);}
