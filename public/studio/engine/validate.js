@@ -10,7 +10,7 @@ export const cleanText=(v,max=60,lines=false)=>typeof v==='string'||typeof v==='
 const cleanNum=(v,def,min,max,step)=>{v=typeof v==='number'?v:typeof v==='string'&&v.trim()!==''?Number(v):NaN;if(!Number.isFinite(v))return def;v=Math.min(max,Math.max(min,v));return Number.isInteger(step)&&Number.isInteger(min)&&step===1&&max-min<1e9&&Math.abs(v)<1e9?Math.round(v):Math.round(v*1000)/1000;};
 const cleanId=v=>typeof v==='string'&&ID.test(v)?v:'';
 const cleanAsset=v=>typeof v==='string'&&ASSET_IDS.has(v)?v:'';
-const cleanRef=v=>typeof v==='string'&&(/^v:[A-Za-z0-9_-]{1,24}$/.test(v)||ID.test(v))?v:'';
+const cleanRef=v=>typeof v==='string'&&(/^v:[A-Za-z0-9_-]{1,24}$/.test(v)||ID.test(v)||/^[A-Za-z0-9_-]{1,24}\/[A-Za-z0-9_-]{1,24}$/.test(v))?v:'';
 const cleanTarget=(v,def)=>typeof v==='string'&&(['player','self','other','any'].includes(v)||/^(id|t):[A-Za-z0-9_-]{1,24}$/.test(v))?v:typeof v==='string'&&/^g:/.test(v)&&cleanText(v.slice(2),24)?'g:'+cleanText(v.slice(2),24):def;
 function cleanValue(v,def){if(typeof v==='string'&&v.startsWith('='))return cleanText(v,MAX_FORMULA+1);return cleanNum(v,typeof def==='number'?def:0,-1e15,1e15);}
 export function cleanProps(props,raw,depth=0,options){
@@ -19,7 +19,7 @@ export function cleanProps(props,raw,depth=0,options){
   case 'num':o[p.k]=cleanNum(v,p.def,p.min,p.max,p.step);break;case 'bool':o[p.k]=typeof v==='boolean'?v:p.def;break;
   case 'sel':{const opts=options?.[p.k]||p.options;o[p.k]=opts.some(q=>q[0]===v)?v:opts.some(q=>q[0]===p.def)?p.def:opts[0][0];break;}
   case 'text':o[p.k]=v===undefined?p.def:cleanText(v,p.max);break;case 'color':o[p.k]=typeof v==='string'&&COLOR.test(v)?v.toLowerCase():p.def;break;
-  case 'asset':o[p.k]=v===undefined?p.def:cleanAsset(v);break;case 'sound':o[p.k]=SOUND_IDS.has(v)?v:p.def;break;
+  case 'asset':o[p.k]=v===undefined?p.def:cleanAsset(v);break;case 'sound':o[p.k]=v==='none'||SOUND_IDS.has(v)?v:p.def;break;
   case 'ref':o[p.k]=p.kind==='music'?(TRACK_IDS.has(v)?v:''):v===undefined?p.def:cleanRef(v);break;
   case 'value':o[p.k]=cleanValue(v,p.def);break;case 'target':o[p.k]=cleanTarget(v,p.def);break;
   case 'list':o[p.k]=depth>4?[]:arr(v).slice(0,p.max).map(q=>cleanProps(p.of,q,depth+1));break;
