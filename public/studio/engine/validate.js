@@ -47,6 +47,14 @@ function cleanRule(r,template,ids){
 }
 const cleanItem=(i,ids)=>{const o=cleanProps(ITEM_PROPS,i);let id=cleanId(i?.id);if(!id||ids.has(id))id='i'+ids.size+'x'+(ids.size*7%97);ids.add(id);return {id,...o};};
 /** Returns a new, fully checked definition, or throws an Error with a plain explanation. */
+/** Takes away everything that opens a shop, or sells an upgrade, that no longer exists. */
+export function tidyShops(g){
+ const shops=new Set(g.shops.map(s=>s.id)),sells=new Set(g.shops.flatMap(s=>s.items.map(i=>s.id+'/'+i.id)));
+ const keep=i=>i.k!=='button'||!i.to||(i.act==='shop'?shops.has(i.to):i.act!=='buy'||sells.has(i.to));
+ g.hud.items=g.hud.items.filter(keep);for(const s of g.screens)s.items=s.items.filter(keep);
+ for(const s of g.scenes)for(const o of s.objects)if(o.p.shop&&!shops.has(o.p.shop))o.p.shop='';
+ g.rules=g.rules.filter(r=>{const l=r.do.filter(a=>a.k!=='openshop'||!a.p.shop||shops.has(a.p.shop));if(l.length===r.do.length)return true;r.do=l;return l.length>0;});
+}
 export function cleanGame(raw){
  if(!isObj(raw)||raw.format!==FORMAT)throw Error('This is not an Arcade Studio game.');if(raw.v!==VERSION)throw Error('This game was made with a newer version of Arcade Studio.');
  const template=raw.template;if(!TEMPLATE_IDS.includes(template))throw Error('This game uses an unknown template.');
@@ -67,6 +75,7 @@ export function cleanGame(raw){
  const au=isObj(raw.audio)?raw.audio:{};g.audio={music:TRACK_IDS.has(au.music)?au.music:'',musicVol:cleanNum(au.musicVol,.6,0,1),sfxVol:cleanNum(au.sfxVol,.8,0,1),muteMusic:au.muteMusic===true,muteSfx:au.muteSfx===true,sounds:{}};for(const [slot] of SOUND_SLOTS[template]){const s=au.sounds?.[slot];if(s==='none'||SOUND_IDS.has(s))g.audio.sounds[slot]=s;}
  g.controls={touch:TOUCH_STYLES[template].some(t=>t[0]===raw.controls?.touch)?raw.controls.touch:TOUCH_STYLES[template][0][0],keys:{}};for(const [k] of CONTROLS[template]){const v=arr(raw.controls?.keys?.[k]).filter(q=>typeof q==='string'&&KEY.test(q)).slice(0,3);if(v.length)g.controls.keys[k]=v;}
  g.anims=[];const aids=new Set();for(const a of arr(raw.anims).slice(0,LIMITS.anims)){if(!isObj(a)||!cleanAsset(a.a))continue;const id=cleanId(a.id);if(!/^an/.test(id)||aids.has(id))continue;aids.add(id);const frames=arr(a.frames).slice(0,24).filter(f=>Array.isArray(f)&&ANIMS.some(q=>q[0]===f[0])||Array.isArray(f)&&['off','body'].includes(f[0])).map(f=>[f[0],cleanNum(f[1],0,0,15,1),cleanNum(f[2],1,.1,10)]);if(frames.length)g.anims.push({id,name:cleanText(a.name,30)||'Animation',a:a.a,frames,fps:cleanNum(a.fps,8,.5,30),loop:a.loop!==false,next:cleanText(a.next,24)});}
+ tidyShops(g);
  return g;
 }
 export const THUMB={w:480,h:270,layers:24,shots:220};
