@@ -340,15 +340,22 @@ if(mode==8.){
  if(dot(rgb,D)>=0.)discard;
  vec3 farFace=mix(vec3(-.85,-.85,-6.8),vec3(.85,.85,0.),step(vec3(0.),D));
  vec3 travel=(farFace-local)/(D+vec3(.000001));
- float dt=max(.0,min(travel.x,min(travel.y,travel.z)))/36.;
+ float path=max(.0,min(travel.x,min(travel.y,travel.z)));
  float after=smoothstep(.74,.995,thrust);
  float extent=.14+thrust*1.55+3.29*after;
+ // Limit integration to the luminous part of the plume.
+ float endZ=-extent*1.04;
+ float start=0.;
+ if(D.z>.00001)start=max(0.,(endZ-local.z)/D.z);
+ if(D.z<-.00001)path=min(path,(endZ-local.z)/D.z);
+ if(path<=start)discard;
+ float dt=(path-start)/36.;
  float phase=M.x+time*6.;
  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
  vec3 radiance=vec3(0.);
  float tau=1.;
  for(int i=0;i<36;i++){
-  vec3 p=local+D*dt*(float(i)+jitter);
+  vec3 p=local+D*(start+dt*(float(i)+jitter));
   float z=max(0.,-p.z);
   float t=z/extent;
   vec3 q=vec3(p.xy*7.4,z*3.3-phase*3.4);
@@ -359,6 +366,7 @@ if(mode==8.){
   float width=.31+.031*wave*after+.09*t;
   float radial=length(p.xy+.016*t*vec2(sin(z*5.-phase),cos(z*7.-phase)))/width;
   float d=radial+noise*(.075+.41*t);
+  if(d>=1.22)continue;
   float gas=(1.-smoothstep(.52,1.22,d))*(1.-smoothstep(.09,1.04,t));
   float cell=max(0.,cos(8.4*z-.39*z*z-abs(d)*3.7+.18*sin(phase)));
   float shocks=cell*cell*(1.-smoothstep(.24,.83,d))*after;
@@ -413,7 +421,7 @@ vec3 c=rgb;
 if(mode==0.){
 c=mix(haze,vec3(.12,.265,.425),pow(smoothstep(-.045,.82,r.y),.46));
 vec2 uv=(eye.xz+vec2(6.*time,0.)+r.xz*3600./max(.15,r.y+.17))*.00061;
-float cloud=fb(uv+fb(uv*2.2)*.31)+.105*fb(uv*11.);
+float cloud=r.y>.005?fb(uv+fb(uv*2.2)*.31)+.105*fb(uv*11.):0.;
 float a=smoothstep(.52,.76,cloud)*smoothstep(.005,.235,r.y);
 vec3 cloudTint=mix(vec3(1.,.97,.93),vec3(.47,.535,.62),smoothstep(.59,.84,cloud));
 c=mix(c,cloudTint*mix(vec3(1.),vec3(1.,.72,.64),warm),a);
@@ -435,12 +443,13 @@ if(mode==15.){
  float u=abs(N.x)>.5?world.z:world.x;
  vec2 uv=vec2(u/(2.6+id*1.8),world.y/3.65);
  vec2 pane=fract(uv);
- float seed=n(floor(uv)+id*177.);
+ 
  float wear=n(world.xz*.3+world.y);
  float daylight=max(0.,dot(N,sun));
  vec3 tint=vec3(.57,.624,.71)+daylight*gold*.79;
  c*=tint*(.95+.09*wear);
  if((style==1.||style==3.)&&abs(N.y)<.5){
+  float seed=n(floor(uv)+id*177.);
   bool tower=style==3.;
   vec3 reflected=reflect(r,N);
   float fr=pow(max(0.,1.-abs(dot(N,r))),3.);
@@ -553,8 +562,10 @@ c+=.16*smoothstep(.67,.82,w)+vec3(.48,.53,.52)*foam*smoothstep(.35,.7,w);
 c=mix(c,vec3(.125,.184,.178),.54*(1.-smoothstep(0.,52.,beach))*fres);
 }else if(mode==3.){
 vec2 uv=world.xz+world.y*vec2(.27,.59);
-float a=fb(uv*.029),b=fb(uv*.33);
-float moss=fb(uv*.095+vec2(a,b));
+// Paved areas replace all rock shading. Skip those samples in town.
+float b=fb(uv*.33);
+if(!(world.y>6.&&world.y<12.&&streets(world.xz))){
+float a=fb(uv*.029),moss=fb(uv*.095+vec2(a,b));
 vec2 rockNormal=texture2D(grain,uv*.0038).gb*2.-1.;
 c*=1.+dot(rockNormal,sun.xz)*.36;
 c*=.47+.46*a+.35*b+.26*moss;
@@ -562,7 +573,7 @@ c*=mix(vec3(.59,.64,.65),vec3(1.06,1.04,.99),smoothstep(.36,.67,fb(uv*.011)+.19*
 c=mix(vec3(.49,.45,.37)*(.64+.55*b),c,smoothstep(2.,13.,world.y+3.*a));
 c=mix(c,vec3(.82,.84,.84)*(.78+.35*b),smoothstep(398.,485.,world.y+75.*a));
 c*=.76+.24*smoothstep(.31,.64,fb(world.xz*.0015+time*.003));
-if(world.y>6.&&world.y<12.&&streets(world.xz)){
+}else{
  vec2 grid=abs(mod(world.xz+60.,120.)-60.);
  float curb=min(grid.x,grid.y);
  float lane=grid.x<grid.y?world.z:world.x;
@@ -630,15 +641,16 @@ texture.set([v,128+dx*k,128+dy*k,198*k],i*4)}
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,texture);
 gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
 const U={};for(let n of 'view model eye offset mode aspect zoom time light burst source thrust control flight distant planeId split fogK'.split(' '))U[n]=gl.getUniformLocation(prog,n);
-const {sin,cos,PI,abs,max,min,floor,hypot}=Math,T=2*PI,I=[1,0,0,0,1,0,0,0,1],zero=[0,0,0],add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),sub=(a,b)=>add(a,b,-1),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],unit=a=>a.map(x=>x/(hypot(...a)||1)),clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,k)=>a+(b-a)*k;
+const {sin,cos,PI,abs,max,min,floor,hypot}=Math,T=2*PI,I=[1,0,0,0,1,0,0,0,1],zero=[0,0,0],add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),sub=(a,b)=>add(a,b,-1),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],unit=a=>{let l=hypot(...a)||1;return a.map(x=>x/l)},clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,k)=>a+(b-a)*k;
 function basis(y,p,b){let f=[sin(y)*cos(p),sin(p),cos(y)*cos(p)],s=[cos(y),0,-sin(y)],r=add(s.map(v=>v*cos(b)),cross(f,s),-sin(b));return [...r,...cross(f,r),...f]}
 function transform(m,v){return [0,1,2].map(i=>m[i]*v[0]+m[i+3]*v[1]+m[i+6]*v[2])}
-function mesh(data,w=6){let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {buf,n:data.length/w,w}}
+function mesh(data,w=6){let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);return {buf,n:data.length/w,w}}
 let attrs=['pos','col','norm','mat'].map(n=>gl.getAttribLocation(prog,n));attrs.forEach(i=>gl.enableVertexAttribArray(i));
-function draw(m,off=zero,mat=I,mode=1){if(!m.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);attrs.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,m.w*4,(i*12)%(m.w*4)));gl.uniformMatrix3fv(U.model,false,mat);gl.uniform3fv(U.offset,off);gl.uniform1f(U.mode,mode);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+function bindMesh(m,off,mat,mode){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);attrs.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,m.w*4,(i*12)%(m.w*4)));gl.uniformMatrix3fv(U.model,false,mat);gl.uniform3fv(U.offset,off);gl.uniform1f(U.mode,mode)}
+function draw(m,off=zero,mat=I,mode=1){if(!m.n)return;bindMesh(m,off,mat,mode);gl.drawArrays(gl.TRIANGLES,0,m.n)}
 const skyMesh=mesh([-1,-1,0,0,0,0,3,-1,0,0,0,0,-1,3,0,0,0,0]);
 let data=[];
-function tri(a,b,c,col,light=1){let [r,g,h]=col;for(let p of [a,b,c])data.push(...p,r*light,g*light,h*light)}
+function tri(a,b,c,col,light=1){let [r,g,h]=col;r*=light;g*=light;h*=light;data.push(a[0],a[1],a[2],r,g,h,b[0],b[1],b[2],r,g,h,c[0],c[1],c[2],r,g,h)}
 function quad(a,b,c,d,col,k){tri(a,b,c,col,k);tri(a,c,d,col,k)}
 function tube(a,b,r,s,col,n=8){let f=unit(sub(b,a)),u=unit(cross(f,abs(f[1])>.9?[0,0,1]:[0,1,0])),v=cross(f,u),pt=(p,R,i)=>add(add(p,u,R*cos(i*T/n)),v,R*sin(i*T/n));for(let i=0;i<n;i++){let A=pt(a,r,i),B=pt(a,r,i+1),C=pt(b,s,i+1),D=pt(b,s,i);quad(A,B,C,D,col,.84+.16*cos(i*T/n));tri(a,A,B,col);tri(b,C,D,col)}}
 function finish(){let m=mesh(data);data=[];return m}
@@ -665,32 +677,36 @@ function coast(x,z){
 }
 const pads=[...bases.slice(4).map(([,x,z,h],k)=>[x,z,230,1000,h+8,[420,750,600][k]]),[-8750,-250,300,190,42,320],[4950,-7350,150,130,12,200]];
 const ponds=[[1500,1740,175,118],[-1890,2890,118,92],[-1610,3020,104,86],[-8900,1700,1500,1050]];
+const islands=[[3000,-9250,1000,30],[3000,-10350,1000,30],[1700,-8000,460,70],[4900,-7350,520,26],[5200,-11300,700,120]];
 function natural(x,z){
+ let c=coast(x,z),sea=max(-130,-6+c*.06);
+ if(c<260&&z< -6500&&z> -12400&&x>1000&&x<6300)for(let [X,Z,R,H] of islands){
+  let d=hypot(x-X,z-Z)/R;if(d<1.4)sea=max(sea,mix(-30,H+noise(x/150,z/150)*28,smooth(clamp((1.25-d)/.6))))}
+ if(c<=0)return sea;
  let base=noise(x/1240+7,z/1240+3)*760+noise(x/480,z/480)*197+noise(x/180,z/180)*48-345;
  let ring=smooth(clamp(1-max(abs(x)-4150,abs(z)-4900,0)/2600));base=mix(base,max(base,22+noise(x/300,z/300)*70),ring);
  let north=smooth(clamp((z-5000)/2600)),west=smooth(clamp((-x-5000)/2400))*(1-north);
- let farm=22+noise(x/950,z/950)*95+noise(x/260,z/260)*20;
+ let land=base;
+ if(west>0)land=mix(base,22+noise(x/950,z/950)*95+noise(x/260,z/260)*20,west);
+ if(north>0){
  let ridge=(1-abs(2*noise(x/1500+11,z/1500)-1))*1150+(1-abs(2*noise(x/620,z/620+5)-1))*360+noise(x/170,z/170)*45;
  let peak=1500*Math.exp(-((x-2400)**2+(z-11200)**2)/2.6e6)+900*Math.exp(-((x+300)**2+(z-14200)**2)/2e6);
  let mtn=max(base*.5,60)+ridge*north+peak;
  let summit=hypot(x+3400,z-9600);
  if(summit<4200)mtn=min(mtn,mix(640,mtn,smooth(clamp((summit-1500)/2700))));
- let land=mix(mix(base,farm,west),mtn,north);
- let c=coast(x,z);
- land=min(land,3+max(c,0)*.32);
- let sea=max(-130,-6+c*.06);
- for(let [X,Z,R,H] of [[3000,-9250,1000,30],[3000,-10350,1000,30],[1700,-8000,460,70],[4900,-7350,520,26],[5200,-11300,700,120]]){
-  let d=hypot(x-X,z-Z)/R;if(d<1.4)sea=max(sea,mix(-30,H+noise(x/150,z/150)*28,smooth(clamp((1.25-d)/.6))))}
- return c>0?mix(sea,land,smooth(clamp(c/260))):sea
+ land=mix(land,mtn,north)
+ }
+ land=min(land,3+c*.32);
+ return mix(sea,land,smooth(clamp(c/260)))
 }
 function height(x,z){
  let ex=abs(x)-2950,ez=abs(z)-3700,edge=hypot(max(ex,0),max(ez,0))+min(max(ex,ez),0)-1200-noise(x/900+4,z/900+9)*950,rx=riverX(z),inlet=abs(x-rx)-riverW(z);
  let core=clamp(inlet*.55,-58,8);
- let m=smooth(clamp(edge/1300)),h=mix(core,natural(x,z),m);
+ let m=smooth(clamp(edge/1300)),h=m===0?core:mix(core,natural(x,z),m);
  // Carve the river valley through whatever terrain lies outside town.
  if(m>0){let bank=inlet<0?max(-40,inlet*.45):3+max(0,inlet-90)*(.55+.5*noise(x/400,z/400));h=min(h,bank+(1-smooth(clamp(m*6)))*6)}
- for(let [X,Z,a,b] of ponds){let d=hypot((x-X)/a,(z-Z)/b);if(d<1.5)h=min(h,mix(-14,h,smooth(clamp((d-.82)/.55))))}
- for(let [X,Z,w,d,H,blend] of pads){let q=max(abs(x-X)-w,abs(z-Z)-d);if(q<blend)h=mix(h,H,smooth(clamp(1-q/blend)))}
+ for(let [X,Z,a,b] of ponds){if(abs(x-X)>=1.5*a||abs(z-Z)>=1.5*b)continue;let d=hypot((x-X)/a,(z-Z)/b);if(d<1.5)h=min(h,mix(-14,h,smooth(clamp((d-.82)/.55))))}
+ if(x< -1700||z< -6900)for(let [X,Z,w,d,H,blend] of pads){let q=max(abs(x-X)-w,abs(z-Z)-d);if(q<blend)h=mix(h,H,smooth(clamp(1-q/blend)))}
  return h
 }
 // Cells of the street grid that carry buildings.
@@ -699,7 +715,7 @@ function urban(x,z){
  if(abs(x-riverX(z))<riverW(z)+30)return false;
  if(abs(x)>3150&&abs(z)<1310||abs(z)>3600&&abs(x)>2500)return false;
  if(abs(x)<260&&abs(z)>2420)return false;
- for(let [X,Z,a,b] of ponds.slice(0,3))if(hypot((x-X)/a,(z-Z)/b)<1.25)return false;
+ for(let i=0;i<3;i++){let [X,Z,a,b]=ponds[i];if(abs(x-X)<a*1.25&&hypot((x-X)/a,(z-Z)/b)<1.25)return false}
  return true
 }
 const districts=[],buildings=new Map(),turbines=[];let skyline=0;
@@ -713,10 +729,37 @@ const landmarks=[['Beacon Tower',300,60],['Meridian Stadium',2460,850],['Old Tow
 function city(){
  let cement=[.53,.536,.54],slate=[.206,.246,.278],glass=[.25,.362,.418],ivory=[.82,.8,.72],asphalt=[.175,.184,.192],yellow=[1,.716,.185];
  let brick=[[.55,.33,.24],[.64,.47,.32],[.72,.62,.47],[.5,.42,.36],[.78,.72,.6],[.6,.55,.5]],roofs=[[.43,.18,.12],[.29,.3,.33],[.52,.27,.16],[.21,.24,.27],[.56,.36,.21]];
- let pts=[],reserved=new Set();
+ // Group walls by viewing distance. The common range is reused at every
+ // level, so changing detail never rebuilds a mesh or alters collisions.
+ const reserved=new Set(),chunks=[];
+ // Positions and material IDs remain floats. Colors and normals are
+ // normalized bytes, for a 32-byte city vertex instead of 48 bytes.
+ function blockBuffer(size){
+  let v=new Float32Array(size);
+  return {v,color:new Uint8Array(v.buffer),normal:new Int8Array(v.buffer),n:0}
+ }
+ let blocks=Array.from({length:5},()=>blockBuffer(16384)),layer=0;
+ let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+ function vertex(p,col,n,kind,id,h){
+  let b=blocks[layer],i=b.n;
+  if(i+8>b.v.length){
+   let larger=blockBuffer(b.v.length*2);
+   larger.color.set(b.color);blocks[layer]=b=larger
+  }
+  let v=b.v;
+  let x=p[0],y=p[1],z=p[2];
+  minX=min(minX,x);minY=min(minY,y);minZ=min(minZ,z);maxX=max(maxX,x);maxY=max(maxY,y);maxZ=max(maxZ,z);
+  v[i]=x;v[i+1]=y;v[i+2]=z;v[i+5]=kind;v[i+6]=id;v[i+7]=h;
+  for(let k=0;k<3;k++){
+   b.color[i*4+12+k]=Math.round(col[k]*255);
+   b.normal[i*4+16+k]=Math.round(n[k]*127)
+  }
+  b.n=i+8
+ }
  function reserve(X,Z,R){for(let i=floor((X-R)/120);i<=floor((X+R)/120);i++)for(let j=floor((Z-R)/120);j<=floor((Z+R)/120);j++)reserved.add(i+','+j)}
  function wall(a,b,c,d,n,col,kind=0,id=0,h=0){
-  for(let p of [a,b,c,a,c,d])pts.push(...p,...col,...n,kind,id,h)
+  vertex(a,col,n,kind,id,h);vertex(b,col,n,kind,id,h);vertex(c,col,n,kind,id,h);
+  if(c!==d&&(c[0]!==d[0]||c[1]!==d[1]||c[2]!==d[2])){vertex(a,col,n,kind,id,h);vertex(c,col,n,kind,id,h);vertex(d,col,n,kind,id,h)}
  }
  function solid(x,z,hw,hd,top,bottom){
   let obj=[x,z,hw,hd,top,bottom];skyline=max(skyline,top+2);
@@ -752,17 +795,25 @@ function city(){
   }
  }
  function house(x,z,w,d,y,H,wallCol,roofCol,alongX,pitch=.5,style=0,id=0){
-  block(x,z,w,d,y,H,wallCol,style,id);roof(x,z,w+1.4,d+1.4,y+H,(alongX?d:w)*pitch,roofCol,wallCol,alongX)
+  let prev=layer;
+  if(w<=24&&d<=24&&H<10)layer=1;
+  block(x,z,w,d,y,H,wallCol,style,id);layer=prev;roof(x,z,w+1.4,d+1.4,y+H,(alongX?d:w)*pitch,roofCol,wallCol,alongX)
  }
  function cylinder(x,z,y,r,H,col,n=10,style=0,top=r){
   for(let i=0;i<n;i++){
    let a=i*T/n,b=(i+1)*T/n,p=[x+r*cos(a),y,z+r*sin(a)],q=[x+r*cos(b),y,z+r*sin(b)],P=[x+top*cos(a),y+H,z+top*sin(a)],Q=[x+top*cos(b),y+H,z+top*sin(b)];
-   wall(p,q,Q,P,unit([cos(a/2+b/2),(r-top)/H,sin(a/2+b/2)]),col,style,0,y+H);
+   wall(p,q,Q,P,unit([cos(a/2+b/2),(r-top)/(H||1),sin(a/2+b/2)]),col,style,0,y+H);
    if(top>0)wall(P,Q,[x,y+H,z],[x,y+H,z],[0,1,0],col,2)
   }
  }
  function tree(X,Z,Y,H,dark=0){
   let R=H*.43;
+  // A distant crown is about two pixels tall. Keep its silhouette and shade.
+  layer=4;
+  let tint=[.132-dark,.235+.054*rand(X,3)-dark,.111],peak=[X,Y+H,Z],a=[X-R,Y+H*.36,Z-R],b=[X+R,Y+H*.36,Z-R],c=[X+R,Y+H*.36,Z+R],d=[X-R,Y+H*.36,Z+R];
+  wall(a,b,peak,peak,[0,.6,-.8],tint,6);wall(b,c,peak,peak,[.8,.6,0],tint,6);
+  wall(c,d,peak,peak,[0,.6,.8],tint,6);wall(d,a,peak,peak,[-.8,.6,0],tint,6);
+  layer=3;
   block(X,Z,1.5,1.5,Y,H*.56,[.23,.185,.142],0,0,false);
   for(let j=0;j<7;j++){
    let pt=(n,h,r)=>[X+R*r*cos(n*T/7),Y+H*h,Z+R*r*sin(n*T/7)];
@@ -772,17 +823,28 @@ function city(){
    wall(q,w,pt(0,1,0),pt(0,1,0),[0,1,0],color,6);
    wall(u,v,pt(0,.25,0),pt(0,.25,0),[0,-1,0],color,6)
   }
+  layer=0
  }
- function pack(x,z,s,y=250){if(pts.length)districts.push({x,z,s,y,m:mesh(pts,12)});pts=[]}
+ function pack(){
+  if(minX>maxX)return;
+  let x=(minX+maxX)/2,y=(minY+maxY)/2,z=(minZ+maxZ)/2;
+  let group={x,y,z,dx:maxX-x,dy:maxY-y,dz:maxZ-z,ranges:[]};
+  districts.push(group);
+  for(let b of blocks){
+   if(b.n)chunks.push({group,v:b.color.slice(0,b.n*4),layer:group.ranges.length});
+   group.ranges.push([0,b.n/8]);b.n=0
+  }
+  minX=minY=minZ=Infinity;maxX=maxY=maxZ=-Infinity
+ }
  function tower(x,z,w,d,h,id){
  let color=[[.375,.414,.443],[.46,.441,.397],[.559,.499,.413],[.24,.333,.389],[.347,.412,.47],[.56,.568,.55]][floor(id*6)];
  let style=h>100&&id>.34?3:1;
  block(x,z,w,d,7,h,color,style,id);
  if(h>72){
  block(x,z,w*.68,d*.72,h+7,5+h*.071,slate,style,id);
- block(x+w*.1,z,7,10,h+12+h*.071,3,cement);
+ layer=2;block(x+w*.1,z,7,10,h+12+h*.071,3,cement);layer=0;
  if(id>.82)block(x,z,1.6,1.6,h+12+h*.071,18,ivory);
- }else block(x+w*.18,z,8,6,h+7,2.6,slate)
+ }else {layer=2;block(x+w*.18,z,8,6,h+7,2.6,slate);layer=0}
  }
  function turbine(x,z,y,face,H=82){
   cylinder(x,z,y,2.6,H,[.88,.9,.9],8,0,1.5);block(x+sin(face)*1.5,z+cos(face)*1.5,3.4,3.4,y+H-1,3.4,[.9,.92,.92],0,0,false);
@@ -871,7 +933,7 @@ function city(){
  if(r>.39&&r<.49&&h<70){
  tower(x-16,z-17,58,46,h,r);tower(x+23,z+22,37,32,h*.68,r);
  block(x-26,z+20,32,25,8.4,0,slate);
- for(let c=0;c<5;c++)block(x-39+c*6,z+21,2.3,4.5,8.6,1.54,c%2?ivory:[.22,.276,.314],0,0,false)
+ layer=2;for(let c=0;c<5;c++)block(x-39+c*6,z+21,2.3,4.5,8.6,1.54,c%2?ivory:[.22,.276,.314],0,0,false);layer=0
  }else if(h>85||r>.68)tower(x,z,52+rand(x+9,z)*37,51+rand(z,x+22)*38,h,r);
  else for(let q of [-1,1])tower(x+q*23,z,34+rand(x+q,z)*7,48+rand(z,x+q)*38,h*(q>0?.74:1),rand(z+q,x));
  }
@@ -954,15 +1016,63 @@ function city(){
  pack(-8800,-2000,9000,120);
  // Wind farm along the western ridge.
  for(let k=0;k<9;k++){let x=-6200-k*160,z=-5200+k*230,y=ground(x,z);if(y>4)turbine(x,z,y-1,PI*.25)}
- pack(-6900,-4300,1600,160)
+ pack(-6900,-4300,1600,160);
+ // One shared vertex buffer. Pack common + walls + details + full foliage
+ // in contiguous order for the ordinary drawArrays fallback as well.
+ cityMesh={buf:gl.createBuffer(),w:8};
+ gl.bindBuffer(gl.ARRAY_BUFFER,cityMesh.buf);
+ gl.bufferData(gl.ARRAY_BUFFER,chunks.reduce((n,k)=>n+k.v.byteLength,0),gl.STATIC_DRAW);
+ let offset=0;
+ for(let {group,v,layer} of chunks){
+  group.ranges[layer][0]=offset/32;
+  gl.bufferSubData(gl.ARRAY_BUFFER,offset,v);offset+=v.byteLength
+ }
+ cityStarts=new Int32Array(districts.length*2);cityCounts=new Int32Array(cityStarts.length)
 }
-const L=960,S=40,cache=new Map(),white=[.59,.64,.67],orange=[.27,.32,.37],dark=[.115,.136,.15],ice=[.18,.16,.14];
+const batches=gl.getExtension('WEBGL_multi_draw');
+let cityMesh,cityStarts,cityCounts;
+const visibleDistricts=[];
+function drawCity(eye,frustum,zoom){
+ visibleDistricts.length=0;
+ for(let g of districts){
+  let x=g.x-eye[0],y=g.y-eye[1],z=g.z-eye[2];
+  if(!frustum(x,y,z,g.dx,g.dy,g.dz))continue;
+  let d=max(0,abs(x)-g.dx)**2+max(0,abs(y)-g.dy)**2+max(0,abs(z)-g.dz)**2;
+  if(d>(lowPower?121e6:576e6))continue;
+  g.distance=d;visibleDistricts.push(g)
+ }
+ if(!visibleDistricts.length)return;
+ visibleDistricts.sort((a,b)=>a.distance-b.distance);
+ let n=0,scale=(lowPower?.62:1)*clamp(zoom/1.5,.75,1.25);
+ function append(start,count){
+  if(!count)return;
+  if(n&&cityStarts[n-1]+cityCounts[n-1]===start){cityCounts[n-1]+=count;return}
+  cityStarts[n]=start;cityCounts[n++]=count
+ }
+ for(let g of visibleDistricts){
+  let [core,walls,small,nearTrees,farTrees]=g.ranges,d=g.distance/(scale*scale);
+  let count=core[1]+(d<25e6?walls[1]:0)+(d<7.84e6?small[1]:0)+(d<1.44e6?nearTrees[1]:0);
+  if(count)append(g.ranges.find(r=>r[1])[0],count);
+  if(d>=1.44e6)append(farTrees[0],farTrees[1])
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,cityMesh.buf);
+ gl.vertexAttribPointer(attrs[0],3,gl.FLOAT,false,32,0);
+ gl.vertexAttribPointer(attrs[1],3,gl.UNSIGNED_BYTE,true,32,12);
+ gl.vertexAttribPointer(attrs[2],3,gl.BYTE,true,32,16);
+ gl.vertexAttribPointer(attrs[3],3,gl.FLOAT,false,32,20);
+ gl.uniformMatrix3fv(U.model,false,I);gl.uniform3fv(U.offset,zero);gl.uniform1f(U.mode,15);
+ if(batches)batches.multiDrawArraysWEBGL(gl.TRIANGLES,cityStarts,0,cityCounts,0,n);
+ else for(let i=0;i<n;i++)gl.drawArrays(gl.TRIANGLES,cityStarts[i],cityCounts[i])
+}
+const groundCells=[],L=960,S=40,cache=new Map(),white=[.59,.64,.67],orange=[.27,.32,.37],dark=[.115,.136,.15],ice=[.18,.16,.14];
 // The outer mesh reuses every fourth elevation sample. Morph the last
 // stretch of high-detail terrain onto its triangles before switching.
 const farSpan=3840,farCache=new Map();
-function tile(i,j,far=false){
+// Pure CPU terrain builder shared between worker and fallback.
+function buildTile(i,j,far=false,plant=true,preview=false){
+let data,lo=0,hi=0;
 let spacing=far?160:S,span=far?farSpan:L;
-let X=i*span,Z=j*span,land=[],sea=[],props=[],trees=[],grid=[];
+let X=i*span,Z=j*span,land=[],sea=[],trees=[],grid=[];
 for(let x=0;x<=24;x++){grid[x]=[];for(let z=0;z<=24;z++)grid[x][z]=[X+x*spacing,height(X+x*spacing,Z+z*spacing),Z+z*spacing]}
 for(let ix=0;ix<=24;ix++)for(let iz=0;iz<=24;iz++){
 let p=grid[ix][iz],coarse=p[1];
@@ -970,26 +1080,34 @@ if(!far){
  let a=min(20,ix-ix%4),b=min(20,iz-iz%4),u=(ix-a)/4,v=(iz-b)/4;
  coarse=(1-max(u,v))*grid[a][b][1]+min(u,v)*grid[a+4][b+4][1]+abs(u-v)*(u>v?grid[a+4][b][1]:grid[a][b+4][1])
 }
-let [x,y,z]=p;
+let [x,y,z]=p;lo=min(lo,y);hi=max(hi,y);
 let horizon=-1,ao=0;
-for(let d of (far?[320,880]:[65,160,320,630,1060])){
+if(!preview)for(let d of (far?[320,880]:[65,160,320,630,1060])){
 horizon=max(horizon,(height(x+d*.48,z+d)-max(0,y))/d);
-if(d<330)ao+=max(0,(height(x-d,z)+height(x+d,z)+height(x,z+d)+height(x,z-d)-4*y)/(4*d))}
-p.push(horizon,clamp(1-.42*ao,.48,1),coarse)}
+if(d<330){
+ let q=d/spacing;
+ let sum=Number.isInteger(q)&&ix>=q&&ix+q<=24&&iz>=q&&iz+q<=24?
+ grid[ix-q][iz][1]+grid[ix+q][iz][1]+grid[ix][iz+q][1]+grid[ix][iz-q][1]:
+ height(x-d,z)+height(x+d,z)+height(x,z+d)+height(x,z-d);
+ ao+=max(0,(sum-4*y)/(4*d))
+}}
+p.push(horizon,clamp(1-.42*ao,.48,1),coarse,(y-195)/370+.51*noise(x/260,z/260),noise(x/275,z/275))}
 function face(a,b,c){
-let h=(a[1]+b[1]+c[1])/3,n=unit(cross(sub(c,a),sub(b,a))),s=abs(n[1]),k=.71+.27*n[1]+.39*n[0]+.53*n[2];
 if(max(a[1],b[1],c[1],a[5],b[5],c[5])>0){data=land;
-for(let [x,y,z,hor,occ,coarse] of [a,b,c]){
-let t=clamp((.91-s)*3.4+(y-195)/370+.51*noise(x/260,z/260)),forest=noise(x/275,z/275);
+let nx=(c[1]-a[1])*(b[2]-a[2])-(c[2]-a[2])*(b[1]-a[1]),ny=spacing*spacing,nz=(c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0]);
+let inv=1/Math.sqrt(nx*nx+ny*ny+nz*nz),s=ny*inv,k=.71+.27*s+(.39*nx+.53*nz)*inv;
+for(let [x,y,z,hor,occ,coarse,rock,forest] of [a,b,c]){
+let t=clamp((.91-s)*3.4+rock);
 data.push(x,y,z,k*mix(.26-.16*forest,.395,t),k*mix(.325-.106*forest,.394,t),k*mix(.179-.048*forest,.38,t),hor,occ,coarse)}}
 if(min(a[1],b[1],c[1],a[5],b[5],c[5])<=0){data=sea;for(let [x,y,z,hor,occ,coarse] of [a,b,c]){let t=clamp(-y/105);data.push(x,0,z,.06+.057*(1-t),.39-.189*t,.409-.14*t,hor,far?1:coarse,y)}}
 }
 for(let x=0;x<24;x++)for(let z=0;z<24;z++){
-let a=grid[x][z],b=grid[x+1][z],c=grid[x+1][z+1],d=grid[x][z+1];face(a,b,c);face(a,c,d);if(far)continue;
-let [u,h,v]=a,r=rand(u+81,v+7);data=props;
-if(h>14&&h<265&&noise(u/275,v/275)>.56&&abs(a[1]-c[1])<23){
+let a=grid[x][z],b=grid[x+1][z],c=grid[x+1][z+1],d=grid[x][z+1];face(a,b,c);face(a,c,d);if(far||!plant)continue;
+let [u,h,v]=a,r=rand(u+81,v+7);
+if(h>14&&h<265&&a[7]>.56&&abs(a[1]-c[1])<23){
 for(let l=0;l<8;l++){
-let x=u+rand(u+l,v)*40,z=v+rand(v+l+5,u)*40,y=ground(x,z),w=2.1+rand(l+v,u+5)*2.4;
+let x=u+rand(u+l,v)*40,z=v+rand(v+l+5,u)*40,fx=(x-u)/40,fz=(z-v)/40,
+ y=h*(1-max(fx,fz))+min(fx,fz)*c[1]+abs(fx-fz)*(fx>fz?b[1]:d[1]),w=2.1+rand(l+v,u+5)*2.4;
 if(y<9)continue;
 let t=rand(l+v,u)*PI;
 for(let m=0;m<2;m++){
@@ -998,40 +1116,155 @@ trees.push(x-dx,y-1,z-dz,-1,0,r,x+dx,y-1,z+dz,1,0,r,x,y+4.9*w,z,0,1,r)
 }
 }}
 }
-data=[];return [mesh(land,9),mesh(sea,9),mesh(props),mesh(trees)]
+return {lo,hi,plant,arrays:[new Float32Array(land),new Float32Array(sea),new Float32Array(trees)]}
 }
 for(let l=0;l<3;l++){let t=T*l/3;tube([0,0,0],[sin(t)*32,cos(t)*32,0],1.94,.22,white,5)}
 const rotor=finish();
+// Generate the map and terrain off-thread. Only transfer finished arrays.
+// The Blob keeps the arcade and standalone builds self-contained.
+let terrainWorker=null,mapRequested=0,splitRadius=0;
+const pending=new Set(),completedTiles=[],mapSpec={size:768,span:32000,ox:-16000,oz:-16000};
+function terrainJob({data:job}){
+ if(job.map){
+  let pixels=mapRows(mapSpec,job.row,job.rows);
+  postMessage({pixels},[pixels.buffer])
+ }else{
+  let tile=buildTile(job.a,job.b,job.far,job.plant);
+  postMessage({job,tile},tile.arrays.map(a=>a.buffer))
+ }
+}
+function shutdownWorker(){
+ terrainWorker?.terminate();terrainWorker=null;pending.clear();completedTiles.length=0
+}
+function startStreamer(){
+ if(typeof Worker!=='function')return;
+ let url;
+ try{
+  let defs=Object.entries({S,L,farSpan,PI,pads,ponds,islands,mapSpec}).map(([key,v])=>'const '+key+'='+JSON.stringify(v)+';');
+  let src=['"use strict";const {sin,cos,abs,max,min,hypot,floor}=Math;',...defs,
+   'const mix='+mix+',clamp='+clamp+',riverW='+riverW+';',
+   rand,noise,smooth,riverX,coast,natural,height,urban,buildTile,mapRows,terrainJob,
+   'onmessage=terrainJob;'].join('\n');
+  url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+  terrainWorker=new Worker(url);
+  terrainWorker.onerror=shutdownWorker;
+  terrainWorker.onmessage=({data})=>{
+   if(!terrainWorker)return;
+   if(data.pixels)receiveMap(data.pixels);else completedTiles.push(data)
+  };
+  // Start the surrounding landscape while the city buffer is being built.
+  for(let a of [-1,0,-2,1])for(let b of [-1,0,-2,1])sendTile(a,b,true,false);
+  for(let a=-2;a<2;a++)for(let b=-4;b<1;b++)sendTile(a,b,false,!lowPower);
+  requestRows()
+ }catch{shutdownWorker()}finally{if(url)URL.revokeObjectURL(url)}
+}
+function requestRows(){
+ if(!terrainWorker||mapRequested>=mapSpec.size||mapRequested>MAP.row+24)return;
+ let rows=min(24,mapSpec.size-mapRequested);
+ terrainWorker.postMessage({map:true,row:mapRequested,rows});mapRequested+=rows
+}
+function sendTile(a,b,far,plant){
+ let key=a+','+b,id=(far?'F':'N')+key;
+ if(pending.has(id))return;
+ pending.add(id);terrainWorker.postMessage({a,b,key,id,far,plant})
+}
+function dropTile(t){for(let m of t.meshes)if(m)gl.deleteBuffer(m.buf)}
+function installTile(job,tile){
+ let bank=job.far?farCache:cache,prev=bank.get(job.key);
+ if(prev)dropTile(prev);
+ let meshes=tile.arrays.map((v,i)=>v.length?mesh(v,i<2?9:6):null);
+ bank.set(job.key,{meshes,lo:tile.lo,hi:tile.hi,plant:tile.plant,a:job.a,b:job.b})
+}
+function streamFrame(){
+ if(!terrainWorker){
+  if(!MAP.ready)receiveMap(mapRows(MAP,MAP.row,min(4,MAP.size-MAP.row)));
+  return
+ }
+ requestRows();
+ let end=performance.now()+1.5;
+ for(let n=0;n<10&&completedTiles.length;n++){
+  let {job,tile}=completedTiles.shift();pending.delete(job.id);installTile(job,tile);
+  if(performance.now()>end)break
+ }
+}
+// Frustum plane tests use the actual bounds of each district and terrain tile.
+function frustumFor(view,zoom,aspect){
+ let planes=[];
+ for(let i=0;i<2;i++)for(let s of [-zoom,zoom]){
+  let k=i?1:aspect,j=i*3;
+  let x=k*view[6]+s*view[j],y=k*view[7]+s*view[j+1],z=k*view[8]+s*view[j+2];
+  planes.push([x,y,z,abs(x),abs(y),abs(z)])
+ }
+ return (x,y,z,w,h,d)=>{
+  for(let p of planes)if(p[0]*x+p[1]*y+p[2]*z+p[3]*w+p[4]*h+p[5]*d< -1)return false;
+  return true
+ }
+}
 function world(x,z,heading,tilt,eye,view,zoom,aspect){
-const right=view.slice(0,3),up=view.slice(3,6),front=view.slice(6);
-function visible(X,Z,span,Y=600,tall=1500){
- let p=[X-eye[0],Y-eye[1],Z-eye[2]],r=hypot(span*.708,tall),depth=dot(p,front);
- return depth>=-r&&abs(dot(p,right))*zoom<=depth*aspect+r*hypot(zoom,aspect)&&abs(dot(p,up))*zoom<=depth+r*hypot(zoom,1)
-}
-gl.uniform1f(U.distant,0);gl.uniform1f(U.split,lowPower?3400:6200);gl.uniform1f(U.fogK,lowPower?1.75:1);
-for(let a of districts)if((!lowPower||hypot(a.x-x,a.z-z)<11000+a.s)&&visible(a.x,a.z,a.s,a.y,315))draw(a.m,zero,I,15);
-for(let [tx,ty,tz,face] of turbines)if(hypot(tx-x,tz-z)<(lowPower?3500:9000))draw(rotor,[tx,ty,tz],basis(face,0,clock*1.3+tx),1);
-let i=floor(x/L),j=floor(z/L),keep=new Set(),budget=5,farBudget=2,missing=[];
-for(let a=i-7;a<=i+7;a++)for(let b=j-7;b<=j+7;b++){
-let dx=(a+.5)*L-x,dz=(b+.5)*L-z,d=hypot(dx,dz);if(d>(lowPower?4430:7230))continue;
-let key=a+','+b;keep.add(key);if(!visible(dx+x,dz+z,L))continue;
-if(!cache.has(key)){if(d>2600){missing.push([d,a,b,key]);continue}cache.set(key,tile(a,b))}let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300&&!lowPower)draw(trees,zero,I,5)}
-// Distant tiles stream in a few per frame, nearest first, so new ground never stalls a frame.
-missing.sort((p,q)=>p[0]-q[0]);for(let [d,a,b,key] of missing.slice(0,budget)){cache.set(key,tile(a,b));let [land,sea,props,trees]=cache.get(key);draw(land,zero,I,3);draw(sea,zero,I,2);draw(props);if(d<5300&&!lowPower)draw(trees,zero,I,5)}
-for(let [key,ms] of cache)if(!keep.has(key)){ms.forEach(m=>gl.deleteBuffer(m.buf));cache.delete(key)}
-gl.uniform1f(U.distant,1);
-let keepFar=new Set(),ix=floor(x/farSpan),iz=floor(z/farSpan);
-for(let a=ix-7;a<=ix+7;a++)for(let b=iz-7;b<=iz+7;b++){
- let X=(a+.5)*farSpan,Z=(b+.5)*farSpan,d=hypot(X-x,Z-z);
- if(d>(lowPower?15000:26800))continue;
- let key=a+','+b;keepFar.add(key);
- if(d<(lowPower?600:3400)||!visible(X,Z,farSpan))continue;
- if(!farCache.has(key)){if(farBudget--<=0)continue;farCache.set(key,tile(a,b,true))}
- let [land,sea]=farCache.get(key);
- draw(land,zero,I,3);draw(sea,zero,I,2)
-}
-for(let [key,ms] of farCache)if(!keepFar.has(key)){ms.forEach(m=>gl.deleteBuffer(m.buf));farCache.delete(key)}
-gl.uniform1f(U.distant,0)
+ const visible=frustumFor(view,zoom,aspect),ex=eye[0],ey=eye[1],ez=eye[2];
+ const split=lowPower?3400:6200,limit=lowPower?14500:24200;
+ gl.uniform1f(U.distant,0);gl.uniform1f(U.fogK,lowPower?1.75:1);
+ drawCity(eye,visible,zoom);
+ for(let [tx,ty,tz,face] of turbines)if((tx-ex)**2+(tz-ez)**2<(lowPower?3500:9000)**2&&visible(tx-ex,ty-ey,tz-ez,34,34,34))draw(rotor,[tx,ty,tz],basis(face,0,clock*1.3+tx),1);
+ let missing=[],near=[],outer=[],safe=split;
+ function collect(far,bank,span,radius){
+  let w=span/2,reach=radius+span*.708,extra=lowPower?0:span*.75;
+  let i=floor(ex/span),j=floor(ez/span),n=Math.ceil((reach+extra)/span);
+  // Keep a small buffer around the camera so a boundary turn doesn't
+  // repeatedly delete and upload the same meshes.
+  for(let [key,t] of bank){
+   if(((t.a+.5)*span-ex)**2+((t.b+.5)*span-ez)**2>(reach+extra+span*.7)**2){dropTile(t);bank.delete(key)}
+  }
+  for(let a=i-n;a<=i+n;a++)for(let b=j-n;b<=j+n;b++){
+   let dx=(a+.5)*span-ex,dz=(b+.5)*span-ez,ds=dx*dx+dz*dz;
+   if(ds>(reach+extra)**2)continue;
+   let key=a+','+b,t=bank.get(key),lo=t?t.lo:-130,hi=t?t.hi+26:3800;
+   let inView=ds<=reach*reach&&visible(dx,(lo+hi)*.5-ey,dz,w,(hi-lo)*.5,w);
+   let plant=!far&&!lowPower&&ds<5500**2;
+   if(!t||t.preview||plant&&!t.plant){
+    let id=(far?'F':'N')+key;
+    if(!pending.has(id)&&(inView||ds<reach**2)){
+     let priority=Math.sqrt(ds)*(far?.42:1)+(inView?0:15000)+(t&&!t.preview?8000:0);
+     missing.push({priority,a,b,key,far,plant})
+    }
+    if(!t&&inView&&!far)safe=min(safe,hypot(max(0,abs(dx)-w),max(0,abs(dz)-w)))
+   }
+   // Immediately cover the ground below the camera on a cold start
+   // or teleport. Keep identical edge samples while lighting catches up.
+   if(!t&&far&&inView&&ds<6100**2){
+    installTile({a,b,key,far},buildTile(a,b,true,false,true));
+    t=bank.get(key);t.preview=true
+   }
+   if(t&&inView)(far?outer:near).push({t,ds})
+  }
+ }
+ collect(false,cache,L,split);collect(true,farCache,farSpan,limit);
+ missing.sort((a,b)=>a.priority-b.priority);
+ if(terrainWorker){
+  for(let job of missing){if(pending.size>=12)break;sendTile(job.a,job.b,job.far,job.plant)}
+ }
+ // The continuous far surface stays under missing near tiles during
+ // loading, teleports and camera reversals. Morph as coverage expands.
+ splitRadius=min(safe,splitRadius+340);
+ gl.uniform1f(U.split,splitRadius);
+ function paint(list,far){
+  list.sort((a,b)=>a.ds-b.ds);
+  for(let {t,ds} of list){
+   if(far?ds<max(0,splitRadius-farSpan*.708)**2:ds>(splitRadius+L*.708)**2)continue;
+   let [land,water,trees]=t.meshes;
+   if(land)draw(land,zero,I,3);if(water)draw(water,zero,I,2);
+   if(trees&&!lowPower&&ds<5250**2&&ds<(splitRadius+L*.708)**2)draw(trees,zero,I,5)
+  }
+ }
+ paint(near,false);gl.uniform1f(U.distant,1);paint(outer,true);gl.uniform1f(U.distant,0);
+ // Replace provisional buffers only after all draws that reference them.
+ if(!terrainWorker){
+  let end=performance.now()+2;
+  for(let job of missing){
+   installTile(job,buildTile(job.a,job.b,job.far,job.plant));
+   if(performance.now()>=end)break
+  }
+ }
 }
 // Each airframe specifies cruise speed, roll authority, half-span,
 // wing sweep, root chord, taper, paint, trim, tail and engine layout.
@@ -1956,7 +2189,7 @@ function board(i=logbook.job,mode='branch'){
 // A short day: sunrise, midday, sunset and a moonlit night every eight minutes.
 const dayLength=480,dayKeys=[[0,-.18],[.06,-.18],[.14,.065],[.24,.5],[.34,.95],[.5,.95],[.6,.42],[.7,.065],[.78,-.18],[1.001,-.18]];
 const presets=[.42,.62,.7,.9],timeNames=['Midday','Afternoon','Sunset','Moonlight'];
-let lowPower=!!logbook.lowPower;$('lowPower').checked=lowPower;function setLowPower(v){lowPower=v;$('lowPower').checked=v;$('graphics').textContent='Graphics: '+(v?'low power':'full');saveCareer()}
+let lowPower=!!logbook.lowPower;$('lowPower').checked=lowPower;function setLowPower(v){lowPower=v;quality=1;resetTiming();$('lowPower').checked=v;$('graphics').textContent='Graphics: '+(v?'low power':'full');saveCareer()}
 $('lowPower').onchange=()=>setLowPower($('lowPower').checked);$('graphics').onclick=()=>setLowPower(!lowPower);$('graphics').textContent='Graphics: '+(lowPower?'low power':'full');
 let dayPhase=logbook.phase>=0&&logbook.phase<1?+logbook.phase:.62,dayCycle=logbook.cycle!==false;
 function sunLight(){let i=dayKeys.findIndex(k=>k[0]>dayPhase),a=dayKeys[i-1],b=dayKeys[i];return mix(a[1],b[1],smooth(clamp((dayPhase-a[0])/(b[0]-a[0]))))}
@@ -2390,11 +2623,15 @@ let pad=$('pad');
 function stick(e){let r=pad.getBoundingClientRect(),x=e.clientX-r.left-50,y=e.clientY-r.top-50,k=max(34,hypot(x,y));jx=x/k;jy=-y/k;$('stick').style.transform='translate('+jx*34+'px,'+(-jy*34)+'px)'}
 pad.onpointerdown=e=>{active=true;pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))stick(e)};pad.onlostpointercapture=()=>{jx=jy=0;$('stick').style.transform=''};
 for(let [id,key] of [['go','ShiftLeft'],['slow','Space']]){$(id).onpointerdown=e=>{active=true;$(id).setPointerCapture(e.pointerId);keys[key]=1};$(id).onlostpointercapture=()=>keys[key]=0}
+let compassMark=null;
 let labels=['N','045','E','135','S','225','W','315'];for(let i=0;i<17;i++)$('tape').appendChild(document.createElement('b'));
 // Sample the same two triangles per cell that are drawn by the renderer.
+// Collision probes on the nose, wings and tail often share the same cell.
 function ground(x,z){
 let u=floor(x/S)*S,v=floor(z/S)*S,a=(x-u)/S,b=(z-v)/S;
-return max(0,height(u,v)*(1-max(a,b))+min(a,b)*height(u+S,v+S)+abs(a-b)*(a>b?height(u+S,v):height(u,v+S)))}
+let row=(u/S&31)*32+(v/S&31),p=groundCells[row];
+if(!p||p.x!==u||p.z!==v)groundCells[row]=p={x:u,z:v,a:height(u,v),b:height(u+S,v+S),c:height(u+S,v),d:height(u,v+S)};
+return max(0,p.a*(1-max(a,b))+min(a,b)*p.b+abs(a-b)*(a>b?p.c:p.d))}
 const duration=3.65,fxMesh={buf:gl.createBuffer(),n:0,w:9};
 let wet=false,originPoint=[0,0,0],strength=1;
 function crashSound(){
@@ -2629,10 +2866,13 @@ for(let x of [-.438,-.391])box(x,-.345,.028,.013,.012,.28,bezel);
 return finish()
 }
 let cockpit,cabinIndex=-1;
-function controls3D(){
+let stickBase,stickGrip,throttleGrip;
+function controls3D(m){
  let base=[0,-.77,.238],tip=[rollInput*.102,-.436,.279-elevator*.084];
+ if(!stickBase){
  for(let i=0;i<7;i++)tube([0,-.774+i*.012,.238],[0,-.76+i*.012,.238],.083-i*.006,.071-i*.006,bezel,22);
- tube(base,tip,.025,.017,edgePanel,18);
+ stickBase=finish();
+ let tip=zero;
  let top=add(tip,[0,.133,-.024]);
  tube(tip,top,.038,.028,black,18);
  for(let i=0;i<8;i++){let p=add(tip,[0,i*.012,-.002*i]);tube(p,add(p,[0,.007,-.001]),.037-i*.0008,.035-i*.0008,bezel,18)}
@@ -2640,12 +2880,23 @@ function controls3D(){
  box(x,y,z,.084,.067,.054,bezel);
  knob(x-.016,y+.002,z-.026,.015);
  tube([x+.022,y+.012,z-.029],[x+.022,y+.012,z-.036],.011,.01,[.74,.202,.092],12);
+ stickGrip=finish();
  for(let s of [-1,1]){
- let x=-.414+s*.024,z=-.067+power*.203;
- tube([x,-.354,.025],[x,-.257,z],.015,.013,alloyPanel,12);
+ let x=-.414+s*.024,z=0;
  tube([x-.023,-.247,z],[x+.023,-.247,z],.034,.034,black,22);
  for(let i=0;i<5;i++)tube([x-.021+i*.009,-.247,z],[x-.017+i*.009,-.247,z],.035,.035,bezel,20);
  box(x,-.212,z,.032,.004,.007,amber)
+ }
+ throttleGrip=finish()
+ }
+ let throttleZ=-.067+power*.203;
+ draw(stickBase,zero,m,10);draw(stickGrip,transform(m,tip),m,10);
+ draw(throttleGrip,transform(m,[0,0,throttleZ]),m,10);
+ // Only the three connecting rods change length.
+ tube(base,tip,.025,.017,edgePanel,18);
+ for(let s of [-1,1]){
+  let x=-.414+s*.024;
+  tube([x,-.354,.025],[x,-.257,throttleZ],.015,.013,alloyPanel,12)
  }
 }
 
@@ -2805,10 +3056,26 @@ function drawCabin(m){
 
  gl.uniform3fv(U.flight,[pitch,bank,1]);
  draw(cockpit,zero,m,10);
- controls3D();handles.n=data.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,handles.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);data=[];draw(handles,zero,m,10);
+ controls3D(m);handles.n=data.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,handles.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);data=[];draw(handles,zero,m,10);
  draw(attitudeDisk,zero,m,11);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(![9,11,18,25,29].includes(slot))draw(hudGlass,zero,m,13);gl.depthMask(true);gl.disable(gl.BLEND);instruments();draw(livePanel,zero,m,12)
 }
 
+// Scale only the 3D surface on sustained frame pressure. Keep the HUD
+// at display resolution and restore quality slowly when headroom returns.
+let quality=1,timingCount=0,timingSum=0,fastWindows=0;
+function resetTiming(){timingCount=timingSum=fastWindows=0}
+function sampleTiming(ms){
+ if(ms<=0||ms>=160||paused&&!hang&&!welcome&&!replay||document.hidden){resetTiming();return}
+ timingSum+=ms;
+ if(++timingCount<36)return;
+ let avg=timingSum/timingCount;
+ timingSum=timingCount=0;
+ if(avg>(lowPower?40:21)){
+  fastWindows=0;quality=max(.72,quality-.07)
+ }else if(avg<(lowPower?35:17.6)){
+  if(++fastWindows>=6){quality=min(1,quality+.035);fastWindows=0}
+ }else fastWindows=0
+}
 function render(){
 let [x,y,z]=pos,m=body,back=cameraDistance*max(1,airframe().span/5.5);
 let seat=viewMode===2&&!impact;
@@ -2842,8 +3109,11 @@ if(welcome){
  m=compose(body,basis(0,.016*sin(clock*.7),-.095+.045*sin(clock*.6)))
  }
  let heading=Math.atan2(v[6],v[8]),camPitch=Math.asin(clamp(v[7],-1,1));
-$('hud').classList.toggle('pilot',seat);
-$('hud').classList.toggle('crash',impact>0);
+const showHUD=!welcome&&!replay;
+if(showHUD){
+ $('hud').classList.toggle('pilot',seat);
+ $('hud').classList.toggle('crash',impact>0)
+}
 let age=duration-impact;
 gl.uniform3fv(U.source,originPoint);
 gl.uniform1f(U.burst,impact?(wet?-max(age,.001):Math.exp(-age*3.7)):0);
@@ -2854,10 +3124,10 @@ eye=add(originPoint,[-sin(heading)*distance,9+age*4,-cos(heading)*distance]);
 eye[1]=max(eye[1],ground(eye[0],eye[2])+9);
 camPitch=Math.atan2(originPoint[1]+5+age*3.5-eye[1],distance);
 v=basis(heading+shake*sin(age*85),camPitch+shake*cos(age*94),shake*sin(age*62))}
-let w=innerWidth,h=innerHeight,dpr=lowPower?min(devicePixelRatio,1,1100/w):min(devicePixelRatio,1.6,1900/w);
+let w=innerWidth,h=innerHeight,dpr=quality*(lowPower?min(devicePixelRatio,1,1100/w):min(devicePixelRatio,1.6,1900/w));
 if(gl.canvas.width!=Math.round(w*dpr)||gl.canvas.height!=Math.round(h*dpr)){gl.canvas.width=Math.round(w*dpr);gl.canvas.height=Math.round(h*dpr);gl.viewport(0,0,gl.canvas.width,gl.canvas.height)}
 gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.aspect,w/h);gl.uniform1f(U.zoom,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36));gl.uniform1f(U.time,clock);gl.uniform1f(U.light,sunLight());gl.uniform3fv(U.eye,eye);gl.uniformMatrix3fv(U.view,false,[v[0],v[3],v[6],v[1],v[4],v[7],v[2],v[5],v[8]]);
-careerHUD(eye,v,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36),w/h);
+if(showHUD)careerHUD(eye,v,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36),w/h);
 world(x,z,heading,camPitch,eye,v,(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*min(1,w/h*1.36),w/h);
 gl.uniform1f(U.planeId,slot);gl.uniform1f(U.thrust,power);
 gl.uniform3fv(U.control,[rollInput*.34,elevator*.21,brakeFlap*.38]);
@@ -2867,9 +3137,18 @@ if(!impact)draw(ship,seat?pos:shipPos,m,4);
 draw(skyMesh,zero,I,0);if(!impact&&(!seat||airframe().count===2||airframe().old))drawProps(shipPos,m,propAngle);smokeTrails(m,shipPos,eye);if(!seat)navLights(v,m);
 if(!impact&&viewMode!=2&&!airframe().prop&&!lowPower)drawExhaust(shipPos,m);
 if(impact)effects(age,v,eye);if(seat)drawCabin(m);
+if(!showHUD)return;
 let agl=y-ground(x,z),climb=vel?vel[1]:0,[fuelLeft,hullLeft]=state();
 reactHUD(agl,climb,impact||landing?'':!fuelLeft?'Out of fuel. Glide to an airfield':abs(alpha)>.29?'Stall. Lower the nose':velocity<airframe().speed*.46?'Too slow. Add power':agl<45?'Too low. Pull up':'');
-let angle=yaw*32/T;Array.from($('tape').children).forEach((el,i)=>{let n=floor(angle)+i-8;el.style.left=(n-angle)*29+'px';el.textContent=n%4?'':labels[(n/4%8+8)%8];el.className=n%4?'':'card'});
+let angle=yaw*32/T,mark=floor(angle),tape=$('tape');
+if(mark!==compassMark){
+ compassMark=mark;
+ for(let i=0;i<tape.children.length;i++){
+  let el=tape.children[i],n=mark+i-8;
+  el.style.left=(i-8)*29+'px';el.textContent=n%4?'':labels[(n/4%8+8)%8];el.className=n%4?'':'card'
+ }
+}
+tape.style.transform='translateX('+((mark-angle)*29).toFixed(2)+'px)';
 if(!replay&&noteUntil&&clock>noteUntil&&!impact){noteUntil=0;$('toast').textContent=''}
 if(clock>8||active&&clock>4)$('hint').style.opacity=0;
 if(gain&&!replay)mixFlightSound(seat)
@@ -2924,7 +3203,7 @@ function initHangar(){
 function previewFrame(dt){
  previewTime+=dt;
  let a=airframe(),w=innerWidth,h=innerHeight;
- let factor=lowPower?min(devicePixelRatio,1,1100/w):min(devicePixelRatio,1.5,1800/w);
+ let factor=quality*(lowPower?min(devicePixelRatio,1,1100/w):min(devicePixelRatio,1.5,1800/w));
  if(gl.canvas.width!==Math.round(w*factor)||gl.canvas.height!==Math.round(h*factor)){
  gl.canvas.width=Math.round(w*factor);gl.canvas.height=Math.round(h*factor)}
  let panelW=w>720?min(w*.29,300):0;
@@ -2945,26 +3224,36 @@ function previewFrame(dt){
 }
 // World map: baked in slices from the terrain itself, then shared by the
 // minimap, the full-screen atlas and the flight board's route chart.
-const MAP={size:768,span:32000,ox:-16000,oz:-16000,row:0,ready:false,canvas:document.createElement('canvas')};
+const MAP={...mapSpec,row:0,ready:false,canvas:document.createElement('canvas')};
 MAP.canvas.width=MAP.canvas.height=MAP.size;
 const mapCtx=MAP.canvas.getContext('2d'),mapImg=mapCtx.createImageData(MAP.size,MAP.size);
-function bakeMap(rows){
- if(MAP.ready)return;
- let N=MAP.size,k=MAP.span/N,d=mapImg.data;
- for(let n=0;n<rows&&MAP.row<N;n++,MAP.row++){
-  let j=MAP.row,z=MAP.oz+MAP.span-(j+.5)*k;
-  for(let i=0;i<N;i++){
-   let x=MAP.ox+(i+.5)*k,h=height(x,z),c;
+// Reuse the preceding row and the next sample for slope lighting.
+function mapRows(map,start,rows){
+ let N=map.size,k=map.span/N,d=new Uint8ClampedArray(rows*N*4);
+ let prev=new Float64Array(N+1),curr=new Float64Array(N+1);
+ for(let j=start-1;j<start+rows;j++){
+  let z=map.oz+map.span-(j+.5)*k;
+  for(let i=0;i<=N;i++)curr[i]=height(map.ox+(i+.5)*k,z);
+  if(j>=start)for(let i=0;i<N;i++){
+   let x=map.ox+(i+.5)*k,h=curr[i],c;
    if(h<=.3){let t=clamp(-h/120);c=[mix(70,24,t),mix(150,84,t),mix(172,126,t)]}
    else{
-    let shade=clamp(1+((h-height(x+k,z))*.8+(height(x,z+k)-h)*.55)/k,.6,1.4),t=clamp(h/1500);
+    let shade=clamp(1+((h-curr[i+1])*.8+(prev[i]-h)*.55)/k,.6,1.4),t=clamp(h/1500);
     c=h<5?[206,198,160]:t<.22?[mix(92,124,t/.22),mix(136,142,t/.22),mix(80,86,t/.22)]:t<.55?[mix(124,140,(t-.22)/.33),mix(142,126,(t-.22)/.33),mix(86,104,(t-.22)/.33)]:[mix(140,238,(t-.55)/.45),mix(126,240,(t-.55)/.45),mix(104,244,(t-.55)/.45)];
     if(urban(x,z)){let street=((x%120)+120)%120<42||((z%120)+120)%120<42;c=x*x/9e6+z*z/1.6e7<.06?[176,178,182]:[156,154,148];if(street)c=c.map(v=>v*.78)}
     c=c.map(v=>v*shade)
    }
-   let p=(j*N+i)*4;d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2];d[p+3]=255
-  }}
- mapCtx.putImageData(mapImg,0,0);
+   let p=((j-start)*N+i)*4;d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2];d[p+3]=255
+  }
+  let tmp=curr;curr=prev;prev=tmp
+ }
+ return d
+}
+let routeIndex=-1;
+function receiveMap(pixels){
+ let N=MAP.size,first=MAP.row;
+ mapImg.data.set(pixels,first*N*4);MAP.row+=pixels.length/(4*N);
+ mapCtx.putImageData(mapImg,0,0,0,first,N,MAP.row-first);
  if(MAP.row>=N){MAP.ready=true;
   let s=N/MAP.span,P=(x,z)=>[(x-MAP.ox)*s,(MAP.oz+MAP.span-z)*s];
   mapCtx.lineCap='round';
@@ -2973,6 +3262,8 @@ function bakeMap(rows){
   mapCtx.strokeStyle='#e8e4da';mapCtx.lineWidth=1.3;
   for(let z of crossings){let [a,b]=P(-250,z),[c]=P(250,z);mapCtx.beginPath();mapCtx.moveTo(a,b);mapCtx.lineTo(c,b);mapCtx.stroke()}
   {let [a,b]=P(3000,-5950),[,c]=P(3000,-8350);mapCtx.beginPath();mapCtx.moveTo(a,b);mapCtx.lineTo(a,c);mapCtx.stroke()}
+  if(atlas)drawAtlas();
+  if(routeIndex>=0&&$('routeMap'))drawRouteMap(routeIndex)
  }
 }
 // Plan view helper: meters to canvas pixels around a center, optionally heading-up.
@@ -3046,6 +3337,7 @@ function drawAtlas(){
  addEventListener('resize',()=>atlas&&drawAtlas())}
 // Route chart on the flight board.
 function drawRouteMap(i){
+ routeIndex=i;
  let cv=$('routeMap');if(!cv)return;
  let W=Math.round(cv.clientWidth*min(2,devicePixelRatio||1)),H=Math.round(cv.clientHeight*min(2,devicePixelRatio||1));if(!W)return;cv.width=W;cv.height=H;
  let pts=jobs[i].slice(2).filter(geo),xs=[pos[0],...pts.map(g=>g[1])],zs=[pos[2],...pts.map(g=>g[3])];
@@ -3214,6 +3506,7 @@ for(let r of document.querySelectorAll('#menu input[type=range]')){
  let box=document.createElement('span'),out=document.createElement('output');r.before(box);box.append(r,out);
  let show=()=>out.textContent=r.value;r.addEventListener('input',show);showRanges.push(show)
 }
+startStreamer();
 city();
 if(logbook.controls){
  $('mouse').checked=logbook.controls.steer!==false;
@@ -3224,7 +3517,10 @@ $('assist').checked=turnAssist;$('assist').onchange=()=>{turnAssist=$('assist').
 $('smoke').checked=smoke;cancelRun();initHangar();startScreen();globalThis.addEventListener?.("pagehide",saveCareer);
 // Low power mode draws at most 30 frames a second.
 let lastDraw=0;
-function frame(t){if(lowPower&&t-lastDraw<31){requestAnimationFrame(frame);return}lastDraw=t;let dt=min(.08,(t-(last||t))/1000);last=t;bakeMap(welcome?6:14);if(replay)showFilm(dt);else if(welcome){clock+=dt;propAngle+=dt*37;render()}else if(hang)previewFrame(dt);else if(!paused){while(dt>0){step(min(dt,.006));dt-=.006}recordPose();render()}requestAnimationFrame(frame)}
+function frame(t){if(lowPower&&t-lastDraw<31){requestAnimationFrame(frame);return}lastDraw=t;
+let elapsed=t-(last||t),dt=min(.08,elapsed/1000);last=t;
+sampleTiming(elapsed);streamFrame();
+if(replay)showFilm(dt);else if(welcome){clock+=dt;propAngle+=dt*37;render()}else if(hang)previewFrame(dt);else if(!paused){while(dt>0){step(min(dt,.006));dt-=.006}recordPose();render()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>
 
