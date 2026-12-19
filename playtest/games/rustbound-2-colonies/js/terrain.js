@@ -61,15 +61,15 @@ export class Terrain {
       const ar = (big ? 0.18 + rng() * 0.16 : 0.05 + rng() * 0.09) * (6 / Math.max(5, this.R));
       this.craters.push({ dir: [r * Math.cos(th), u, r * Math.sin(th)], ar, depth: T.craterDepth * (big ? 1.4 : 0.7) * (0.6 + rng() * 0.6) });
     }
-    // Features (deposits, vents, anomalies, landing sites).
+    // Features (level ground, vents, anomalies, landing sites).
     this.features = def.features.map((f, i) => ({ ...f, fid: id + ':' + i, dir: latLonToDir(f.lat, f.lon), radius: (f.size || 0.6) }));
     if (def.start) this.startDir = latLonToDir(def.start.lat, def.start.lon);
-    // Flatten zones keep landing sites, deposits and vents buildable.
+    // Flatten zones keep landing sites, level ground and vents buildable.
     this.flats = [];
     for (const f of this.features) {
       let r = 0;
       if (f.type === 'site') r = def.style === 'asteroid' ? 2.6 : 2.4;
-      else if (f.type === 'deposit' || f.type === 'vent') r = f.radius * 1.35;
+      else if (f.type === 'flat' || f.type === 'vent') r = f.radius * 1.35;
       if (r) this.flats.push({ dir: f.dir, ang: r / this.R, h: 0 });
     }
     for (const fl of this.flats) fl.h = this.rawRadius(fl.dir);

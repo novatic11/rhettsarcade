@@ -1,7 +1,7 @@
 // Planet meshes, surface features, sky, sun and the gas giant Brontes.
 import * as THREE from '../vendor/three.min.js';
-import { WORLDS, GAS_GIANT, RES, worldPosAt } from './data.js';
-import { terrainOf, tangentFrame, norm, dot } from './terrain.js';
+import { WORLDS, BUILDINGS, GAS_GIANT, worldPosAt } from './data.js';
+import { terrainOf, tangentFrame, norm, dot, angleBetween } from './terrain.js';
 import { fbm, mulberry32 } from './noise.js';
 import { MAT, canvasTex } from './materials.js';
 import { mergeStatic } from './models.js';
@@ -324,59 +324,12 @@ export class PlanetVisual {
     this.featureMats = mats;
     const rngFor = f => mulberry32(this.def.seed * 7 + parseInt(f.fid.split(':')[1], 10) * 101);
     for (const f of t.features) {
+      if (f.type === 'flat') continue;
       const g = new THREE.Group();
       g.name = 'feature:' + f.fid;
       const r = rngFor(f);
-      const entry = { f, group: g, beacon: null, decal: null };
-      if (f.type === 'deposit') {
-        const color = RES[f.res].color;
-        const decal = new THREE.Mesh(surfaceDisc(t, f.dir, f.radius * 1.15, 0.025, 6, 36), decalMaterial(color, PTEX.blotch, f.res === 'magmite' ? 0.9 : 0.75, f.res === 'magmite'));
-        decal.renderOrder = 1;
-        g.add(decal);
-        entry.decal = decal;
-        const sub = new THREE.Group();
-        if (f.res === 'ore') {
-          for (let k = 0; k < 11; k++) {
-            const a = r() * Math.PI * 2, d = Math.sqrt(r()) * f.radius * 0.78;
-            const m = new THREE.Mesh(rockGeos[k % 4], k % 3 ? mats.ore : mats.oreDark);
-            m.scale.setScalar(0.7 + r() * 1.2);
-            this.placeOn(sub, m, f.dir, Math.cos(a) * d, Math.sin(a) * d, 0.04, r() * 6);
-          }
-        } else if (f.res === 'crystal' || f.res === 'magmite') {
-          const mat = f.res === 'crystal' ? mats.crystal : mats.magmite;
-          for (let k = 0; k < 7; k++) {
-            const a = r() * Math.PI * 2, d = Math.sqrt(r()) * f.radius * 0.7;
-            const cl = new THREE.Group();
-            for (let q = 0; q < 4; q++) {
-              const s = new THREE.Mesh(shardGeo, mat);
-              s.position.set((r() - 0.5) * 0.14, 0.12, (r() - 0.5) * 0.14);
-              s.rotation.set((r() - 0.5) * 0.9, r() * 3, (r() - 0.5) * 0.9);
-              s.scale.setScalar(0.6 + r() * 0.8);
-              s.castShadow = true;
-              cl.add(s);
-            }
-            const base = new THREE.Mesh(rockGeos[k % 4], mats.rock);
-            base.scale.set(1.1, 0.5, 1.1);
-            cl.add(base);
-            cl.traverse(o => { if (o.isMesh) o.userData.static = true; });
-            this.placeOn(sub, cl, f.dir, Math.cos(a) * d, Math.sin(a) * d, 0.02, r() * 6);
-          }
-        } else if (f.res === 'gas') {
-          for (let k = 0; k < 4; k++) {
-            const a = r() * Math.PI * 2 + k * 1.6, d = 0.15 + r() * f.radius * 0.55;
-            const mound = new THREE.Group();
-            const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.17, 0.12, 7), mats.gasMound);
-            m.position.y = 0.04; mound.add(m);
-            const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 10), mats.gasGlow);
-            gl.position.y = 0.101; mound.add(gl);
-            mound.traverse(o => { if (o.isMesh) o.userData.static = true; });
-            const dd = this.placeOn(sub, mound, f.dir, Math.cos(a) * d, Math.sin(a) * d, 0.0);
-            this.emitters.push({ kind: 'gas', fid: f.fid, local: new THREE.Vector3(...t.surfacePoint(dd, 0.12)), normal: new THREE.Vector3(...dd), color: color });
-          }
-        }
-        mergeStatic(sub);
-        g.add(sub);
-      } else if (f.type === 'vent') {
+      const entry = { f, group: g, beacon: null };
+      if (f.type === 'vent') {
         const decal = new THREE.Mesh(surfaceDisc(t, f.dir, f.radius * 0.9, 0.025, 5, 32), decalMaterial('#ff8a3a', PTEX.blotch, 0.85, true));
         decal.renderOrder = 1;
         g.add(decal);
@@ -414,6 +367,62 @@ export class PlanetVisual {
       g.visible = !f.hidden && f.type !== 'site';
       this.group.add(g);
       this.features[f.fid] = entry;
+    }
+    this.buildMinerals(rockGeos, shardGeo, mats);
+  }
+
+  // Small outcrops all over the ground show what the world holds. More of a material means more of its outcrops.
+  buildMinerals(rockGeos, shardGeo, mats) {
+    const t = this.t, r = mulberry32(this.def.seed * 3 + 5), yields = Object.entries(this.def.resources);
+    const total = yields.reduce((s, [, n]) => s + n, 0);
+    const mound = new THREE.CylinderGeometry(0.05, 0.17, 0.12, 7); mound.translate(0, 0.04, 0);
+    const glow = new THREE.CylinderGeometry(0.045, 0.045, 0.01, 10); glow.translate(0, 0.101, 0);
+    const shard = shardGeo.clone(); shard.translate(0, 0.12, 0);
+    const kinds = {
+      ore: [[rockGeos[0], mats.ore, 3], [rockGeos[1], mats.oreDark, 2]], crystal: [[shard, mats.crystal, 4]],
+      magmite: [[shard, mats.magmite, 4]], gas: [[mound, mats.gasMound, 1], [glow, mats.gasGlow, 1]],
+    };
+    const spots = {};
+    const keepOut = t.features.filter(f => f.type === 'vent' || f.type === 'anomaly');
+    const n = Math.round(4 * Math.PI * t.R * t.R * 0.3);
+    for (let i = 0; i < n; i++) {
+      const u = r() * 2 - 1, a = r() * Math.PI * 2, h = Math.sqrt(1 - u * u);
+      const d = [h * Math.cos(a), u, h * Math.sin(a)];
+      let k = r() * total, res = yields[0][0];
+      for (const [id, y] of yields) { res = id; if ((k -= y) < 0) break; }
+      if (t.blockedAt(d) || keepOut.some(f => angleBetween(f.dir, d) * t.R < 1)) continue;
+      (spots[res] ||= []).push(d);
+    }
+    this.minerals = [];
+    const up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), e = new THREE.Euler();
+    for (const [res, dirs] of Object.entries(spots)) for (const [geo, mat, per] of kinds[res]) {
+      const mesh = new THREE.InstancedMesh(geo, mat, dirs.length * per);
+      const items = [];
+      for (const dir of dirs) {
+        const { east, north } = tangentFrame(dir);
+        for (let j = 0; j < per; j++) {
+          const spread = res === 'gas' ? 0 : 0.2 / t.R, ox = (r() - 0.5) * 2 * spread, oy = (r() - 0.5) * 2 * spread;
+          const d = norm([dir[0] + east[0] * ox + north[0] * oy, dir[1] + east[1] * ox + north[1] * oy, dir[2] + east[2] * ox + north[2] * oy]);
+          const lean = res === 'gas' ? 0 : res === 'ore' ? 6 : 0.9;
+          q.setFromUnitVectors(up, v.set(...d)).multiply(tilt.setFromEuler(e.set((r() - 0.5) * lean, 0, (r() - 0.5) * lean)));
+          const size = res === 'gas' ? 0.75 : res === 'ore' ? 0.35 + r() * 0.55 : 0.4 + r() * 0.5;
+          const m = new THREE.Matrix4().compose(new THREE.Vector3(...t.surfacePoint(d, -0.01)), q, new THREE.Vector3(size, size, size));
+          items.push({ dir: d, m });
+          mesh.setMatrixAt(items.length - 1, m);
+        }
+      }
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.minerals.push({ mesh, items });
+    }
+  }
+  // Outcrops make way for buildings and come back when the ground is free again.
+  clearMinerals(buildings) {
+    const none = new THREE.Matrix4().makeScale(0, 0, 0);
+    const pads = buildings.map(b => ({ dir: b.dir, cos: Math.cos((BUILDINGS[b.type].radius + 0.2) / this.t.R) }));
+    for (const { mesh, items } of this.minerals) {
+      items.forEach((it, i) => mesh.setMatrixAt(i, pads.some(p => dot(p.dir, it.dir) > p.cos) ? none : it.m));
+      mesh.instanceMatrix.needsUpdate = true;
     }
   }
 

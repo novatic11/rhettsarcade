@@ -43,14 +43,12 @@ export class Sim {
     this.objTimer = 0;
     // Saves from before the full Helios system lack the newer worlds.
     for (const id of WORLD_ORDER) if (!this.s.worlds[id]) this.s.worlds[id] = { discovered: false, colony: false, revealed: {}, recovered: {} };
-    // Nix's deposits were reshuffled: re-point any extractor that now sits on the wrong kind of deposit.
+    // Saves from when extractors sat on deposits: keep each one mining what it mined.
     for (const b of Object.values(this.s.buildings)) {
       if (!b.deposit) continue;
-      const ex = BUILDINGS[b.type].extract || [], f = this.deposit(b);
-      if (f && ex.includes(f.res)) continue;
-      const t = terrainOf(b.world);
-      const near = t.features.find(g => g.type === 'deposit' && ex.includes(g.res) && angleBetween(g.dir, b.dir) * t.R < g.radius * 1.2);
-      if (near) b.deposit = near.fid; else delete b.deposit;
+      const f = terrainOf(b.world).features.find(x => x.fid === b.deposit);
+      if (f && this.mineable(b.type, b.world).includes(f.was)) b.mine = f.was;
+      delete b.deposit;
     }
     for (const w of Object.values(this.s.wires)) this.computeWireGeom(w);
   }
@@ -177,14 +175,28 @@ export class Sim {
     const r = this.recipeFor(b);
     return r ? r.in : {};
   }
-  deposit(b) { return b.deposit ? terrainOf(b.world).features.find(f => f.fid === b.deposit) : null; }
-  extractRes(b) { const d = this.deposit(b); return d ? d.res : null; }
-  extractRate(b) { const d = this.deposit(b); return d ? BUILDINGS[b.type].rate * (d.rich || 1) * this.extractMult() : 0; }
+  // What an extractor type can mine on a world. Every spot on a world holds the same materials.
+  mineable(type, world) { return (BUILDINGS[type].extract || []).filter(r => WORLDS[world].resources[r]); }
+  extractRes(b) { const o = this.mineable(b.type, b.world); return o.includes(b.mine) ? b.mine : o[0]; }
+  extractRate(b) { return BUILDINGS[b.type].rate * WORLDS[b.world].resources[this.extractRes(b)] * this.extractMult(); }
+  // Switch a drill to another material. Wires carrying the old one come off.
+  setMine(b, res) {
+    const old = this.extractRes(b);
+    if (res === old) return { ok: true, removed: 0, made: 0 };
+    if (!this.mineable(b.type, b.world).includes(res)) return { ok: false, err: WORLDS[b.world].name + ' has no ' + RES[res].name + ' to mine.' };
+    if (res === 'crystal' && !this.has('crystal')) return { ok: false, err: 'Drilling Crystal needs Crystal Lattice Theory.' };
+    if (b.out[old]) { this.give(b.world, old, b.out[old]); delete b.out[old]; }
+    b.mine = res;
+    const gone = this.wiresOf(b).outs;
+    for (const w of gone) this.removeWire(w.id, true);
+    const made = this.s.autoConnect && b.built >= 1 ? this.autoConnect(b).length : 0;
+    return { ok: true, removed: gone.length, made };
+  }
 
   // Resources a port can carry, given the direction.
   portRes(b, i) {
     const d = BUILDINGS[b.type], p = d.ports[i];
-    if (p.res === 'mined') { const r = this.extractRes(b); return r ? [r] : d.extract.slice(0, 1); }
+    if (p.res === 'mined') return [this.extractRes(b)];
     if (p.res === 'fluid') return ['gas', 'fuel'];
     if (p.res !== 'goods') return [p.res];
     if (p.dir === 'out') {
@@ -241,23 +253,13 @@ export class Sim {
     for (const fp of opts.extra || []) {
       if (len(sub(pos, t.surfacePoint(fp.dir))) < d.radius + fp.radius + 0.08) return { ok: false, err: 'Not enough room for the outpost.' };
     }
-    let deposit = null, vent = null;
-    if (d.extract) {
-      let best = null, bd = 1e9;
-      for (const f of t.features) {
-        if (f.type !== 'deposit' || !d.extract.includes(f.res) || !this.isRevealed(world, f)) continue;
-        const dist = len(sub(pos, t.surfacePoint(f.dir)));
-        if (dist < f.radius * 0.95 && dist < bd) { bd = dist; best = f; }
-      }
-      if (!best) return { ok: false, err: 'Place it inside a ' + d.extract.map(r => RES[r].name).join(' or ') + ' deposit.' };
-      if (best.res === 'crystal' && !this.has('crystal')) return { ok: false, err: 'Drilling Crystal needs Crystal Lattice Theory.' };
-      deposit = best.fid;
-    }
+    if (d.extract && !this.mineable(type, world).length) return { ok: false, err: WORLDS[world].name + ' has no ' + d.extract.map(r => RES[r].name).join(' or ') + ' to mine.' };
+    let vent = null;
     if (d.needsVent) {
       for (const f of t.features) if (f.type === 'vent' && this.isRevealed(world, f) && len(sub(pos, t.surfacePoint(f.dir))) < f.radius * 0.9) vent = f.fid;
       if (!vent) return { ok: false, err: 'Must stand on a charted thermal vent.' };
     }
-    return { ok: true, deposit, vent };
+    return { ok: true, vent };
   }
 
   canBuy(type, world) {
@@ -279,7 +281,7 @@ export class Sim {
     if (d.goods) for (const [r, n] of Object.entries(d.goods)) this.take(world, r, n);
     const id = this.newId('b');
     const b = { id, type, world, dir: dir.slice(), yaw, built: 0, stock: {}, out: {}, paused: false };
-    if (v.deposit) b.deposit = v.deposit;
+    if (d.extract) b.mine = this.mineable(type, world)[0];
     if (v.vent) b.vent = v.vent;
     if (d.recipes) b.recipe = d.recipes[0];
     if (type === 'observatory') b.level = 1;
@@ -322,7 +324,6 @@ export class Sim {
     const v = this.validatePlacement(b.type, b.world, dir, yaw, id);
     if (!v.ok) return v;
     b.dir = dir.slice(); b.yaw = yaw;
-    if (v.deposit) b.deposit = v.deposit; else delete b.deposit;
     if (v.vent) b.vent = v.vent; else delete b.vent;
     let dropped = 0;
     for (const w of Object.values(this.s.wires)) {
@@ -488,7 +489,7 @@ export class Sim {
   nominalOut(src, r) {
     const d = BUILDINGS[src.type];
     if (d.holds || d.storeEnergy || (d.fuelStore && r === 'fuel')) return Infinity;
-    if (d.extract) return this.extractRate(src) || d.rate;
+    if (d.extract) return this.extractRate(src);
     if (src.type === 'solar') return d.gen * this.solarMult(src.world);
     if (d.gen && r === 'energy') return d.gen;
     const rec = this.recipeFor(src);
@@ -615,7 +616,6 @@ export class Sim {
   runExtractor(b, dt) {
     const d = BUILDINGS[b.type];
     const res = this.extractRes(b);
-    if (!res) { b.status = 'no_deposit'; b.rate = 0; return; }
     if (res === 'crystal' && !this.has('crystal')) { b.status = 'locked'; b.rate = 0; return; }
     const R = this.extractRate(b);
     const fe = this.energyFrac(b, d.power, dt);
@@ -737,7 +737,6 @@ export class Sim {
   }
   reveal(world, f, by) {
     this.s.worlds[world].revealed[f.fid] = true;
-    if (f.type === 'deposit' && f.res === 'crystal') this.grantDiscovery('crystal');
     if (f.type === 'vent') this.grantDiscovery('vent');
     this.emit('reveal', { world, f, by });
   }
@@ -750,8 +749,8 @@ export class Sim {
     const w = this.s.worlds[world];
     if (w.discovered) return;
     w.discovered = true;
+    if (WORLDS[world].resources.crystal) this.grantDiscovery('crystal');
     for (const f of terrainOf(world).features) {
-      if (!f.hidden && f.type === 'deposit' && f.res === 'crystal') this.grantDiscovery('crystal');
       if (!f.hidden && f.type === 'vent') this.grantDiscovery('vent');
     }
     this.emit('worldDiscovered', { world, by });
@@ -1117,8 +1116,8 @@ export class Sim {
     const t = terrainOf(world);
     const { east, north } = tangentFrame(padDir);
     const off = (BUILDINGS.pad.radius + BUILDINGS.hub.radius + 0.35) / t.R;
-    // Of the valid spots around the pad, take the one that keeps clear of deposits and vents.
-    const spots = t.features.filter(f => f.type === 'deposit' || f.type === 'vent');
+    // Of the valid spots around the pad, take the one that keeps clear of vents.
+    const spots = t.features.filter(f => f.type === 'vent');
     let best = null, bestScore = -1e9;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -1359,7 +1358,6 @@ export class Sim {
         }
         break;
       }
-      case 'no_deposit': out.title = 'No deposit'; out.tone = 'bad'; out.text = 'Move this extractor onto a deposit.'; break;
       case 'locked': out.title = 'Needs research'; out.tone = 'bad'; out.text = this.extractRes(b) === 'crystal' ? 'Drilling Crystal needs Crystal Lattice Theory.' : 'This recipe needs research first.'; break;
       case 'night': out.title = 'Night'; out.tone = 'warn'; out.text = 'No sunlight here right now. Battery Banks carry the colony until sunrise.'; break;
       case 'idle':

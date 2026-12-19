@@ -239,7 +239,7 @@ export class UI {
     const { ins, outs } = sim.wiresOf(b);
     const canRm = sim.canRemove(b);
     const job = b.job;
-    const sig = [b.id, b.status, b.built >= 1, b.paused, b.recipe, b.level, !!job, b.shipId, b.printFor, ins.length, outs.length, canRm, s.credits >= OBSERVATORY_UPGRADE.cost, Object.keys(s.research).length, ex.tone].join('|');
+    const sig = [b.id, b.status, b.built >= 1, b.paused, b.recipe, b.mine, b.level, !!job, b.shipId, b.printFor, ins.length, outs.length, canRm, s.credits >= OBSERVATORY_UPGRADE.cost, Object.keys(s.research).length, ex.tone].join('|');
     const set = (q, k, v) => { const e = q(k); if (e && e.innerHTML !== v) e.innerHTML = v; };
     const rows = [];
     const recipe = sim.recipeFor(b);
@@ -251,6 +251,13 @@ export class UI {
         const ins2 = Object.entries(r.in).map(([k, v]) => v + ' ' + (RES[k] ? RES[k].name.toLowerCase() : k)).join(' + ');
         const outs2 = Object.entries(r.out).map(([k, v]) => v + ' ' + (RES[k] ? RES[k].name.toLowerCase() : k)).join(', ');
         return `<button data-a="recipe" data-v="${id}" class="${b.recipe === id ? 'on' : ''}" ${ok ? '' : 'disabled'} data-tip="${esc(ins2 + ' → ' + outs2 + ' per second' + (ok ? '' : '. Needs ' + techName(r.req) + '.'))}">${r.name}</button>`;
+      }).join('') + `</div>`;
+    }
+    const mines = sim.mineable(b.type, b.world);
+    if (mines.length > 1) {
+      typeHtml += `<div class="sect">Mining</div><div class="seg">` + mines.map(r => {
+        const ok = r !== 'crystal' || sim.has('crystal');
+        return `<button data-a="mine" data-v="${r}" class="${sim.extractRes(b) === r ? 'on' : ''}" ${ok ? '' : 'disabled'} data-tip="${esc(fmt(d.rate * WORLDS[b.world].resources[r] * sim.extractMult()) + ' per second' + (ok ? '' : '. Needs ' + techName('crystal') + '.'))}">${RES[r].name}</button>`;
       }).join('') + `</div>`;
     }
     if (b.type === 'observatory') {
@@ -308,7 +315,7 @@ export class UI {
       set(q, 'sthl', (e.tone === 'bad' || e.tone === 'warn') && n ? 'Highlighted on the map: ' + [e.suppliers.length ? e.suppliers.length + ' supplier' + (e.suppliers.length > 1 ? 's' : '') : '', e.wires.length ? e.wires.length + ' wire' + (e.wires.length > 1 ? 's' : '') : ''].filter(Boolean).join(' and ') + '.' : '');
       const kv = [];
       if (b.built >= 1) {
-        if (d.extract) { const r = sim.extractRes(b); kv.push(['Extracting', fmt(b.rate || 0) + ' / ' + fmt(sim.extractRate(b)) + ' ' + (r ? RES[r].name.toLowerCase() : '') + '/s']); const dep = sim.deposit(b); if (dep) kv.push(['Deposit richness', '×' + (dep.rich || 1)]); }
+        if (d.extract) { const r = sim.extractRes(b); kv.push(['Extracting', fmt(b.rate || 0) + ' / ' + fmt(sim.extractRate(b)) + ' ' + RES[r].name.toLowerCase() + '/s'], [WORLDS[b.world].name + ' yield', '×' + WORLDS[b.world].resources[r]]); }
         if (b.type === 'solar') kv.push(['Sunlight', Math.round((b.sun || 0) * 100) + '%'], ['Output', fmt(b.genRate || 0) + ' energy/s']);
         if (d.gen && b.type !== 'solar') kv.push(['Output', fmt(b.genRate || 0) + ' energy/s']);
         if (b.type === 'battery') kv.push(['Stored', Math.floor(b.stock.energy || 0) + ' / ' + sim.batteryCap()]);
@@ -414,13 +421,7 @@ export class UI {
   featurePanel(f, world) {
     const sim = this.sim, w = sim.s.worlds[world];
     let title = '', body = '', act = '';
-    if (f.type === 'deposit') {
-      title = RES[f.res].name + ' deposit';
-      const ext = Object.values(BUILDINGS).find(d => d.extract && d.extract.includes(f.res));
-      const taken = sim.buildingsOn(world).find(b => b.deposit === f.fid);
-      body = `<div class="kv"><span>Richness</span><span>×${f.rich || 1}</span><span>Yield</span><span>${fmt((ext ? ext.rate : 1) * (f.rich || 1) * sim.extractMult())} /s per extractor</span></div>
-        <div class="sub">${taken ? 'Worked by a ' + BUILDINGS[taken.type].name + '.' : 'Place a ' + (f.res === 'gas' ? 'Gas Well' : f.res === 'magmite' ? 'Magma Drill' : 'Drill') + ' inside it.'}${f.res === 'crystal' && !sim.has('crystal') ? ' Drilling Crystal needs Crystal Lattice Theory.' : ''}${f.res === 'magmite' && !sim.has('magma') ? ' Needs Magmite Processing.' : ''}</div>`;
-    } else if (f.type === 'vent') {
+    if (f.type === 'vent') {
       title = 'Thermal vent';
       body = `<div class="sub">Steam and heat from deep below. ${sim.has('geo') ? 'A Geothermal Plant placed on it makes 20 energy/s.' : 'Research Geothermal Tap to build a Geothermal Plant here.'}</div>`;
     } else if (f.type === 'anomaly') {
@@ -446,6 +447,13 @@ export class UI {
     if (!obj) return;
     switch (a) {
       case 'recipe': obj.recipe = btn.dataset.v; this.selSig = ''; break;
+      case 'mine': {
+        const r = sim.setMine(obj, btn.dataset.v);
+        if (!r.ok) this.err(r.err);
+        else if (r.removed > r.made) this.toast(`Now mining ${RES[btn.dataset.v].name.toLowerCase()}. Wire its output to something that uses it.`);
+        this.selSig = '';
+        break;
+      }
       case 'upgrade': { const r = sim.upgradeObservatory(obj); if (!r.ok) this.err(r.err); break; }
       case 'design': this.openDesigner(obj.id); break;
       case 'cancelprint': sim.cancelPrint(obj); this.toast('Print cancelled. Parts stay in the Mill.'); break;
@@ -486,7 +494,7 @@ export class UI {
       const w = s.worlds[id], d = WORLDS[id];
       if (!w.discovered) { uncharted++; continue; }
       const dist = id === 'cinder' ? '' : ' · ' + Math.round(worldDistance('cinder', id)) + ' from Cinder';
-      html += `<div class="wrow" data-world="${id}"><b>${d.name}</b>${w.colony ? '<span class="tag col">Colony</span>' : '<span class="tag">Charted</span>'}<small>${d.kind}${dist}</small><small>Gravity ${d.gravity} · Sunlight ${Math.round(d.solar * 100)}% · ${d.resources.map(r => RES[r].name).join(', ')}</small><small>${d.challenge}</small></div>`;
+      html += `<div class="wrow" data-world="${id}"><b>${d.name}</b>${w.colony ? '<span class="tag col">Colony</span>' : '<span class="tag">Charted</span>'}<small>${d.kind}${dist}</small><small>Gravity ${d.gravity} · Sunlight ${Math.round(d.solar * 100)}% · ${Object.entries(d.resources).map(([r, n]) => RES[r].name + ' ×' + n).join(', ')}</small><small>${d.challenge}</small></div>`;
     }
     if (uncharted) html += `<div class="wrow" style="cursor:default;opacity:0.7"><b>${uncharted} uncharted world${uncharted > 1 ? 's' : ''}</b><span class="tag unk">?</span><small>An Observatory charts them, nearest first.</small></div>`;
     const ships = Object.values(s.ships);
@@ -926,7 +934,7 @@ export class UI {
     const el = $('menu');
     el.innerHTML = `<div class="panel mmenu" style="width:620px;max-height:88vh;overflow-y:auto"><h1 style="font-size:28px">How to play</h1><div class="help">
       <h4>The colony</h4><p>Buy buildings from the colony shop on the left and place them on the planet. Credits pay for everything, and removing a building refunds it in full, so experiment freely.</p>
-      <p>Solar Panels make energy. Drills on teal ore deposits make ore. A Metal Refinery turns ore and energy into metal, and a Metal Exporter sells it for credits. Fabricators make Components for research and rockets.</p>
+      <p>Solar Panels make energy. Drills make ore anywhere on the ground. Every spot on a world holds the same materials, but each world has its own mix and yields. A Metal Refinery turns ore and energy into metal, and a Metal Exporter sells it for credits. Fabricators make Components for research and rockets.</p>
       <h4>Wires and conveyors</h4><p>Resources travel between coloured ports: cables carry energy, pipes carry gas and fuel, conveyors carry goods. New buildings auto-connect to their neighbours. Use the Wire tool (W) to draw your own: click the building that makes something, then the one that needs it. Click open ground on the way to bend the route around lava or crevasses. Right-click a wire to remove it.</p>
       <h4>When something stalls</h4><p>Click a building. Its status card names the exact problem, and the supplier or wire at fault glows on the map, even on the far side of the world.</p>
       <h4>Night</h4><p>Worlds turn. Solar Panels stop at night, so Battery Banks keep the colony running until sunrise.</p>
@@ -946,7 +954,7 @@ export class UI {
       case 'sold': if (here(d.b.world) && performance.now() - this.lastMoneySound > 900) { this.lastMoneySound = performance.now(); au.play('coin'); } break;
       case 'reveal': {
         const f = d.f;
-        const what = f.type === 'deposit' ? RES[f.res].name + ' deposit' : f.type === 'vent' ? 'Thermal vent' : f.name;
+        const what = f.type === 'vent' ? 'Thermal vent' : f.name;
         this.toast(`Observatory charted a ${esc(what)} on ${WORLDS[d.world].name}.`, 'good', { button: { label: 'View', fn: () => { g.rig.goPlanet(d.world, f.dir, 6); this.select({ kind: 'feature', world: d.world, fid: f.fid }); } } });
         au.play('discover');
         break;

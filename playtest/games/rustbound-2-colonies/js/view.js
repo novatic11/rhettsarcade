@@ -8,7 +8,7 @@ import { instantiateBuilding, animateBuilding, ghostFor, buildRocket, flameTime,
 import { MAT, TEX } from './materials.js';
 import { surfaceRing, decalMaterial } from './planets.js';
 
-export const STATUS_TONE = { ok: 'ok', low: 'warn', low_power: 'warn', no_power: 'bad', missing: 'bad', full: 'bad', night: 'warn', idle: 'info', build: 'info', paused: 'off', no_deposit: 'bad', locked: 'bad' };
+export const STATUS_TONE = { ok: 'ok', low: 'warn', low_power: 'warn', no_power: 'bad', missing: 'bad', full: 'bad', night: 'warn', idle: 'info', build: 'info', paused: 'off', locked: 'bad' };
 const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
 const Y0 = new THREE.Vector3(0, 1, 0);
@@ -116,6 +116,7 @@ export class View {
   setSim(sim) {
     this.sim = sim;
     for (const id of [...this.buildings.keys()]) this.removeBuilding(id);
+    for (const P of Object.values(this.planets)) if (P.built) P.clearMinerals([]);
     for (const id of [...this.wires.keys()]) this.removeWire(id);
     for (const id of [...this.ships.keys()]) this.removeShip(id);
     for (const r of this.rings.values()) r.mesh.parent && r.mesh.parent.remove(r.mesh);
@@ -162,8 +163,8 @@ export class View {
   }
 
   syncBuildings() {
-    const s = this.sim.s;
-    for (const id of [...this.buildings.keys()]) if (!s.buildings[id]) this.removeBuilding(id);
+    const s = this.sim.s, dirty = new Set();
+    for (const id of [...this.buildings.keys()]) if (!s.buildings[id]) { dirty.add(this.buildings.get(id).world); this.removeBuilding(id); }
     for (const b of Object.values(s.buildings)) {
       let e = this.buildings.get(b.id);
       if (!e) e = this.addBuilding(b);
@@ -171,10 +172,12 @@ export class View {
       const key = b.dir.join(',') + '|' + b.yaw;
       if (key !== e.key) {
         e.key = key;
+        e.world = b.world; dirty.add(b.world);
         this.placeObject(e.group, b.world, b.dir, b.yaw);
         for (const [k, r] of this.rings) if (r.bid === b.id) { r.mesh.parent && r.mesh.parent.remove(r.mesh); this.rings.delete(k); }
       }
     }
+    for (const id of dirty) this.planets[id].clearMinerals(this.sim.buildingsOn(id));
   }
 
   animateBuildings(dtv) {
@@ -861,12 +864,12 @@ export class View {
     const sim = this.sim, d = BUILDINGS[b.type];
     if (b.built < 1) return { t: Math.floor(b.built * 100) + '%', s: 'building', cls: 'info' };
     const tone = STATUS_TONE[b.status] || 'ok';
-    const bad = { no_power: 'No power', missing: 'Missing input', full: 'Output full', no_deposit: 'No deposit', locked: 'Needs research', paused: 'Off', night: 'Night' }[b.status];
+    const bad = { no_power: 'No power', missing: 'Missing input', full: 'Output full', locked: 'Needs research', paused: 'Off', night: 'Night' }[b.status];
     if (bad && tone !== 'ok' && b.type !== 'solar') return { t: '!', s: bad, cls: tone };
     if (b.type === 'solar') return { t: fmt(b.genRate || 0), s: 'energy/s', cls: b.status === 'night' ? 'warn' : 'ok' };
     if (b.type === 'battery') return { t: Math.floor(b.stock.energy || 0), s: 'stored', cls: 'ok' };
     if (d.gen) return { t: fmt(b.genRate || 0), s: 'energy/s', cls: tone };
-    if (d.extract) { const r = sim.extractRes(b); return { t: fmt(b.rate || 0), s: (r ? RES[r].name.toLowerCase() : '') + '/s', cls: tone }; }
+    if (d.extract) { const r = sim.extractRes(b); return { t: fmt(b.rate || 0), s: RES[r].name.toLowerCase() + '/s', cls: tone }; }
     if (d.recipes) {
       const rec = sim.recipeFor(b), main = Object.keys(rec.out)[0];
       return { t: fmt(b.rate || 0), s: (main === 'rp' ? 'research' : main === 'energy' ? 'energy' : RES[main].name.toLowerCase()) + '/s', cls: tone };
@@ -950,13 +953,10 @@ export class View {
     for (const em of P.emitters) {
       const f = P.features[em.fid];
       if (!f || !f.group.visible) continue;
-      // Skip vents and basins that are capped by an extractor.
-      if (em.kind === 'gas' && Math.random() > dtv * 2.2) continue;
-      if (em.kind === 'steam' && Math.random() > dtv * 7) continue;
+      if (Math.random() > dtv * 7) continue;
       const p = em.local.clone().applyMatrix4(P.group.matrixWorld);
       const n = em.normal.clone().transformDirection(P.group.matrixWorld);
-      if (em.kind === 'gas') this.smoke.emit(p, n.clone().multiplyScalar(0.35), _c.set('#e07a92'), 0.18, 2.4, { grow: 2.5, drag: 0.6, alpha: 0.45 });
-      else this.smoke.emit(p.add(new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3)), n.clone().multiplyScalar(0.7), _c.set('#f4eee8'), 0.3, 3, { grow: 2.8, drag: 0.5, alpha: 0.45 });
+      this.smoke.emit(p.add(new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3)), n.clone().multiplyScalar(0.7), _c.set('#f4eee8'), 0.3, 3, { grow: 2.8, drag: 0.5, alpha: 0.45 });
       void w;
     }
   }

@@ -251,15 +251,13 @@ export class Controls {
     if (g.ui.sel && g.ui.sel.id === id) g.ui.select(null);
   }
 
-  // Extractors snap onto the deposit centre, geothermal plants onto vents.
+  // Geothermal plants snap onto vents.
   snapDir(type, world, dir, ignore = null) {
     const d = BUILDINGS[type], t = terrainOf(world), sim = this.sim;
-    if (!d.extract && !d.needsVent) return dir;
+    if (!d.needsVent) return dir;
     const p = t.surfacePoint(dir);
     for (const f of t.features) {
-      if (!sim.isRevealed(world, f)) continue;
-      const match = (d.extract && f.type === 'deposit' && d.extract.includes(f.res)) || (d.needsVent && f.type === 'vent');
-      if (!match) continue;
+      if (f.type !== 'vent' || !sim.isRevealed(world, f)) continue;
       if (len(sub(p, t.surfacePoint(f.dir))) < f.radius * 1.1 && sim.validatePlacement(type, world, f.dir, this.yaw, ignore).ok) return f.dir;
     }
     return dir;
@@ -374,7 +372,8 @@ export class Controls {
       const v = sim.validatePlacement(type, world, dir, this.yaw);
       const why = sim.canBuy(type, world);
       g.view.updateGhost(dir, this.yaw, v.ok && !why, sim.s.autoConnect);
-      this.updateHint(v.ok ? (why ? esc(why) : '') : esc(v.err), !v.ok || !!why);
+      const yields = sim.mineable(type, world).filter(r => r !== 'crystal' || sim.has('crystal')).map(r => fmt(BUILDINGS[type].rate * WORLDS[world].resources[r] * sim.extractMult()) + ' ' + RES[r].name.toLowerCase() + '/s').join(' or ');
+      this.updateHint(v.ok ? (why ? esc(why) : yields && 'Mines ' + yields + ' anywhere on ' + WORLDS[world].name) : esc(v.err), !v.ok || !!why);
       g.ui.hideTip();
       return;
     }
@@ -440,7 +439,7 @@ export class Controls {
       html = `<b>${w.name}</b>${w.kind}<br>${w.blurb}`;
     } else if (pk.kind === 'feature') {
       const f = terrainOf(pk.world).features.find(x => x.fid === pk.fid);
-      html = f.type === 'deposit' ? `<b>${RES[f.res].name} deposit</b>Richness ×${f.rich || 1}` : f.type === 'vent' ? '<b>Thermal vent</b>' : `<b>${esc(f.name)}</b>${sim.s.worlds[pk.world].recovered[f.fid] ? 'Recovered' : 'Click to inspect'}`;
+      html = f.type === 'vent' ? '<b>Thermal vent</b>' : `<b>${esc(f.name)}</b>${sim.s.worlds[pk.world].recovered[f.fid] ? 'Recovered' : 'Click to inspect'}`;
     }
     if (html) ui.showTip(html, this.mouse.x, this.mouse.y); else ui.hideTip();
   }
