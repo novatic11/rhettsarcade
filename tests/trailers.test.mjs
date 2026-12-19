@@ -33,3 +33,29 @@ test('youtube links and fields',()=>{
  for(const l of ['https://vimeo.com/1','not a link','https://youtube.com/watch?v=bad'])assert.throws(()=>youtubeId(l));
  assert.throws(()=>validateTrailer({kind:'movie',title:'x'}));assert.throws(()=>validateTrailer({kind:'trailer',title:''}));assert.equal(validateTrailer({kind:'teaser',title:' Hi '}).title,'Hi');
 });
+test('large files upload in parts, stay hidden until finished, and stream back',async t=>{
+ const DB=database();t.after(()=>DB.sql.close());const env={DB,ADMIN_PASSWORD:'admin'};
+ const call=(action,init={},admin=true)=>handleTrailers(new Request(origin+'/api/trailers/'+action,{...init,headers:{origin,...(admin?{'x-arcade-admin':'admin'}:{}),...init.headers}}),env);
+ const json=data=>({method:'POST',body:JSON.stringify(data)}),size=CHUNK*30+777,bytes=new Uint8Array(size);for(let i=0;i<size;i++)bytes[i]=i*13%251;bytes.set([0,0,0,32,...[...'ftyp'].map(c=>c.charCodeAt(0))]);
+ const meta={kind:'trailer',title:'Big one',gameId:'',description:'',size,duration:'60'},piece=i=>({method:'POST',body:bytes.slice(i*CHUNK,(i+1)*CHUNK)});
+ assert.equal((await call('begin',json(meta),false)).status,403);
+ for(const wrong of [0,-5,1.5,'9',undefined])assert.equal((await call('begin',json({...meta,size:wrong}))).status,400);
+ const {id,chunks,chunkSize}=await (await call('begin',json(meta))).json();assert.equal(chunks,31);assert.equal(chunkSize,CHUNK);
+ const part=(i,init=piece(i),admin=true)=>call('chunk?id='+id+'&index='+i,init,admin);
+ assert.equal((await part(0,piece(0),false)).status,403);
+ assert.equal((await part(31,piece(0))).status,400);assert.equal((await part(1,piece(30))).status,400);
+ assert.equal((await part(0,{method:'POST',body:new Uint8Array(CHUNK)})).status,415);
+ for(const i of [0,...Array.from({length:29},(_,k)=>30-k)])assert.equal((await part(i)).status,200);
+ assert.equal((await part(5)).status,200); // a part may be sent twice
+ assert.equal((await call('finish?id='+id,{method:'POST'})).status,409);
+ assert.equal((await (await call('feed')).json()).videos.length,0);assert.equal((await call('video?id='+id)).status,404);
+ assert.equal((await part(1)).status,200);assert.equal((await call('finish?id='+id,{method:'POST'},false)).status,403);assert.equal((await call('finish?id='+id,{method:'POST'})).status,201);
+ assert.equal((await part(1)).status,404); // closed once published
+ const {videos}=await (await call('feed')).json();assert.equal(videos[0].size,size);assert.equal(videos[0].duration,60);
+ assert.deepEqual(new Uint8Array(await (await call('video?id='+id)).arrayBuffer()),bytes);
+});
+test('abandoned uploads are cleared',async t=>{
+ const DB=database();t.after(()=>DB.sql.close());const env={DB,ADMIN_PASSWORD:'admin'},begin=()=>handleTrailers(new Request(origin+'/api/trailers/begin',{method:'POST',body:JSON.stringify({kind:'teaser',title:'x',size:50}),headers:{origin,'x-arcade-admin':'admin'}}),env);
+ const {id}=await (await begin()).json();DB.sql.prepare('INSERT INTO arcade_trailer_chunks VALUES(?,0,?)').run(id,'AA==');DB.sql.prepare('UPDATE arcade_trailers SET created_at=1').run();
+ await begin();assert.equal(DB.sql.prepare('SELECT COUNT(*) n FROM arcade_trailers').get().n,1);assert.equal(DB.sql.prepare('SELECT COUNT(*) n FROM arcade_trailer_chunks').get().n,0);
+});

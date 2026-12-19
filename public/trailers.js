@@ -85,7 +85,7 @@ dispatchEvent(new Event('arcade-trailers-ready'));
 // ---------- Admin tab publisher ----------
 const adminBox=make('section','trailer-admin');adminBox.id='trailer-publishing';adminBox.setAttribute('aria-labelledby','trailer-admin-title');
 const adminTitle=make('h2','','Trailers & Teasers');adminTitle.id='trailer-admin-title';
-adminBox.append(make('p','eyebrow','Lights, camera'),adminTitle,make('p','login-log-note','Add videos to the Trailers & Teasers tab. Upload an MP4 or WebM up to 20 MB, or paste a YouTube link.'));
+adminBox.append(make('p','eyebrow','Lights, camera'),adminTitle,make('p','login-log-note','Add videos to the Trailers & Teasers tab. Upload an MP4 or WebM of any size, or paste a YouTube link.'));
 const form=make('form','teaser-composer trailer-form');
 form.innerHTML=`<fieldset class="trailer-kind-pick"><legend>Type</legend><label><input type="radio" name="kind" value="trailer" checked> Trailer</label><label><input type="radio" name="kind" value="teaser"> Teaser</label></fieldset>
 <label>Title<input name="title" required maxlength="100" placeholder="Rock Bottom 2.0 launch trailer"></label>
@@ -112,7 +112,6 @@ function shrink(source,w,h){const c=document.createElement('canvas'),s=Math.min(
 els.video.onchange=async()=>{
  const file=els.video.files[0];duration=0;if(!customCover){poster='';showPreview('');}
  if(!file)return;
- if(file.size>20*1024*1024){msg.textContent='That video is larger than 20 MB. Trim it or lower its quality, then try again.';els.video.value='';return;}
  msg.textContent='Reading video…';
  const url=URL.createObjectURL(file),v=make('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
  try{
@@ -131,23 +130,37 @@ form.onsubmit=e=>{
  const yt=sourceIs()==='youtube';
  if(yt&&!els.youtube.value.trim()){msg.textContent='Paste a YouTube link.';return;}
  if(!yt&&!els.video.files[0]){msg.textContent='Choose a video file.';return;}
- const data=new FormData();
- for(const k of ['title','gameId','description'])data.set(k,els[k].value);
- data.set('kind',form.querySelector('[name=kind]:checked').value);
- if(poster)data.set('poster',poster);
- if(yt)data.set('youtube',els.youtube.value.trim());else{data.set('video',els.video.files[0]);data.set('duration',String(duration));}
- // XMLHttpRequest for upload progress; it doesn't go through the admin fetch wrapper, so add the header here.
- const xhr=new XMLHttpRequest();xhr.open('POST','/api/trailers/publish');xhr.setRequestHeader('X-Arcade-Admin',adminKey());xhr.responseType='json';
+ const fields={kind:form.querySelector('[name=kind]:checked').value};
+ for(const k of ['title','gameId','description'])fields[k]=els[k].value;
+ if(poster)fields.poster=poster;
+ const file=yt?null:els.video.files[0];if(file)fields.duration=String(duration);
  submit.disabled=true;progress.hidden=yt;progress.value=0;msg.textContent=yt?'Publishing…':'Uploading…';
- xhr.upload.onprogress=ev=>{if(ev.lengthComputable){progress.value=ev.loaded/ev.total;msg.textContent='Uploading… '+Math.round(ev.loaded/ev.total*100)+'%';if(ev.loaded===ev.total)msg.textContent='Saving…';}};
- xhr.onload=()=>{
-  submit.disabled=false;progress.hidden=true;
-  if(xhr.status>=200&&xhr.status<300){form.reset();poster='';duration=0;customCover=false;showPreview('');form.querySelector('.trailer-file').hidden=false;form.querySelector('.trailer-yt').hidden=true;msg.textContent='Published! It’s now in the Trailers & Teasers tab.';loadAdmin();if(page.isConnected)load();}
-  else msg.textContent=xhr.response?.message||(xhr.status===413?'That video is too large.':'Could not publish. Please try again.');
- };
- xhr.onerror=()=>{submit.disabled=false;progress.hidden=true;msg.textContent='The upload was interrupted. Check your connection and try again.';};
- xhr.send(data);
+ (yt?publishLink(fields,els.youtube.value.trim()):uploadFile(fields,file)).then(()=>{
+  form.reset();poster='';duration=0;customCover=false;showPreview('');form.querySelector('.trailer-file').hidden=false;form.querySelector('.trailer-yt').hidden=true;msg.textContent='Published! It’s now in the Trailers & Teasers tab.';loadAdmin();if(page.isConnected)load();
+ }).catch(err=>{msg.textContent=err.message||'Could not publish. Please try again.';}).finally(()=>{submit.disabled=false;progress.hidden=true;});
 };
+const asJson=data=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+function publishLink(fields,link){const data=new FormData();for(const k in fields)data.set(k,fields[k]);data.set('youtube',link);return api('publish',{method:'POST',body:data});}
+// Sends one part. XMLHttpRequest gives upload progress; it doesn't go through the admin fetch wrapper, so add the header here.
+function sendPart(id,index,blob,onprogress){return new Promise((ok,no)=>{
+ const xhr=new XMLHttpRequest();xhr.open('POST','/api/trailers/chunk?id='+id+'&index='+index);xhr.setRequestHeader('X-Arcade-Admin',adminKey());xhr.setRequestHeader('Content-Type','application/octet-stream');xhr.responseType='json';
+ xhr.upload.onprogress=ev=>onprogress(ev.loaded);
+ xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300){onprogress(blob.size);ok();}else no(Object.assign(Error(xhr.response?.message||'Could not publish. Please try again.'),{final:xhr.status<500&&xhr.status!==429}));};
+ xhr.onerror=()=>no(Error('The upload was interrupted. Check your connection and try again.'));xhr.send(blob);
+});}
+// Videos go up a few small parts at a time, so there is no size limit and a dropped part is simply sent again.
+async function uploadFile(fields,file){
+ const {id,chunkSize,chunks}=await api('begin',asJson({...fields,size:file.size})),sent=new Map();
+ const show=()=>{let n=0;for(const v of sent.values())n+=v;progress.value=n/file.size;msg.textContent='Uploading… '+Math.min(99,Math.floor(n/file.size*100))+'%';};
+ const part=async index=>{const blob=file.slice(index*chunkSize,(index+1)*chunkSize);
+  for(let tries=0;;tries++)try{return await sendPart(id,index,blob,n=>{sent.set(index,Math.min(n,blob.size));show();});}catch(err){if(err.final||tries>=4||stop)throw err;await new Promise(r=>setTimeout(r,700*2**tries));}};
+ let next=1,stop=false;const worker=async()=>{while(next<chunks&&!stop)await part(next++);};
+ try{
+  await part(0); // checks that it is a video before the rest is sent
+  await Promise.all([worker(),worker(),worker()]);
+  msg.textContent='Saving…';await api('finish?id='+id,{method:'POST'});
+ }catch(err){stop=true;api('remove',asJson({id})).catch(()=>{});throw err;}
+}
 async function loadAdmin(){
  if(!adminKey())return;listStatus.textContent='Loading…';
  try{
