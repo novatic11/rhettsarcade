@@ -204,7 +204,7 @@ select{font:600 15px var(--din);color:var(--ink);background:#fff;border:1px soli
 <div id="beacon"><i></i><b id="beaconDist"></b></div>
 <div id="mapwrap" title="World map (N)"><canvas id="minimap"></canvas><small id="mapPlace"></small></div>
 <div id="compass" class="center"><div id="tape"></div><div id="hdg"></div><div id="bug"></div></div><div id="target"></div><div id="warning" class="center" role="alert"></div><div id="aim"></div><div id="cue" class="center" aria-live="polite" hidden><b id="cueTitle"></b><span id="cueText"></span><i id="cueBar"></i></div><div id="toast" class="center"></div>
-<div id="panel" class="center"><div id="lamps"><i class="red" id="lampStall">Stall</i><i class="red" id="lampTerrain">Terrain</i><i id="lampFuel">Fuel</i><i id="lampHull">Hull</i><i id="lampBrake">Airbrake</i></div>
+<div id="panel" class="center"><div id="lamps"><i class="red" id="lampStall">Slow</i><i class="red" id="lampTerrain">Terrain</i><i id="lampFuel">Fuel</i><i id="lampHull">Hull</i><i id="lampBrake">Airbrake</i></div>
 <div class="tube"><div><b id="fill"></b><em id="lever"></em></div><span id="power"></span><i>Power</i></div>
 <canvas id="dialSpeed"></canvas><canvas id="dialAtt"></canvas><canvas id="dialAlt"></canvas>
 <div class="tube" id="fuelMeter"><div><b id="fuelBar"></b></div><span id="fuelText"></span><i>Fuel</i></div><div class="tube" id="hullMeter"><div><b id="hullBar"></b></div><span id="hullText"></span><i>Hull</i></div></div>
@@ -212,8 +212,8 @@ select{font:600 15px var(--din);color:var(--ink);background:#fff;border:1px soli
 <div id="hint" class="center"><span><kbd>Mouse</kbd>Steer</span><span><kbd>Wheel</kbd>Throttle</span><span><kbd>M</kbd>Missions</span><span><kbd>N</kbd>Map</span><span><kbd>G</kbd>Hangar</span><span><kbd>V</kbd>Cockpit</span><span><kbd>P</kbd>Pause</span></div>
 <div id="pad"><div id="stick"></div></div><div id="touch"><button id="go">Power</button><button id="slow">Brake</button></div>
 <div id="menu" hidden><section><div class="top"><h1>Flight paused</h1><span id="stats"></span></div><div class="pauseGrid"><div class="flightActions"><button id="resume">Resume flight <kbd>P</kbd></button><button id="selectRoute">Flight board <kbd>M</kbd></button><button id="openAtlas">World map <kbd>N</kbd></button><button id="garage2">Aircraft hangar <kbd>G</kbd></button><button id="watch">Instant replay <kbd>F</kbd></button><button id="retry">Restart mission <kbd>B</kbd></button><button id="cam">Camera: Chase</button><button id="reset">Recover to airfield <kbd>R</kbd></button><button id="replayLesson">Play tutorial</button><button id="mainMenu">Save and return to title</button></div>
-<div class="settings"><h2>Settings</h2><p title="Adds lift in gentle turns to reduce altitude loss">Turn assist <input id="assist" type="checkbox" checked></p><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p><p>Wingtip smoke <input id="smoke" type="checkbox"></p><p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day and night cycle <input id="cycle" type="checkbox" checked></p><p title="Lower resolution, shorter view distance, no trees or jet exhaust, 30 fps cap">Low power mode <input id="lowPower" type="checkbox"></p></div>
-<div class="keys"><h2>Controls</h2><p>Steer<kbd>Mouse or WASD</kbd></p><p>Throttle<kbd>Wheel or Q E</kbd></p><p>Full power, brake<kbd>Shift, Space</kbd></p><p>Rudder<kbd>Z X</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera, cockpit<kbd>C V</kbd></p><p>Mission action<kbd>J</kbd></p><p>Smoke, hide HUD<kbd>T H</kbd></p><p>Skip time ahead<kbd>L</kbd></p><small>Push the mouse to a screen edge for the steepest turn or a loop. Bring it back to the centre to stop.</small></div></div></section></div></div>
+<div class="settings"><h2>Settings</h2><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p><p>Wingtip smoke <input id="smoke" type="checkbox"></p><p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day and night cycle <input id="cycle" type="checkbox" checked></p><p title="Lower resolution, shorter view distance, no trees or jet exhaust, 30 fps cap">Low power mode <input id="lowPower" type="checkbox"></p></div>
+<div class="keys"><h2>Controls</h2><p>Turn<kbd>Mouse or A D</kbd></p><p>Climb, dive<kbd>Mouse or W S</kbd></p><p>Throttle<kbd>Wheel or Q E</kbd></p><p>Full power, brake<kbd>Shift, Space</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera, cockpit<kbd>C V</kbd></p><p>Mission action<kbd>J</kbd></p><p>Smoke, hide HUD<kbd>T H</kbd></p><p>Skip time ahead<kbd>L</kbd></p><small>Move the mouse further out to turn or climb harder. Bring it back to the centre, or let go of the keys, and the plane flies straight and level.</small></div></div></section></div></div>
 <div id="atlas" hidden><canvas id="atlasCanvas"></canvas><div class="atlasBar"><div><b>World map</b><small id="atlasInfo"></small></div><span class="atlasTip">Drag to move, scroll to zoom. Click an airfield to fly there, or a pin to see its mission</span><button id="atlasClose">Close map</button></div></div>
 <div id="fleet" hidden><aside><h2>Hangar</h2><small id="hangarCash"></small><div id="roster"></div></aside>
 <div id="showroom"><div id="rotatePreview"></div><div id="planeInfo"><small id="category"></small><h2 id="planeTitle"></h2><div id="details"></div></div><div id="sheetSpecs"></div>
@@ -1798,7 +1798,7 @@ try{let o=JSON.parse(localStorage.getItem(saveKey));if(o?.planes?.[o.selected]&&
 slot=logbook.selected;
 const state=()=>logbook.planes[slot]||[100,100];
 let panelMode='',typed='',landing=null,parked=-1,route=-1,elapsed=0,savedOK=true;
-function saveCareer(){try{logbook.smoke=smoke;logbook.lowPower=lowPower;logbook.phase=dayPhase;logbook.cycle=dayCycle;logbook.controls={assist:turnAssist,steer:$('mouse').checked,sensitivity:+$('sens').value,muted};localStorage.setItem(saveKey,JSON.stringify(logbook))}catch{savedOK=false}}
+function saveCareer(){try{logbook.smoke=smoke;logbook.lowPower=lowPower;logbook.phase=dayPhase;logbook.cycle=dayCycle;logbook.controls={steer:$('mouse').checked,sensitivity:+$('sens').value,muted};localStorage.setItem(saveKey,JSON.stringify(logbook))}catch{savedOK=false}}
 // ---- The living world: traffic, trains, boats, balloons, birds, smoke ------
 let wt=40;
 const along=(R,s)=>{let i=floor(s/20),f=s/20-i,n=R.pts.length,a=R.pts[i%n],b=R.pts[(i+1)%n],ya=R.ys[i%n],yb=R.ys[(i+1)%n];return {p:[mix(a[0],b[0],f),mix(ya,yb,f),mix(a[1],b[1],f)],h:Math.atan2(b[0]-a[0],b[1]-a[1]),k:Math.atan2(yb-ya,20)}};
@@ -1939,7 +1939,7 @@ function buildMissions(){
  add('Mountain medicine',1300,'Rosa','The pass is snowed in. Drop two crates of medicine on Summit Village.',[drop('Summit Village',over(-3650,10900,0),{need:2,r:75,say:['Rosa','The village needs medicine and the road is buried. Two crates, right in the middle.']})],{});
  add('Inferno',2000,'Ines','Five fires, one aircraft and not much time. Use the lake.',[fires([over(-6500,3350,0),over(-6850,5050,0),over(-7250,2700,0),over(-8300,2650,0),over(-9900,5200,0)],{time:330,say:['Ines','It is jumping from field to field. Use the lake and do not stop for anything.']})]);
  // 4. Air shows
- add('Crowd pleaser',900,'Miro','A full stadium and 75 seconds. Loop, turn steeply and fly low to score 500 points.',[{...show('Stadium show',[sx,250,sz],500,75),say:['Miro','They paid to see tricks! Loops, steep turns, quick switchbacks, low passes. Mix them up for more.']}]);
+ add('Crowd pleaser',900,'Miro','A full stadium and 75 seconds. Turn steeply, climb, dive and fly low to score 500 points.',[{...show('Stadium show',[sx,250,sz],500,75),say:['Miro','They paid to see tricks! Steep turns, quick switchbacks, sky climbs, big dives, low passes. Mix them up for more.']}]);
  add('Wing to wing',1000,'Miro','Hold your place beside the lead plane for 15 seconds. Steady hands.',[{...wing('Lead plane','Miro',[bayLine,320],15),say:['Miro','Slide into the ring beside me and stay there. Little movements.']}]);
  add('Pop quiz',1100,'Miro','Twelve balloons over the farmland before the music stops.',[pop(scatter(-6900,2600,12,850,80,4),{time:175,say:['Miro','Twelve balloons, one song. Go!']})]);
  add('Low and loud',1300,'Miro','Open the harbour show: go under a bridge, then score 700 points over the water.',[{...under(2),say:['Miro','Big entrance, please. Under the Capitol Bridge, then give them everything.']},show('Harbour show',onBay(2.35,1620,200),700,85)]);
@@ -2069,7 +2069,7 @@ function lineUp(line,up){
  return path3(line.map(([x,z])=>{let h=0;for(let a=0;a<8;a++)for(let r of [0,250,600])h=max(h,height(x+cos(a*T/8)*r,z+sin(a*T/8)*r));return [x,max(up,h+150),z]}),true)
 }
 function enterLeg(){
- let g=jobs[run.i].legs[run.k],s=run.s={t:0,fill:0,items:[],seen:new Set(),hits:0,points:0,combo:1,last:'',lastAt:-9,side:0,sideAt:-9,loop:0,steep:0,low:0,ping:0};
+ let g=jobs[run.i].legs[run.k],s=run.s={t:0,fill:0,items:[],seen:new Set(),hits:0,points:0,combo:1,last:'',lastAt:-9,side:0,sideAt:-9,up:0,down:0,steep:0,low:0,ping:0};
  if(g.list&&g.kind!=='under')s.items=g.list.map(p=>({p:p.slice(),hp:1,done:false}));
  if(g.kind==='fire')run.tank=max(run.tank,run.k?0:1);
  if(g.kind==='tail'&&g.who!=='train'||g.kind==='form'){
@@ -2173,7 +2173,7 @@ function how(g){
  case 'fire':return run.tank<.3?'Tank empty. Skim the water below 20 m':left+' burning. Drop water with J';
  case 'seek':return 'No marker. Turn until the signal gets stronger';
  case 'reach':return g.low?'Stay below '+g.low+' m above the ground':g.hi?'Get below '+g.hi+' m':g.lo?'Climb above '+g.lo+' m':'Fly through the marker';
- case 'show':return s.next||'Loop, turn steeply, swap sides or go low';
+ case 'show':return s.next||'Turn steeply, swap sides, climb, dive or go low';
  case 'tail':return s.note||'Stay 80 to 380 m behind';
  case 'form':return s.note||'Hold your place in the ring'
  }
@@ -2252,9 +2252,10 @@ function checkTask(dt){
   if(s.t>g.time)return failRun('Time is up with '+s.points+' of '+g.need+' points. Mix different tricks to build your multiplier.');
   if(flat>2600){s.next='Come back to the crowd';break}s.next='';
   let upright=body[4]>0,side=Math.sign(bank);
-  if(upright&&abs(bank)>.85){if(s.side&&side!==s.side&&clock-s.sideAt<3)trick('Switchback',100);s.side=side;s.sideAt=clock}
-  s.loop=pull>.12?s.loop+pull*dt:max(0,s.loop-dt*1.2);if(s.loop>T*.93){trick('Loop',260);s.loop=0}
-  s.steep=upright&&abs(bank)>1?s.steep+dt:0;if(s.steep>1.8){trick('Steep turn',110);s.steep=-99}
+  if(upright&&abs(bank)>.7){if(s.side&&side!==s.side&&clock-s.sideAt<3)trick('Switchback',100);s.side=side;s.sideAt=clock}
+  s.up=pitch>.55?s.up+dt:0;if(s.up>1.6){trick('Sky climb',120);s.up=-99}
+  s.down=pitch<-.5?s.down+dt:0;if(s.down>1.4){trick('Big dive',140);s.down=-99}
+  s.steep=upright&&abs(bank)>.85?s.steep+dt:0;if(s.steep>2.4){trick('Steep turn',110);s.steep=-99}
   s.low=agl<45&&velocity>cruise()*.7?s.low+dt:0;if(s.low>1.3){trick('Low pass',130);s.low=-1.5}
   if(run&&s.points>=g.need)nextLeg();break}
  }
@@ -2433,9 +2434,9 @@ function chooseMission(i){
 const touchFlight=()=>matchMedia('(pointer:coarse),(max-width:720px)').matches;
 const newPilot=()=>logbook.lesson>=0||logbook.lesson==null&&!logbook.total;
 const lessons=[
- ['Turn',()=>touchFlight()?'Push the round stick left or right to bank into a turn.':($('mouse').checked?'Move the mouse left or right':'Hold A or D')+' to bank into a turn. '+($('mouse').checked?'Bring it back to the centre to stop rolling.':'')],
+ ['Turn',()=>touchFlight()?'Push the round stick left or right to turn. Let go to fly straight.':($('mouse').checked?'Move the mouse left or right':'Hold A or D')+' to turn. '+($('mouse').checked?'Bring it back to the centre to fly straight.':'Let go to fly straight.')],
  ['Add power',()=>touchFlight()?'Hold Power to speed up. Brake slows you down.':'Scroll up or hold E until power passes 80%. Scroll down or hold Q for less.'],
- ['Climb',()=>(touchFlight()?'Push the stick up':$('mouse').checked?'Move the mouse up':'Hold W')+' gently to climb 35 m. Watch the right-hand dial. If your airspeed drops too low, lower the nose.'],
+ ['Climb',()=>(touchFlight()?'Push the stick up':$('mouse').checked?'Move the mouse up':'Hold W')+' to climb 35 m. Watch the right-hand dial. The plane levels off by itself when you stop.'],
  ['Choose a mission',()=>(touchFlight()?'Tap the card at the top left':'Press M')+' to open the flight board. Pick a mission, then press Fly this mission.'],
  ['Fly the mission',()=>'Follow the pink marker. The card at the top left always says what to do next.'],
  ['Land',()=>'Missions use fuel, so stop at an airfield. Follow the pink marker to '+bases[route>=0?route:0][0]+' and fly over it below '+(300+elev(max(route,0)))+' m. The landing is automatic.']
@@ -2722,14 +2723,14 @@ let pos,yaw,pitch,bank,velocity,throttle,power,dist,clock,last,turn,paused=false
 
 // Body axes: right, up, forward. Integrate linear momentum in world
 // space, angular rates in body space. Positive stick Y pulls up.
-let body,vel,spin,pull,swing,gLoad,slip,elevator,rudder,rollInput,edgeX=0,edgeY=0;
-let turnAssist=logbook.controls?.assist!==false,smoke=!!logbook.smoke,historyPts=[],noteUntil=0;
+let body,vel,spin,pull,swing,gLoad,slip,elevator,rollInput,edgeX=0,edgeY=0;
+let smoke=!!logbook.smoke,historyPts=[],noteUntil=0;
 function message(str){$('toast').dataset.kind='';$('toast').innerHTML='<div></div><small id="rewardLine"></small>';if($('toast').firstChild)$('toast').firstChild.textContent=str;else $('toast').textContent=str;noteUntil=clock+2.2}
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function initializeAirframe(){
  const trim=9.81/(.0095*95*95*Math.exp(-pos[1]/9200)*5.35);
  body=basis(yaw,trim,0);vel=basis(yaw,0,0).slice(6).map(x=>x*airframe().speed);
- pitch=alpha=trim;spin=pull=swing=slip=elevator=rudder=rollInput=0;gLoad=1
+ pitch=alpha=trim;spin=pull=swing=slip=elevator=rollInput=0;gLoad=1
 }
 // A pass counts only after the tail has cleared the far side of a span.
 let chain=0,seenSpans=new Set(),candidate=null,chainEnd=0;
@@ -2756,68 +2757,37 @@ function checkSpans(was){
  if(y>31||y<1)return;
  for(let k=0;k<spans.length;k++){let b=spans[k];if(seenSpans.has(k)||side(b)>135)continue;let a=across(b,was),c=across(b,pos);if(a*c<=0&&a!==c&&abs(a)<40){candidate={k,way:Math.sign(c-a)};break}}
 }
-// Wings stop at a steep bank, so a plane never rolls over. Loops still work: past the top
-// the nose, not a roll, has turned the plane over, and it rights itself once the stick relaxes.
-const LEAN=1.2,OVER=.34;
-function leanStick(dx,dy,F){
- if(hypot(F[0],F[2])<OVER)return 0;
- let tilt=abs(bank);
- if(tilt<=LEAN+.02)return dx*bank>0?dx*smooth(clamp((LEAN-tilt)/.3)):dx;
- return abs(dy)<.35?-Math.sign(bank):0
-}
+// Simple steering. Left and right turn the plane, up and down set how steeply it climbs or dives.
+// Let go and it levels its wings and flies straight on. There is nothing to balance: no stalls, slips or rolls.
+const LEAN=1.05,CLIMB=.72,DIVE=.8;
 function fly(dt,dx,dy){
- const R=body.slice(0,3),U=body.slice(3,6),F=body.slice(6);
- const V=hypot(...vel),air=unit(vel),rho=Math.exp(-pos[1]/9200);
- alpha=Math.atan2(-dot(air,U),dot(air,F));
- slip=Math.asin(clamp(dot(air,R),-1,1));
- // Aerodynamic forces per unit mass. Lift falls off past separation.
- let plane=airframe(),scale=plane.speed/95;
- const q=.0095*rho*V*V/(scale*scale);
+ let plane=airframe(),scale=plane.speed/95,V=max(velocity,1),agile=min(plane.roll,1.3),pace=V/plane.speed;
+ let rho=Math.exp(-pos[1]/9200),q=.0095*rho*V*V/(scale*scale);
  propAngle+=dt*(18+power*(plane.old?49:94));
- const separation=smooth(clamp((abs(alpha)-.265)/.27));
- let cl=mix(5.35*alpha,1.04*sin(2*alpha),separation)*cos(slip)**2;
- const cd=.028+.036*cl*cl+.98*sin(alpha)**2*separation+.65*sin(slip)**2+.13*brakeFlap;
- let liftAxis=unit(cross(air,R)),sideAxis=cross(liftAxis,air);
+ // Turning: the stick sets the turn rate, and the wings lean to match it.
+ let wasBank=bank,wasPitch=pitch;
+ rollInput=mix(rollInput,dx,1-Math.exp(-dt*(3+2*agile)));
+ elevator=mix(elevator,dy,1-Math.exp(-dt*9));
+ bank=rollInput*LEAN;
+ swing=rollInput*(.38+.24*agile)*(clamp(1.25-.25*pace,.8,1.15)+.3*brakeFlap);
+ yaw+=swing*dt;yaw=Math.atan2(sin(yaw),cos(yaw));
+ // Climbing: the stick sets the angle. A slow plane lowers its own nose until it has speed again.
+ let steepest=apollo?.n===1?1.3:CLIMB,lift=smooth(clamp((pace-.42)/.24));
+ let aim=min(elevator*(elevator>0?steepest:DIVE),mix(-.22,steepest,lift));
+ pitch+=(aim-pitch)*(1-Math.exp(-dt*(1.9+.7*agile)));
+ spin=(bank-wasBank)/dt;pull=(pitch-wasPitch)/dt;
+ alpha=slip=0;gLoad=clamp(1+2.4*abs(rollInput)**1.5+pull*1.6,-1,4.8);
+ // Speed: thrust against drag, with climbs costing a little and dives paying back.
  let thrust=(9.3*power*power+(plane.prop?0:3.8)*smooth(clamp((power-.78)/.22)))*Math.sqrt(rho);
  if(plane.prop)thrust*=clamp(plane.speed/max(V,5),.32,1.3);
  if(plane.old)thrust*=.95+.035*sin(clock*8)+.022*sin(clock*35);
- let response=clamp(scale,.32,1.8);
+ let response=clamp(scale,.32,1.8),cl=min(1.04,9.81/max(q,1));
  thrust*=1.085*response*(.66+.0034*state()[1]);
- let force=add(add(add(add([0,-9.81,0],F,thrust),air,-q*cd*response),liftAxis,q*cl),sideAxis,-q*(.98*slip+.12*rudder));
- gLoad=(dot(force,U)+9.81*U[1])/9.81;
- // Dynamic pressure sets control authority. Feedback trims out gravity
- // in upright cruise without ever forcing a particular attitude.
- let authority=clamp(q/84,.025,1.65),damping=clamp(V/plane.speed,.16,1.85);
- const upright=clamp(cos(bank)),assist=turnAssist?smooth(clamp((upright-.32)/.32))*smooth(clamp((q-22)/34))*clamp(1-abs(spin)*.54)*clamp(1-abs(dy)*3)*clamp(1-abs(pitch)*1.15):0;
- const load=mix(U[1],cos(pitch)*min(1.7,1/max(.55,upright)),assist);
- const trim=clamp(9.81*load/(5.35*max(q,1)+thrust),-.10,.10);
- // Gentle pitch damping near level flight prevents cumulative trim drift.
- let settle=clamp(1-abs(dy)*8)*clamp(1-abs(bank)*4)*clamp(1-abs(pitch-alpha)*10);
- elevator=mix(elevator,dy,1-Math.exp(-dt*14));
- let target=clamp(trim-settle*clamp(vel[1]*.00042,-.002,.002)+elevator*min(1.17,scale)*(elevator>0?.316:.234),-61/(5.35*max(q,1)),105/(5.35*max(q,1)));
- // Damping increases as controls return to center, preserving full-rate rolls at the edges.
- rollInput=mix(rollInput,leanStick(dx,dy,F),1-Math.exp(-dt*26));
- rudder=mix(rudder,(keys.KeyX||0)-(keys.KeyZ||0),1-Math.exp(-dt*9));
- let pitchMoment=authority*83*(target-clamp(alpha,-1,1))-4.92*damping*pull;
- let rollMoment=authority*(30.2*plane.roll+.65)*rollInput-(10.2*damping+4.15*(1-abs(rollInput)))*spin;
- let yawMoment=authority*(23*slip+4.2*rudder)-4.8*damping*swing;
- // Inertia coupling, with aerodynamic damping at large deflections.
- spin+=dt*(rollMoment+.16*pull*swing);
- pull+=dt*(pitchMoment-.072*spin*swing);
- swing+=dt*(yawMoment+.072*spin*pull);
- let moved=compose(body,basis(swing*dt,pull*dt,spin*dt));
- let f=unit(moved.slice(6)),r=unit(cross(moved.slice(3,6),f));
- body=[...r,...cross(f,r),...f];
- let lean=Math.atan2(-r[1],body[4]);
- if(abs(bank)<=LEAN+.001&&abs(lean)>LEAN&&abs(lean)<LEAN+.5&&hypot(f[0],f[2])>OVER){
-  let side=Math.sign(lean);body=compose(body,basis(0,0,side*LEAN-lean));r=body.slice(0,3);if(spin*side>0)spin=0
- }
- let previous=vel;
- vel=add(vel,force,dt);
+ velocity=max(8,V+dt*(thrust-q*(.028+.036*cl*cl+.13*brakeFlap)*response-9.81*sin(pitch)*(pitch>0?.55:1)));
+ body=basis(yaw,pitch,bank);
+ let previous=vel;vel=body.slice(6).map(v=>v*velocity);
  let travel=add(previous,vel).map(x=>x*.5*dt);
- pos=add(pos,travel);dist+=hypot(...travel);velocity=hypot(...vel);
- pitch=Math.asin(clamp(f[1],-1,1));bank=Math.atan2(-r[1],body[4]);
- if(hypot(f[0],f[2])>.001)yaw=Math.atan2(f[0],f[2]);
+ pos=add(pos,travel);dist+=hypot(...travel);
  let [wx,wy,wz]=plane.tips;
  for(let part of [[0,plane.prop?-1.35:-.59,0],[0,0,plane.nose],[0,0,plane.tail],[-wx,wy,wz],[wx,wy,wz],[-1.45,1.7,-3],[1.45,1.7,-3]]){
   let p=add(pos,transform(body,part));
@@ -3820,11 +3790,11 @@ function sampleTiming(ms){
 function render(){
 let [x,y,z]=pos,m=body,back=cameraDistance*max(1,airframe().span/5.5);
 let seat=viewMode===2&&!impact;
-// The boom follows the complete airframe rotation, with a small
+// The boom turns and climbs with the plane but stays nearly level in a turn, with a small
 // angular lag under load. The pilot's view is rigidly attached.
 let lean=!impact&&!welcome&&!replay&&tracking()&&(goal().kind==='drop'||goal().kind==='fire'&&run.tank>=.3)&&hypot(pos[0]-targetOf()[0],pos[2]-targetOf()[2])<1500;
 dropCam=mix(dropCam,lean?1:0,paused?1:.045);$('aim').style.opacity=1-dropCam;
-let mount=compose(compose(m,basis(-swing*.085,-pull*.065,-spin*.092)),basis(look,tiltOffset,0));
+let mount=compose(compose(impact||welcome||apollo?.n===2?m:basis(yaw,pitch*.82,bank*.2),basis(-swing*.085,-pull*.065,-spin*.092)),basis(look,tiltOffset,0));
 let v=seat?compose(m,basis(clamp(look,-2.05,2.05),clamp(tiltOffset-.159,-1.02,.87),0)):compose(mount,basis(0,-.13-.3*dropCam,0));
 let eye=seat?add(pos,transform(m,[0,.855,.56])):add(pos,transform(mount,[0,back*(.31+.42*dropCam),-back*(1-.1*dropCam)]));
 if(warp>0&&!impact)eye=add(add(eye,v.slice(0,3),warp*.16*sin(clock*47)*sin(clock*13)),v.slice(3,6),warp*.14*sin(clock*53+1)*sin(clock*17));
@@ -3884,7 +3854,7 @@ if(warp>.01&&!replay){spaceView(eye,v,lens,w/h,clock);streaks(pos,body,eye,clock
 if(impact)effects(age,v,eye);if(seat)drawCabin(m);
 if(!showHUD)return;
 let agl=y-ground(x,z),climb=vel?vel[1]:0,[fuelLeft,hullLeft]=state();
-reactHUD(agl,climb,impact||landing?'':!fuelLeft?'Out of fuel. Glide to an airfield':abs(alpha)>.29?'Stall. Lower the nose':velocity<airframe().speed*.46?'Too slow. Add power':agl<45?'Too low. Pull up':'');
+reactHUD(agl,climb,impact||landing?'':!fuelLeft?'Out of fuel. Glide to an airfield':velocity<airframe().speed*.46?'Too slow. Add power':agl<45?'Too low. Pull up':'');
 let angle=yaw*32/T,mark=floor(angle),tape=$('tape');
 if(mark!==compassMark){
  compassMark=mark;
@@ -4277,7 +4247,7 @@ if(logbook.controls){
  $('sens').value=clamp(logbook.controls.sensitivity||100,55,175);
  if(logbook.controls.muted)$('sound').onclick()
 }
-$('assist').checked=turnAssist;$('assist').onchange=()=>{turnAssist=$('assist').checked;saveCareer()};$('mouse').onchange=$('sens').onchange=saveCareer;
+$('mouse').onchange=$('sens').onchange=saveCareer;
 $('smoke').checked=smoke;cancelRun();initHangar();startScreen();globalThis.addEventListener?.("pagehide",saveCareer);
 // Low power mode draws at most 30 frames a second.
 let lastDraw=0;
