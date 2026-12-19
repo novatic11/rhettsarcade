@@ -213,7 +213,7 @@ select{font:600 15px var(--din);color:var(--ink);background:#fff;border:1px soli
 <div id="pad"><div id="stick"></div></div><div id="touch"><button id="go">Power</button><button id="slow">Brake</button></div>
 <div id="menu" hidden><section><div class="top"><h1>Flight paused</h1><span id="stats"></span></div><div class="pauseGrid"><div class="flightActions"><button id="resume">Resume flight <kbd>P</kbd></button><button id="selectRoute">Flight board <kbd>M</kbd></button><button id="openAtlas">World map <kbd>N</kbd></button><button id="garage2">Aircraft hangar <kbd>G</kbd></button><button id="watch">Instant replay <kbd>F</kbd></button><button id="retry">Restart mission <kbd>B</kbd></button><button id="cam">Camera: Chase</button><button id="reset">Recover to airfield <kbd>R</kbd></button><button id="replayLesson">Play tutorial</button><button id="mainMenu">Save and return to title</button></div>
 <div class="settings"><h2>Settings</h2><p title="Adds lift in gentle turns to reduce altitude loss">Turn assist <input id="assist" type="checkbox" checked></p><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p><p>Wingtip smoke <input id="smoke" type="checkbox"></p><p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day and night cycle <input id="cycle" type="checkbox" checked></p><p title="Lower resolution, shorter view distance, no trees or jet exhaust, 30 fps cap">Low power mode <input id="lowPower" type="checkbox"></p></div>
-<div class="keys"><h2>Controls</h2><p>Steer<kbd>Mouse or WASD</kbd></p><p>Throttle<kbd>Wheel or Q E</kbd></p><p>Full power, brake<kbd>Shift, Space</kbd></p><p>Rudder<kbd>Z X</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera, cockpit<kbd>C V</kbd></p><p>Mission action<kbd>J</kbd></p><p>Smoke, hide HUD<kbd>T H</kbd></p><p>Skip time ahead<kbd>L</kbd></p><small>Push the mouse to a screen edge for a full-rate roll or loop. Bring it back to the centre to stop.</small></div></div></section></div></div>
+<div class="keys"><h2>Controls</h2><p>Steer<kbd>Mouse or WASD</kbd></p><p>Throttle<kbd>Wheel or Q E</kbd></p><p>Full power, brake<kbd>Shift, Space</kbd></p><p>Rudder<kbd>Z X</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera, cockpit<kbd>C V</kbd></p><p>Mission action<kbd>J</kbd></p><p>Smoke, hide HUD<kbd>T H</kbd></p><p>Skip time ahead<kbd>L</kbd></p><small>Push the mouse to a screen edge for the steepest turn or a loop. Bring it back to the centre to stop.</small></div></div></section></div></div>
 <div id="atlas" hidden><canvas id="atlasCanvas"></canvas><div class="atlasBar"><div><b>World map</b><small id="atlasInfo"></small></div><span class="atlasTip">Drag to move, scroll to zoom. Click an airfield to fly there, or a pin to see its mission</span><button id="atlasClose">Close map</button></div></div>
 <div id="fleet" hidden><aside><h2>Hangar</h2><small id="hangarCash"></small><div id="roster"></div></aside>
 <div id="showroom"><div id="rotatePreview"></div><div id="planeInfo"><small id="category"></small><h2 id="planeTitle"></h2><div id="details"></div></div><div id="sheetSpecs"></div>
@@ -1927,7 +1927,7 @@ function buildMissions(){
  const race=(name,pay,brief,pts,k,say,r)=>{let legs=course(pts,r);legs[0].say=['Dash',say];add(name,pay,'Dash',brief,legs,{rival:k})};
  race('Round the island',900,'One lap around Crown Island, just above the water. Dash knows this one by heart.',[-1.2,-.75,-.32,.3,.65,1.2,1.75,2.5,2.9,3.5,3.95,4.45].map(a=>onBay(a,1610,[-.06,.92,2.22,3.2].some(b=>abs(a-b)<.3)?95:70)),1.04,'One lap of the island. Try to keep me in sight.',72);
  race('Canyon run',1200,'Down the Painted Canyon and under all three rock arches.',[[7050,300,canyonZ(7050),95],canyon(7400,215,78),A(0),canyon(8250,110),canyon(8700,105),A(1),canyon(9500,110),canyon(9950,120),A(2),[10900,210,canyonZ(10900)]],1.03,'Canyon walls do not move over for anybody. See you at the far end.',62);
- race('Arch rivals',1300,'Weave through the four sea arches and around the lighthouse.',[A(0+3),A(1+3),A(2+3),A(3+3),[4700,90,-8700],[5900,110,-7600],[6050,150,-6000],[5100,170,-5300],[3900,120,-5750]],1.04,'Four arches, one lighthouse. I have done it upside down.',66);
+ race('Arch rivals',1300,'Weave through the four sea arches and around the lighthouse.',[A(0+3),A(1+3),A(2+3),A(3+3),[4700,90,-8700],[5900,110,-7600],[6050,150,-6000],[5100,170,-5300],[3900,120,-5750]],1.04,'Four arches, one lighthouse. I have done it with my eyes shut.',66);
  race('Gorge run',1400,'Follow the river north, deep into the mountains.',[4700,5400,6050,6650,7250,7900,8600,9300].map((z,k)=>river(z,95+k*9)),1.05,'The river bends more than you think. Do not blink.',64);
  race('Crater dash',1600,'Climb the side of Mount Cinder, dive into the smoking crater and race back to the sea.',[[-6500,260,-6500],[-7200,480,-7000],[-8000,760,-7500],[-8700,860,-8060],[CONE[0]-60,700,CONE[1]-130],[-9500,860,-8750],[-10250,560,-9350],[-10900,260,-9900],[-11300,120,-10900]],1.03,'It only smokes a little. Last one out of the crater buys dinner.',95);
  race('Meridian Grand Prix',2200,'The big one: the harbour, two bridges, the stadium and a sprint through downtown.',[[-900,120,-3400],onBay(-1.25,1700,70),onBay(-.06,1620,62,1),onBay(.5,1620,50),[1900,130,1300],[2700,160,1050],[sx,135,sz],[3150,140,-500],[2500,150,-1400],[1300,210,-2400],[0,260,-2700],[-1400,170,-2150],onBay(3.2,1620,62),onBay(2.75,1620,70),onBay(2.22,1620,62),onBay(1.6,1620,80)],1.06,'This is the one they put on posters. Good luck. You will need it.',74);
@@ -1939,7 +1939,7 @@ function buildMissions(){
  add('Mountain medicine',1300,'Rosa','The pass is snowed in. Drop two crates of medicine on Summit Village.',[drop('Summit Village',over(-3650,10900,0),{need:2,r:75,say:['Rosa','The village needs medicine and the road is buried. Two crates, right in the middle.']})],{});
  add('Inferno',2000,'Ines','Five fires, one aircraft and not much time. Use the lake.',[fires([over(-6500,3350,0),over(-6850,5050,0),over(-7250,2700,0),over(-8300,2650,0),over(-9900,5200,0)],{time:330,say:['Ines','It is jumping from field to field. Use the lake and do not stop for anything.']})]);
  // 4. Air shows
- add('Crowd pleaser',900,'Miro','A full stadium and 75 seconds. Roll, loop and fly low to score 500 points.',[{...show('Stadium show',[sx,250,sz],500,75),say:['Miro','They paid to see tricks! Rolls, loops, upside down, low passes. Mix them up for more.']}]);
+ add('Crowd pleaser',900,'Miro','A full stadium and 75 seconds. Loop, turn steeply and fly low to score 500 points.',[{...show('Stadium show',[sx,250,sz],500,75),say:['Miro','They paid to see tricks! Loops, steep turns, quick switchbacks, low passes. Mix them up for more.']}]);
  add('Wing to wing',1000,'Miro','Hold your place beside the lead plane for 15 seconds. Steady hands.',[{...wing('Lead plane','Miro',[bayLine,320],15),say:['Miro','Slide into the ring beside me and stay there. Little movements.']}]);
  add('Pop quiz',1100,'Miro','Twelve balloons over the farmland before the music stops.',[pop(scatter(-6900,2600,12,850,80,4),{time:175,say:['Miro','Twelve balloons, one song. Go!']})]);
  add('Low and loud',1300,'Miro','Open the harbour show: go under a bridge, then score 700 points over the water.',[{...under(2),say:['Miro','Big entrance, please. Under the Capitol Bridge, then give them everything.']},show('Harbour show',onBay(2.35,1620,200),700,85)]);
@@ -2069,7 +2069,7 @@ function lineUp(line,up){
  return path3(line.map(([x,z])=>{let h=0;for(let a=0;a<8;a++)for(let r of [0,250,600])h=max(h,height(x+cos(a*T/8)*r,z+sin(a*T/8)*r));return [x,max(up,h+150),z]}),true)
 }
 function enterLeg(){
- let g=jobs[run.i].legs[run.k],s=run.s={t:0,fill:0,items:[],seen:new Set(),hits:0,points:0,combo:1,last:'',lastAt:-9,roll:0,loop:0,inv:0,knife:0,low:0,ping:0};
+ let g=jobs[run.i].legs[run.k],s=run.s={t:0,fill:0,items:[],seen:new Set(),hits:0,points:0,combo:1,last:'',lastAt:-9,side:0,sideAt:-9,loop:0,steep:0,low:0,ping:0};
  if(g.list&&g.kind!=='under')s.items=g.list.map(p=>({p:p.slice(),hp:1,done:false}));
  if(g.kind==='fire')run.tank=max(run.tank,run.k?0:1);
  if(g.kind==='tail'&&g.who!=='train'||g.kind==='form'){
@@ -2173,7 +2173,7 @@ function how(g){
  case 'fire':return run.tank<.3?'Tank empty. Skim the water below 20 m':left+' burning. Drop water with J';
  case 'seek':return 'No marker. Turn until the signal gets stronger';
  case 'reach':return g.low?'Stay below '+g.low+' m above the ground':g.hi?'Get below '+g.hi+' m':g.lo?'Climb above '+g.lo+' m':'Fly through the marker';
- case 'show':return s.next||'Roll, loop, fly inverted or go low';
+ case 'show':return s.next||'Loop, turn steeply, swap sides or go low';
  case 'tail':return s.note||'Stay 80 to 380 m behind';
  case 'form':return s.note||'Hold your place in the ring'
  }
@@ -2251,10 +2251,10 @@ function checkTask(dt){
  case 'show':{
   if(s.t>g.time)return failRun('Time is up with '+s.points+' of '+g.need+' points. Mix different tricks to build your multiplier.');
   if(flat>2600){s.next='Come back to the crowd';break}s.next='';
-  s.roll=Math.sign(spin)===Math.sign(s.roll)||abs(spin)<.2?s.roll+spin*dt:spin*dt;if(abs(spin)<.25)s.roll*=1-dt;if(abs(s.roll)>T*.94){trick('Barrel roll',100);s.roll=0}
+  let upright=body[4]>0,side=Math.sign(bank);
+  if(upright&&abs(bank)>.85){if(s.side&&side!==s.side&&clock-s.sideAt<3)trick('Switchback',100);s.side=side;s.sideAt=clock}
   s.loop=pull>.12?s.loop+pull*dt:max(0,s.loop-dt*1.2);if(s.loop>T*.93){trick('Loop',260);s.loop=0}
-  s.inv=body[4]<-.75?s.inv+dt:0;if(s.inv>1.4){trick('Upside down',110);s.inv=-1}
-  s.knife=abs(abs(bank)-PI/2)<.38?s.knife+dt:0;if(s.knife>1.2){trick('Knife edge',110);s.knife=-1}
+  s.steep=upright&&abs(bank)>1?s.steep+dt:0;if(s.steep>1.8){trick('Steep turn',110);s.steep=-99}
   s.low=agl<45&&velocity>cruise()*.7?s.low+dt:0;if(s.low>1.3){trick('Low pass',130);s.low=-1.5}
   if(run&&s.points>=g.need)nextLeg();break}
  }
@@ -2756,6 +2756,15 @@ function checkSpans(was){
  if(y>31||y<1)return;
  for(let k=0;k<spans.length;k++){let b=spans[k];if(seenSpans.has(k)||side(b)>135)continue;let a=across(b,was),c=across(b,pos);if(a*c<=0&&a!==c&&abs(a)<40){candidate={k,way:Math.sign(c-a)};break}}
 }
+// Wings stop at a steep bank, so a plane never rolls over. Loops still work: past the top
+// the nose, not a roll, has turned the plane over, and it rights itself once the stick relaxes.
+const LEAN=1.2,OVER=.34;
+function leanStick(dx,dy,F){
+ if(hypot(F[0],F[2])<OVER)return 0;
+ let tilt=abs(bank);
+ if(tilt<=LEAN+.02)return dx*bank>0?dx*smooth(clamp((LEAN-tilt)/.3)):dx;
+ return abs(dy)<.35?-Math.sign(bank):0
+}
 function fly(dt,dx,dy){
  const R=body.slice(0,3),U=body.slice(3,6),F=body.slice(6);
  const V=hypot(...vel),air=unit(vel),rho=Math.exp(-pos[1]/9200);
@@ -2787,7 +2796,7 @@ function fly(dt,dx,dy){
  elevator=mix(elevator,dy,1-Math.exp(-dt*14));
  let target=clamp(trim-settle*clamp(vel[1]*.00042,-.002,.002)+elevator*min(1.17,scale)*(elevator>0?.316:.234),-61/(5.35*max(q,1)),105/(5.35*max(q,1)));
  // Damping increases as controls return to center, preserving full-rate rolls at the edges.
- rollInput=mix(rollInput,dx,1-Math.exp(-dt*26));
+ rollInput=mix(rollInput,leanStick(dx,dy,F),1-Math.exp(-dt*26));
  rudder=mix(rudder,(keys.KeyX||0)-(keys.KeyZ||0),1-Math.exp(-dt*9));
  let pitchMoment=authority*83*(target-clamp(alpha,-1,1))-4.92*damping*pull;
  let rollMoment=authority*(30.2*plane.roll+.65)*rollInput-(10.2*damping+4.15*(1-abs(rollInput)))*spin;
@@ -2799,6 +2808,10 @@ function fly(dt,dx,dy){
  let moved=compose(body,basis(swing*dt,pull*dt,spin*dt));
  let f=unit(moved.slice(6)),r=unit(cross(moved.slice(3,6),f));
  body=[...r,...cross(f,r),...f];
+ let lean=Math.atan2(-r[1],body[4]);
+ if(abs(bank)<=LEAN+.001&&abs(lean)>LEAN&&abs(lean)<LEAN+.5&&hypot(f[0],f[2])>OVER){
+  let side=Math.sign(lean);body=compose(body,basis(0,0,side*LEAN-lean));r=body.slice(0,3);if(spin*side>0)spin=0
+ }
  let previous=vel;
  vel=add(vel,force,dt);
  let travel=add(previous,vel).map(x=>x*.5*dt);
@@ -3048,7 +3061,7 @@ if(!orbit){look*=Math.exp(-dt*6);tiltOffset*=Math.exp(-dt*6)}
 clock+=dt;wt+=dt;advanceDay(dt);let k=keys,dx=clamp(mx+jx+!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft),-1,1),dy=clamp(my+jy+!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown),-1,1);
 throttle=clamp(throttle+dt*.46*((k.KeyE||0)-(k.KeyQ||0)));
 power=mix(power,k.Space?0:(k.ShiftLeft||k.ShiftRight)?1:throttle,1-Math.exp(-dt*2.85));
-if(apollo?.n===2){if(slot===APOLLO&&!run){ascend(dt,dx);return}apollo=null;warp=0}
+if(apollo?.n===2){if(slot===APOLLO&&!run){ascend(dt);return}apollo=null;warp=0}
 let before=pos;careerStep(dt);teach(dt);apolloStep(dt);if(!landing&&!panelMode){fly(dt,dx,dy);checkSpans(before)}else clearSpans()
 }
 
@@ -3071,9 +3084,9 @@ function apolloStep(dt){
  }
 }
 // Out of normal physics: hold the nose up and keep doubling the speed.
-function ascend(dt,dx){
+function ascend(dt){
  let a=apollo,f=unit(mixV(body.slice(6),[0,1,0],1-Math.exp(-dt*1.9))),r=unit(cross(body.slice(3,6),f));
- a.t+=dt;spin=mix(spin,dx*1.1,1-Math.exp(-dt*4));pull=swing=0;
+ a.t+=dt;spin=mix(spin,0,1-Math.exp(-dt*4));pull=swing=0;
  body=compose([...r,...cross(f,r),...f],basis(0,0,spin*dt));
  velocity=min(11200,velocity*Math.exp(dt*.4*smooth(clamp(a.t/1.6))));
  vel=f.map(v=>v*velocity);pos=add(pos,vel,dt);dist+=velocity*dt;
@@ -3353,9 +3366,9 @@ function scene(t){
   s.eye=transform(m,[sin(a)*r,mix(3.4,1.9,smoother(u)),cos(a)*r]);s.v=aimAt(s.eye,transform(m,[0,.3,mix(.8,-1,smoother(u))]),.1*sin(u*PI));
   s.earth=transform(m,[-.2,-.36,-1]).map(v=>v*(1.04+8.5*u**2.1));s.streak=.75*(1-ease(u,.75,1)*.4);s.zoom=mix(1.25,1.55,smoother(u))
  }else if(t<SHOT[2]){
-  // The crossing: chase view, one slow barrel roll, the Moon rushing up.
+  // The crossing: chase view, wings level, the Moon rushing up.
   let u=(t-SHOT[1])/(SHOT[2]-SHOT[1]),m=basis(2.75,0,0);
-  s.m=compose(m,basis(.05*sin(t*.8),.03*sin(t*1.1),T*ease(u,.2,.78)));
+  s.m=compose(m,basis(.05*sin(t*.8),.03*sin(t*1.1),.14*sin(u*PI*2)));
   s.eye=transform(m,[mix(-8,7,smoother(u)),mix(2.2,4.6,smoother(u)),mix(-25,-19,smoother(u))]);s.v=aimAt(s.eye,transform(m,[mix(2,-1.5,smoother(u)),1.7,30]),.16*sin((u-.5)*PI));
   let d=Math.exp(mix(Math.log(42),Math.log(2.5),mix(u,u*u,.75)));
   s.moon=transform(m,unit([.1,.17,1]).map(v=>v*d));s.streak=1;s.zoom=mix(1.15,1.4,smoother(u))
