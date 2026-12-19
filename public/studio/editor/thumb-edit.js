@@ -10,7 +10,12 @@ import {loadFonts} from '../engine/fonts.js';
 
 const FX=[['none','None'],['rays','Sun rays'],['sparkle','Sparkles'],['dots','Dots'],['speed','Speed lines'],['vignette','Dark edges']],SHAPES=[['box','Box'],['circle','Circle'],['burst','Burst'],['ribbon','Ribbon']];
 /** The thumbnail lives beside the project, so it has its own small undo list. */
-export function currentThumb(ed){return ed.thumb||(ed.thumb=ed.project.thumb?.layers?.length||ed.project.thumb?.bg?cleanThumb(ed.project.thumb):cleanThumb(autoThumb(ed.def,ed.store.name,ed.assets)));}
+export function currentThumb(ed){
+ if(!ed.thumb&&(ed.project.thumb?.layers?.length||ed.project.thumb?.bg)){ed.thumb=cleanThumb(ed.project.thumb);ed.thumbOwn=true;}
+ const d=ed.def,key=[d.theme,d.style,ed.store.name,d.settings.hero?.a].join();
+ if(!ed.thumb||!ed.thumbOwn&&ed.thumbKey!==key){ed.thumb=cleanThumb(autoThumb(d,ed.store.name,ed.assets));ed.thumbKey=key;}
+ return ed.thumb;
+}
 export const thumbCanvas=(ed,w=W,t=currentThumb(ed))=>{const c=h('canvas.th-pic',{width:w,height:Math.round(w*H/W)}),paint=()=>{const x=c.getContext('2d');x.setTransform(w/W,0,0,w/W,0,0);drawThumb(x,ed.assets,t);};paint();c.repaint=paint;Promise.all([ed.assets.ensure(thumbAssets(t)),loadFonts(thumbFonts(t))]).then(paint);return c;};
 class ThumbStage extends Stage{
  constructor(c,ed,st){super(c,{minZoom:.3,maxZoom:5});this.ed=ed;this.st=st;this.minSize=8;}
@@ -26,7 +31,7 @@ class ThumbStage extends Stage{
 export function thumbView(ed){
  const canvas=h('canvas.ui-canvas',{tabIndex:0,'aria-label':'Thumbnail canvas'}),side=h('aside.ui-side'),minis=h('div.tm-minis');let stage,past=ed.thumbPast||(ed.thumbPast=[]),future=[],was=JSON.stringify(currentThumb(ed)),timer=0;
  const paintMini=()=>{fill(minis,h('span','How it looks in Community'),[210,120].map(w=>thumbCanvas(ed,w)));},redraw=()=>{stage.redraw();for(const c of minis.querySelectorAll('canvas'))c.repaint();};
- const st={commit(quiet){const now=JSON.stringify(currentThumb(ed));if(now===was)return;past.push(was);if(past.length>60)past.shift();future=[];was=now;ed.thumbDirty=true;clearTimeout(timer);timer=setTimeout(()=>ed.store.save({thumb:currentThumb(ed)}).then(ok=>{if(ok)ed.thumbDirty=false;}),2500);redraw();if(!quiet)st.side();},side:()=>paintSide()};
+ const st={commit(quiet){const now=JSON.stringify(currentThumb(ed));if(now===was)return;past.push(was);if(past.length>60)past.shift();future=[];was=now;ed.thumbOwn=true;ed.thumbDirty=true;clearTimeout(timer);timer=setTimeout(()=>ed.store.save({thumb:currentThumb(ed)}).then(ok=>{if(ok)ed.thumbDirty=false;}),2500);redraw();if(!quiet)st.side();},side:()=>paintSide()};
  let soft=0;const touch=()=>{redraw();clearTimeout(soft);soft=setTimeout(()=>st.commit(true),250);};
  const L=()=>currentThumb(ed).layers,set=(t,keep)=>{ed.thumb=cleanThumb(t);paintMini();if(!keep)stage.select([]);Promise.all([ed.assets.ensure(thumbAssets(t)),loadFonts(thumbFonts(t))]).then(()=>!stage.dead&&redraw());};
  const add=l=>{if(L().length>=THUMB.layers)return toast('A thumbnail can hold '+THUMB.layers+' pieces.','bad');if(l.k==='shot')L().unshift(l);else L().push(l);ed.assets.ensure(thumbAssets(currentThumb(ed))).then(redraw);stage.select(l.k==='shot'?[]:[L().length-1]);st.commit();};

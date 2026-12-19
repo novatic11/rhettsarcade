@@ -57,5 +57,5 @@ export function screenPreset(kind,type,def,name=''){
  if(type==='lose'){head(def.template==='runner'?'Crashed!':'Game over',-84);it.push(I(uid+'score','text','mc',X,-34,320,30,{...t,s:def.template==='runner'?'{distance} metres   Best {bestdistance}':'Score {score}   Best {best}',size:18,align:'center'}));btn('retry',22,'Try again','retry');btn('home',74,'Title screen','title');}
  if(type==='pause'){head('Paused',-104,38);btn('resume',-46,'Continue','resume');btn('retry',6,'Restart','retry');btn('mute',58,'Sound on or off','mute',{size:15});btn('home',110,'Title screen','title',{size:16});}
  if(type==='menu'){head(name||'Menu',-100,36);btn('back',70,'Back','resume');}
- const shop=def.shops?.[0];if(shop&&def.template!=='tycoon'&&['title','lose','pause'].includes(type))it.push(I(uid+'shop','button','br',-18,-18,130,42,{...t,s:'Shop',act:'shop',to:shop.id,skin:L.button,c2:'#1fa872',size:17,a:'ic-bag'}));
+ const shop=def.shops?.[0];if(shop&&def.template!=='tycoon'&&['title','lose','pause'].includes(type))it.push(I(uid+'shop','button','br',16,16,130,42,{...t,s:'Shop',act:'shop',to:shop.id,skin:L.button,c2:'#1fa872',size:17,a:'ic-bag'}));
  return {p:{kind:type,music:'',...p},items:it};}

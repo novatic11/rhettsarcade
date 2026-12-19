@@ -16,7 +16,7 @@ export function word(ed,p,v){
 export function sentence(ed,map,q){const x=map.get(q.k);return x?x.say.split(/(\{\w+\})/).map(s=>{const m=/^\{(\w+)\}$/.exec(s);if(!m)return s;const p=x.props.find(z=>z.k===m[1]);return p?h('b',word(ed,p,q.p[p.k])):'';}):'?';}
 
 /** Ready-made rules, filtered to ones that fit the template and the things already in the game. */
-const obj=(ed,...t)=>ed.def.scenes.flatMap(s=>s.objects).find(o=>t.includes(o.t));
+const obj=(ed,...t)=>[ed.scene,...ed.def.scenes].flatMap(s=>s.objects).find(o=>t.includes(o.t));
 const RECIPES=[
  ['Reward for beating enemies','prbt',()=>({when:['defeat'],do:[['var',{v:'score',n:50}],['float',{s:'+50',b:'player'}]]})],
  ['Every 10th coin is special','prz',()=>({when:['collect',{b:'t:coin'}],if:[['cmp',{v:'coins',op:'>=',n:10}],['first']],do:[['say',{s:'Ten coins! Here is a bonus.'}],['money',{n:5}],['fx',{fx:'confetti'}]]})],
