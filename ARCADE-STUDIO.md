@@ -4,7 +4,7 @@ Arcade Studio adds two tabs to the arcade: **Create** (make 2D games without cod
 
 ## Who can see it
 
-It is closed to everyone except the `novatic11` profile. The server decides this for every request, so the hidden tabs are only a convenience. To release it, open the Admin tab, find **Arcade Studio**, choose **Open to everyone** and type `RELEASE`. **Close it again** reverses that and deletes nothing. The setting is the `release` row of `studio_settings`.
+It is open to everyone. Making, publishing and commenting need a signed-in profile. The server decides access on every request. To close it, open the Admin tab, find **Arcade Studio** and choose **Close it again**: only `novatic11` can then see it, and nothing is deleted. **Open to everyone** (type `RELEASE`) opens it again. The setting is the `release` row of `studio_settings`.
 
 ## Where things are
 

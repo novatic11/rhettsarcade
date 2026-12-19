@@ -1,5 +1,19 @@
 [
   {
+    "id": "arcade-studio",
+    "gameId": null,
+    "date": "2026-12-19T19:10:55.636Z",
+    "title": "Arcade Studio",
+    "summary": "Make your own 2D games without writing any code, and play the ones other players make.",
+    "changes": [
+      "Create has six kinds of game to start from: Platformer, Endless Runner, Bullet Hell, Tower Defense, Tycoon and Puzzle.",
+      "Paint levels, place characters, set up shops and rules, and test your game as you go. There are over 900 pictures, plus music and sounds.",
+      "Publish when you’re ready, and roll back to an older version any time.",
+      "Community games is where everyone’s games live. Like, favorite, comment on and remix them.",
+      "Community games don’t earn or spend arcade Tokens."
+    ]
+  },
+  {
     "id": "backrooms-for-science-2-0",
     "gameId": "backrooms-for-science",
     "date": "2026-12-17T03:27:46.794Z",

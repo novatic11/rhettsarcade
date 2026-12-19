@@ -1,7 +1,7 @@
 // The launcher's door to Arcade Studio. It stays tiny: the Create and Community pages are only fetched when opened.
 // Until Arcade Studio is released, the server says "open" to Rhett alone, so nobody else sees these tabs.
 import {account} from '../account.js';
-const links=()=>document.querySelectorAll('[data-hub-nav=create],[data-hub-nav=community]'),page=document.createElement('div');page.className='studio sx';
+const links=()=>document.querySelectorAll('[data-studio-nav]'),page=document.createElement('div');page.className='studio sx';
 let status={open:false},asked='',styles=null,asking=0;
 const css=()=>styles||(styles=Promise.all(['/studio/css/kit.css','/studio/css/hub.css','https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap'].map(href=>new Promise(ok=>{const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.onload=l.onerror=ok;document.head.append(l);}))));
 async function check(force){
