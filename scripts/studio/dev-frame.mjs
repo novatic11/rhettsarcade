@@ -1,0 +1,3 @@
+// Local preview only. Community games run in a sealed frame with no origin, and the dev server refuses
+// requests like that. This lets the frame fetch its own player script and artwork, and nothing else.
+export function studioFrame(){return {name:'studio-frame',apply:'serve',configureServer(server){server.middlewares.use((req,res,next)=>{const path=(req.url||'').split('?')[0];if((req.method==='GET'||req.method==='HEAD')&&(path==='/studio/player.js'||/^\/studio\/assets\/[\w.-]+\.webp$/.test(path))){delete req.headers['sec-fetch-site'];if(req.headers.origin==='null')delete req.headers.origin;}next();});}};}

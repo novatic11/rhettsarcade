@@ -5,6 +5,7 @@ import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { sites } from "./build/sites-vite-plugin";
 import { connectorPreview } from "./build/connector-preview-plugin.mjs";
 import { playtestAssets } from "./scripts/playtest-assets.mjs";
+import { studioFrame } from "./scripts/studio/dev-frame.mjs";
 
 // Self-hosted Cloudflare deployment (Workers Builds from GitHub).
 // The Worker name must match the Worker connected in the Cloudflare dashboard.
@@ -69,6 +70,7 @@ export default defineConfig(async ({ command }) => {
         : {}),
     },
     plugins: [
+      studioFrame(),
       playtestAssets(),
       vinext(),
       sites({ mockAuth: !managedLinux }),
