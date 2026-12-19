@@ -15,6 +15,7 @@ const by=(style,a)=>a[styleIndex(style)];
 class Maker{
  constructor({template,style,theme,size}){Object.assign(this,{template,style,theme,size,n:0});this.art=artFor(theme,style);this.T=THEME_ART[theme]||THEME_ART.arcade;this.coin=by(style,['px-coin','ct-coin','nx-coin']);
   this.def={format:FORMAT,v:VERSION,template,style,theme,settings:Object.fromEntries(SETTINGS[template].map(s=>[s.id,defaults(s.props)])),scenes:[],start:'',hud:{look:lookFor(theme,style),items:hudPreset('classic',template,style,theme)},screens:[],vars:[],rules:[],shops:[],roster:[],audio:{music:this.T.music,musicVol:.55,sfxVol:.8,sounds:{}},controls:{touch:TOUCH_STYLES[template][0][0],keys:{}},anims:[]};
+  if(this.def.settings.money)this.def.settings.money.icon=this.coin;
   if(this.def.settings.hero&&'a' in this.def.settings.hero)this.def.settings.hero.a=template==='bullet'?by(style,['px-fighter-blue','ct-ship-comet','nx-ship-dart']):this.art.hero;}
  set(group,o){Object.assign(this.def.settings[group],o);return this;}
  scene(name,p={},kind='level'){const s={id:(kind==='segment'?'p':'s')+(this.def.scenes.filter(q=>q.kind===kind).length+1),name,kind,p:{...defaults(kind==='segment'?LEVEL.segment:LEVEL[this.template]),...(kind==='segment'?{}:{bg:this.art.bg}),...p},tiles:{pal:[],runs:[]},objects:[]};this.def.scenes.push(s);if(!this.def.start&&kind==='level')this.def.start=s.id;this.cells=new Map();this.s=s;return s;}

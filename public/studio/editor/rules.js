@@ -17,10 +17,12 @@ export function sentence(ed,map,q){const x=map.get(q.k);return x?x.say.split(/(\
 
 /** Ready-made rules, filtered to ones that fit the template and the things already in the game. */
 const obj=(ed,...t)=>[ed.scene,...ed.def.scenes].flatMap(s=>s.objects).find(o=>t.includes(o.t));
+/** Only offer a ready-made rule when this kind of game has all of its parts. */
+const usable=(r,t)=>[[TRIGGER_MAP,[r.when]],[CONDITION_MAP,r.if],[ACTION_MAP,r.do]].every(([m,l])=>l.every(q=>{const T=m.get(q.k);return T&&allowedIn(T,t);}));
 const RECIPES=[
  ['Reward for beating enemies','prbt',()=>({when:['defeat'],do:[['var',{v:'score',n:50}],['float',{s:'+50',b:'player'}]]})],
  ['Every 10th coin is special','prz',()=>({when:['collect',{b:'t:coin'}],if:[['cmp',{v:'coins',op:'>=',n:10}],['first']],do:[['say',{s:'Ten coins! Here is a bonus.'}],['money',{n:5}],['fx',{fx:'confetti'}]]})],
- ['Open the way when all enemies are gone','pz',ed=>{const g=obj(ed,'door','gate');return g&&{when:['defeat'],if:[['count',{b:'t:enemy',op:'<',n:1}]],do:[['unlock',{b:'id:'+g.id}],['sound',{snd:'unlock'}]]};}],
+ ['Open the way when all enemies are gone','p',ed=>{const g=obj(ed,'door','gate');return g&&{when:['defeat'],if:[['count',{b:'t:enemy',op:'<',n:1}]],do:[['unlock',{b:'id:'+g.id}],['sound',{snd:'unlock'}]]};}],
  ['Boss gets angry at half health','pb',()=>({when:['bosshp',{n:50}],do:[['say',{s:'Now I am angry!'}],['stat',{b:'t:boss',stat:'spd',op:'mul',n:1.5}],['fx',{fx:'shake'}]]})],
  ['Surprise every 20 seconds','prb',()=>({when:['every',{n:20}],do:[['power',{kind:'star',secs:4}],['say',{s:'Star power!'}]]})],
  ['Win at a score','prbty',()=>({when:['reach',{v:'score',n:5000}],do:[['win']]})],
@@ -56,7 +58,7 @@ export function rulesView(ed,arg){
     h('section.rl-part',{data:{kind:'if'}},h('h3','If'),h('div',r.if.length>1&&chips([['all','All of these are true'],['any','Any of these is true']],r.any?'any':'all',v=>{r.any=v==='any';mark();},'How to combine'),r.if.map((c,n)=>block(r,'if',c,n)),r.if.length<LIMITS.conditions&&h('button.st-add',{onclick:()=>addStep(r,'if',LIMITS.conditions)},icon('plus',16),r.if.length?'Another condition':'Add a condition (optional)'))),
     h('section.rl-part',{data:{kind:'do'}},h('h3','Do'),h('div',r.do.map((a,n)=>block(r,'do',a,n)),r.do.length<LIMITS.actions&&h('button.st-add',{data:{tut:'add-action'},onclick:()=>addStep(r,'do',LIMITS.actions)},icon('plus',16),r.do.length?'And then…':'Add an action')))));};
  const shown=about?d.rules.filter(r=>{const s=JSON.stringify(r);return s.includes(about.id)||s.includes('"t:'+about.t+'"')||about.g&&s.includes('"g:'+about.g+'"');}):d.rules;
- const recipes=async()=>{const l=RECIPES.filter(r=>r[1].includes(ed.T.key)).map(([n,,f])=>[n,f(ed)]).filter(r=>r[1]);const r=await dialog({title:'Ready-made rules',wide:'mid',body:close=>h('div.rl-recipes',l.map(([n,x])=>{const b=build(n,x);return h('button',{onclick:()=>close(b)},h('b',n),h('p',h('em','When '),sentence(ed,TRIGGER_MAP,b.when),h('em',', '),b.do.map((a,i)=>[i?', then ':'',sentence(ed,ACTION_MAP,a)])));}))});if(r)addRule(r);};
+ const recipes=async()=>{const l=RECIPES.filter(r=>r[1].includes(ed.T.key)).map(([n,,f])=>[n,f(ed)]).filter(r=>r[1]&&usable(build(...r),ed.def.template));const r=await dialog({title:'Ready-made rules',wide:'mid',body:close=>h('div.rl-recipes',l.map(([n,x])=>{const b=build(n,x);return h('button',{onclick:()=>close(b)},h('b',n),h('p',h('em','When '),sentence(ed,TRIGGER_MAP,b.when),h('em',', '),b.do.map((a,i)=>[i?', then ':'',sentence(ed,ACTION_MAP,a)])));}))});if(r)addRule(r);};
  return bench(ed,about?'Rules about '+ed.nameOf(about):'Rules',about?'':'Every rule reads the same way: when something happens, if this is true, do that.',[about&&h('p.bn-note','Showing only the rules that use it.',h('button.st-btn.soft.small',{onclick:()=>{ed.arg=null;ed.paintBench();}},'Show every rule')),shown.length?h('div.rl-list',shown.map(r=>card(r,d.rules.indexOf(r)))):h('div.dr-empty',icon('rule',44),h('p',about?'No rules use this yet.':'No rules yet. Most games never need one, but they can do almost anything.')),h('div.vr-add',h('button.st-btn.go',{data:{tut:'add-rule'},onclick:()=>addRule(fresh())},icon('plus',18),'New rule'),h('button.st-btn',{data:{tut:'recipes'},onclick:recipes},icon('wand',18),'Start from a ready-made one'))]);
 }
 export {pic};

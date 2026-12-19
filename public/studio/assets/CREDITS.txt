@@ -1,0 +1,11 @@
+Arcade Studio art library
+
+Pixel and cartoon art: Kenney (https://kenney.nl), released under Creative Commons Zero (CC0 1.0).
+https://creativecommons.org/publicdomain/zero/1.0/
+Kenney does not require credit. It is given here with thanks.
+
+Some pieces are changed: recoloured, combined into new enemies, bosses and backgrounds, or given extra animation frames.
+
+Neon art, several backgrounds, all music and all sound effects were made for Rhett's Arcade. The music and sounds are generated in the browser.
+
+Interface lettering uses fonts from Google Fonts under their open licences.
