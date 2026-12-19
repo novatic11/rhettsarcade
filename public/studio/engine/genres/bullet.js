@@ -1,5 +1,5 @@
 import {TILE} from '../kit.js';
-import {drawBackground,drawText} from '../draw.js';
+import {drawBackground} from '../draw.js';
 import {Shots,runAttack,volley,bossBrain,shotArt,defaultPhases} from './shots.js';
 import {overlaps,collect,pull,tickPowers,givePower,has,scaled,hurtFoe,beatFoe,wakeBoss,drop,points,powerHud,bubble,dropAssets} from './common.js';
 // Bullet Hell: waves, formations, attack patterns and phased bosses in a vertical field or an open arena.

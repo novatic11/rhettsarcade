@@ -1,4 +1,5 @@
 // The level canvas: draws the level exactly as the game will, and handles painting, placing and paths.
+import {matchPieces} from '../engine/genres/puzzle.js';
 import {Stage,bounds} from './stage.js';
 import {TileMap,drawObject,drawText,drawBackground,drawPath,fontOf,TILE} from '../engine/draw.js';
 import {TYPES,defaults,newId,defaultArt} from '../engine/kit.js';

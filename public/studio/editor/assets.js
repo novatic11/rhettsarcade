@@ -1,5 +1,5 @@
 // The art library, sound picker and music picker.
-import {h,icon,btn,pic,fill,dialog,local} from './bits.js';
+import {h,icon,pic,fill,dialog,local} from './bits.js';
 import {STYLES,THEMES,TEMPLATES} from '../engine/kit.js';
 import {SOUNDS,TRACKS} from '../engine/sound-data.js';
 import {artFor} from '../engine/themes.js';

@@ -1,6 +1,6 @@
 // The inside of the sealed game frame. It has no access to the arcade page, accounts, cookies or storage.
 // The page outside sends one checked game definition in, and this frame can only send back saves and status notes.
-import {Game,coreAssets} from './runtime.js';
+import {Game} from './runtime.js';
 import {AssetStore} from './draw.js';
 import {StudioAudio} from './audio.js';
 import {cleanGame} from './validate.js';

@@ -13,7 +13,7 @@ export class Stage{
  constructor(canvas,{minZoom=.1,maxZoom=6,rotate=true}={}){
   this.canvas=canvas;this.ctx=canvas.getContext('2d');this.cam={x:0,y:0,z:1};this.sel=new Set();this.minZoom=minZoom;this.maxZoom=maxZoom;this.rotate=rotate;this.drag=null;this.hover=null;this.lines=[];this.space=false;this.dirty=true;this.pointers=new Map();
   const on=(t,f,o)=>canvas.addEventListener(t,f,o);
-  on('pointerdown',e=>this.down(e));on('pointermove',e=>this.move(e));on('pointerup',e=>this.up(e));on('pointercancel',e=>this.up(e,true));on('pointerleave',()=>{this.hover=null;this.ghost=null;this.redraw();});
+  const route=(k,cancel)=>e=>{if(e.pointerType==='touch')this.finger(k,e,cancel);else this[k](e,cancel);};on('pointerdown',route('down'));on('pointermove',route('move'));on('pointerup',route('up'));on('pointercancel',route('up',true));on('pointerleave',()=>{this.hover=null;this.ghost=null;this.redraw();});
   on('dblclick',e=>this.double?.(...this.at(e),e));on('contextmenu',e=>{e.preventDefault();if(this.drag)return;const [x,y]=this.at(e),b=this.hit(x,y);if(b&&!this.sel.has(b.id))this.select([b.id]);this.context?.(e,b);});
   on('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;if(e.ctrlKey||e.metaKey||!e.shiftKey&&Math.abs(e.deltaY)>=50&&!e.deltaX)this.zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),px,py);else{this.cam.x+=(e.shiftKey?e.deltaY||e.deltaX:e.deltaX)/this.cam.z;this.cam.y+=(e.shiftKey?0:e.deltaY)/this.cam.z;this.keep?.();this.redraw();}},{passive:false});
   this.watch=new ResizeObserver(()=>this.fit());this.watch.observe(canvas);
@@ -32,11 +32,19 @@ export class Stage{
  hit(x,y){const pad=3/this.cam.z,l=this.boxes();for(let i=l.length-1;i>=0;i--)if(!l[i].skip&&inside(l[i],x,y,pad))return l[i];return null;}
  target(){const p=this.picks().filter(b=>!b.lock);if(!p.length)return null;return p.length===1?{...p[0],one:true}:bounds(p);}
  handles(b){const z=this.cam.z,pad=6/z,w=b.w/2+pad,h=b.h/2+pad,list=HANDLES.map(([i,j],n)=>{const [x,y]=turn(i*w,j*h,b.r||0);return {n,i,j,x:b.x+x,y:b.y+y};}).filter(q=>b.one?(q.i&&q.j)||(q.i?h*z>15:w*z>15):q.i&&q.j);const spin=this.rotate&&(!b.one||!this.spin||this.spin(b.id));if(spin){const [x,y]=turn(0,-h-24/z,b.r||0);list.push({n:8,x:b.x+x,y:b.y+y,spin:true});}return list;}
- grab(x,y){const b=this.target();if(!b||this.locked?.())return null;const r=9/this.cam.z;return this.handles(b).find(q=>Math.hypot(q.x-x,q.y-y)<r)||null;}
+ grab(x,y){const b=this.target();if(!b||this.locked?.())return null;const r=(this.coarse?20:9)/this.cam.z;return this.handles(b).find(q=>Math.hypot(q.x-x,q.y-y)<r)||null;}
 
  // ---------- Pointer ----------
+ /** One finger works like the mouse. Two fingers move and zoom, so the first touch waits a moment before it does anything. */
+ finger(k,e,cancel){
+  const F=this.fingers||=new Map(),span=()=>{const [a,b]=[...F.values()],r=this.canvas.getBoundingClientRect();return {d:Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top};};
+  if(k==='down'){this.coarse=true;F.set(e.pointerId,e);try{this.canvas.setPointerCapture(e.pointerId);}catch{}if(F.size===1)this.waiting=e;else if(F.size===2&&!this.drag){this.waiting=null;this.pinch=span();}return;}
+  if(k==='move'){if(!F.has(e.pointerId))return;F.set(e.pointerId,e);if(this.pinch){if(F.size<2)return;const s=span(),p=this.pinch;this.cam.x-=(s.x-p.x)/this.cam.z;this.cam.y-=(s.y-p.y)/this.cam.z;this.zoomAt(s.d/p.d,s.x,s.y);this.pinch=s;return;}
+   if(this.waiting){const w=this.waiting;if(Math.hypot(e.clientX-w.clientX,e.clientY-w.clientY)<6)return;this.waiting=null;this.down(w);}this.move(e);return;}
+  F.delete(e.pointerId);if(this.pinch){if(!F.size)this.pinch=null;return;}if(this.waiting){const w=this.waiting;this.waiting=null;if(cancel)return;this.down(w);}this.up(e,cancel);
+ }
  down(e){
-  this.canvas.focus({preventScroll:true});const [x,y]=this.at(e);this.canvas.setPointerCapture(e.pointerId);
+  this.canvas.focus({preventScroll:true});const [x,y]=this.at(e);try{this.canvas.setPointerCapture(e.pointerId);}catch{}
   if(e.button===1||e.button===0&&(this.space||this.tool==='pan')){this.drag={k:'pan',sx:e.clientX,sy:e.clientY,cx:this.cam.x,cy:this.cam.y};this.cursor();return;}
   if(e.button!==0||this.drag)return;if(this.press?.(x,y,e))return;
   const g=this.grab(x,y);if(g){const b=this.target();this.drag={k:g.spin?'spin':'size',g,b,from:this.picks().filter(q=>!q.lock).map(q=>({...q})),x,y,a:Math.atan2(y-b.y,x-b.x)};return;}

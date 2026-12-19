@@ -1,5 +1,5 @@
 // Draws game thumbnails from their saved recipe (library art, words and captured sprite positions).
-import {drawText,drawBackground,wrapText,fontOf,roundRect} from './engine/draw.js';
+import {drawText,drawBackground,wrapText,fontOf} from './engine/draw.js';
 import {THUMB} from './engine/validate.js';
 export const W=THUMB.w,H=THUMB.h;
 export function thumbAssets(t){const s=new Set();if(t?.bg)s.add(t.bg);for(const l of t?.layers||[]){if(l.a)s.add(l.a);if(l.bg)s.add(l.bg);for(const q of l.s&&l.k==='shot'?l.s:[])s.add(q[0]);}return s;}

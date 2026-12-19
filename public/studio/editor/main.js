@@ -48,7 +48,7 @@ export class Editor{
   E.stage=h('div.ed-stage',E.canvas,E.tools,E.zoom,E.hint);E.bench=h('div.ed-bench',{hidden:true});E.strip=h('section.ed-strip',{'aria-label':'Levels'});
   E.body=h('div.ed-body',E.rail,E.drawer,h('main.ed-mid',E.stage,E.bench,E.strip),E.inspect);r.replaceChildren(E.top,E.body);
   this.world=new World(E.canvas,this);this.world.zoomed=()=>this.paintZoom();this.world.load(true);
-  this.paintTools();this.paintZoom();this.setMode('objects');this.paintStrip();this.paintStatus();this.paintHistory();this.checkSoon();
+  this.paintTools();this.paintZoom();this.setMode('objects',this.narrow());E.canvas.addEventListener('pointerdown',()=>{if(this.narrow())E.body.classList.add('drawer-shut');});this.paintStrip();this.paintStatus();this.paintHistory();this.checkSoon();
   E.canvas.addEventListener('dragover',e=>{if(!this.dragging)return;e.preventDefault();e.dataTransfer.dropEffect='copy';this.world.mouse=this.world.at(e);if(!this.world.stamp)this.world.stamp={...this.dragging};this.world.redraw();});
   E.canvas.addEventListener('dragleave',()=>{if(this.dragging){this.world.stamp=null;this.world.redraw();}});
   E.canvas.addEventListener('drop',e=>{if(!this.dragging)return;e.preventDefault();this.world.stamp=null;this.place(this.dragging,...this.world.at(e));this.dragging=null;E.canvas.focus();});
@@ -63,6 +63,8 @@ export class Editor{
   addEventListener('online',()=>{if(s.unsaved&&s.status!=='conflict'){s.fails=0;s.save();}});document.addEventListener('visibilitychange',()=>{if(document.hidden){this.flush();s.keepCopy();if(s.unsaved&&s.status!=='conflict')s.save();}});
  }
  refresh(){this.paintDrawer();this.paintBench();this.paintInspect();}
+ /** On small screens the side panel covers the level, so it gets out of the way by itself. */
+ narrow(){return matchMedia('(max-width:820px)').matches;}
  setMode(id,shut=false){this.mode=id;this.el.body.classList.toggle('drawer-shut',shut);for(const b of this.el.rail.children)b.setAttribute('aria-current',String(b.dataset.mode===id));this.el.drawer.dataset.mode=id;if(this.world&&id!=='world'&&this.world.brush()&&!this.world.stamp)this.setTool('select');if(this.view!=='stage')this.open('stage');this.paintDrawer();this.tutor?.poll();}
  paintDrawer(){const d=this.el.drawer,top=d.querySelector('.dr-scroll')?.scrollTop||0,was=d.dataset.was;fill(d,drawers[this.mode](this));d.dataset.was=this.mode;const s=d.querySelector('.dr-scroll');if(s&&was===this.mode)s.scrollTop=top;}
  /** Swap the middle between the level canvas and a bigger workspace such as rules or menus. */
@@ -82,7 +84,7 @@ export class Editor{
  setSnap(v){this.world.snap=v;this.world.grid=v;this.paintTools();this.world.redraw();toast(v?'Things snap to the grid. Hold Ctrl while dragging to ignore it.':'Snapping is off. Place things anywhere.');}
  paintZoom(){const w=this.world;if(!w)return;if(!this.el.zoom.children.length)fill(this.el.zoom,btn('zm','minus','',()=>w.zoomAt(1/1.25),{label:'Zoom out (-)',size:16}),h('button.zm-n',{title:'See the whole level (0)',onclick:()=>w.fitAll()}),btn('zm','plus','',()=>w.zoomAt(1.25),{label:'Zoom in (+)',size:16}));this.el.zoom.children[1].textContent=Math.round(w.cam.z*100)+'%';}
  hint(text,cancel){const e=this.el.hint;e.hidden=!text;if(text)fill(e,icon('target',18),h('span',text),cancel&&h('button.st-btn.soft',{onclick:cancel},'Cancel'));}
- stampChanged(){const s=this.world.stamp;this.hint(s&&!this.dragging?'Click in the level to place it. Hold Shift to place several.':'',()=>this.world.setStamp(null));this.paintDrawerMarks?.();}
+ stampChanged(){const s=this.world.stamp;if(s&&this.narrow())this.el.body.classList.add('drawer-shut');this.hint(s&&!this.dragging?'Click in the level to place it. Hold Shift to place several.':'',()=>this.world.setStamp(null));this.paintDrawerMarks?.();}
  /** Ask the creator to click something in the level. */
  pickObject(types){if(this.view!=='stage'){const v=this.view,a=this.arg;this.open('stage');return this.pickObject(types).then(x=>{this.open(v,a);return x;});}
   return new Promise(ok=>{const end=v=>{this.waitPick=null;this.hint('');ok(v);};this.waitPick=o=>{if(!o)return;if(types&&!types.includes(o.t)){toast('Pick '+types.map(t=>TYPES[t].name.toLowerCase()).join(' or ')+' this time.','bad');return;}end(o.t==='player'&&!types?'player':o.id);};this.hint('Click something in the level.',()=>end(null));this.cancelPick=()=>end(null);});}
