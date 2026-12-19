@@ -81,7 +81,7 @@ export class R3D{
  camera(eye,target,fov=1.1,roll=0,near=.12){const asp=this.resize();this.eye=eye;this.target=target;let up=[0,1,0];if(roll){const f=[target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]],l=Math.hypot(...f)||1,r=[-f[2]/l,0,f[0]/l];up=[r[0]*Math.sin(roll),Math.cos(roll),r[2]*Math.sin(roll)];}this.view=lookAt(eye,target,up);this.proj=perspective(asp<1?Math.min(1.75,fov*1.28):fov,asp,near,this.farPlane||1400);this.vp=mul4(this.proj,this.view);const m=this.vp;this.planes=[[3,0,1],[3,0,-1],[3,1,1],[3,1,-1]].map(([a,b,s])=>{const p=[m[a]+s*m[b],m[4+a]+s*m[4+b],m[8+a]+s*m[8+b],m[12+a]+s*m[12+b]],l=Math.hypot(p[0],p[1],p[2]);return p.map(v=>v/l);});}
  sees(x,y,z,r){for(const p of this.planes)if(p[0]*x+p[1]*y+p[2]*z+p[3]<-r)return false;return true;}
  /** World position to screen position, or null when it is behind the camera. */
- project(x,y,z){const m=this.vp,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=.01)return null;return [(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5,.5-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5,w];}
+ project(x,y,z){const m=this.vp;if(!m)return null;const w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=.01)return null;return [(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5,.5-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5,w];}
  /** A ray from the eye through a point on the screen (0 to 1). */
  ray(sx,sy){const i=this.inv=invert(this.vp),x=sx*2-1,y=1-sy*2,f=z=>{const w=i[3]*x+i[7]*y+i[11]*z+i[15];return [0,1,2].map(k=>(i[k]*x+i[4+k]*y+i[8+k]*z+i[12+k])/w);},a=f(-1),b=f(1),d=b.map((v,k)=>v-a[k]),l=Math.hypot(...d);return {o:a,d:d.map(v=>v/l)};}
  /** Sets where shadows are sharp. Call before adding anything. */

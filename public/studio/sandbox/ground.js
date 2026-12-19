@@ -1,7 +1,7 @@
 // Painted surfaces, and the small text codes that sculpted ground is saved as.
 export const CELL=10,STEP=5; // painted squares are 10 m, the height grid is 5 m
 /** code, name, colour, side colour, grip */
-export const GROUNDS=[['g','Grass','#79b84f'],['d','Dirt','#a5794f'],['s','Sand','#e6cf94'],['w','Snow','#f1f5f8'],['c','Pavement','#bdb9ae'],['r','Road','#4a4e58'],['t','Race track','#3f4148'],['f','Farm field','#8a6440'],['k','Rock','#8d8b87'],['l','Lava','#ff6a1a'],['m','Moon dust','#a9abb3'],['b','Tiles','#d9cbb0']];
+export const GROUNDS=[['g','Grass','#79b84f'],['d','Dirt','#a5794f'],['s','Sand','#d8bf84'],['w','Snow','#f1f5f8'],['c','Pavement','#a9a69d'],['r','Road','#4a4e58'],['t','Race track','#3f4148'],['f','Farm field','#8a6440'],['k','Rock','#8d8b87'],['l','Lava','#ff6a1a'],['m','Moon dust','#a9abb3'],['b','Tiles','#b8ab92']];
 export const GROUND=new Map(GROUNDS.map(g=>[g[0],g]));
 // ---------- Small text codes, so sculpted ground saves well ----------
 export function packRuns(a){let o='',i=0;while(i<a.length){let n=1;while(i+n<a.length&&a[i+n]===a[i])n++;o+=(o?',':'')+a[i]+(n>1?'*'+n:'');i+=n;}return o;}
