@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
 import {handleTrailers,youtubeId,validateTrailer,CHUNK} from '../lib/trailers.mjs';
+import {plan} from '../public/trailer-compress.js';
 function database(){const sql=new DatabaseSync(':memory:');return {sql,async exec(s){sql.exec(s)},prepare(s){const wrap=args=>({bind(...v){return wrap(v)},async first(){return sql.prepare(s).get(...args)||null},async all(){return {results:sql.prepare(s).all(...args)}},async run(){return sql.prepare(s).run(...args)}});return wrap([])},async batch(statements){sql.exec('BEGIN');try{for(const s of statements)await s.run();sql.exec('COMMIT')}catch(e){sql.exec('ROLLBACK');throw e}}};}
 const origin='https://arcade.example';
 test('admin publishes an uploaded clip and a YouTube trailer; anyone can stream with ranges',async t=>{
@@ -58,4 +59,18 @@ test('abandoned uploads are cleared',async t=>{
  const DB=database();t.after(()=>DB.sql.close());const env={DB,ADMIN_PASSWORD:'admin'},begin=()=>handleTrailers(new Request(origin+'/api/trailers/begin',{method:'POST',body:JSON.stringify({kind:'teaser',title:'x',size:50}),headers:{origin,'x-arcade-admin':'admin'}}),env);
  const {id}=await (await begin()).json();DB.sql.prepare('INSERT INTO arcade_trailer_chunks VALUES(?,0,?)').run(id,'AA==');DB.sql.prepare('UPDATE arcade_trailers SET created_at=1').run();
  await begin();assert.equal(DB.sql.prepare('SELECT COUNT(*) n FROM arcade_trailers').get().n,1);assert.equal(DB.sql.prepare('SELECT COUNT(*) n FROM arcade_trailer_chunks').get().n,0);
+});
+test('a database read that hangs or fails is tried again, so the video keeps playing',async t=>{
+ const DB=database();t.after(()=>DB.sql.close());const env={DB,ADMIN_PASSWORD:'admin'},size=CHUNK*5+9,bytes=new Uint8Array(size);for(let i=0;i<size;i++)bytes[i]=i*11%251;bytes.set([0,0,0,32,...[...'ftyp'].map(c=>c.charCodeAt(0))]);
+ const call=(a,init={})=>handleTrailers(new Request(origin+'/api/trailers/'+a,{...init,headers:{origin,'x-arcade-admin':'admin',...init.headers}}),env);
+ const {id}=await (await call('begin',{method:'POST',body:JSON.stringify({kind:'trailer',title:'x',size})})).json();
+ for(let i=0;i<6;i++)await call('chunk?id='+id+'&index='+i,{method:'POST',body:bytes.slice(i*CHUNK,(i+1)*CHUNK)});await call('finish?id='+id,{method:'POST'});
+ const real=DB.prepare.bind(DB),seen={};DB.prepare=s=>{const q=real(s);if(!s.startsWith('SELECT data'))return q;return {bind(v,i){const r=q.bind(v,i);return {first:()=>{seen[i]=(seen[i]||0)+1;if(seen[i]===1&&i===1)return new Promise(()=>{});if(seen[i]===1&&i===3)return Promise.reject(Error('busy'));return r.first();}};}};};
+ const at=Date.now();assert.deepEqual(new Uint8Array(await (await call('video?id='+id)).arrayBuffer()),bytes);assert.ok(Date.now()-at<4000);assert.equal(seen[1],2);assert.equal(seen[3],2);assert.equal(seen[0],1);
+});
+test('only heavy trailers are compressed',()=>{
+ const take=plan({width:1280,height:720,fps:60,size:28329017,duration:60});assert.deepEqual([take.width,take.height,take.fps],[1280,720,30]);assert.ok(take.video+take.audio<2_000_000);
+ assert.equal(plan({width:1280,height:720,fps:30,size:13_000_000,duration:60}),null);
+ const tall=plan({width:1080,height:1920,fps:30,size:60_000_000,duration:60});assert.deepEqual([tall.width,tall.height],[720,1280]);
+ assert.ok(plan({width:640,height:360,fps:60,size:9e6,duration:60}).video<=1_200_000);
 });

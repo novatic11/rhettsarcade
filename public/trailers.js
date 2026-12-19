@@ -85,7 +85,7 @@ dispatchEvent(new Event('arcade-trailers-ready'));
 // ---------- Admin tab publisher ----------
 const adminBox=make('section','trailer-admin');adminBox.id='trailer-publishing';adminBox.setAttribute('aria-labelledby','trailer-admin-title');
 const adminTitle=make('h2','','Trailers & Teasers');adminTitle.id='trailer-admin-title';
-adminBox.append(make('p','eyebrow','Lights, camera'),adminTitle,make('p','login-log-note','Add videos to the Trailers & Teasers tab. Upload an MP4 or WebM of any size, or paste a YouTube link.'));
+adminBox.append(make('p','eyebrow','Lights, camera'),adminTitle,make('p','login-log-note','Add videos to the Trailers & Teasers tab. Upload an MP4 or WebM of any size, or paste a YouTube link. Big videos are compressed automatically before they upload.'));
 const form=make('form','teaser-composer trailer-form');
 form.innerHTML=`<fieldset class="trailer-kind-pick"><legend>Type</legend><label><input type="radio" name="kind" value="trailer" checked> Trailer</label><label><input type="radio" name="kind" value="teaser"> Teaser</label></fieldset>
 <label>Title<input name="title" required maxlength="100" placeholder="Rock Bottom 2.0 launch trailer"></label>
@@ -134,13 +134,21 @@ form.onsubmit=e=>{
  for(const k of ['title','gameId','description'])fields[k]=els[k].value;
  if(poster)fields.poster=poster;
  const file=yt?null:els.video.files[0];if(file)fields.duration=String(duration);
- submit.disabled=true;progress.hidden=yt;progress.value=0;msg.textContent=yt?'Publishing…':'Uploading…';
- (yt?publishLink(fields,els.youtube.value.trim()):uploadFile(fields,file)).then(()=>{
-  form.reset();poster='';duration=0;customCover=false;showPreview('');form.querySelector('.trailer-file').hidden=false;form.querySelector('.trailer-yt').hidden=true;msg.textContent='Published! It’s now in the Trailers & Teasers tab.';loadAdmin();if(page.isConnected)load();
+ submit.disabled=true;progress.hidden=yt;progress.value=0;msg.textContent=yt?'Publishing…':'Getting the video ready…';let note='';
+ (yt?publishLink(fields,els.youtube.value.trim()):lighten(file).then(r=>{note=r.note;progress.value=0;return uploadFile(fields,r.file);})).then(()=>{
+  form.reset();poster='';duration=0;customCover=false;showPreview('');form.querySelector('.trailer-file').hidden=false;form.querySelector('.trailer-yt').hidden=true;msg.textContent='Published! It’s now in the Trailers & Teasers tab.'+note;loadAdmin();if(page.isConnected)load();
  }).catch(err=>{msg.textContent=err.message||'Could not publish. Please try again.';}).finally(()=>{submit.disabled=false;progress.hidden=true;});
 };
 const asJson=data=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 function publishLink(fields,link){const data=new FormData();for(const k in fields)data.set(k,fields[k]);data.set('youtube',link);return api('publish',{method:'POST',body:data});}
+// Makes a heavy video smaller first. If this browser can't, the original is uploaded instead.
+const mb=n=>(n/1048576).toFixed(1)+' MB';
+async function lighten(file){
+ try{
+  const {compressVideo}=await import('./trailer-compress.js'),r=await compressVideo(file,p=>{progress.value=p;msg.textContent='Compressing… '+Math.min(99,Math.floor(p*100))+'%. Keep this tab open.';});
+  return {file:r.file,note:r.why==='done'?' Compressed from '+mb(file.size)+' to '+mb(r.file.size)+'.':r.why==='unsupported'?' This browser couldn’t compress it, so the original was uploaded.':''};
+ }catch(e){console.warn('Trailer compression failed',e);return {file,note:' It couldn’t be compressed, so the original was uploaded.'};}
+}
 // Sends one part. XMLHttpRequest gives upload progress; it doesn't go through the admin fetch wrapper, so add the header here.
 function sendPart(id,index,blob,onprogress){return new Promise((ok,no)=>{
  const xhr=new XMLHttpRequest();xhr.open('POST','/api/trailers/chunk?id='+id+'&index='+index);xhr.setRequestHeader('X-Arcade-Admin',adminKey());xhr.setRequestHeader('Content-Type','application/octet-stream');xhr.responseType='json';
