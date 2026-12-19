@@ -6,6 +6,7 @@ const count=(ed,t)=>ed.def.scenes.reduce((n,s)=>n+s.objects.filter(o=>!t||o.t===
 /** `at` is what to highlight, `when` compares now with how things were when the step began, `on` waits for an event. */
 const S=(say,at,o)=>({say,at,...o});
 const grew=f=>({mark:f,when:(ed,m)=>f(ed)>m}),changed=f=>({mark:f,when:(ed,m)=>f(ed)!==m});
+const moved=f=>({mark:ed=>[ed.scene.id,ed.scene.objects.length,JSON.stringify(ed.scene.objects.map(f))],when:(ed,m)=>ed.scene.id===m[0]&&ed.scene.objects.length===m[1]&&JSON.stringify(ed.scene.objects.map(f))!==m[2]});
 const PLAY=(t='Press Playtest and try it out. Press Back to editing when you’re done.')=>S(t,'[data-tut=play],.pt-stop',{on:'stop'});
 const objects=S('Open Objects.','[data-tut=mode-objects]',{when:ed=>ed.mode==='objects'&&ed.view==='stage'}),gameplay=S('Open Gameplay. This is where the rules of your game live.','[data-tut=mode-gameplay]',{when:ed=>ed.mode==='gameplay'}),back=S('Press Done to go back to the level.','[data-tut=bench-done],.bn-acts .st-btn:last-child',{when:ed=>ed.view==='stage'});
 const fold=id=>'[data-tut=set-'+id+']';
@@ -14,8 +15,8 @@ export const TUTORIALS={
  basics:{name:'Make your first game',mins:5,tag:'Start here',steps:[
   S('Nice, your game is made and ready to change. Open Objects to see what you can add.','[data-tut=mode-objects]',{when:ed=>ed.mode==='objects',next:1}),
   S('Drag a coin into the level. Or click the coin, then click where it goes.','[data-tut=ob-coin],[data-tut=ob-gen],[data-tut=ob-plot],.ob-card',grew(ed=>count(ed))),
-  S('Now drag it somewhere else. The coloured frame shows what is selected.','.ed-canvas',changed(ed=>JSON.stringify(ed.world.chosen().map(o=>[o.x,o.y])))),
-  S('On the right are its options. Make it bigger with the Size slider, or change any setting you like.','.ed-inspect',changed(ed=>JSON.stringify(ed.world.chosen().map(o=>[o.w,o.a,o.c,o.p,o.fx])))),
+  S('Now drag it somewhere else. The coloured frame shows what is selected.','.ed-canvas',moved(o=>[o.x,o.y])),
+  S('On the right are its options. Make it bigger with the Size slider, or change any setting you like.','.ed-inspect,.ed-canvas',moved(o=>[o.w,o.h,o.a,o.c,o.p,o.fx,o.al,o.r])),
   S('Delete it with the bin button, or press Delete. Undo at the top brings things back.','[data-tut=delete]',{on:'delete',soft:ed=>!ed.world.sel.size}),
   S('Time for a new look. Open Design.','[data-tut=mode-design]',{when:ed=>ed.mode==='design'}),
   S('Pick any theme. Your layout stays the same.','[data-tut=themes]',changed(ed=>ed.def.theme+ed.def.style)),
@@ -59,7 +60,7 @@ export const TUTORIALS={
   back,PLAY('Build some towers and hold the line.')]},
  tycoon:{name:'Build a money machine',mins:4,steps:[
   objects,S('Place a Money maker.','[data-tut=ob-gen]',grew(ed=>count(ed,'gen'))),
-  S('On the right, set its First price and what it Makes each time.','[data-tut=props]',changed(ed=>JSON.stringify(ed.scene.objects.filter(o=>o.t==='gen').map(o=>o.p)))),
+  S('On the right, set its First price and what it Makes each time.','[data-tut=props],.ed-canvas',changed(ed=>JSON.stringify(ed.scene.objects.filter(o=>o.t==='gen').map(o=>o.p)))),
   gameplay,S('Name your money under Money, and set the Starting amount.',fold('money'),changed(ed=>JSON.stringify(ed.def.settings.money))),
   S('Open Shops and upgrades.','[data-tut=view-shops]',{when:ed=>ed.view==='shops'}),
   S('Add something to buy. “All income %” is always popular.','[data-tut=add-item],[data-tut=add-shop]',grew(ed=>ed.def.shops.reduce((n,s)=>n+s.items.length,0))),

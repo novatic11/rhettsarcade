@@ -90,7 +90,7 @@ export class World extends Stage{
  // ---------- Painting ----------
  press(x,y,e){
   if(this.ed.waitPick){const h=this.hit(x,y);this.ed.waitPick(h?this.object(h.id):null);return true;}
-  if(this.stamp){const s=this.stamp,o=this.make(s.t,s.a,0,0,s.p);if(s.w)Object.assign(o,{w:s.w,h:s.h});this.addObject(o,x,y);if(!e.shiftKey&&!s.keep)this.setStamp(null);return true;}
+  if(this.stamp){const s=this.stamp,o=this.make(s.t,s.a,0,0,s.p);if(s.w)Object.assign(o,{w:s.w,h:s.h});this.addObject(o,x,y);if(!e.shiftKey&&!s.keep){this.setStamp(null);this.picked();}return true;}
   if(['paint','erase'].includes(this.tool)){this.lastCell=null;const go=(x,y)=>{const cx=Math.floor(x/TILE),cy=Math.floor(y/TILE),[a,b]=this.lastCell||[cx,cy],n=Math.max(Math.abs(cx-a),Math.abs(cy-b),1);for(let i=0;i<=n;i++)this.dab(Math.round(a+(cx-a)*i/n),Math.round(b+(cy-b)*i/n));this.lastCell=[cx,cy];};go(x,y);this.drag={own:go,end:()=>this.bake(this.tool==='erase'?'Erase ground':'Paint ground')};this.redraw();return true;}
   if(this.tool==='box'){const a=[Math.floor(x/TILE),Math.floor(y/TILE)];this.rect=[...a,...a];this.rub=e.altKey;this.drag={own:(x,y)=>{this.rect=[...a,Math.floor(x/TILE),Math.floor(y/TILE)];},end:c=>{const [p,q,r,s]=this.rect;this.rect=null;if(c)return;for(let i=Math.min(p,r);i<=Math.max(p,r);i++)for(let j=Math.min(q,s);j<=Math.max(q,s);j++)this.dab(i,j,this.rub);this.bake('Paint ground');}};return true;}
   const path=this.chosen().find(o=>o.t==='path');if(path){const i=path.p.pts.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<11/this.cam.z);if(i>=0){this.point=i;let moved=false;this.drag={own:(x,y,e)=>{moved=true;const g=this.snap&&!e.ctrlKey?16:1;path.p.pts[i]=[Math.round(x/g)*g,Math.round(y/g)*g];},end:()=>moved&&this.done('Shape path')};this.redraw();return true;}
