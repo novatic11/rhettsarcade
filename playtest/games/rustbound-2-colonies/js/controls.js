@@ -4,6 +4,7 @@ import { BUILDINGS, RES, WORLDS, CATEGORIES } from './data.js';
 import { terrainOf, len, sub } from './terrain.js';
 import { fmt } from './sim.js';
 import { STATUS_TONE } from './view.js';
+import { STATION_MODULES } from './station.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -167,6 +168,7 @@ export class Controls {
     if (pk.kind === 'building') { const b = this.sim.s.buildings[pk.id]; g.rig.goPlanet(b.world, b.dir, 4.5); }
     else if (pk.kind === 'world') g.goWorld(pk.world);
     else if (pk.kind === 'ship') g.followShip(pk.id);
+    else if (pk.kind === 'station') { if (!g.stationOpen) g.viewStation(pk.world); }
     else if (pk.ground && g.rig.mode === 'planet') g.rig.goPlanet(g.rig.world, pk.ground.dir, Math.max(3, g.rig.alt * 0.6));
   }
 
@@ -186,6 +188,9 @@ export class Controls {
   click(e) {
     const g = this.g, sim = this.sim, ui = g.ui;
     const pk = g.view.pick(this.ndc(e.clientX, e.clientY));
+    if (pk && pk.kind === 'rock') { const r = sim.catchRock(pk.world, true); if (!r.ok) ui.err(r.err); return; }
+    if (g.stationOpen) return ui.stationClick(pk);
+    if (pk && pk.kind === 'station' && this.mode === 'select') { g.audio.play('click'); return g.viewStation(pk.world); }
     if (g.rig.mode !== 'planet') {
       if (!pk) return ui.select(null);
       if (pk.kind === 'world') { g.audio.play('click'); g.goWorld(pk.world); }
@@ -362,8 +367,9 @@ export class Controls {
     const pk = g.view.pick(this.ndc(this.mouse.x, this.mouse.y));
     this.lastPick = pk;
     g.view.hoverId = pk && pk.kind === 'building' ? pk.id : null;
-    this.canvas.style.cursor = pk && (pk.kind === 'building' || pk.kind === 'ship' || pk.kind === 'world' || pk.kind === 'wire' || pk.kind === 'feature') ? 'pointer' : 'default';
+    this.canvas.style.cursor = pk && (pk.kind === 'building' || pk.kind === 'ship' || pk.kind === 'world' || pk.kind === 'wire' || pk.kind === 'feature' || pk.kind === 'station' || pk.kind === 'rock' || pk.kind === 'socket') ? 'pointer' : 'default';
     const sim = this.sim, world = g.rig.world;
+    if (g.stationOpen) g.ui.stationPoint(pk);
     if (g.rig.mode !== 'planet') { this.tip(pk); return; }
     if (this.mode === 'build') {
       const type = this.buildType;
@@ -441,6 +447,11 @@ export class Controls {
       const f = terrainOf(pk.world).features.find(x => x.fid === pk.fid);
       html = f.type === 'vent' ? '<b>Thermal vent</b>' : `<b>${esc(f.name)}</b>${sim.s.worlds[pk.world].recovered[f.fid] ? 'Recovered' : 'Click to inspect'}`;
     }
+    else if (pk.kind === 'rock') { const st = sim.station(pk.world); html = '<b>Asteroid</b>Click to catch ' + sim.rockLabel(st.rock, st.rock.n * 2) + '.'; }
+    else if (pk.kind === 'station') {
+      const st = sim.station(pk.world), m = st.modules.find(q => q.id === pk.id);
+      html = g.stationOpen && m ? '<b>' + STATION_MODULES[m.type].name + '</b>' + sim.moduleStatus(st, m) : '<b>' + WORLDS[pk.world].name + ' Station</b>Click to fly there.';
+    } else if (pk.kind === 'socket' && ui.st && ui.st.pick) html = '<b>Attach ' + STATION_MODULES[ui.st.pick].name + '</b>' + sim.previewModule(sim.station(pk.world), ui.st.pick, pk.cell.x, pk.cell.y).tip;
     if (html) ui.showTip(html, this.mouse.x, this.mouse.y); else ui.hideTip();
   }
 
@@ -455,6 +466,7 @@ export class Controls {
       if (ui.modal) return ui.closeModal();
       if (this.cancel()) return;
       if (ui.sel) return ui.select(null);
+      if (g.stationOpen) return ui.leaveStation();
       if (g.rig.mode === 'follow') return g.goSystem();
       return ui.openMenu();
     }
@@ -463,6 +475,7 @@ export class Controls {
     if (key === 'r') { if (this.mode === 'build' || this.mode === 'move') { this.yaw += Math.PI / 4; g.audio.play('click'); } else ui.openResearch(); return; }
     if (key === 'q' || key === 'e') { if (this.mode === 'build' || this.mode === 'move') this.yaw += (key === 'q' ? 1 : -1) * Math.PI / 4; return; }
     if (key === 'm') return g.toggleMap();
+    if (g.stationOpen) { if (key === 'o') ui.stationAct('overdrive'); return; }
     if (key === 'w') return this.toggleTool('wire');
     if (key === 'g') return this.toggleTool('move');
     if (key === 'x') return this.toggleTool('remove');

@@ -25,6 +25,7 @@ export class CameraRig {
     this.trans = null;
     this.pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
     this.onModeChange = null;
+    this.shake = 0;
   }
 
   limits(world = this.world) { const R = WORLDS[world].radius; return { min: 1.3, max: R * 3.4 }; }
@@ -73,7 +74,16 @@ export class CameraRig {
   followShip(get, dist = 9) {
     this.startTransition(1.2);
     this.mode = 'follow';
-    this.follow = { get, dist, yaw: 0.8, pitch: 0.45 };
+    this.follow = { get, dist, distGoal: dist, yaw: 0.8, pitch: 0.45 };
+    this.onModeChange && this.onModeChange();
+  }
+
+  // Circle a station from above its world. get: () => {pos, center, radius}, all in world space.
+  viewStation(world, get, dist = 8) {
+    this.startTransition(1.5);
+    this.mode = 'follow';
+    this.world = world;
+    this.follow = { get: () => { const g = get(); return g && g.pos; }, info: get, station: world, dist, distGoal: dist, yaw: 0.55, pitch: 0.6 };
     this.onModeChange && this.onModeChange();
   }
 
@@ -117,7 +127,7 @@ export class CameraRig {
       this.sys.distGoal = Math.max(40, Math.min(1100, this.sys.distGoal * Math.exp(delta * 0.0012)));
       if (delta < 0 && this.sys.distGoal <= 40.5) return 'enter';
     } else if (this.mode === 'follow') {
-      this.follow.dist = Math.max(2.5, Math.min(80, this.follow.dist * Math.exp(delta * 0.0012)));
+      this.follow.distGoal = Math.max(2.5, Math.min(this.follow.station ? 30 : 80, this.follow.distGoal * Math.exp(delta * 0.0012)));
     }
     return null;
   }
@@ -180,7 +190,11 @@ export class CameraRig {
     const tgt = f.get();
     if (!tgt) { this.goSystem(); return this.systemPose(out); }
     const cp = Math.cos(f.pitch);
-    out.pos.set(tgt.x + Math.sin(f.yaw) * cp * f.dist, tgt.y + Math.sin(f.pitch) * f.dist, tgt.z + Math.cos(f.yaw) * cp * f.dist);
+    const info = f.info && f.info(), away = info && tgt.clone().sub(info.center);
+    // Round a station the view turns with the orbit, so the world stays behind it.
+    const yaw = f.yaw + (away ? Math.atan2(away.x, away.z) : 0);
+    out.pos.set(tgt.x + Math.sin(yaw) * cp * f.dist, tgt.y + Math.sin(f.pitch) * f.dist, tgt.z + Math.cos(yaw) * cp * f.dist);
+    if (info) { const c = out.pos.clone().sub(info.center), min = info.radius * 1.12; if (c.length() < min) out.pos.copy(info.center).add(c.setLength(min)); }
     _m.lookAt(out.pos, tgt, AX.y);
     out.quat.setFromRotationMatrix(_m);
     out.focus = tgt.clone();
@@ -194,6 +208,7 @@ export class CameraRig {
     const s = this.sys;
     s.dist += (s.distGoal - s.dist) * Math.min(1, dt * 6);
     s.target.lerp(s.targetGoal, Math.min(1, dt * 4));
+    if (this.follow) this.follow.dist += (this.follow.distGoal - this.follow.dist) * Math.min(1, dt * 6);
     const pose = this.mode === 'planet' ? this.planetPose(this.pose) : this.mode === 'follow' ? this.followPose(this.pose) : this.systemPose(this.pose);
     const cam = this.camera;
     if (this.trans) {
@@ -205,6 +220,11 @@ export class CameraRig {
     } else {
       cam.position.copy(pose.pos);
       cam.quaternion.copy(pose.quat);
+    }
+    if (this.shake > 0) {
+      this.shake = Math.max(0, this.shake - dt);
+      const a = this.shake * this.shake * 0.35;
+      cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a;
     }
     // Near plane follows altitude for depth precision.
     const near = this.mode === 'planet' ? Math.max(0.03, Math.min(1, pose.altitude * 0.04)) : this.mode === 'follow' ? 0.05 : 0.5;

@@ -12,11 +12,12 @@ export const RES = {
   crystal:     { name: 'Crystal',     color: '#b892f2', carrier: 'belt',  desc: 'Silicate crystal. With Metal it becomes Electronics.' },
   electronics: { name: 'Electronics', color: '#62d69e', carrier: 'belt',  desc: 'Circuit boards for advanced engines, research and export.' },
   magmite:     { name: 'Magmite',     color: '#ff7b2e', carrier: 'belt',  desc: 'Glowing volcanic mineral from Ember. Refine with Metal into Alloy.' },
+  antimatter:  { name: 'Antimatter',  color: '#ff5fc8', carrier: 'belt',  desc: 'Made in orbit by Antimatter Farms and shipped in magnetic canisters. Builds Annihilation Engines and Wormhole Gates, and sells for a fortune.' },
   alloy:       { name: 'Alloy',       color: '#86c4ee', carrier: 'belt',  desc: 'Heat-proof magmite alloy for Torch engines and Fusion Reactors.' },
 };
-export const GOODS = ['ore', 'metal', 'components', 'crystal', 'electronics', 'magmite', 'alloy'];
+export const GOODS = ['ore', 'metal', 'components', 'crystal', 'electronics', 'magmite', 'alloy', 'antimatter'];
 export const FLUIDS = ['gas', 'fuel'];
-export const RES_ORDER = ['metal', 'components', 'electronics', 'alloy', 'fuel', 'gas', 'ore', 'crystal', 'magmite'];
+export const RES_ORDER = ['metal', 'components', 'electronics', 'alloy', 'antimatter', 'fuel', 'gas', 'ore', 'crystal', 'magmite'];
 
 // Per-second recipes. in/out are amounts per second at full speed.
 export const RECIPES = {
@@ -31,7 +32,7 @@ export const RECIPES = {
   fusegas:     { name: 'Fuse Gas',  in: { gas: 0.5 }, out: { energy: 60 } },
 };
 
-export const EXPORT_PRICES = { metal: 5, crystal: 6, components: 15, magmite: 10, electronics: 40, alloy: 70 };
+export const EXPORT_PRICES = { metal: 5, crystal: 6, components: 15, magmite: 10, electronics: 40, alloy: 70, antimatter: 250 };
 
 export const CATEGORIES = [
   { id: 'power', name: 'Power', key: '1' },
@@ -119,9 +120,9 @@ export const BUILDINGS = {
     desc: 'Metal only. Sells up to 3 metal/s for 5 credits each.',
   },
   freight: {
-    name: 'Freight Exporter', cat: 'trade', cost: 400, buildTime: 5, radius: 0.7, sells: ['components', 'electronics', 'alloy', 'crystal', 'magmite'], sellRate: 1.5, unlock: 'trade',
+    name: 'Freight Exporter', cat: 'trade', cost: 400, buildTime: 5, radius: 0.7, sells: ['antimatter', 'components', 'electronics', 'alloy', 'crystal', 'magmite'], sellRate: 1.5, unlock: 'trade',
     ports: [P('goods', 'in', -0.76, 0.25), P('goods', 'in', -0.76, -0.25)],
-    desc: 'Sells up to 1.5 goods/s: components 15, crystal 6, magmite 10, electronics 40, alloy 70 credits.',
+    desc: 'Sells up to 1.5 goods/s: components 15, crystal 6, magmite 10, electronics 40, alloy 70, antimatter 250 credits.',
   },
   lab: {
     name: 'Research Lab', cat: 'science', cost: 300, buildTime: 5, radius: 0.6, recipes: ['science', 'science2'],
@@ -148,13 +149,18 @@ export const BUILDINGS = {
     ports: [P('fuel', 'in', -1.12, 0.35), P('goods', 'in', -1.12, -0.35), P('goods', 'out', 1.12, 0)],
     desc: 'Rockets land, unload, refuel and take off here. Holds 300 fuel and 200 goods.',
   },
+  launcher: {
+    name: 'Space Station Launcher', cat: 'ships', cost: 2500, buildTime: 12, radius: 1.35, storage: 200, holds: 'goods', fuelStore: 300, unlock: 'station',
+    ports: [P('fuel', 'in', -1.42, 0.5), P('goods', 'in', -1.42, -0.5), P('energy', 'out', 1.42, 0.5), P('goods', 'out', 1.42, -0.5)],
+    desc: 'Sends a space station into orbit, one for each colony. Then it catches the antimatter and power your station sends down.',
+  },
   hub: {
     name: 'Outpost Hub', cat: 'storage', cost: 0, buildTime: 0, radius: 0.85, storage: 300, holds: 'goods', gen: 6, noBuild: true,
     ports: [P('energy', 'out', 0.2, 0.92), P('goods', 'in', -0.92, 0), P('goods', 'out', 0.92, 0)],
     desc: 'The habitat a Colony Module unfolds into. Stores 300 goods; its reactor makes 6 energy/s.',
   },
 };
-export const BUILD_ORDER = ['solar', 'battery', 'thermal', 'geo', 'fusion', 'drill', 'gaswell', 'magdrill', 'refinery', 'fab', 'refueler', 'warehouse', 'reservoir', 'exporter', 'freight', 'lab', 'observatory', 'mill', 'launchpad', 'pad'];
+export const BUILD_ORDER = ['solar', 'battery', 'thermal', 'geo', 'fusion', 'drill', 'gaswell', 'magdrill', 'refinery', 'fab', 'refueler', 'warehouse', 'reservoir', 'exporter', 'freight', 'lab', 'observatory', 'mill', 'launchpad', 'pad', 'launcher'];
 
 export const RESEARCH = [
   { id: 'bits', name: 'Hardened Drill Bits', branch: 'Extraction', tier: 0, cost: 50, req: [], desc: 'Drills and Gas Wells work 50% faster.' },
@@ -175,6 +181,10 @@ export const RESEARCH = [
   { id: 'autoroute', name: 'Automated Cargo Routing', branch: 'Rocketry', tier: 2, cost: 160, req: ['rocketry'], desc: 'Rockets can fly repeating cargo routes between colonies.' },
   { id: 'hammer', name: 'Hammer Engine', branch: 'Rocketry', tier: 3, cost: 200, req: ['rocketry', 'crystal'], desc: 'Unlocks the Hammer: more than twice the thrust, 15% better fuel economy.' },
   { id: 'torch', name: 'Torch Engine', branch: 'Rocketry', tier: 4, cost: 400, req: ['hammer', 'magma'], desc: 'Unlocks the Torch: huge thrust, 30% better fuel economy.' },
+  { id: 'station', name: 'Orbital Assembly', branch: 'Rocketry', tier: 2, cost: 200, req: ['rocketry'], desc: 'Unlocks the Space Station Launcher: one space station for every colony.' },
+  { id: 'antidrive', name: 'Annihilation Engine', branch: 'Rocketry', tier: 5, cost: 500, req: ['antimatter', 'hammer'], desc: 'Unlocks an antimatter rocket engine: 600 thrust, 65% better fuel economy.' },
+  { id: 'antimatter', name: 'Antimatter Containment', branch: 'Science & Trade', tier: 3, cost: 300, req: ['station', 'crystal'], desc: 'Stations can build Antimatter Farms, Containment Vaults and Annihilation Reactors.' },
+  { id: 'gates', name: 'Wormhole Theory', branch: 'Science & Trade', tier: 4, cost: 600, req: ['antimatter'], desc: 'Stations can build Wormhole Gates that link two worlds.' },
   { id: 'solar2', name: 'High-Efficiency Solar', branch: 'Power', tier: 0, cost: 70, req: [], desc: 'Solar Panels make 50% more energy.' },
   { id: 'thermal', name: 'Thermal Generator', branch: 'Power', tier: 1, cost: 100, req: [], desc: 'Unlocks the Thermal Generator: steady energy from fuel.' },
   { id: 'cryo', name: 'Cryo Batteries', branch: 'Power', tier: 2, cost: 150, req: [], reqDiscovery: 'microbes', desc: 'Battery Banks store 2.5 times as much energy.' },
@@ -189,6 +199,7 @@ export const MODULES = {
   kestrel: { name: 'Kestrel Engine', kind: 'engine', mass: 3, thrust: 60, eff: 1.0, cost: { metal: 20, components: 10 }, unlock: 'rocketry', desc: 'Reliable starter engine. 60 thrust.' },
   hammer:  { name: 'Hammer Engine', kind: 'engine', mass: 5, thrust: 140, eff: 0.85, cost: { metal: 30, components: 20, electronics: 10 }, unlock: 'hammer', desc: '140 thrust, 15% better economy.' },
   torch:   { name: 'Torch Engine', kind: 'engine', mass: 6, thrust: 280, eff: 0.7, cost: { metal: 20, components: 20, electronics: 15, alloy: 15 }, unlock: 'torch', desc: '280 thrust, 30% better economy.' },
+  annihilator: { name: 'Annihilation Engine', kind: 'engine', mass: 8, thrust: 600, eff: 0.35, cost: { metal: 30, components: 20, electronics: 20, antimatter: 10 }, unlock: 'antidrive', desc: '600 thrust, 65% better economy.' },
   tank:    { name: 'Small Tank', kind: 'tank', mass: 1.5, fuel: 100, cost: { metal: 15 }, unlock: 'rocketry', desc: 'Holds 100 fuel.' },
   bigtank: { name: 'Large Tank', kind: 'tank', mass: 3.5, fuel: 250, cost: { metal: 30, components: 8 }, unlock: 'tanks', desc: 'Holds 250 fuel.' },
   pod:     { name: 'Cargo Pod', kind: 'cargo', mass: 1.5, cargo: 50, cost: { metal: 12, components: 6 }, unlock: 'rocketry', desc: 'Carries 50 goods.' },
@@ -527,4 +538,10 @@ export const OBJECTIVES = [
     hint: 'Research Magmite Processing, drill Magmite on Ember, refine it with Metal.', reward: 1000 },
   { id: 'network', title: 'Helios network', text: 'Run 3 cargo routes at the same time.', kind: 'routes', n: 3,
     hint: 'Link every colony. Viridia or Zephyr fuel, Shard or Opal crystal and Ember magmite all feed Cinder.', reward: 2000 },
+  { id: 'station', title: 'A star of our own', text: 'Put a space station in orbit.', kind: 'stations', n: 1,
+    hint: 'Research Orbital Assembly and build a Space Station Launcher. It loads Metal, Components and Fuel, then waits for you to press Launch.', reward: 2000 },
+  { id: 'antimatter', title: 'Bottled lightning', text: 'Make 10 antimatter on a space station.', kind: 'produce', res: 'antimatter', n: 10,
+    hint: 'Research Antimatter Containment. A farm wants 50 to 200 energy/s from Solar Wings, and a Radiator beside it.', reward: 4000 },
+  { id: 'wormhole', title: 'The short way round', text: 'Link two worlds with powered Wormhole Gates.', kind: 'gates', n: 2,
+    hint: 'Each gate costs 50 antimatter and draws 60 energy/s. Rockets between linked worlds arrive in seconds.', reward: 10000 },
 ];

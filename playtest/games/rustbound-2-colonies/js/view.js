@@ -7,6 +7,8 @@ import { buildingBasis, LAUNCH_TIME, LAND_TIME, fmt } from './sim.js';
 import { instantiateBuilding, animateBuilding, ghostFor, buildRocket, flameTime, STATUS_COLORS } from './models.js';
 import { MAT, TEX } from './materials.js';
 import { surfaceRing, decalMaterial } from './planets.js';
+import { StationView } from './stationview.js';
+import { STATION_COUNTDOWN } from './station.js';
 
 export const STATUS_TONE = { ok: 'ok', low: 'warn', low_power: 'warn', no_power: 'bad', missing: 'bad', full: 'bad', night: 'warn', idle: 'info', build: 'info', paused: 'off', locked: 'bad' };
 const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
@@ -111,6 +113,7 @@ export class View {
     this.realT = 0;
     for (const id of WORLD_ORDER) this.makeTokenMeshes(id);
     this.pulses = [];
+    this.stations = new StationView(this);
   }
 
   setSim(sim) {
@@ -119,6 +122,7 @@ export class View {
     for (const P of Object.values(this.planets)) if (P.built) P.clearMinerals([]);
     for (const id of [...this.wires.keys()]) this.removeWire(id);
     for (const id of [...this.ships.keys()]) this.removeShip(id);
+    this.stations.clear();
     for (const r of this.rings.values()) r.mesh.parent && r.mesh.parent.remove(r.mesh);
     this.rings.clear();
     for (const l of this.labels.values()) l.el.remove();
@@ -226,6 +230,7 @@ export class View {
       else if (b.type === 'reservoir') st.fill = ((b.stock.gas || 0) + (b.stock.fuel || 0)) / Math.max(1, sim.fluidCap(b));
       else if (b.type === 'exporter' || b.type === 'freight') st.selling = (b.rate || 0) > 0.01;
       else if (b.type === 'mill') { st.printing = !!b.job; st.progress = b.job ? sim.printProgress(b.job).time : 0; st.working = !!b.job && working; }
+      else if (b.type === 'launcher') { st.kit = b.kit ? sim.kitProgress(b) : 0; st.flying = !!b.launch; st.count = b.launch ? b.launch.t / STATION_COUNTDOWN : 0; st.linked = !!sim.station(b.world); st.beam = b.genRate || 0; }
       else if (b.type === 'launchpad') st.armOpen = !(b.shipId || b.printFor);
       if (b.type === 'gaswell' || b.type === 'drill' || b.type === 'magdrill') st.working = working;
       animateBuilding(b.type, e.inst, st);
@@ -631,6 +636,7 @@ export class View {
         const tan = p2.sub(p);
         if (tan.lengthSq() > 1e-8) g.quaternion.setFromUnitVectors(Y0, tan.normalize());
         flame = f < 0.12 || f > 0.9 ? 1 : 0.25;
+        if (dtv > 0 && sh.gated) for (let i = 0; i < 4; i++) this.glow.emit(p.clone(), new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(3), _c.set(i % 2 ? '#ff8ad0' : '#8a6aff'), 0.6, 1.4, { grow: -0.3, drag: 1 });
         vs.lastCruise = p.clone();
       } else {
         vs.oa = (vs.oa || 0) + dtv * 0.35;
@@ -782,9 +788,11 @@ export class View {
     const rig = this.rig, s = this.sim.s;
     this.raycaster.setFromCamera(ndc, this.camera);
     const ray = this.raycaster.ray;
+    const sky = this.stations.pick(this.raycaster);
+    if (rig.mode === 'follow' && rig.follow.station) return sky;
     if (rig.mode !== 'planet') {
-      // Ships first, then worlds.
-      let best = null;
+      // Stations and ships first, then worlds.
+      let best = sky;
       for (const [id, e] of this.ships) {
         if (!e.group.visible) continue;
         const p = this.shipWorldPos(id);
@@ -807,6 +815,8 @@ export class View {
     const world = rig.world, t = terrainOf(world);
     const lr = rig.toLocalRay(world, ray.origin, ray.direction);
     const hit = t.raycast(lr.o, lr.d);
+    // A station in front of the ground catches the click, unless a tool is at work below it.
+    if (sky && this.pickSky && (!hit || sky.t < hit.t)) return sky;
     // Meshes: buildings and ships.
     const objs = [];
     for (const e of this.buildings.values()) if (e.b.world === world) objs.push(e.group);
@@ -864,8 +874,9 @@ export class View {
     const sim = this.sim, d = BUILDINGS[b.type];
     if (b.built < 1) return { t: Math.floor(b.built * 100) + '%', s: 'building', cls: 'info' };
     const tone = STATUS_TONE[b.status] || 'ok';
-    const bad = { no_power: 'No power', missing: 'Missing input', full: 'Output full', locked: 'Needs research', paused: 'Off', night: 'Night' }[b.status];
+    const bad = b.type !== 'launcher' && { no_power: 'No power', missing: 'Missing input', full: 'Output full', locked: 'Needs research', paused: 'Off', night: 'Night' }[b.status];
     if (bad && tone !== 'ok' && b.type !== 'solar') return { t: '!', s: bad, cls: tone };
+    if (b.type === 'launcher') { const up = sim.station(b.world); return up ? { t: b.genRate > 0 ? fmt(b.genRate) : '', s: b.genRate > 0 ? 'energy/s' : 'station link', cls: 'ok' } : b.launch ? { t: 'T' + (b.launch.t < STATION_COUNTDOWN ? '-' + Math.ceil(STATION_COUNTDOWN - b.launch.t) : '+' + Math.floor(b.launch.t - STATION_COUNTDOWN)), s: '', cls: 'ok' } : { t: Math.floor(sim.kitProgress(b) * 100) + '%', s: 'kit', cls: tone === 'bad' ? 'warn' : tone }; }
     if (b.type === 'solar') return { t: fmt(b.genRate || 0), s: 'energy/s', cls: b.status === 'night' ? 'warn' : 'ok' };
     if (b.type === 'battery') return { t: Math.floor(b.stock.energy || 0), s: 'stored', cls: 'ok' };
     if (d.gen) return { t: fmt(b.genRate || 0), s: 'energy/s', cls: tone };
@@ -932,6 +943,7 @@ export class View {
     for (const P of Object.values(this.planets)) if (P.built) P.group.updateMatrixWorld();
     this.animateBuildings(dtv);
     this.updateWires(dtv);
+    this.stations.update(realDt, dtv);
     this.syncShips(dtv);
     this.updateRings();
     this.updatePulses(realDt);
@@ -963,6 +975,7 @@ export class View {
 
   onEvent(type, d) {
     const s = this.sim.s;
+    this.stations.onEvent(type, d);
     if (type === 'sold' && d.b) this.burst(d.b, 'coins');
     else if (type === 'removed' && d.b) { this.syncBuildings(); this.burst(d.b, 'dust'); }
     else if (type === 'colony') { const hub = s.buildings[d.hubId]; if (hub) { this.syncBuildings(); this.burst(hub, 'sparkle'); } }

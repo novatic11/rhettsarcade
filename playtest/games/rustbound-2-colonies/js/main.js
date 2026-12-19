@@ -194,7 +194,7 @@ class Game {
 
   setSpeed(s) { this.speed = s; if (s > 0) this.lastSpeed = s; }
   togglePause() { if (this.speed === 0) this.setSpeed(this.lastSpeed || 1); else { this.lastSpeed = this.speed; this.setSpeed(0); } }
-  toggleMap() { if (this.rig.mode === 'planet') this.goSystem(); else this.goWorld(this.rig.world); }
+  toggleMap() { if (this.rig.mode === 'planet' || this.stationOpen) this.goSystem(); else this.goWorld(this.rig.world); }
   goSystem(target) { this.controls.setMode('select'); this.rig.goSystem(target); }
   goWorld(id) {
     if (!this.sim.s.worlds[id].discovered) return;
@@ -207,6 +207,19 @@ class Game {
     this.controls.setMode('select');
     this.rig.followShip(() => this.view.shipWorldPos(id), 8);
   }
+
+  // Fly up to a station. While its launch is still climbing, ride along with the rocket.
+  viewStation(world) {
+    this.controls.setMode('select');
+    const R = WORLDS[world].radius, sv = this.view.stations;
+    this.rig.viewStation(world, () => {
+      const pos = sv.worldPos(world) || sv.flightPos(world) || this.planets[world].group.position;
+      return { pos, center: this.planets[world].group.position, radius: R };
+    }, this.stationDist(world));
+    this.ui.openStation(world);
+  }
+  stationDist(world) { return Math.max(6.5, this.view.stations.reach(world) * 1.9 + 5.5); }
+  get stationOpen() { return this.rig.mode === 'follow' && this.rig.follow.station || null; }
 
   updateLights() {
     const rig = this.rig;
@@ -252,7 +265,8 @@ class Game {
     const dtv = !this.playing ? real : this.ui.menuOpen ? 0 : real * Math.min(this.speed, 3);
     // Planets spin with sim time; the sky sits around the camera.
     const sunWorldFor = p => p.clone().normalize().negate();
-    const map = this.rig.mode !== 'planet';
+    const map = this.rig.mode !== 'planet' && !this.stationOpen;
+    this.view.pickSky = this.controls.mode === 'select';
     for (const id of WORLD_ORDER) {
       const P = this.planets[id];
       worldPosAt(id, this.sim.s.t, this._wp || (this._wp = [0, 0, 0]));

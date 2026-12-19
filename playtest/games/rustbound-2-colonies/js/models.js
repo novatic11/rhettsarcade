@@ -15,7 +15,7 @@ const coneG = (r, h, s = 14) => cached(`k${r}|${h}|${s}`, () => new THREE.ConeGe
 const PORT_COLORS = { goods: '#d8d2c4', mined: '#84b5ac', fluid: '#df6556' };
 export function portColor(res) { return RES[res] ? RES[res].color : (PORT_COLORS[res] || '#cccccc'); }
 
-class B {
+export class B {
   constructor() { this.root = new THREE.Group(); }
   mesh(geo, mat, x = 0, y = 0, z = 0, o = {}) {
     const m = new THREE.Mesh(geo, mat);
@@ -459,6 +459,65 @@ BUILD.launchpad = b => {
   b.lampMast(1.1, -0.65, 0.5);
 };
 
+// The rocket that carries a folded station: built up in three stages as the kit is packed.
+function stationStack(b, groups) {
+  const [s1, s2, s3] = groups;
+  b.cyl(0.26, 0.3, 0.26, MAT.iron, 0, 0.2, 0, { parent: s1, seg: 18 });
+  b.cyl(0.26, 0.26, 0.8, MAT.bands, 0, 0.72, 0, { parent: s1, seg: 18 });
+  b.cone(0.16, 0.2, MAT.steel, 0, 0.04, 0, { parent: s1 });
+  b.tor(0.265, 0.016, MAT.brass, 0, 1.1, 0, { parent: s2, rx: Math.PI / 2 });
+  b.cyl(0.24, 0.26, 0.5, MAT.teal, 0, 1.37, 0, { parent: s2, seg: 18 });
+  b.cyl(0.245, 0.245, 0.06, MAT.hazard, 0, 1.6, 0, { parent: s2, seg: 18, open: true });
+  // Payload: the folded station core, wings and all.
+  b.cyl(0.34, 0.26, 0.14, MAT.rust, 0, 1.7, 0, { parent: s3, seg: 20 });
+  b.cyl(0.34, 0.34, 0.5, MAT.cream, 0, 2.02, 0, { parent: s3, seg: 20 });
+  b.cyl(0.345, 0.345, 0.07, MAT.windows, 0, 2.06, 0, { parent: s3, seg: 20 });
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; b.box(0.05, 0.46, 0.3, MAT.solar, Math.cos(a) * 0.36, 2.0, Math.sin(a) * 0.36, { parent: s3, ry: -a }); }
+  b.cone(0.34, 0.5, MAT.rust, 0, 2.52, 0, { parent: s3, seg: 20 });
+  b.sph(0.03, MAT.lampRed, 0, 2.78, 0, { parent: s3, shadow: false });
+}
+function stationBooster(b, g, i) {
+  const a = i * Math.PI / 2, x = Math.cos(a) * 0.38, z = Math.sin(a) * 0.38;
+  b.cyl(0.1, 0.1, 0.74, MAT.rust, x, 0.5, z, { parent: g });
+  b.cone(0.1, 0.2, MAT.cream, x, 0.97, z, { parent: g });
+  b.cone(0.08, 0.14, MAT.steel, x, 0.09, z, { parent: g });
+}
+
+BUILD.launcher = b => {
+  b.cyl(1.32, 1.4, 0.6, MAT.concrete, 0, -0.1, 0, { seg: 12 });
+  b.cyl(1.24, 1.24, 0.02, MAT.pad, 0, 0.21, 0, { seg: 12, shadow: false });
+  b.cyl(1.33, 1.33, 0.06, MAT.hazard, 0, 0.18, 0, { seg: 12, open: true, shadow: false });
+  b.cyl(0.5, 0.6, 0.12, MAT.iron, 0, 0.26, 0, { seg: 16 });
+  b.tor(0.52, 0.03, MAT.mustard, 0, 0.32, 0, { rx: Math.PI / 2 });
+  for (const s of [-1, 1]) {
+    b.lattice(0.28, 2.7, MAT.rust, s * 0.82, -0.42, 8, { y: 0.2 });
+    b.box(0.42, 0.06, 0.42, MAT.mustard, s * 0.82, 2.93, -0.42);
+    b.sph(0.04, MAT.lampRed, s * 0.82, 3.0, -0.42, { shadow: false });
+    const arm = b.group(s < 0 ? 'armL' : 'armR', s * 0.7, 0, -0.42);
+    for (const y of [1.0, 1.75, 2.3]) { b.box(0.5, 0.05, 0.09, MAT.mustard, -s * 0.22, y, 0.1, { parent: arm, ry: s * 0.5 }); b.box(0.1, 0.12, 0.12, MAT.cream, -s * 0.42, y, 0.2, { parent: arm }); }
+  }
+  b.cyl(0.17, 0.17, 0.5, MAT.mustard, -0.72, 0.46, 0.6, { rx: Math.PI / 2 });
+  b.cyl(0.13, 0.13, 0.46, MAT.teal, -0.36, 0.42, 0.82, { rz: Math.PI / 2 });
+  b.box(0.42, 0.34, 0.34, MAT.cream, 0.74, 0.38, 0.6);
+  b.box(0.44, 0.1, 0.02, MAT.windows, 0.74, 0.44, 0.78);
+  b.box(0.46, 0.05, 0.38, MAT.rust, 0.74, 0.57, 0.6);
+  b.pipe([-0.72, 0.3, 0.5], [-0.3, 0.3, 0.2], 0.03, MAT.copper);
+  const g = ['stage1', 'stage2', 'stage3'].map(n => b.group(n, 0, 0.32, 0));
+  stationStack(b, g);
+  for (let i = 0; i < 4; i++) stationBooster(b, g[0], i);
+  // Once the station is up, a catcher dish takes the rocket's place.
+  const rx = b.group('dish', 0, 0.32, 0);
+  b.cyl(0.1, 0.2, 0.5, MAT.iron, 0, 0.25, 0, { parent: rx });
+  const bowl = MAT.copper.clone(); bowl.side = THREE.DoubleSide;
+  b.cyl(0.72, 0.16, 0.3, bowl, 0, 0.62, 0, { parent: rx, seg: 24, open: true });
+  b.cyl(0.17, 0.17, 0.02, MAT.cream, 0, 0.49, 0, { parent: rx, seg: 24 });
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.pipe([Math.cos(a) * 0.17, 0.49, Math.sin(a) * 0.17], [Math.cos(a) * 0.71, 0.78, Math.sin(a) * 0.71], 0.014, MAT.mustard, { parent: rx }); }
+  b.tor(0.72, 0.03, MAT.mustard, 0, 0.77, 0, { parent: rx, rx: Math.PI / 2, seg: 32 });
+  const eye = b.sph(0.11, MAT.plasma, 0, 0.72, 0, { parent: rx, shadow: false, name: 'glow' });
+  eye.name = 'glow';
+  b.lampMast(1.05, -0.1, 0.5);
+};
+
 BUILD.pad = b => {
   b.cyl(1.02, 1.08, 0.5, MAT.concrete, 0, -0.1, 0, { seg: 6 });
   b.cyl(0.97, 0.97, 0.02, MAT.pad, 0, 0.16, 0, { seg: 6, shadow: false });
@@ -657,6 +716,15 @@ export function animateBuilding(type, inst, st) {
       if (p.arm2) p.arm2.rotation.y += (tgt - p.arm2.rotation.y) * Math.min(1, dt * 1.6);
       break;
     }
+    case 'launcher': {
+      const go = st.flying && st.count > 0.55;
+      if (p.stage1) { p.stage1.visible = !st.linked && !go0(st) && st.kit > 0.02; p.stage2.visible = p.stage1.visible && st.kit > 0.45; p.stage3.visible = p.stage1.visible && st.kit > 0.9; }
+      if (p.dish) { p.dish.visible = !!st.linked; p.dish.rotation.y += dt * 0.3; }
+      if (p.glow) p.glow.material.emissiveIntensity = st.beam > 0 ? 2.5 + Math.sin(t * 8) * 0.6 : 0.5;
+      const tgt = st.linked || go ? 1.5 : 0;
+      if (p.armL) { p.armL.rotation.y += (tgt - p.armL.rotation.y) * Math.min(1, dt * 1.8); p.armR.rotation.y = -p.armL.rotation.y; }
+      break;
+    }
     case 'pad': {
       for (let i = 0; i < 6; i++) { const m = p['edge' + i]; if (m) m.material.emissiveIntensity = ((t * 1.5 + i / 6) % 1) < 0.3 ? 3 : 0.4; }
       break;
@@ -674,6 +742,7 @@ export function animateBuilding(type, inst, st) {
     p.lamp.material.emissiveIntensity = st.tone === 'bad' ? (Math.sin(t * 6) > 0 ? 2.6 : 0.4) : 2;
   }
 }
+const go0 = st => !!st.flying; // the flying rocket is drawn by the station view
 export const STATUS_COLORS = { ok: '#45ff8a', warn: '#ffc23d', bad: '#ff4a3a', info: '#5ab8ff', off: '#777777' };
 
 function angleLerp(a, b, k) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d * k; }
@@ -723,11 +792,26 @@ const flameMat = new THREE.ShaderMaterial({
       vec3 tail = vec3(0.6, 0.2, 0.5);
       vec3 c = mix(tail, mix(mid, core, smoothstep(0.6,1.0,y)), smoothstep(0.0,0.7,y));
       float edge = 1.0 - abs(vUv.x - 0.5) * 2.0;
-      float a = pow(y, 1.4) * flick * smoothstep(0.0, 0.25, edge + 0.2);
+      float a = pow(max(y, 0.0), 1.4) * flick * smoothstep(0.0, 0.25, edge + 0.2);
       gl_FragColor = vec4(c * a * 1.6, a);
     }`,
 });
 export function flameTime(t) { flameMat.uniforms.time.value = t; }
+
+const flameGeo = () => cached('flameGeo', () => { const g = new THREE.ConeGeometry(0.08, 0.8, 12, 1, true); g.translate(0, -0.4, 0); return g; });
+export function buildStationRocket() {
+  const b = new B(), boosters = [];
+  stationStack(b, [undefined, undefined, undefined]);
+  mergeStatic(b.root);
+  for (let i = 0; i < 4; i++) { const g = b.group('booster'); stationBooster(b, g, i); boosters.push(g); }
+  const flames = new THREE.Group();
+  for (const [x, z, s] of [[0, 0, 2.6], [0.38, 0, 1.3], [-0.38, 0, 1.3], [0, 0.38, 1.3], [0, -0.38, 1.3]]) { const f = new THREE.Mesh(flameGeo(), flameMat); f.position.set(x, 0.05, z); f.scale.set(s, s * 0.8, s); flames.add(f); }
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: '#ffb060', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.scale.set(2, 2, 1); glow.position.y = -0.2; flames.add(glow);
+  flames.visible = false;
+  b.root.add(flames);
+  return { group: b.root, flames, boosters };
+}
 
 export function buildRocket(modules) {
   const b = new B();
@@ -740,15 +824,16 @@ export function buildRocket(modules) {
   // Engine section
   const eh = 0.32;
   const eng = engines[0] || 'kestrel';
-  const engMat = eng === 'torch' ? MAT.navy : eng === 'hammer' ? MAT.iron : MAT.rust;
+  const engMat = eng === 'annihilator' ? MAT.cream : eng === 'torch' ? MAT.navy : eng === 'hammer' ? MAT.iron : MAT.rust;
   b.cyl(ROCKET_R * 0.95, ROCKET_R * 0.8, eh * 0.6, engMat, 0, 0.2 + eh * 0.3, 0, { parent: root, seg: 16 });
   for (let i = 0; i < ne; i++) {
     const a = (i / ne) * Math.PI * 2;
     const off = ne > 1 ? 0.11 : 0;
     const x = Math.cos(a) * off, z = Math.sin(a) * off;
     const pts = [];
-    for (let k = 0; k <= 8; k++) { const f = k / 8; pts.push(new THREE.Vector2(0.045 + 0.07 * f * f * (eng === 'torch' ? 1.2 : 1), (1 - f) * 0.2)); }
-    const bell = b.mesh(cached('bell' + eng, () => new THREE.LatheGeometry(pts, 16)), eng === 'torch' ? MAT.copper : MAT.steel, x, 0.02, z, { parent: root });
+    for (let k = 0; k <= 8; k++) { const f = k / 8; pts.push(new THREE.Vector2(0.045 + 0.07 * f * f * (eng === 'torch' ? 1.2 : eng === 'annihilator' ? 1.45 : 1), (1 - f) * 0.2)); }
+    const bell = b.mesh(cached('bell' + eng, () => new THREE.LatheGeometry(pts, 16)), eng === 'torch' ? MAT.copper : eng === 'annihilator' ? MAT.brass : MAT.steel, x, 0.02, z, { parent: root });
+    if (eng === 'annihilator') b.sph(0.05, MAT.plasma, x, 0.16, z, { parent: root, shadow: false });
     bell.material = bell.material;
     nozzles.push(new THREE.Vector3(x, 0.02, z));
   }
@@ -792,7 +877,7 @@ export function buildRocket(modules) {
   // Flames (separate, toggled)
   const flames = new THREE.Group();
   flames.name = 'flames';
-  const fgeo = cached('flameGeo', () => { const g = new THREE.ConeGeometry(0.08, 0.8, 12, 1, true); g.translate(0, -0.4, 0); g.rotateX(Math.PI); g.rotateX(Math.PI); return g; });
+  const fgeo = flameGeo();
   for (const n of nozzles) {
     const f = new THREE.Mesh(fgeo, flameMat);
     f.position.copy(n);

@@ -4,9 +4,10 @@ import {
   RES, GOODS, BUILDINGS, BUILD_ORDER, CATEGORIES, RESEARCH, BRANCHES, MODULES, WORLDS, WORLD_ORDER, OBJECTIVES,
   EXPORT_PRICES, OBSERVATORY_UPGRADE, OBSERVE_TIME, DISCOVERY_NAMES, RECIPES, EMERGENCY_COOLDOWN, RES_ORDER,
 } from './data.js';
-import { fmt, worldDistance, legFactor, cruiseTime, sumObj, LAUNCH_TIME, LAND_TIME } from './sim.js';
+import { fmt, worldDistance, legFactor, sumObj, LAUNCH_TIME, LAND_TIME } from './sim.js';
 import { terrainOf } from './terrain.js';
 import { STATUS_TONE } from './view.js';
+import { stationUI } from './stationui.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -65,6 +66,7 @@ export class UI {
     $('syspanel').addEventListener('click', e => this.onSysClick(e));
     $('modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') this.closeModal(); });
     this.setCat('power');
+    this.initStation();
   }
 
   // ---------- Tooltips & toasts ----------
@@ -111,8 +113,8 @@ export class UI {
     $('rp').textContent = Math.floor(s.rp);
     const rr = sim.rates.rp || 0;
     $('rprate').textContent = rr > 0.01 ? '+' + fmt(rr) + '/s' : '';
-    const inSystem = this.g.rig.mode !== 'planet';
-    $('worldname').textContent = inSystem ? 'Helios system' : WORLDS[w].name;
+    const inSystem = this.g.rig.mode !== 'planet' && !this.g.stationOpen;
+    $('worldname').textContent = inSystem ? 'Helios system' : WORLDS[w].name + (this.g.stationOpen ? ' Station' : '');
     const colony = s.worlds[w].colony;
     // Day/night at the colony.
     if (!inSystem && colony) {
@@ -239,7 +241,7 @@ export class UI {
     const { ins, outs } = sim.wiresOf(b);
     const canRm = sim.canRemove(b);
     const job = b.job;
-    const sig = [b.id, b.status, b.built >= 1, b.paused, b.recipe, b.mine, b.level, !!job, b.shipId, b.printFor, ins.length, outs.length, canRm, s.credits >= OBSERVATORY_UPGRADE.cost, Object.keys(s.research).length, ex.tone].join('|');
+    const sig = [b.id, b.status, b.built >= 1, b.paused, b.recipe, b.mine, b.level, !!job, b.shipId, b.printFor, ins.length, outs.length, canRm, s.credits >= OBSERVATORY_UPGRADE.cost, Object.keys(s.research).length, ex.tone, b.type === 'launcher' && [sim.kitReady(b), !!b.launch, !!sim.station(b.world)]].join('|');
     const set = (q, k, v) => { const e = q(k); if (e && e.innerHTML !== v) e.innerHTML = v; };
     const rows = [];
     const recipe = sim.recipeFor(b);
@@ -285,6 +287,7 @@ export class UI {
       else if (b.type === 'launchpad') typeHtml += `<div class="sub">${sim.has('rocketry') ? 'Empty. Build a Mill and print a rocket onto it.' : 'Empty. Research Orbital Rocketry to print rockets.'}</div>`;
     }
     if (d.holds === 'goods' || d.holds === 'fluid') typeHtml += `<div class="sect">Stored</div><div class="kv" data-k="stored"></div>`;
+    if (b.type === 'launcher') typeHtml = this.launcherHtml(b) + typeHtml;
     if (d.sells) typeHtml += `<div class="sect">Prices</div><div class="sub">${d.sells.map(r => RES[r].name + ' ' + EXPORT_PRICES[r]).join(' · ')} credits each.</div>`;
     // Ports.
     const ports = d.ports.map((p, i) => {
@@ -333,6 +336,7 @@ export class UI {
         if (buf.length) kv.push(['Waiting to ship', buf.map(([r, n]) => fmt(n) + ' ' + RES[r].name.toLowerCase()).join(', ')]);
         if (b.type === 'lab') kv.push(['Research', fmt(recipe ? (b.k || 0) * (recipe.out.rp || 0) : 0) + ' /s']);
       } else kv.push(['Built', Math.floor(b.built * 100) + '%']);
+      if (b.type === 'launcher') { if (sim.station(b.world) && b.genRate > 0) kv.push(['Power from orbit', fmt(b.genRate) + ' energy/s']); this.launcherBind(b, q); }
       set(q, 'kv', kv.map(([a, v]) => `<span>${a}</span><span>${v}</span>`).join(''));
       if (b.type === 'observatory') { const o = q('obs'); if (o) o.style.width = Math.min(100, ((b.obsT || 0) / OBSERVE_TIME) * 100) + '%'; }
       if (job) {
@@ -456,6 +460,13 @@ export class UI {
       }
       case 'upgrade': { const r = sim.upgradeObservatory(obj); if (!r.ok) this.err(r.err); break; }
       case 'design': this.openDesigner(obj.id); break;
+      case 'station': return g.viewStation(obj.world);
+      case 'launchst': {
+        const r = sim.launchStation(obj.id);
+        if (!r.ok) { this.err(r.err); break; }
+        g.rig.goPlanet(obj.world, obj.dir, 7.5);
+        break;
+      }
       case 'cancelprint': sim.cancelPrint(obj); this.toast('Print cancelled. Parts stay in the Mill.'); break;
       case 'openship': this.select({ kind: 'ship', id: btn.dataset.v }); break;
       case 'wire': g.controls.startWire(obj.id); break;
@@ -497,6 +508,9 @@ export class UI {
       html += `<div class="wrow" data-world="${id}"><b>${d.name}</b>${w.colony ? '<span class="tag col">Colony</span>' : '<span class="tag">Charted</span>'}<small>${d.kind}${dist}</small><small>Gravity ${d.gravity} · Sunlight ${Math.round(d.solar * 100)}% · ${Object.entries(d.resources).map(([r, n]) => RES[r].name + ' ×' + n).join(', ')}</small><small>${d.challenge}</small></div>`;
     }
     if (uncharted) html += `<div class="wrow" style="cursor:default;opacity:0.7"><b>${uncharted} uncharted world${uncharted > 1 ? 's' : ''}</b><span class="tag unk">?</span><small>An Observatory charts them, nearest first.</small></div>`;
+    const stations = Object.values(s.stations);
+    if (stations.length) html += `<h4>Space stations</h4>`;
+    for (const st of stations) html += `<div class="wrow" data-station="${st.world}"><b>${WORLDS[st.world].name} Station</b>${st.gate ? '<span class="tag gate">Gate</span>' : ''}${st.down > 0 ? '<span class="tag unk">Cooling</span>' : ''}<small>${st.modules.length} module${st.modules.length > 1 ? 's' : ''} · ${Math.floor(st.am)} / ${sim.stationHold(st)} antimatter</small></div>`;
     const ships = Object.values(s.ships);
     html += `<h4>Fleet</h4>`;
     if (!ships.length) html += `<div class="sub">No rockets yet. A Mill prints them onto a Launchpad.</div>`;
@@ -513,7 +527,9 @@ export class UI {
   }
   onSysClick(e) {
     const w = e.target.closest('[data-world]'), sh = e.target.closest('[data-ship]');
-    if (w) { this.g.audio.play('click'); this.g.goWorld(w.dataset.world); }
+    const st = e.target.closest('[data-station]');
+    if (st) { this.g.audio.play('click'); this.g.viewStation(st.dataset.station); }
+    else if (w) { this.g.audio.play('click'); this.g.goWorld(w.dataset.world); }
     else if (sh) { this.g.audio.play('click'); this.select({ kind: 'ship', id: sh.dataset.ship }); this.g.followShip(sh.dataset.ship); }
   }
 
@@ -521,7 +537,7 @@ export class UI {
   updateMapLabels() {
     const g = this.g, rig = g.rig, s = this.sim.s, cam = g.camera;
     const root = $('labels');
-    const show = rig.mode !== 'planet';
+    const show = rig.mode !== 'planet' && !g.stationOpen;
     const W = innerWidth, H = innerHeight;
     const seen = new Set();
     const taken = [];
@@ -552,7 +568,7 @@ export class UI {
         const pos = g.planets[id].group.position.clone();
         const off = WORLDS[id].radius * 1.25;
         const p2 = pos.clone().add(cam.up.clone().multiplyScalar(-off));
-        place('w:' + id, 'wlbl', `${WORLDS[id].name}<small>${w.colony ? 'Colony' : 'Charted'}</small>`, p2, 4, true);
+        place('w:' + id, 'wlbl', `${WORLDS[id].name}<small>${w.colony ? 'Colony' + (s.stations[id] ? ' · Station' : '') : 'Charted'}</small>`, p2, 4, true);
       }
       for (const sh of Object.values(s.ships)) {
         if (sh.state === 'docked') continue;
@@ -561,6 +577,12 @@ export class UI {
         const eta = sh.state === 'cruise' ? ' · ' + mmss(sh.cruiseTime - sh.phaseT + LAND_TIME) : '';
         place('s:' + sh.id, 'slbl' + (sh.route ? ' route' : ''), esc(sh.name) + eta, p, 10);
       }
+    }
+    if (rig.mode === 'planet' && s.stations[rig.world]) {
+      // Name the station overhead, unless it is behind the world.
+      const p = g.view.stations.worldPos(rig.world), c = g.planets[rig.world].group.position, d = p.clone().sub(cam.position), l = d.length();
+      const k = c.clone().sub(cam.position).dot(d.normalize()), miss = c.distanceTo(cam.position.clone().addScaledVector(d, k));
+      if (!(k > 0 && k < l && miss < WORLDS[rig.world].radius)) place('st:' + rig.world, 'slbl station', WORLDS[rig.world].name + ' Station', p, 14);
     }
     for (const [k, el] of this.mapLabels) if (!seen.has(k)) el.style.display = 'none';
   }
@@ -610,8 +632,8 @@ export class UI {
   openDesigner(millId) {
     const sim = this.sim, D = this.design;
     const mill = sim.s.buildings[millId];
-    if (!sim.has(D.engine === 'kestrel' ? 'rocketry' : D.engine)) D.engine = 'kestrel';
-    const engines = ['kestrel', 'hammer', 'torch'];
+    if (!sim.has(MODULES[D.engine].unlock)) D.engine = 'kestrel';
+    const engines = ['kestrel', 'hammer', 'torch', 'annihilator'];
     const presets = {
       colony: { engine: 'kestrel', engines: 1, tank: 2, bigtank: 0, pod: 1, bay: 0, colony: 1 },
       hauler: { engine: 'kestrel', engines: 1, tank: 2, bigtank: 0, pod: 2, bay: 0, colony: 0 },
@@ -633,7 +655,7 @@ export class UI {
         const back = sim.legFuel({ ...st, dry: st.dry - (st.colony ? MODULES.colony.mass : 0) }, id, world, 0);
         const liftBack = sim.liftoff(st, id, st.cargoCap, st.fuelCap);
         const ok = empty <= st.fuelCap && lift.ok;
-        dests += `<div class="dest ${ok ? '' : 'no'}"><span class="grow"><b>${WORLDS[id].name}</b><small>Fuel ${empty}${st.cargoCap ? ' (full cargo ' + full + ')' : ''} of ${st.fuelCap} · back ${back} · ${mmss(cruiseTime(world, id) + LAUNCH_TIME + LAND_TIME)}</small></span>
+        dests += `<div class="dest ${ok ? '' : 'no'}"><span class="grow"><b>${WORLDS[id].name}</b><small>Fuel ${empty}${st.cargoCap ? ' (full cargo ' + full + ')' : ''} of ${st.fuelCap} · back ${back} · ${mmss(sim.travelTime(world, id) + LAUNCH_TIME + LAND_TIME)}</small></span>
           <span class="${ok ? 'ok' : 'no'}">${ok ? (liftBack.ok ? '✓' : '✓ one way') : '✗'}</span></div>`;
       }
       if (!dests) dests = '<div class="sub">No other worlds charted yet. Build an Observatory.</div>';
@@ -679,10 +701,10 @@ export class UI {
       const ne = Math.max(1, eng.length);
       for (let i = 0; i < ne; i++) {
         const ox = (i - (ne - 1) / 2) * 26;
-        x.fillStyle = D.engine === 'torch' ? '#c27a4a' : '#9aa0a6'; x.strokeStyle = '#3b261e'; x.lineWidth = 3;
+        x.fillStyle = D.engine === 'torch' ? '#c27a4a' : D.engine === 'annihilator' ? '#c58bff' : '#9aa0a6'; x.strokeStyle = '#3b261e'; x.lineWidth = 3;
         x.beginPath(); x.moveTo(ox - 9, -26); x.lineTo(ox + 9, -26); x.lineTo(ox + 15, 0); x.lineTo(ox - 15, 0); x.closePath(); x.fill(); x.stroke();
       }
-      body(26, 24, 76, D.engine === 'torch' ? '#2f4a63' : D.engine === 'hammer' ? '#5b5558' : '#b5533a');
+      body(26, 24, 76, D.engine === 'annihilator' ? '#eadbc2' : D.engine === 'torch' ? '#2f4a63' : D.engine === 'hammer' ? '#5b5558' : '#b5533a');
       x.fillStyle = '#b5533a'; x.beginPath(); x.moveTo(-38, -26); x.lineTo(-58, 0); x.lineTo(-38, -10); x.fill(); x.beginPath(); x.moveTo(38, -26); x.lineTo(58, 0); x.lineTo(38, -10); x.fill();
       y = 50;
       for (const m of parts) {
@@ -748,10 +770,10 @@ export class UI {
         const chk = sim.missionCheck(sh2, { kind: plan.kind, dest: id, site: [0, 1, 0] });
         const ok = chk.ok;
         const dist = Math.round(worldDistance(world, id));
-        const t = cruiseTime(world, id) + LAUNCH_TIME + LAND_TIME;
+        const t = sim.travelTime(world, id) + LAUNCH_TIME + LAND_TIME;
         if (!plan.dest && ok) plan.dest = id;
         dests += `<div class="dest ${plan.dest === id ? 'on' : ''} ${ok ? '' : 'no'}" data-dest="${id}"><span class="grow"><b>${WORLDS[id].name}</b> ${w.colony ? '<span class="tag col">Colony</span>' : ''}
-          <small>${dist} away · ${mmss(t)} flight · gravity ${WORLDS[id].gravity} · needs ${chk.need ?? '?'} fuel</small>${ok ? '' : `<small class="no">${esc(chk.err)}</small>`}</span><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</span></div>`;
+          <small>${dist} away · ${mmss(t)} flight${sim.gated(world, id) ? ' by wormhole' : ''} · gravity ${WORLDS[id].gravity} · needs ${chk.need ?? '?'} fuel</small>${ok ? '' : `<small class="no">${esc(chk.err)}</small>`}</span><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</span></div>`;
       }
       if (!any) dests = '<div class="sub">No other worlds charted yet. Build an Observatory to chart Luma, Cinder’s moon.</div>';
       const stock = sim.stockAll(world);
@@ -939,8 +961,10 @@ export class UI {
       <h4>When something stalls</h4><p>Click a building. Its status card names the exact problem, and the supplier or wire at fault glows on the map, even on the far side of the world.</p>
       <h4>Night</h4><p>Worlds turn. Solar Panels stop at night, so Battery Banks keep the colony running until sunrise.</p>
       <h4>Rockets and colonies</h4><p>Research Orbital Rocketry, build a Mill, and wire Metal and Components into it. Design a rocket with an engine, fuel tanks, cargo and a Colony Module, then print it onto the Launchpad. A Refueler Station wired into the pad fills it with fuel. Plan the launch, pick a landing site, and found an outpost. Automated cargo routes then fly goods between colonies on their own.</p>
+      <h4>Space stations</h4><p>Research Orbital Assembly and build a Space Station Launcher, one for each colony. It packs a kit of Metal, Components and Fuel, then you press Launch. In orbit the station grows module by module, and the layout matters: Solar Wings like open space, Antimatter Farms resonate side by side, and Radiators work best touching something hot.</p>
+      <p>Antimatter can be sold in orbit for 200 credits, or sent down to the launcher, where a Freight Exporter sells it for 250. It also builds Annihilation Engines and Wormhole Gates. Overdrive fills a bonus pot faster and faster while heat climbs. Bank it before 100% heat, or lose the pot. Asteroid Nets bring passing rocks in, and clicking one yourself doubles the haul.</p>
       <h4>The Helios system</h4><p>Ten worlds to settle: Cinder and its moon Luma, Ferrum and its moon Shard, Viridia, Nix, and the four moons of the gas giant Brontes: Ember, Zephyr, Opal and Bastion. An Observatory charts them nearest first, and Long-Range Optics reaches Brontes. Moons circle their planets, but a trip between two worlds always costs the same fuel and time.</p>
-      <h4>Controls</h4><p>Drag to turn the world (any direction, even underneath). Right-drag to rotate and tilt. Scroll to zoom; zoom far out for the Helios map (M). Space pauses. R rotates while placing, otherwise opens Research. Shift-click places several. Esc cancels. W wire · G move · X remove · L labels · F follow or focus.</p>
+      <h4>Controls</h4><p>Drag to turn the world (any direction, even underneath). Right-drag to rotate and tilt. Scroll to zoom; zoom far out for the Helios map (M). Space pauses. R rotates while placing, otherwise opens Research. Shift-click places several. Esc cancels. W wire · G move · X remove · L labels · F follow or focus · O Overdrive on a station.</p>
       </div><button class="big" data-m="back">Back</button></div>`;
     el.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { this.g.audio.play('click'); this.openMenu(main); } };
   }
@@ -949,6 +973,7 @@ export class UI {
   onEvent(type, d) {
     const g = this.g, sim = this.sim, s = sim.s, au = g.audio;
     const here = w => g.rig.mode === 'planet' && g.rig.world === w;
+    this.onStationEvent(type, d);
     switch (type) {
       case 'built': if (here(d.b.world)) au.play('built'); break;
       case 'sold': if (here(d.b.world) && performance.now() - this.lastMoneySound > 900) { this.lastMoneySound = performance.now(); au.play('coin'); } break;
@@ -1013,6 +1038,8 @@ export class UI {
     if (T.shop <= 0) { T.shop = 0.5; this.updateShop(); this.updateObjective(); }
     if (T.sel <= 0) { T.sel = 0.3; this.updateSel(false); }
     if (T.sys <= 0) { T.sys = 0.6; this.updateSys(); }
+    if ((T.st = (T.st || 0) - dt) <= 0 || !!this.g.stationOpen !== !!this.st) { T.st = 0.15; this.updateStation(false); }
     this.updateMapLabels();
   }
 }
+Object.assign(UI.prototype, stationUI);

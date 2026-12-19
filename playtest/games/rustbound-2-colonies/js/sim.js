@@ -7,6 +7,7 @@ import {
   START_CREDITS, OBJECTIVES, travelDistance,
 } from './data.js';
 import { terrainOf, tangentFrame, norm, cross, dot, len, sub, add, scale, angleBetween } from './terrain.js';
+import { stationMethods } from './station.js';
 
 export const SAVE_VERSION = 2;
 export const LAUNCH_TIME = 7;
@@ -43,6 +44,7 @@ export class Sim {
     this.objTimer = 0;
     // Saves from before the full Helios system lack the newer worlds.
     for (const id of WORLD_ORDER) if (!this.s.worlds[id]) this.s.worlds[id] = { discovered: false, colony: false, revealed: {}, recovered: {} };
+    this.s.stations ||= {};
     // Saves from when extractors sat on deposits: keep each one mining what it mined.
     for (const b of Object.values(this.s.buildings)) {
       if (!b.deposit) continue;
@@ -58,7 +60,7 @@ export class Sim {
       v: SAVE_VERSION, t: 0, nextId: 1, credits: START_CREDITS, earned: 0, rp: 0, rpTotal: 0,
       research: {}, discoveries: {}, worlds: {}, buildings: {}, wires: {}, ships: {}, cargoRoutes: {},
       stats: { produced: {}, sold: {}, launches: 0, colonyLaunches: 0, trips: 0, delivered: {} },
-      obj: { index: 0, done: [] }, observe: { step: 0, t: 0 }, seenRes: { energy: true },
+      stations: {}, obj: { index: 0, done: [] }, observe: { step: 0, t: 0 }, seenRes: { energy: true },
       autoConnect: true,
     };
     for (const id of WORLD_ORDER) s.worlds[id] = { discovered: id === 'cinder', colony: id === 'cinder', revealed: {}, recovered: {} };
@@ -170,7 +172,7 @@ export class Sim {
   inputNeeds(b) {
     const d = BUILDINGS[b.type];
     if (d.extract || b.type === 'observatory') return { energy: d.power };
-    if (b.type === 'mill') { const o = { energy: d.power, metal: 4, components: 4 }; if (this.has('hammer') || this.has('crystal')) o.electronics = 4; if (this.has('torch') || this.has('magma')) o.alloy = 4; return o; }
+    if (b.type === 'mill') { const o = { energy: d.power, metal: 4, components: 4 }; if (this.has('hammer') || this.has('crystal')) o.electronics = 4; if (this.has('torch') || this.has('magma')) o.alloy = 4; if (this.has('antidrive')) o.antimatter = 1; return o; }
     if (b.type === 'lab') { const o = { components: 0.25, energy: 3 }; if (this.has('research2')) o.electronics = 0.1; return o; }
     const r = this.recipeFor(b);
     return r ? r.in : {};
@@ -208,7 +210,7 @@ export class Sim {
     if (d.holds === 'goods') return GOODS.slice();
     if (d.sells) return d.sells.slice();
     if (b.type === 'lab') return ['components', 'electronics'];
-    if (b.type === 'mill') return ['metal', 'components', 'electronics', 'alloy'];
+    if (b.type === 'mill') return ['metal', 'components', 'electronics', 'alloy', 'antimatter'];
     const set = new Set();
     for (const id of d.recipes || []) for (const r of Object.keys(RECIPES[id].in)) if (isGood(r)) set.add(r);
     return [...set];
@@ -265,6 +267,7 @@ export class Sim {
   canBuy(type, world) {
     const d = BUILDINGS[type];
     if (d.noBuild) return 'Cannot be bought.';
+    if (type === 'launcher' && this.launcherOn(world)) return 'One Space Station Launcher per colony.';
     if (d.unlock && !this.has(d.unlock)) return 'Needs research: ' + RESEARCH.find(r => r.id === d.unlock).name + '.';
     if (this.s.credits < d.cost) return 'Need ' + Math.ceil(d.cost - this.s.credits) + ' more credits.';
     if (d.goods) for (const [r, n] of Object.entries(d.goods)) if (this.stock(world, r) < n) return 'Needs ' + n + ' ' + RES[r].name + ' in storage on ' + WORLDS[world].name + '.';
@@ -293,6 +296,7 @@ export class Sim {
   canRemove(b) {
     if (b.shipId) return 'A rocket is docked here. Launch or scrap it first.';
     if (b.printFor) return 'A rocket is being printed here.';
+    if (b.launch) return 'A space station is launching.';
     if (b.job) return 'The Mill is printing a rocket. Cancel the print first.';
     for (const s of Object.values(this.s.ships)) if (s.reservedPad === b.id) return 'A rocket is on its way to land here.';
     if (b.type === 'hub') return 'The Outpost Hub is the heart of this colony and cannot be removed.';
@@ -309,7 +313,7 @@ export class Sim {
     const d = BUILDINGS[b.type];
     this.s.credits += d.cost;
     const back = {};
-    for (const src of [b.stock, b.out]) for (const [r, n] of Object.entries(src)) if (r !== 'energy') back[r] = (back[r] || 0) + n;
+    for (const src of [b.stock, b.out, b.kit || {}]) for (const [r, n] of Object.entries(src)) if (r !== 'energy') back[r] = (back[r] || 0) + n;
     if (d.goods) for (const [r, n] of Object.entries(d.goods)) back[r] = (back[r] || 0) + n;
     let lost = 0;
     for (const [r, n] of Object.entries(back)) lost += this.give(b.world, r, n, false);
@@ -321,6 +325,7 @@ export class Sim {
     const b = this.s.buildings[id];
     if (!b) return { ok: false };
     if (b.shipId || b.printFor) return { ok: false, err: 'Cannot move a pad with a rocket on it.' };
+    if (b.launch) return { ok: false, err: 'A space station is launching.' };
     const v = this.validatePlacement(b.type, b.world, dir, yaw, id);
     if (!v.ok) return v;
     b.dir = dir.slice(); b.yaw = yaw;
@@ -433,13 +438,14 @@ export class Sim {
     const needs = Object.keys(this.inputNeeds(b));
     if (d.sells) needs.push(...d.sells);
     if (d.storeEnergy) needs.push('energy');
-    if (b.type === 'launchpad' || b.type === 'pad') needs.push('fuel');
+    if (d.pad || (b.type === 'launcher' && !this.station(b.world))) needs.push('fuel');
     for (const r of needs) {
       if (ins.some(w => w.res === r)) continue;
       const usable = others.filter(x => {
         if (!this.wireOptions(x.o, b).some(op => op.res === r)) return false;
         const od = BUILDINGS[x.o.type];
         if (od.holds && r !== 'energy' && !(x.o.stock[r] > 0)) return false;
+        if (x.o.type === 'launcher' && r === 'energy' && !this.hasBeam(b.world)) return false;
         return true;
       });
       // Prefer a producer with output to spare, then storage that holds it, then share the nearest producer.
@@ -449,7 +455,7 @@ export class Sim {
       if (cand) { const res = this.connect(cand.o.id, b.id, r); if (res.ok) made.push(res.w); }
     }
     // Outputs: send each product to the nearest building that still needs more of it.
-    if (!d.holds || d.gen) {
+    if (!d.holds || d.gen || (b.type === 'launcher' && this.hasBeam(b.world))) {
       const rec = this.recipeFor(b);
       for (const r of this.produces(b)) {
         if (d.holds && r !== 'energy') continue;
@@ -530,6 +536,7 @@ export class Sim {
     const blds = Object.values(s.buildings);
     for (const b of blds) this.updateBuilding(b, dt);
     this.transferAll(dt);
+    for (const st of Object.values(s.stations)) this.updateStation(st, dt);
     for (const sh of Object.values(s.ships)) this.updateShip(sh, dt);
     this.objTimer += dt;
     if (this.objTimer > 0.5) { this.objTimer = 0; this.checkObjectives(); this.sampleRates(); this.samplePower(); }
@@ -570,6 +577,7 @@ export class Sim {
     }
     b.genRate = 0; b.useRate = 0;
     if (b.paused) { b.status = 'paused'; b.rate = 0; return; }
+    if (b.type === 'launcher') return this.runLauncher(b, dt);
     if (d.gen) this.runGenerator(b, dt);
     if (d.extract) return this.runExtractor(b, dt);
     if (d.recipes) return this.runRecipe(b, dt);
@@ -875,7 +883,8 @@ export class Sim {
     }
     return { dry, fuelCap, cargoCap, thrust, eff, engines, cost, colony: modules.includes('colony') };
   }
-  legFuel(st, from, to, cargo) { return Math.ceil(legFactor(from, to) * (st.dry + cargo * CARGO_MASS) * st.eff * 2.5); }
+  legFuel(st, from, to, cargo) { return Math.ceil(legFactor(from, to) * (st.dry + cargo * CARGO_MASS) * st.eff * 2.5 * (this.gated(from, to) ? 0.2 : 1)); }
+  travelTime(from, to) { return this.gated(from, to) ? 4 : cruiseTime(from, to); }
   liftoff(st, world, cargo, fuel) {
     const weight = (st.dry + cargo * CARGO_MASS + fuel * FUEL_MASS) * WORLDS[world].gravity;
     return { ok: st.thrust >= weight * 1.15, twr: st.thrust / Math.max(0.01, weight), need: weight * 1.15 };
@@ -1072,7 +1081,7 @@ export class Sim {
   updateShip(sh, dt) {
     sh.phaseT += dt;
     if (sh.state === 'launch') {
-      if (sh.phaseT >= LAUNCH_TIME) { sh.state = 'cruise'; sh.phaseT = 0; sh.cruiseTime = cruiseTime(sh.from.world, sh.to.world); }
+      if (sh.phaseT >= LAUNCH_TIME) { sh.state = 'cruise'; sh.phaseT = 0; sh.gated = this.gated(sh.from.world, sh.to.world); sh.cruiseTime = this.travelTime(sh.from.world, sh.to.world); }
     } else if (sh.state === 'cruise') {
       if (sh.phaseT >= sh.cruiseTime) this.arriveOrbit(sh);
     } else if (sh.state === 'orbit') {
@@ -1261,6 +1270,8 @@ export class Sim {
       case 'colonies': return [WORLD_ORDER.filter(w => s.worlds[w].colony).length, o.n];
       case 'trips': return [s.stats.trips, o.n];
       case 'colonyAt': return [s.worlds[o.world].colony ? 1 : 0, 1];
+      case 'stations': return [Object.keys(s.stations).length, o.n];
+      case 'gates': return [Object.values(s.stations).filter(q => q.gate).length, o.n];
       case 'routes': return [Object.values(s.cargoRoutes).filter(c => c.active).length, o.n];
     }
     return [0, 1];
@@ -1284,6 +1295,7 @@ export class Sim {
     const out = { title: '', text: '', tone: 'ok', wires: [], suppliers: [] };
     const { ins, outs } = this.wiresOf(b);
     const needs = this.inputNeeds(b);
+    if (b.type === 'launcher' && b.built >= 1) return this.explainLauncher(b, out);
     switch (b.status) {
       case 'build': out.title = 'Under construction'; out.tone = 'info'; out.text = Math.floor(b.built * 100) + '% built. Drones are bringing parts.'; break;
       case 'paused': out.title = 'Switched off'; out.tone = 'warn'; out.text = 'Press Switch on to start it again.'; break;
@@ -1397,3 +1409,5 @@ export function fmt(n) {
   if (a >= 10) return n.toFixed(1).replace(/\.0$/, '');
   return n.toFixed(2).replace(/0$/, '').replace(/\.0$/, '');
 }
+
+Object.assign(Sim.prototype, stationMethods);
