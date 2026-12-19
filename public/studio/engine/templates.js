@@ -170,6 +170,7 @@ const PUZZLE={
   set.forEach(([n,list,spin],i)=>{m.scene(n,{mode:'drag',w:16,h:9,bg:i%2?m.art.bg2:m.art.bg,intro:i===0?'Drag every piece into its slot.':spin?'Tap a piece to turn it.':''});list.forEach(([a,tag],k)=>{const q=m.size(a),z=58/Math.max(q.w,q.h),gap=16/list.length;m.add('slot',gap*(k+.5),3.2,{tag},{a,w:q.w*z,h:q.h*z,mid:true});const p=(k*2+1)%list.length===k?(k+1)%list.length:(k*2+1)%list.length,order=list.length%2?(k*2+1)%list.length:list.length-1-k;void p;m.add('piece',gap*(order+.5),7,{tag,spin,start:spin?[90,180,270,90][k%4]:0},{a,w:q.w*z,h:q.h*z,mid:true});});m.done();});},
  blank(m){room(m,['Level 1','',ROOMS[0][2],'']);}
 };
+/** Builds a Sandbox game. Filled in by sandbox/starters.js when it loads, so 2D pages never download the 3D models. */
 const BUILD={platformer:PLATFORMER,runner:RUNNER,bullet:BULLET,tower:TOWER,tycoon:TYCOON,puzzle:PUZZLE};
 /** Build a new project. `size(id)` returns {w,h} for a piece of art, normally from the asset list. */
 export function createGame({template,style='cartoon',theme='nature',layout='example',name='My Game',size}){const m=new Maker({template,style,theme,size});(BUILD[template][layout]||BUILD[template].blank)(m);return m.finish(name);}

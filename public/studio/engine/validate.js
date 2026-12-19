@@ -2,6 +2,7 @@ import {STYLES,FORMAT,VERSION,TILE,LIMITS,TEMPLATES,TEMPLATE_IDS,TYPES,SETTINGS,
 import {ASSET_IDS,ASSET_INDEX} from './asset-index.js';
 import {SOUND_IDS,TRACK_IDS} from './sound-data.js';
 import {parseFormula,MAX_FORMULA} from './formula.js';
+import {cleanSandbox,checkSandbox} from '../sandbox/clean.js';
 // Turns any input into a safe, complete game definition. Only fields described in kit.js survive, every number is
 // bounded and every id is checked, so a hand-edited definition can never carry extra data or code into a game.
 const ID=/^[A-Za-z0-9_-]{1,24}$/,COLOR={test:v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)},KEY=/^[A-Za-z0-9]{1,20}$/,THEME_IDS=new Set(THEMES.map(t=>t[0]));
@@ -57,7 +58,7 @@ export function tidyShops(g){
 }
 export function cleanGame(raw){
  if(!isObj(raw)||raw.format!==FORMAT)throw Error('This is not an Arcade Studio game.');if(raw.v!==VERSION)throw Error('This game was made with a newer version of Arcade Studio.');
- const template=raw.template;if(!TEMPLATE_IDS.includes(template))throw Error('This game uses an unknown template.');
+ const template=raw.template;if(!TEMPLATE_IDS.includes(template))throw Error('This game uses an unknown template.');if(template==='sandbox')return cleanSandbox(raw,{cleanProps,cleanText,cleanNum,cleanId,COLOR,FORMAT,VERSION});
  const g={format:FORMAT,v:VERSION,template,style:STYLES.some(s=>s[0]===raw.style)?raw.style:'cartoon',theme:THEME_IDS.has(raw.theme)?raw.theme:'arcade'};
  g.settings={};for(const s of SETTINGS[template])g.settings[s.id]=cleanProps(s.props,raw.settings?.[s.id]);
  const ids=new Set(),sceneIds=new Set();let total=0;
@@ -99,6 +100,7 @@ export function usedAssets(g,out=new Set()){
 
 // ---------- Friendly checks shown in the editor and enforced before publishing ----------
 export function checkGame(g){
+ if(g.template==='sandbox')return checkSandbox(g);
  const out=[],add=(level,text,o={})=>out.push({level,text,...o}),levels=g.scenes.filter(s=>s.kind==='level'),T=g.template;
  const types=s=>{const m={};for(const o of s.objects)m[o.t]=(m[o.t]||0)+1;return m;};const solid=s=>s.tiles.pal.some((id,i)=>ASSET_INDEX.terrain.includes(id)&&s.tiles.runs.some(r=>r[0]===i));
  const objIds=new Set(g.scenes.flatMap(s=>s.objects.map(o=>o.id))),sceneIds=new Set(g.scenes.map(s=>s.id)),varIds=new Set(g.vars.map(v=>'v:'+v.id)),hasWin=g.rules.some(r=>r.on&&r.do.some(d=>['complete','win','goto'].includes(d.k)));

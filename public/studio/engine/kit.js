@@ -25,7 +25,8 @@ export const TEMPLATES={
  bullet:{name:'Bullet Hell',tag:'Dodge everything',key:'b',blurb:'Fill the screen with patterns, waves and dramatic bosses.'},
  tower:{name:'Tower Defense',tag:'Hold the line',key:'t',blurb:'Draw a path, design towers and send in the waves.'},
  tycoon:{name:'Tycoon',tag:'Start small, get huge',key:'y',blurb:'Earn, upgrade and expand until the numbers get silly.'},
- puzzle:{name:'Puzzle',tag:'Think it through',key:'z',blurb:'Push, switch, match and slot things into place.'}
+ puzzle:{name:'Puzzle',tag:'Think it through',key:'z',blurb:'Push, switch, match and slot things into place.'},
+ sandbox:{name:'Sandbox',tag:'A 3D world to play in or wreck',key:'x',blurb:'Build 3D worlds with cars, weapons, missions and cities that fall down.'}
 };
 export const TEMPLATE_IDS=Object.keys(TEMPLATES);
 export const STYLES=[['pixel','Pixel art'],['cartoon','Cartoon'],['neon','Neon arcade'],['paper','Paper craft'],['crayon','Crayon']];
