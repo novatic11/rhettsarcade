@@ -1,21 +1,20 @@
 // DOM interface in the Rustbound style: wallet and resource bar, colony shop, selection panel,
-// objective card, system panel, research tree, Mill rocket designer, launch planner, cargo routes, menus.
+// objective card, system panel, research tree and menus. Rockets live in rocketui.js, stations in stationui.js.
 import {
-  RES, GOODS, BUILDINGS, BUILD_ORDER, CATEGORIES, RESEARCH, BRANCHES, MODULES, WORLDS, WORLD_ORDER, OBJECTIVES,
-  EXPORT_PRICES, OBSERVATORY_UPGRADE, OBSERVE_TIME, DISCOVERY_NAMES, RECIPES, EMERGENCY_COOLDOWN, RES_ORDER, realDistance,
+  RES, GOODS, BUILDINGS, BUILD_ORDER, CATEGORIES, RESEARCH, BRANCHES, SIGNALS, WORLDS, WORLD_ORDER, OBJECTIVES,
+  EXPORT_PRICES, OBSERVATORY_UPGRADE, OBSERVE_TIME, DISCOVERY_NAMES, RECIPES, RES_ORDER, realDistance,
 } from './data.js';
-import { fmt, legFactor, sumObj, LAUNCH_TIME, LAND_TIME } from './sim.js';
+import { fmt, sumObj } from './sim.js';
 import { terrainOf } from './terrain.js';
 import { STATUS_TONE } from './view.js';
 import { stationUI } from './stationui.js';
+import { rocketUI, signalWave, mmss } from './rocketui.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const coin = n => `<span class="res"><i class="coin sm"></i>${n}</span>`;
 const rdot = r => `<i style="background:${RES[r] ? RES[r].color : '#ccc'}"></i>`;
 const resAmt = (r, n) => `<span class="res">${rdot(r)}${fmt(n)} ${RES[r].name}</span>`;
-const costList = o => Object.entries(o).map(([r, n]) => resAmt(r, n)).join(' ');
-const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const techName = id => (RESEARCH.find(r => r.id === id) || {}).name || id;
 
 export class UI {
@@ -26,7 +25,6 @@ export class UI {
     this.selSig = '';
     this.timers = { top: 0, shop: 0, sel: 0, obj: 0, sys: 0 };
     this.modal = null;
-    this.design = { engine: 'kestrel', engines: 1, tank: 2, bigtank: 0, pod: 1, bay: 0, colony: 1, name: '' };
     this.mapLabels = new Map();
     this.lastMoneySound = 0;
   }
@@ -39,6 +37,8 @@ export class UI {
     tabs.innerHTML = CATEGORIES.map(c => `<button data-cat="${c.id}" data-tip="${c.name} (${c.key})">${c.name}</button>`).join('');
     tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { this.setCat(b.dataset.cat); this.g.audio.play('click'); } });
     $('cards').addEventListener('click', e => {
+      const sg = e.target.closest('[data-sig]');
+      if (sg) { this.g.audio.play('click'); return this.openSignals(null, sg.dataset.sig); }
       const b = e.target.closest('[data-buy]');
       if (b && !b.disabled) { this.g.audio.play('click'); this.g.controls.startBuild(b.dataset.buy); }
     });
@@ -67,6 +67,7 @@ export class UI {
     $('modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') this.closeModal(); });
     this.setCat('power');
     this.initStation();
+    this.initRockets();
   }
 
   // ---------- Tooltips & toasts ----------
@@ -114,7 +115,7 @@ export class UI {
     const rr = sim.rates.rp || 0;
     $('rprate').textContent = rr > 0.01 ? '+' + fmt(rr) + '/s' : '';
     const inSystem = this.g.rig.mode !== 'planet' && !this.g.stationOpen;
-    $('worldname').textContent = inSystem ? 'Helios system' : WORLDS[w].name + (this.g.stationOpen ? ' Station' : '');
+    $('worldname').textContent = this.specOn ? 'Spectating' : inSystem ? 'Helios system' : WORLDS[w].name + (this.g.stationOpen ? ' Station' : '');
     const colony = s.worlds[w].colony;
     $('daynight').textContent = inSystem || colony ? '' : (s.worlds[w].discovered ? 'No colony yet' : '');
     // Stocks.
@@ -138,7 +139,7 @@ export class UI {
       $('powerchip').classList.remove('hidden');
     } else $('powerchip').classList.add('hidden');
     document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.speed === this.g.speed));
-    $('btn-map').classList.toggle('on', inSystem);
+    $('btn-map').classList.toggle('on', inSystem && !this.specOn);
     $('autoconnect').checked = s.autoConnect;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', this.g.controls.mode === b.dataset.tool));
   }
@@ -174,7 +175,7 @@ export class UI {
         ${locked ? `<div class="lock">Research: ${techName(d.unlock)}</div>` : ''}
       </div>`);
     }
-    if (!colony) parts.unshift(`<div class="card"><p>${s.worlds[w].discovered ? 'Land a rocket with a Colony Module on ' + WORLDS[w].name + ' to found an outpost here.' : 'Uncharted.'}</p></div>`);
+    if (!colony) parts.unshift(`<div class="card"><p>${s.worlds[w].discovered ? 'No colony here yet. A rocket sent to the ' + SIGNALS[w].name + ' founds one.<br><button class="small orange" style="margin-top:6px" data-sig="' + w + '">Launch a rocket</button>' : 'Uncharted.'}</p></div>`);
     if (sig !== this.shopSig) { this.shopSig = sig; $('cards').innerHTML = parts.join(''); }
   }
 
@@ -182,7 +183,7 @@ export class UI {
   updateObjective() {
     const sim = this.sim, o = sim.currentObjective();
     let html;
-    if (!o) html = `<div class="otag">All objectives complete</div><h3>The Helios network hums</h3><p>Every world feeds the others. Keep expanding: more routes, bigger rockets, richer exports.</p>`;
+    if (!o) html = `<div class="otag">All objectives complete</div><h3>The Helios network hums</h3><p>Every world feeds the others. Keep expanding: more repeat launches, faster engines, richer exports.</p>`;
     else {
       const [a, b] = sim.objectiveProgress(o);
       const pct = Math.min(100, (a / Math.max(1, b)) * 100);
@@ -229,8 +230,7 @@ export class UI {
     this.g.view.setHighlight(hl ? { wires: ex.wires, suppliers: ex.suppliers, tone: ex.tone } : null);
     const { ins, outs } = sim.wiresOf(b);
     const canRm = sim.canRemove(b);
-    const job = b.job;
-    const sig = [b.id, b.status, b.built >= 1, b.paused, b.recipe, b.mine, b.level, !!job, b.shipId, b.printFor, ins.length, outs.length, canRm, s.credits >= OBSERVATORY_UPGRADE.cost, Object.keys(s.research).length, ex.tone, b.type === 'launcher' && [sim.kitReady(b), !!b.launch, !!sim.station(b.world)]].join('|');
+    const sig = [b.id, b.status, b.built >= 1, b.paused, b.recipe, b.mine, b.level, b.shipId, b.auto && b.auto.dest + b.auto.active, ins.length, outs.length, canRm, s.credits >= OBSERVATORY_UPGRADE.cost, Object.keys(s.research).length, ex.tone, b.type === 'launcher' && [sim.kitReady(b), !!b.launch, !!sim.station(b.world)]].join('|');
     const set = (q, k, v) => { const e = q(k); if (e && e.innerHTML !== v) e.innerHTML = v; };
     const rows = [];
     const recipe = sim.recipeFor(b);
@@ -259,22 +259,7 @@ export class UI {
         ${blk ? `<div class="sub" style="margin-top:4px">${WORLDS[blk.world].name} lies beyond range: research ${techName(blk.req)}.</div>` : ''}
         ${b.level >= 2 ? '' : `<div class="actions"><button class="small orange" data-a="upgrade" ${s.credits >= OBSERVATORY_UPGRADE.cost ? '' : 'disabled'}>Upgrade · ${coin(OBSERVATORY_UPGRADE.cost)}</button></div>`}`;
     }
-    if (b.type === 'mill') {
-      if (job) {
-        typeHtml += `<div class="sect">Printing ${esc(job.name)}</div>
-          <div class="kv"><span>Parts</span><span data-k="mjobg"></span><span>Assembly</span><span data-k="mjobt"></span></div>
-          <div class="bar green"><i data-k="mbar" style="width:0"></i></div>
-          <div class="sub" style="margin-top:4px" data-k="mneed"></div>
-          <div class="actions"><button class="small warn" data-a="cancelprint">Cancel print</button></div>`;
-      } else typeHtml += `<div class="actions"><button class="small orange" data-a="design" ${b.built >= 1 ? '' : 'disabled'}>Design a rocket…</button></div>`;
-    }
-    if (d.pad) {
-      const sh = b.shipId && s.ships[b.shipId];
-      typeHtml += `<div class="sect">Pad</div><div class="kv"><span>Fuel</span><span data-k="pfuel"></span><span>Goods</span><span data-k="pgoods"></span></div>`;
-      if (sh) typeHtml += `<div class="actions"><button class="small orange" data-a="openship" data-v="${sh.id}">Rocket: ${esc(sh.name)}</button></div>`;
-      else if (b.printFor) typeHtml += `<div class="sub">A rocket is being printed onto this pad.</div>`;
-      else if (b.type === 'launchpad') typeHtml += `<div class="sub">${sim.has('rocketry') ? 'Empty. Build a Mill and print a rocket onto it.' : 'Empty. Research Orbital Rocketry to print rockets.'}</div>`;
-    }
+    if (d.pad) typeHtml += this.padHtml(b);
     if (d.holds === 'goods' || d.holds === 'fluid') typeHtml += `<div class="sect">Stored</div><div class="kv" data-k="stored"></div>`;
     if (b.type === 'launcher') typeHtml = this.launcherHtml(b) + typeHtml;
     if (d.sells) typeHtml += `<div class="sect">Prices</div><div class="sub">${d.sells.map(r => RES[r].name + ' ' + EXPORT_PRICES[r]).join(' · ')} credits each.</div>`;
@@ -295,7 +280,7 @@ export class UI {
       ${d.ports.length ? `<div class="sect">Ports</div><div class="ports">${ports}</div>` : ''}
       <div class="actions">
         <button class="small" data-a="focus">Focus</button>
-        ${b.type !== 'hub' ? `<button class="small" data-a="move" ${b.shipId || b.printFor ? 'disabled' : ''}>Move</button>` : ''}
+        ${b.type !== 'hub' ? `<button class="small" data-a="move" ${b.shipId ? 'disabled' : ''}>Move</button>` : ''}
         ${showPause ? `<button class="small" data-a="pause">${b.paused ? 'Switch on' : 'Switch off'}</button>` : ''}
         ${b.type !== 'hub' ? `<button class="small warn" data-a="remove" ${canRm ? 'disabled' : ''} data-tip="${esc(canRm || 'Full refund: ' + d.cost + ' credits. Stored goods move to other storage on this world.')}">Remove · ${coin(d.cost)}</button>` : ''}
       </div>`;
@@ -328,14 +313,8 @@ export class UI {
       if (b.type === 'launcher') { if (sim.station(b.world) && b.genRate > 0) kv.push(['Power from orbit', fmt(b.genRate) + ' energy/s']); this.launcherBind(b, q); }
       set(q, 'kv', kv.map(([a, v]) => `<span>${a}</span><span>${v}</span>`).join(''));
       if (b.type === 'observatory') { const o = q('obs'); if (o) o.style.width = Math.min(100, ((b.obsT || 0) / OBSERVE_TIME) * 100) + '%'; }
-      if (job) {
-        const pr = sim.printProgress(job);
-        set(q, 'mjobg', Math.floor(pr.goods * 100) + '%'); set(q, 'mjobt', Math.floor(pr.time * 100) + '%');
-        const bar = q('mbar'); if (bar) bar.style.width = Math.floor(pr.time * 100) + '%';
-        const left = Object.entries(job.need).map(([r, n]) => [r, n - (job.paid[r] || 0)]).filter(([, n]) => n > 0.05);
-        set(q, 'mneed', left.length ? 'Still needs ' + left.map(([r, n]) => fmt(n) + ' ' + RES[r].name).join(', ') + ' wired into the Mill or in storage.' : 'All parts in. Assembling.');
-      }
       if (d.pad) {
+        this.padBind(b, (k, v) => set(q, k, v));
         set(q, 'pfuel', Math.floor(b.stock.fuel || 0) + ' / ' + sim.fuelCap(b));
         const g = GOODS.filter(r => (b.stock[r] || 0) > 0.5).map(r => fmt(b.stock[r]) + ' ' + RES[r].name.toLowerCase());
         set(q, 'pgoods', g.length ? g.join(', ') : 'empty');
@@ -345,56 +324,6 @@ export class UI {
         const items = Object.entries(b.stock).filter(([r, n]) => r !== 'energy' && n > 0.05);
         set(q, 'stored', (items.length ? items.map(([r, n]) => `<span>${resAmt(r, n).replace(/>[0-9.]+ /, '>')}</span><span>${fmt(n)}</span>`).join('') : '<span>Empty</span><span></span>') + `<span>Capacity</span><span>${fmt(sumObj(Object.fromEntries(items)))} / ${cap}</span>`);
       }
-    };
-    return { sig, html, bind };
-  }
-
-  shipPanel(sh) {
-    const sim = this.sim, s = sim.s, st = sim.shipStats(sh.modules);
-    const cr = sh.route && s.cargoRoutes[sh.route];
-    const docked = sh.state === 'docked';
-    const ready = sim.emergencyReady(sh);
-    const sig = [sh.id, sh.state, sh.modules.join(), !!cr, cr && cr.active, ready, sim.has('autoroute'), sh.world].join('|');
-    const counts = {};
-    for (const m of sh.modules) counts[m] = (counts[m] || 0) + 1;
-    const mods = ['Cockpit'].concat(Object.entries(counts).map(([m, n]) => (n > 1 ? n + '× ' : '') + MODULES[m].name)).join(' · ');
-    const html = `<h2>${esc(sh.name)}<button class="x" data-a="close">×</button></h2>
-      <div class="sub">${mods}</div>
-      <div class="status info" data-k="sbox"><b data-k="stitle"></b><span data-k="stext"></span></div>
-      <div class="kv"><span>Fuel</span><span data-k="fuel"></span></div>
-      <div class="bar fuel"><i data-k="fbar"></i></div>
-      <div class="kv"><span>Cargo</span><span data-k="cargo"></span><span>Thrust</span><span>${st.thrust} (${st.engines} engine${st.engines > 1 ? 's' : ''})</span><span>Dry mass</span><span>${fmt(st.dry)} t</span></div>
-      ${cr ? `<div class="sect">Cargo route</div><div class="kv"><span>Between</span><span>${WORLDS[cr.stops[0].world].name} ⇄ ${WORLDS[cr.stops[1].world].name}</span><span>Round trips</span><span data-k="trips"></span></div>
-        <div class="sub">${cr.stops.map(st2 => 'At ' + WORLDS[st2.world].name + ': load ' + (Object.keys(st2.load).length ? Object.entries(st2.load).map(([r, n]) => n + ' ' + RES[r].name).join(', ') : 'nothing')).join('<br>')}</div>
-        <div class="actions"><button class="small" data-a="routepause">${cr.active ? 'Pause route' : 'Resume route'}</button><button class="small warn" data-a="routeclear">Clear route</button></div>` : ''}
-      <div class="actions">
-        <button class="small" data-a="follow">Follow</button>
-        ${docked && !cr ? `<button class="small orange" data-a="plan">Plan launch…</button>` : ''}
-        ${docked && !cr && sim.has('autoroute') && st.cargoCap > 0 ? `<button class="small go" data-a="route">Cargo route…</button>` : ''}
-        ${docked ? `<button class="small" data-a="emergency" ${ready ? '' : 'disabled'} data-tip="Adds 150 fuel for free. Recharges in ${EMERGENCY_COOLDOWN / 60} minutes.">Emergency Refill</button>` : ''}
-        ${docked ? `<button class="small warn" data-a="scrap" data-tip="Take the rocket apart. Its parts, cargo and fuel go back into storage.">Scrap</button>` : ''}
-      </div>`;
-    const set = (q, k, v) => { const e = q(k); if (e && e.innerHTML !== v) e.innerHTML = v; };
-    const bind = q => {
-      let title = '', text = '', tone = 'info';
-      const to = sh.to && WORLDS[sh.to.world] ? WORLDS[sh.to.world].name : '';
-      if (sh.state === 'docked') {
-        const pad = s.buildings[sh.pad];
-        title = 'Docked on ' + WORLDS[sh.world].name; tone = 'ok';
-        text = pad ? 'Standing on the ' + BUILDINGS[pad.type].name + '.' : '';
-        if (sh.ops) text = { unload: 'Unloading cargo…', load: 'Loading cargo…', fuel: 'Refuelling…' }[sh.ops.phase] || text;
-      } else if (sh.state === 'launch') { title = 'Launching'; text = 'Climbing out of ' + WORLDS[sh.from.world].name + '’s gravity, bound for ' + to + '.'; }
-      else if (sh.state === 'cruise') { title = 'In transit to ' + to; text = 'Arrives in ' + mmss(sh.cruiseTime - sh.phaseT + LAND_TIME) + '.'; }
-      else if (sh.state === 'orbit') { title = 'Holding in orbit'; tone = 'warn'; text = sh.wait || 'Waiting for a free pad.'; }
-      else if (sh.state === 'land') { title = 'Landing on ' + to; text = 'Touchdown in ' + mmss(LAND_TIME - sh.phaseT) + '.'; }
-      if (sh.wait && sh.state === 'docked') { tone = 'warn'; text = sh.wait; }
-      const box = q('sbox'); if (box && !box.classList.contains(tone)) box.className = 'status ' + tone;
-      set(q, 'stitle', esc(title)); set(q, 'stext', esc(text));
-      set(q, 'fuel', Math.floor(sh.fuel) + ' / ' + st.fuelCap);
-      const fb = q('fbar'); if (fb) fb.style.width = (sh.fuel / Math.max(1, st.fuelCap) * 100) + '%';
-      const cu = sim.cargoUnits(sh);
-      set(q, 'cargo', st.cargoCap ? fmt(cu) + ' / ' + st.cargoCap + (cu > 0.5 ? ' · ' + Object.entries(sh.cargo).map(([r, n]) => fmt(n) + ' ' + RES[r].name.toLowerCase()).join(', ') : '') : 'no cargo pods');
-      if (cr) set(q, 'trips', String(cr.trips));
     };
     return { sig, html, bind };
   }
@@ -425,7 +354,7 @@ export class UI {
         `<div class="sub">Something unusual. Send a recovery drone to bring it in${reward ? ' (' + reward + ')' : ''}.</div>`;
       if (!done) act = `<button class="small orange" data-a="recover" ${w.colony ? '' : 'disabled'} data-tip="${w.colony ? 'Recover it now.' : 'Found a colony on this world first.'}">Recover</button>`;
     } else if (f.type === 'site') {
-      title = 'Landing site'; body = '<div class="sub">Flat ground where a Colony Module can land.</div>';
+      title = 'Landing site'; body = '<div class="sub">Flat ground where a rocket can land and found an outpost.</div>';
     }
     const sig = 'f' + f.fid + (w.recovered[f.fid] ? 1 : 0) + w.colony;
     return { sig, html: `<h2>${title}<button class="x" data-a="close">×</button></h2><div class="sub">${WORLDS[world].name}</div>${body}<div class="actions"><button class="small" data-a="focusf">Focus</button>${act}</div>` };
@@ -448,7 +377,10 @@ export class UI {
         break;
       }
       case 'upgrade': { const r = sim.upgradeObservatory(obj); if (!r.ok) this.err(r.err); break; }
-      case 'design': this.openDesigner(obj.id); break;
+      case 'signals': this.openSignals(obj.id); break;
+      case 'specship': return g.spectate(btn.dataset.v);
+      case 'repeatpause': sim.setRepeat(obj, !obj.auto.active); this.selSig = ''; break;
+      case 'repeatclear': sim.clearRepeat(obj); this.selSig = ''; this.toast('This pad stopped repeating.'); break;
       case 'station': return g.viewStation(obj.world);
       case 'launchst': {
         const r = sim.launchStation(obj.id);
@@ -456,7 +388,6 @@ export class UI {
         g.rig.goPlanet(obj.world, obj.dir, 7.5);
         break;
       }
-      case 'cancelprint': sim.cancelPrint(obj); this.toast('Print cancelled. Parts stay in the Mill.'); break;
       case 'openship': this.select({ kind: 'ship', id: btn.dataset.v }); break;
       case 'wire': g.controls.startWire(obj.id); break;
       case 'move': g.controls.startMove(obj.id); break;
@@ -471,13 +402,13 @@ export class UI {
         this.selSig = '';
         break;
       }
-      case 'follow': g.followShip(obj.id); break;
-      case 'plan': this.openPlanner(obj.id); break;
-      case 'route': this.openRoute(obj.id); break;
-      case 'emergency': { const r = sim.emergencyRefill(obj); if (!r.ok) this.err(r.err); else this.toast('Emergency Refill: +150 fuel for ' + esc(obj.name) + '.', 'good'); break; }
-      case 'scrap': if (confirm('Scrap ' + obj.name + '? Its parts, cargo and fuel return to storage.')) { sim.scrapShip(obj.id); this.select(null); } break;
-      case 'routepause': { const cr = sim.s.cargoRoutes[obj.route]; if (cr) cr.active = !cr.active; this.selSig = ''; break; }
-      case 'routeclear': sim.removeCargoRoute(obj.route); this.selSig = ''; this.toast('Route cleared. ' + esc(obj.name) + ' will stay where it lands.'); break;
+      case 'follow': return g.spectate(obj.id);
+      case 'cancellaunch': {
+        const r = sim.cancelLaunch(obj.id);
+        if (!r.ok) this.err(r.err); else this.toast('Launch cancelled. Refunded ' + (obj.price || 0).toLocaleString('en-US') + ' credits.');
+        break;
+      }
+      case 'clearship': sim.clearRocket(obj.id); break;
     }
     this.updateSel(true);
   }
@@ -494,32 +425,30 @@ export class UI {
       const w = s.worlds[id], d = WORLDS[id];
       if (!w.discovered) { uncharted++; continue; }
       const dist = id === 'cinder' ? '' : ' · ' + Math.round(realDistance('cinder', id)).toLocaleString() + ' from Cinder';
-      html += `<div class="wrow" data-world="${id}"><b>${d.name}</b>${w.colony ? '<span class="tag col">Colony</span>' : '<span class="tag">Charted</span>'}<small>${d.kind}${dist}</small><small>Gravity ${d.gravity} · Sunlight ${Math.round(d.solar * 100)}% · ${Object.entries(d.resources).map(([r, n]) => RES[r].name + ' ×' + n).join(', ')}</small><small>${d.challenge}</small></div>`;
+      html += `<div class="wrow" data-world="${id}"><b>${d.name}</b>${w.colony ? '<span class="tag col">Colony</span>' : '<span class="tag">Charted</span>'}<small>${d.kind}${dist}</small><small>Gravity ${d.gravity} · Sunlight ${Math.round(d.solar * 100)}% · ${Object.entries(d.resources).map(([r, n]) => RES[r].name + ' ×' + n).join(', ')}</small><small>${d.challenge}</small><span class="wsig">${signalWave(id, 48, 18)}<b class="grow">${SIGNALS[id].name}</b>${Object.values(s.buildings).some(b => BUILDINGS[b.type].pad && b.world !== id) ? `<button class="small orange" data-sig="${id}">Launch</button>` : ''}</span></div>`;
     }
     if (uncharted) html += `<div class="wrow" style="cursor:default;opacity:0.7"><b>${uncharted} uncharted world${uncharted > 1 ? 's' : ''}</b><span class="tag unk">?</span><small>An Observatory charts them, nearest first.</small></div>`;
     const stations = Object.values(s.stations);
     if (stations.length) html += `<h4>Space stations</h4>`;
     for (const st of stations) html += `<div class="wrow" data-station="${st.world}"><b>${WORLDS[st.world].name} Station</b>${st.gate ? '<span class="tag gate">Gate</span>' : ''}${st.down > 0 ? '<span class="tag unk">Cooling</span>' : ''}<small>${st.modules.length} module${st.modules.length > 1 ? 's' : ''} · ${Math.floor(st.am)} / ${sim.stationHold(st)} antimatter</small></div>`;
     const ships = Object.values(s.ships);
-    html += `<h4>Fleet</h4>`;
-    if (!ships.length) html += `<div class="sub">No rockets yet. A Mill prints them onto a Launchpad.</div>`;
-    for (const sh of ships) {
-      const where = sh.state === 'docked' ? 'Docked on ' + WORLDS[sh.world].name : sh.state === 'cruise' ? 'Flying to ' + WORLDS[sh.to.world].name : sh.state === 'launch' ? 'Launching' : sh.state === 'land' ? 'Landing on ' + WORLDS[sh.to.world].name : 'In orbit';
-      html += `<div class="wrow" data-ship="${sh.id}"><b>${esc(sh.name)}</b>${sh.route ? '<span class="tag route">Route</span>' : ''}<small>${where}</small></div>`;
-    }
-    const routes = Object.values(s.cargoRoutes);
-    if (routes.length) {
-      html += `<h4>Cargo routes</h4>`;
-      for (const cr of routes) html += `<div class="wrow" data-ship="${cr.ship}"><b>${WORLDS[cr.stops[0].world].name} ⇄ ${WORLDS[cr.stops[1].world].name}</b><small>${cr.active ? 'Active' : 'Paused'} · ${cr.trips} round trips · ${esc(s.ships[cr.ship] ? s.ships[cr.ship].name : '')}</small></div>`;
-    }
+    html += `<h4>Rockets</h4>`;
+    if (!ships.length) html += `<div class="sub">None in flight. Press Launch on a world to send one there.</div>`;
+    for (const sh of ships) html += `<div class="wrow" data-ship="${sh.id}"><b>${esc(sh.name)}</b>${sh.auto ? '<span class="tag route">Repeat</span>' : ''}<small>${SIGNALS[sh.to.world].name} · ${this.flightText(sh)[0]}${sh.state === 'docked' || sh.state === 'orbit' ? '' : ' · ' + mmss(sim.flightEta(sh))}</small></div>`;
+    const reps = sim.repeats();
+    if (reps.length) html += `<h4>Repeat launches</h4>`;
+    for (const b of reps) html += `<div class="wrow" data-pad="${b.id}"><b>${WORLDS[b.world].name} → ${WORLDS[b.auto.dest].name}</b><small>${Object.entries(b.auto.cargo).map(([r, n]) => fmt(n) + ' ' + RES[r].name.toLowerCase()).join(', ')} · ${b.auto.trips} delivered${b.auto.wait ? ' · waiting' : ''}</small></div>`;
     if (html !== this.sysHtml) { this.sysHtml = html; $('syspanel').innerHTML = html; }
   }
   onSysClick(e) {
+    const sg = e.target.closest('[data-sig]'), pd = e.target.closest('[data-pad]'), pad = pd && this.sim.s.buildings[pd.dataset.pad];
+    if (sg) { this.g.audio.play('click'); return this.openSignals(null, sg.dataset.sig); }
+    if (pad) { this.g.audio.play('click'); this.g.rig.goPlanet(pad.world, pad.dir, 6); return this.select({ kind: 'building', id: pad.id }); }
     const w = e.target.closest('[data-world]'), sh = e.target.closest('[data-ship]');
     const st = e.target.closest('[data-station]');
     if (st) { this.g.audio.play('click'); this.g.viewStation(st.dataset.station); }
     else if (w) { this.g.audio.play('click'); this.g.goWorld(w.dataset.world); }
-    else if (sh) { this.g.audio.play('click'); this.select({ kind: 'ship', id: sh.dataset.ship }); this.g.followShip(sh.dataset.ship); }
+    else if (sh) { this.g.audio.play('click'); this.g.spectate(sh.dataset.ship); }
   }
 
   // Labels for worlds and ships on the system map.
@@ -557,14 +486,13 @@ export class UI {
         const pos = g.planets[id].group.position.clone();
         const off = WORLDS[id].radius * 1.25 * g.mapScale(id);
         const p2 = pos.clone().add(cam.up.clone().multiplyScalar(-off));
-        place('w:' + id, 'wlbl', `${WORLDS[id].name}<small>${w.colony ? 'Colony' + (s.stations[id] ? ' · Station' : '') : 'Charted'}</small>`, p2, 4, true);
+        place('w:' + id, 'wlbl', `${WORLDS[id].name}<small>${SIGNALS[id].name}${w.colony ? ' · Colony' + (s.stations[id] ? ' · Station' : '') : ''}</small>`, p2, 4, true);
       }
       for (const sh of Object.values(s.ships)) {
-        if (sh.state === 'docked') continue;
+        if (sh.state === 'docked' || sh.state === 'prep' || rig.follow && rig.follow.ship === sh.id) continue;
         const p = g.view.shipWorldPos(sh.id);
         if (!p) continue;
-        const eta = sh.state === 'cruise' ? ' · ' + mmss(sh.cruiseTime - sh.phaseT + LAND_TIME) : '';
-        place('s:' + sh.id, 'slbl' + (sh.route ? ' route' : ''), esc(sh.name) + eta, p, 10);
+        place('s:' + sh.id, 'slbl' + (sh.auto ? ' route' : ''), SIGNALS[sh.to.world].name + ' · ' + (sh.state === 'orbit' ? 'waiting' : mmss(this.sim.flightEta(sh))), p, 10);
       }
     }
     if (rig.mode === 'planet' && s.stations[rig.world]) {
@@ -616,274 +544,6 @@ export class UI {
     };
     this.modalRefresh = () => { if (this.modal === 'research') { const sc = box.querySelector('.mscroll'); const top = sc ? sc.scrollTop : 0; box.innerHTML = render(); const sc2 = box.querySelector('.mscroll'); if (sc2) sc2.scrollTop = top; } };
   }
-
-  // Rocket designer for a Mill.
-  openDesigner(millId) {
-    const sim = this.sim, D = this.design;
-    const mill = sim.s.buildings[millId];
-    if (!sim.has(MODULES[D.engine].unlock)) D.engine = 'kestrel';
-    const engines = ['kestrel', 'hammer', 'torch', 'annihilator'];
-    const presets = {
-      colony: { engine: 'kestrel', engines: 1, tank: 2, bigtank: 0, pod: 1, bay: 0, colony: 1 },
-      hauler: { engine: 'kestrel', engines: 1, tank: 2, bigtank: 0, pod: 2, bay: 0, colony: 0 },
-      heavy: { engine: sim.has('hammer') ? 'hammer' : 'kestrel', engines: 2, tank: 0, bigtank: sim.has('tanks') ? 2 : 0, pod: 0, bay: sim.has('cargo') ? 1 : 0, colony: 0 },
-    };
-    if (!presets.heavy.bigtank) presets.heavy.tank = 3;
-    if (!presets.heavy.bay) presets.heavy.pod = 3;
-    const row = (k, name, desc, max, locked) => `<div class="mrow"><span class="grow">${name}<small>${desc}</small></span>
-      <button class="pm" data-d="${k}" data-v="-1" ${D[k] <= 0 || locked ? 'disabled' : ''}>−</button><span class="n">${D[k]}</span><button class="pm" data-d="${k}" data-v="1" ${D[k] >= max || locked ? 'disabled' : ''}>+</button></div>`;
-    const render = () => {
-      const chk = sim.designCheck(D);
-      const st = chk.st;
-      const world = mill.world;
-      let dests = '';
-      for (const id of WORLD_ORDER) {
-        if (id === world || !sim.s.worlds[id].discovered) continue;
-        const empty = sim.legFuel(st, world, id, 0), full = sim.legFuel(st, world, id, st.cargoCap);
-        const lift = sim.liftoff(st, world, st.cargoCap, st.fuelCap);
-        const back = sim.legFuel({ ...st, dry: st.dry - (st.colony ? MODULES.colony.mass : 0) }, id, world, 0);
-        const liftBack = sim.liftoff(st, id, st.cargoCap, st.fuelCap);
-        const ok = empty <= st.fuelCap && lift.ok;
-        dests += `<div class="dest ${ok ? '' : 'no'}"><span class="grow"><b>${WORLDS[id].name}</b><small>Fuel ${empty}${st.cargoCap ? ' (full cargo ' + full + ')' : ''} of ${st.fuelCap} · back ${back} · ${mmss(sim.travelTime(world, id) + LAUNCH_TIME + LAND_TIME)}</small></span>
-          <span class="${ok ? 'ok' : 'no'}">${ok ? (liftBack.ok ? '✓' : '✓ one way') : '✗'}</span></div>`;
-      }
-      if (!dests) dests = '<div class="sub">No other worlds charted yet. Build an Observatory.</div>';
-      const twr = WORLD_ORDER.filter(id => sim.s.worlds[id].discovered).map(id => {
-        const l = sim.liftoff(st, id, st.cargoCap, st.fuelCap);
-        return `<span>${WORLDS[id].name} liftoff</span><span class="${l.ok ? 'ok' : 'no'}">${l.twr.toFixed(2)} ${l.ok ? '✓' : '✗ (needs 1.15)'}</span>`;
-      }).join('');
-      const have = mill.stock;
-      const costRows = Object.entries(st.cost).map(([r, n]) => { const got = (have[r] || 0) + sim.stock(world, r); return `<span>${resAmt(r, n)}</span><span class="${got >= n ? 'ok' : ''}">${fmt(got)} on hand</span>`; }).join('');
-      const pad = sim.freeLaunchpad(world);
-      const msg = chk.errs[0] || (!pad ? 'No free Launchpad on ' + WORLDS[world].name + '.' : mill.job ? 'This Mill is already printing.' : '');
-      return `<div class="mhead"><div><h2>Mill · rocket designer</h2><div class="msub">Rockets print onto a free Launchpad from goods wired into this Mill or kept in storage.</div></div><button class="x" data-a="close">×</button></div>
-      <div class="mscroll"><div class="dgrid">
-        <div class="dcol"><canvas class="schem" id="schem" width="380" height="600"></canvas>
-          <div style="margin-top:8px"><input type="text" id="dname" maxlength="22" placeholder="Name (optional)" value="${esc(D.name)}"></div>
-          <div class="seg" style="margin-top:8px"><button data-p="colony">Colony ship</button><button data-p="hauler">Hauler</button><button data-p="heavy">Heavy</button></div></div>
-        <div class="dcol"><h4>Engine</h4><div class="seg" style="margin-bottom:8px">${engines.map(e => { const lock = !sim.has(MODULES[e].unlock); return `<button data-e="${e}" class="${D.engine === e ? 'on' : ''}" ${lock ? 'disabled' : ''} data-tip="${esc(MODULES[e].desc + (lock ? ' Needs ' + techName(MODULES[e].unlock) + '.' : ''))}">${MODULES[e].name.replace(' Engine', '')}</button>`; }).join('')}</div>
-          ${row('engines', 'Engines', MODULES[D.engine].thrust + ' thrust each', 4)}
-          <h4>Tanks</h4>${row('tank', 'Small Tank', '100 fuel', 6)}${row('bigtank', 'Large Tank', sim.has('tanks') ? '250 fuel' : 'Needs Heavy Tanks', 6, !sim.has('tanks'))}
-          <h4>Payload</h4>${row('pod', 'Cargo Pod', '50 goods', 6)}${row('bay', 'Large Cargo Bay', sim.has('cargo') ? '150 goods' : 'Needs Cargo Bays', 4, !sim.has('cargo'))}${row('colony', 'Colony Module', 'Unfolds into an outpost', 1)}
-        </div>
-        <div class="dcol"><h4>Performance</h4><div class="kv"><span>Dry mass</span><span>${fmt(st.dry)} t</span><span>Thrust</span><span>${st.thrust}</span><span>Fuel capacity</span><span>${st.fuelCap}</span><span>Cargo capacity</span><span>${st.cargoCap}</span>${twr}</div>
-          <h4>Reachable from ${WORLDS[world].name}</h4>${dests}
-          <h4>Parts</h4><div class="kv">${costRows}<span>Print time</span><span>${mmss((chk.mods.length + 1) * 3)}</span></div></div>
-      </div></div>
-      <div class="mfoot"><span class="msg ${msg ? 'bad' : 'ok'}">${msg || 'Ready to print onto the Launchpad.'}</span><button class="small go" data-a="print" ${msg ? 'disabled' : ''}>Print rocket</button></div>`;
-    };
-    const draw = () => {
-      const c = document.getElementById('schem');
-      if (!c) return;
-      const x = c.getContext('2d'), W = c.width, H = c.height;
-      x.clearRect(0, 0, W, H);
-      const mods = sim.designModules(D);
-      const parts = [];
-      const eng = mods.filter(m => MODULES[m].kind === 'engine');
-      for (const m of mods) if (MODULES[m].kind !== 'engine') parts.push(m);
-      const hOf = m => m === 'bigtank' ? 70 : m === 'tank' ? 44 : m === 'bay' ? 64 : m === 'pod' ? 42 : m === 'colony' ? 64 : 40;
-      const total = 50 + parts.reduce((a, m) => a + hOf(m), 0) + 24 + 54;
-      const sc = Math.min(1.6, (H - 40) / total);
-      x.save(); x.translate(W / 2, H - 20); x.scale(sc, sc);
-      const body = (y, h, w, fill, stroke = '#3b261e') => { x.fillStyle = fill; x.strokeStyle = stroke; x.lineWidth = 3; x.beginPath(); x.roundRect(-w / 2, -y - h, w, h, 6); x.fill(); x.stroke(); };
-      let y = 0;
-      const ne = Math.max(1, eng.length);
-      for (let i = 0; i < ne; i++) {
-        const ox = (i - (ne - 1) / 2) * 26;
-        x.fillStyle = D.engine === 'torch' ? '#c27a4a' : D.engine === 'annihilator' ? '#c58bff' : '#9aa0a6'; x.strokeStyle = '#3b261e'; x.lineWidth = 3;
-        x.beginPath(); x.moveTo(ox - 9, -26); x.lineTo(ox + 9, -26); x.lineTo(ox + 15, 0); x.lineTo(ox - 15, 0); x.closePath(); x.fill(); x.stroke();
-      }
-      body(26, 24, 76, D.engine === 'annihilator' ? '#eadbc2' : D.engine === 'torch' ? '#2f4a63' : D.engine === 'hammer' ? '#5b5558' : '#b5533a');
-      x.fillStyle = '#b5533a'; x.beginPath(); x.moveTo(-38, -26); x.lineTo(-58, 0); x.lineTo(-38, -10); x.fill(); x.beginPath(); x.moveTo(38, -26); x.lineTo(58, 0); x.lineTo(38, -10); x.fill();
-      y = 50;
-      for (const m of parts) {
-        const h = hOf(m);
-        if (m === 'tank' || m === 'bigtank') { body(y, h, m === 'bigtank' ? 84 : 76, '#eadbc2'); x.fillStyle = '#b5533a'; x.fillRect(-38, -y - h + 4, 76, 8); x.fillStyle = '#2f4a63'; x.fillRect(-38, -y - h / 2 - 3, 76, 6); }
-        else if (m === 'pod' || m === 'bay') { body(y, h, m === 'bay' ? 92 : 78, '#f5ead8'); x.fillStyle = '#4f8f8c'; for (const k of [-1, 1]) x.fillRect(k * 18 - 8, -y - h + 8, 16, h - 16); }
-        else if (m === 'colony') { body(y, h, 94, '#4f8f8c'); x.fillStyle = '#eadbc2'; x.beginPath(); x.arc(0, -y - h + 4, 40, Math.PI, 0); x.fill(); x.fillStyle = '#ffd890'; x.fillRect(-14, -y - h / 2, 28, 10); }
-        y += h;
-      }
-      body(y, 24, 70, '#eadbc2'); x.fillStyle = '#ffd890'; x.fillRect(-14, -y - 16, 28, 8);
-      y += 24;
-      x.fillStyle = '#b5533a'; x.strokeStyle = '#3b261e'; x.beginPath(); x.moveTo(-35, -y); x.quadraticCurveTo(-30, -y - 40, 0, -y - 54); x.quadraticCurveTo(30, -y - 40, 35, -y); x.closePath(); x.fill(); x.stroke();
-      x.restore();
-    };
-    const refresh = () => {
-      const name = document.getElementById('dname');
-      if (name) D.name = name.value;
-      $('mbox').innerHTML = render(); draw();
-    };
-    this.openModal('designer', render());
-    draw();
-    const box = $('mbox');
-    box.oninput = e => { if (e.target.id === 'dname') D.name = e.target.value; };
-    box.onclick = e => {
-      const t = e.target.closest('button');
-      if (!t || t.disabled) return;
-      this.g.audio.play('click');
-      if (t.dataset.a === 'close') return this.closeModal();
-      if (t.dataset.d) { D[t.dataset.d] = Math.max(0, D[t.dataset.d] + +t.dataset.v); if (t.dataset.d === 'engines') D.engines = Math.max(1, D.engines); return refresh(); }
-      if (t.dataset.e) { D.engine = t.dataset.e; return refresh(); }
-      if (t.dataset.p) { Object.assign(D, presets[t.dataset.p]); return refresh(); }
-      if (t.dataset.a === 'print') {
-        const r = sim.startPrint(millId, D);
-        if (!r.ok) return this.err(r.err);
-        D.name = '';
-        this.closeModal();
-        this.toast('Printing started. Keep Metal and Components flowing into the Mill.', 'good');
-        this.g.audio.play('print');
-      }
-    };
-    this.modalRefresh = () => { if (this.modal === 'designer') { const f = document.activeElement && document.activeElement.id === 'dname'; if (!f) refresh(); } };
-  }
-
-  // Launch planner for a docked rocket.
-  openPlanner(shipId) {
-    const sim = this.sim;
-    const sh = sim.s.ships[shipId];
-    if (!sh) return;
-    const st0 = sim.shipStats(sh.modules);
-    const plan = this.plan = { shipId, kind: st0.colony ? 'colony' : 'deliver', dest: null };
-    const render = () => {
-      const sh2 = sim.s.ships[shipId];
-      if (!sh2 || sh2.state !== 'docked') return `<div class="mhead"><h2>Rocket not docked</h2><button class="x" data-a="close">×</button></div>`;
-      const st = sim.shipStats(sh2.modules);
-      const world = sh2.world;
-      let dests = '';
-      let any = false;
-      for (const id of WORLD_ORDER) {
-        if (id === world) continue;
-        const w = sim.s.worlds[id];
-        if (!w.discovered) continue;
-        any = true;
-        const chk = sim.missionCheck(sh2, { kind: plan.kind, dest: id, site: [0, 1, 0] });
-        const ok = chk.ok;
-        const dist = Math.round(realDistance(world, id)).toLocaleString();
-        const t = sim.travelTime(world, id) + LAUNCH_TIME + LAND_TIME;
-        if (!plan.dest && ok) plan.dest = id;
-        dests += `<div class="dest ${plan.dest === id ? 'on' : ''} ${ok ? '' : 'no'}" data-dest="${id}"><span class="grow"><b>${WORLDS[id].name}</b> ${w.colony ? '<span class="tag col">Colony</span>' : ''}
-          <small>${dist} away · ${mmss(t)} flight${sim.gated(world, id) ? ' by wormhole' : ''} · gravity ${WORLDS[id].gravity} · needs ${chk.need ?? '?'} fuel</small>${ok ? '' : `<small class="no">${esc(chk.err)}</small>`}</span><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</span></div>`;
-      }
-      if (!any) dests = '<div class="sub">No other worlds charted yet. Build an Observatory to chart Luma, Cinder’s moon.</div>';
-      const stock = sim.stockAll(world);
-      const res = [...new Set([...Object.keys(stock), ...Object.keys(sh2.cargo)])].filter(r => r !== 'gas' && RES[r]).sort((a, b) => RES_ORDER.indexOf(a) - RES_ORDER.indexOf(b));
-      const cu = sim.cargoUnits(sh2);
-      const cargoRows = st.cargoCap ? res.map(r => `<div class="mrow"><span class="grow">${resAmt(r, sh2.cargo[r] || 0)}<small>${fmt(stock[r] || 0)} in storage</small></span>
-        <button class="pm" data-c="${r}" data-v="-1000" ${(sh2.cargo[r] || 0) > 0 ? '' : 'disabled'}>«</button><button class="pm" data-c="${r}" data-v="-10" ${(sh2.cargo[r] || 0) > 0 ? '' : 'disabled'}>−</button>
-        <button class="pm" data-c="${r}" data-v="10" ${(stock[r] || 0) > 0 && cu < st.cargoCap ? '' : 'disabled'}>+</button><button class="pm" data-c="${r}" data-v="1000" ${(stock[r] || 0) > 0 && cu < st.cargoCap ? '' : 'disabled'}>»</button></div>`).join('') || '<div class="sub">Nothing in storage here.</div>' : '<div class="sub">This rocket has no cargo pods.</div>';
-      const chk = plan.dest ? sim.missionCheck(sh2, { kind: plan.kind, dest: plan.dest, site: [0, 1, 0] }) : { ok: false, err: 'Choose a destination.' };
-      const fuelHere = sim.stock(world, 'fuel');
-      const need = chk.need || 0;
-      const short = Math.max(0, need - sh2.fuel - fuelHere);
-      let msg = chk.ok ? (short > 0 ? 'Short of fuel: needs ' + need + ', ' + Math.floor(sh2.fuel) + ' aboard and ' + Math.floor(fuelHere) + ' in storage.' : '') : chk.err;
-      const can = chk.ok && short <= 0;
-      if (can && !msg) msg = plan.kind === 'colony' ? 'Ready. Choose where on ' + WORLDS[plan.dest].name + ' to land.' : 'Ready for launch to ' + WORLDS[plan.dest].name + '.';
-      return `<div class="mhead"><div><h2>Plan launch · ${esc(sh2.name)}</h2><div class="msub">From ${WORLDS[world].name}. Fuel is drawn from storage on launch.</div></div><button class="x" data-a="close">×</button></div>
-        <div class="mscroll"><div class="dgrid" style="grid-template-columns:1fr 1fr 1fr">
-          <div class="dcol"><h4>Mission</h4><div class="seg" style="margin-bottom:8px">
-            <button data-k2="colony" class="${plan.kind === 'colony' ? 'on' : ''}" ${st.colony ? '' : 'disabled'} data-tip="Land the Colony Module and found an outpost.">Found colony</button>
-            <button data-k2="deliver" class="${plan.kind === 'deliver' ? 'on' : ''}" data-tip="Fly to a colony's landing pad and unload the cargo.">Supply run</button></div>
-            <h4>Destination</h4>${dests}</div>
-          <div class="dcol"><h4>Cargo · ${fmt(cu)} / ${st.cargoCap}</h4>${cargoRows}
-            ${plan.kind === 'colony' ? '<div class="sub" style="margin-top:6px">Bring Metal and Components: the new outpost builds with what you carry.</div>' : ''}</div>
-          <div class="dcol"><h4>Fuel</h4><div class="kv"><span>Aboard</span><span>${Math.floor(sh2.fuel)} / ${st.fuelCap}</span><span>In storage here</span><span>${Math.floor(fuelHere)}</span><span>This flight needs</span><span>${need || '-'}</span></div>
-            <div class="bar fuel"><i style="width:${sh2.fuel / Math.max(1, st.fuelCap) * 100}%"></i></div>
-            <div class="actions"><button class="small" data-a="fill">Fill tanks from storage</button><button class="small" data-a="emergency" ${sim.emergencyReady(sh2) ? '' : 'disabled'}>Emergency Refill +150</button></div>
-            <div class="sub" style="margin-top:6px">Rockets need fuel for each leg. Wire a Refueler Station into the Launchpad, or keep a Gas Reservoir of fuel.</div></div>
-        </div></div>
-        <div class="mfoot"><span class="msg ${can ? 'ok' : 'bad'}">${esc(msg)}</span>
-          ${plan.kind === 'colony' ? `<button class="small go" data-a="site" ${can ? '' : 'disabled'}>Choose landing site…</button>` : `<button class="small go" data-a="launch" ${can ? '' : 'disabled'}>Launch</button>`}</div>`;
-    };
-    this.openModal('planner', render());
-    const box = $('mbox');
-    const refresh = () => { box.innerHTML = render(); };
-    box.onclick = e => {
-      const t = e.target.closest('[data-dest],button');
-      if (!t || t.disabled) return;
-      this.g.audio.play('click');
-      const sh2 = sim.s.ships[shipId];
-      if (t.dataset.a === 'close') return this.closeModal();
-      if (t.dataset.dest) { plan.dest = t.dataset.dest; return refresh(); }
-      if (t.dataset.k2) { plan.kind = t.dataset.k2; plan.dest = null; return refresh(); }
-      if (!sh2) return;
-      if (t.dataset.c) {
-        const r = t.dataset.c, v = +t.dataset.v;
-        if (v > 0) sim.loadCargo(sh2, r, v); else sim.unloadCargo(sh2, r, -v);
-        return refresh();
-      }
-      if (t.dataset.a === 'fill') { const st = sim.shipStats(sh2.modules); const got = sim.refuel(sh2, st.fuelCap); this.toast(got > 0 ? 'Loaded ' + Math.floor(got) + ' fuel.' : 'No fuel in storage here.', got > 0 ? 'good' : 'bad'); return refresh(); }
-      if (t.dataset.a === 'emergency') { const r = sim.emergencyRefill(sh2); if (!r.ok) this.err(r.err); return refresh(); }
-      if (t.dataset.a === 'launch') {
-        const r = sim.launch(shipId, { kind: 'deliver', dest: plan.dest });
-        if (!r.ok) return this.err(r.err);
-        this.closeModal();
-      }
-      if (t.dataset.a === 'site') { this.closeModal(); this.g.controls.startSitePick(shipId, plan.dest); }
-    };
-    this.modalRefresh = () => { if (this.modal === 'planner') { const sc = box.querySelector('.mscroll'); const top = sc ? sc.scrollTop : 0; refresh(); const sc2 = box.querySelector('.mscroll'); if (sc2) sc2.scrollTop = top; } };
-  }
-
-  // Automated cargo route editor.
-  openRoute(shipId) {
-    const sim = this.sim;
-    const sh = sim.s.ships[shipId];
-    if (!sh) return;
-    const others = WORLD_ORDER.filter(id => id !== sh.world && sim.s.worlds[id].colony);
-    const R = this.route = { shipId, to: others[0] || null, loadA: {}, loadB: {} };
-    const items = [...GOODS, 'fuel'];
-    const render = () => {
-      const sh2 = sim.s.ships[shipId];
-      if (!sh2) return '';
-      const st = sim.shipStats(sh2.modules);
-      if (!others.length) return `<div class="mhead"><h2>Cargo route</h2><button class="x" data-a="close">×</button></div><div class="mscroll"><p>You need a second colony first. Land a Colony Module on another world.</p></div>`;
-      const sumA = sumObj(R.loadA), sumB = sumObj(R.loadB);
-      const col = (key, world) => {
-        const L = R[key], stock = sim.stockAll(world);
-        return items.map(r => `<div class="mrow"><span class="grow">${rdot(r)} ${RES[r].name}<small>${fmt(stock[r] || 0)} stored on ${WORLDS[world].name}</small></span>
-          <button class="pm" data-l="${key}" data-r="${r}" data-v="-10" ${(L[r] || 0) > 0 ? '' : 'disabled'}>−</button><span class="n" style="width:34px">${L[r] || 0}</span><button class="pm" data-l="${key}" data-r="${r}" data-v="10" ${sumObj(L) + 10 <= st.cargoCap ? '' : 'disabled'}>+</button></div>`).join('');
-      };
-      const f1 = sim.legFuel(st, sh2.world, R.to, sumA), f2 = sim.legFuel(st, R.to, sh2.world, sumB);
-      const ok = Math.max(f1, f2) <= st.fuelCap;
-      const A = WORLDS[sh2.world].name, B = WORLDS[R.to].name;
-      const notes = [];
-      if (sim.stock(R.to, 'fuel') < f2) notes.push(`No fuel is stored on ${B}, so the rocket loads its fuel for the way back on ${A}.`);
-      if (sim.stock(sh2.world, 'fuel') < f1 && sim.stock(R.to, 'fuel') >= f1) notes.push(`No fuel is stored on ${A}, so it loads its fuel for the way back on ${B}.`);
-      if (sim.stock(sh2.world, 'fuel') + sh2.fuel < f1) notes.push(`It has ${Math.floor(sh2.fuel)} fuel aboard and needs ${f1} to leave ${A}: use Emergency Refill, or store fuel here.`);
-      const fuelNote = () => '';
-      return `<div class="mhead"><div><h2>Cargo route · ${esc(sh2.name)}</h2><div class="msub">The rocket flies back and forth forever, unloading everything it carries, loading what you choose and refuelling at each stop.</div></div><button class="x" data-a="close">×</button></div>
-        <div class="mscroll"><div class="dgrid" style="grid-template-columns:1fr 1fr 1fr">
-          <div class="dcol"><h4>Load at ${WORLDS[sh2.world].name} · ${sumA} / ${st.cargoCap}</h4>${col('loadA', sh2.world)}</div>
-          <div class="dcol"><h4>Second stop</h4><div class="seg" style="margin-bottom:8px">${others.map(id => `<button data-to="${id}" class="${R.to === id ? 'on' : ''}">${WORLDS[id].name}</button>`).join('')}</div>
-            <h4>Load at ${WORLDS[R.to].name} · ${sumB} / ${st.cargoCap}</h4>${col('loadB', R.to)}</div>
-          <div class="dcol"><h4>Fuel per leg</h4><div class="kv"><span>Out to ${B}</span><span>${f1}${fuelNote()}</span><span>Back to ${A}</span><span>${f2}</span><span>Tanks hold</span><span>${st.fuelCap}</span><span>Round trip</span><span>${mmss(2 * (cruiseTime(sh2.world, R.to) + LAUNCH_TIME + LAND_TIME + 6))}</span></div>
-            ${notes.map(n => `<div class="sub" style="margin-top:6px">${n}</div>`).join('')}
-            <div class="sub" style="margin-top:6px">Load goods at both stops so every leg carries something useful. Fuel loaded as cargo feeds rockets and Thermal Generators at the other end.</div></div>
-        </div></div>
-        <div class="mfoot"><span class="msg ${ok ? 'ok' : 'bad'}">${ok ? 'Both legs are in range.' : 'Out of range: add tanks in a new rocket design.'}</span><button class="small go" data-a="start" ${ok ? '' : 'disabled'}>Start route</button></div>`;
-    };
-    this.openModal('route', render());
-    const box = $('mbox');
-    box.onclick = e => {
-      const t = e.target.closest('button');
-      if (!t || t.disabled) return;
-      this.g.audio.play('click');
-      if (t.dataset.a === 'close') return this.closeModal();
-      if (t.dataset.to) { R.to = t.dataset.to; R.loadB = {}; }
-      if (t.dataset.l) { const L = R[t.dataset.l]; L[t.dataset.r] = Math.max(0, (L[t.dataset.r] || 0) + +t.dataset.v); if (!L[t.dataset.r]) delete L[t.dataset.r]; }
-      if (t.dataset.a === 'start') {
-        const sh2 = sim.s.ships[shipId];
-        const r = sim.createCargoRoute(shipId, [{ world: sh2.world, load: R.loadA }, { world: R.to, load: R.loadB }]);
-        if (!r.ok) return this.err(r.err);
-        this.closeModal();
-        this.toast('Cargo route started: ' + WORLDS[sh2.world].name + ' ⇄ ' + WORLDS[R.to].name + '.', 'good');
-        this.updateSel(true);
-        return;
-      }
-      box.innerHTML = render();
-    };
-    this.modalRefresh = null;
-  }
-
   // ---------- Menus ----------
   openMenu(main = false) {
     const g = this.g;
@@ -945,15 +605,16 @@ export class UI {
     const el = $('menu');
     el.innerHTML = `<div class="panel mmenu" style="width:620px;max-height:88vh;overflow-y:auto"><h1 style="font-size:28px">How to play</h1><div class="help">
       <h4>The colony</h4><p>Buy buildings from the colony shop on the left and place them on the planet. Credits pay for everything, and removing a building refunds it in full, so experiment freely.</p>
-      <p>Solar Panels make energy. Drills make ore anywhere on the ground. Every spot on a world holds the same materials, but each world has its own mix and yields. A Metal Refinery turns ore and energy into metal, and a Metal Exporter sells it for credits. Fabricators make Components for research and rockets.</p>
+      <p>Solar Panels make energy. Drills make ore anywhere on the ground. Every spot on a world holds the same materials, but each world has its own mix and yields. A Metal Refinery turns ore and energy into metal, and a Metal Exporter sells it for credits. Fabricators make Components for research and export.</p>
       <h4>Wires and conveyors</h4><p>Resources travel between coloured ports: cables carry energy, pipes carry gas and fuel, conveyors carry goods. New buildings auto-connect to their neighbours. Use the Wire tool (W) to draw your own: click the building that makes something, then the one that needs it. Click open ground on the way to bend the route around lava or crevasses. Right-click a wire to remove it.</p>
       <h4>When something stalls</h4><p>Click a building. Its status card names the exact problem, and the supplier or wire at fault glows on the map, even on the far side of the world.</p>
       <h4>Power</h4><p>Solar Panels work all the time, anywhere on a world. Worlds far from Helios get weaker sunlight. Battery Banks save spare energy for when your machines need more than the panels make.</p>
-      <h4>Rockets and colonies</h4><p>Research Orbital Rocketry, build a Mill, and wire Metal and Components into it. Design a rocket with an engine, fuel tanks, cargo and a Colony Module, then print it onto the Launchpad. A Refueler Station wired into the pad fills it with fuel. Plan the launch, pick a landing site, and found an outpost. Automated cargo routes then fly goods between colonies on their own.</p>
+      <h4>Rockets and signals</h4><p>Every world in Helios sends out its own signal, and an Observatory picks them up. Research Orbital Rocketry, click the Launchpad and press Launch a rocket. Choose a signal, such as the Icy Signal for Nix, and pay for the launch. Signals from farther away cost more and take longer to reach.</p>
+      <p>The first rocket to a world founds an outpost there. After that, rockets deliver the cargo you load. With Repeat Launches researched, a pad keeps sending the same cargo on its own and pays for each launch. Press Spectate to ride along with any rocket, and switch between the Cinematic, Chase and Free cameras.</p>
       <h4>Space stations</h4><p>Research Orbital Assembly and build a Space Station Launcher, one for each colony. It packs a kit of Metal, Components and Fuel, then you press Launch. In orbit the station grows module by module, and the layout matters: Solar Wings like open space, Antimatter Farms resonate side by side, and Radiators work best touching something hot.</p>
-      <p>Antimatter can be sold in orbit for 200 credits, or sent down to the launcher, where a Freight Exporter sells it for 250. It also builds Annihilation Engines and Wormhole Gates. Overdrive fills a bonus pot faster and faster while heat climbs. Bank it before 100% heat, or lose the pot. Asteroid Nets bring passing rocks in, and clicking one yourself doubles the haul.</p>
-      <h4>The Helios system</h4><p>Ten worlds to settle: Cinder and its moon Luma, Ferrum and its moon Shard, Viridia, Nix, and the four moons of the gas giant Brontes: Ember, Zephyr, Opal and Bastion. An Observatory charts them nearest first, and Long-Range Optics reaches Brontes. Moons circle their planets, but a trip between two worlds always costs the same fuel and time.</p>
-      <h4>Controls</h4><p>Drag to turn the world (any direction, even underneath). Right-drag to rotate and tilt. Scroll to zoom; zoom far out for the Helios map (M). Space pauses. R rotates while placing, otherwise opens Research. Shift-click places several. Esc cancels. W wire · G move · X remove · L labels · F follow or focus · O Overdrive on a station.</p>
+      <p>Antimatter can be sold in orbit for 200 credits, or sent down to the launcher, where a Freight Exporter sells it for 250. It also builds Wormhole Gates, which make rockets cheap and almost instant. Overdrive fills a bonus pot faster and faster while heat climbs. Bank it before 100% heat, or lose the pot. Asteroid Nets bring passing rocks in, and clicking one yourself doubles the haul.</p>
+      <h4>The Helios system</h4><p>Ten worlds to settle: Cinder and its moon Luma, Ferrum and its moon Shard, Viridia, Nix, and the four moons of the gas giant Brontes: Ember, Zephyr, Opal and Bastion. An Observatory charts them nearest first, and Long-Range Optics reaches Brontes. Moons circle their planets, but a trip between two worlds always costs the same and takes the same time.</p>
+      <h4>Controls</h4><p>Drag to turn the world (any direction, even underneath). Right-drag to rotate and tilt. Scroll to zoom; zoom far out for the Helios map (M). Space pauses. R rotates while placing, otherwise opens Research. Shift-click places several. Esc cancels. W wire · G move · X remove · L labels · V rockets · F spectate or focus · O Overdrive on a station.</p>
       </div><button class="big" data-m="back">Back</button></div>`;
     el.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { this.g.audio.play('click'); this.openMenu(main); } };
   }
@@ -962,6 +623,7 @@ export class UI {
   onEvent(type, d) {
     const g = this.g, sim = this.sim, s = sim.s, au = g.audio;
     const here = w => g.rig.mode === 'planet' && g.rig.world === w;
+    const watching = sh => g.rig.mode === 'follow' && g.rig.follow && g.rig.follow.ship === sh.id;
     this.onStationEvent(type, d);
     switch (type) {
       case 'built': if (here(d.b.world)) au.play('built'); break;
@@ -983,21 +645,16 @@ export class UI {
       case 'recovered': this.toast(`Recovered ${esc(d.f.name)}. ${d.f.text}`, 'good', { big: true, dur: 8000 }); au.play('discover'); break;
       case 'upgraded': this.toast('Observatory upgraded: it observes twice as fast.', 'good'); au.play('built'); break;
       case 'research': this.toast(`Researched <b>${d.node.name}</b>. ${d.node.desc}`, 'good'); au.play('research'); this.shopSig = ''; break;
-      case 'printed': {
-        this.toast(`Rocket <b>${esc(d.ship.name)}</b> is ready on the Launchpad.`, 'good', { big: true, button: { label: 'Open', fn: () => { this.select({ kind: 'ship', id: d.ship.id }); g.rig.goPlanet(d.pad.world, d.pad.dir, 6); } } });
-        au.play('built');
-        break;
-      }
-      case 'launch': {
+      case 'launchBought': {
         const sh = d.ship;
-        if (here(sh.from.world)) au.play('launch');
-        if (!sh.route) this.toast(`${esc(sh.name)} launched for ${WORLDS[sh.to.world].name}.`, '', { button: { label: 'Follow', fn: () => g.followShip(sh.id) } });
+        if (here(sh.world)) au.play('print');
         break;
       }
+      case 'launch': if (here(d.ship.from.world) || watching(d.ship)) au.play('launch'); break;
       case 'landed': {
         const sh = d.ship;
-        if (here(sh.world)) au.play('land');
-        if (!sh.route) this.toast(`${esc(sh.name)} landed on ${WORLDS[sh.world].name}.`, 'good', { button: { label: 'View', fn: () => { const p = s.buildings[sh.pad]; g.rig.goPlanet(sh.world, p ? p.dir : undefined, 6); this.select({ kind: 'ship', id: sh.id }); } } });
+        if (here(sh.world) || watching(sh)) au.play('land');
+        if (!sh.auto && sh.mission.kind !== 'colony' && !watching(sh)) this.toast(`${esc(sh.name)} landed on ${WORLDS[sh.world].name}.`, 'good', { button: { label: 'View', fn: () => { const p = s.buildings[sh.pad]; g.rig.goPlanet(sh.world, p ? p.dir : undefined, 6); } } });
         break;
       }
       case 'colony': {
@@ -1005,8 +662,7 @@ export class UI {
         au.play('colony');
         break;
       }
-      case 'unloaded': if (!d.ship.route) this.toast(`${esc(d.ship.name)} unloaded its cargo on ${WORLDS[d.ship.world].name}.`); break;
-      case 'trip': this.toast(`Cargo route ${WORLDS[d.cr.stops[0].world].name} ⇄ ${WORLDS[d.cr.stops[1].world].name}: round trip ${d.cr.trips} complete.`); au.play('coin'); break;
+      case 'trip': this.toast(`${SIGNALS[d.ship.to.world].name}: repeat delivery ${d.pad.auto.trips} complete.`); au.play('coin'); break;
       case 'objective': {
         this.toast(`Objective complete: <b>${d.o.title}</b> · +${d.o.reward} credits`, 'good', { big: true });
         au.play('objective');
@@ -1014,10 +670,8 @@ export class UI {
         break;
       }
       case 'removed': au.play('remove'); break;
-      case 'emergency': au.play('built'); break;
-      case 'printCancel': break;
     }
-    if (this.modalRefresh && ['research', 'printed', 'landed', 'colony', 'discovery', 'worldDiscovered'].includes(type)) this.modalRefresh();
+    if (this.modalRefresh && ['research', 'landed', 'launch', 'rocketGone', 'colony', 'discovery', 'worldDiscovered'].includes(type)) this.modalRefresh();
   }
 
   update(dt) {
@@ -1028,7 +682,9 @@ export class UI {
     if (T.sel <= 0) { T.sel = 0.3; this.updateSel(false); }
     if (T.sys <= 0) { T.sys = 0.6; this.updateSys(); }
     if ((T.st = (T.st || 0) - dt) <= 0 || !!this.g.stationOpen !== !!this.st) { T.st = 0.15; this.updateStation(false); }
+    if ((T.fl = (T.fl || 0) - dt) <= 0) { T.fl = 0.1; this.updateFlights(); this.updateSpectate(); }
+    if (this.modal === 'signals' && (T.sig = (T.sig || 0) - dt) <= 0) { T.sig = 0.5; this.modalRefresh(); }
     this.updateMapLabels();
   }
 }
-Object.assign(UI.prototype, stationUI);
+Object.assign(UI.prototype, stationUI, rocketUI);

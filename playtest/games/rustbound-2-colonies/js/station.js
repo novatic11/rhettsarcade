@@ -31,7 +31,7 @@ export const STATION_MODULES = {
   beam:     { name: 'Power Beam', cost: 1500, color: '#f7c967', power: 60, desc: 'Sends up to 60 spare energy/s down to the launcher. Wire the launcher to your machines.' },
   lab:      { name: 'Zero-G Lab', cost: 1800, color: '#62d69e', power: 25, rp: 2, desc: '2 research/s for 25 energy/s. Each farm or reactor beside it adds 50%.' },
   net:      { name: 'Asteroid Net', cost: 1500, color: '#84b5ac', power: 10, desc: 'Nets passing asteroids for your colony. Click an asteroid yourself to bring home double.' },
-  gate:     { name: 'Wormhole Gate', cost: 6000, am: 50, color: '#ff8ad0', power: 60, unlock: 'gates', desc: 'Two powered gates link their worlds: rockets between them use 80% less fuel and arrive in seconds.' },
+  gate:     { name: 'Wormhole Gate', cost: 6000, am: 50, color: '#ff8ad0', power: 60, unlock: 'gates', desc: 'Two powered gates link their worlds: rockets between them cost 80% less and arrive in seconds.' },
 };
 export const MODULE_ORDER = ['truss', 'wing', 'radiator', 'beam', 'net', 'lab', 'farm', 'vault', 'reactor', 'gate'];
 const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]];

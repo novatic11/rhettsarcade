@@ -76,11 +76,25 @@ export class CameraRig {
     this.onModeChange && this.onModeChange();
   }
 
-  followShip(get, dist = 9) {
+  // get: () => position. shot: () => { state, t, fwd, near: {world, dir} | null }, what the cinematic and chase cameras frame.
+  followShip(get, ship, shot) {
+    const keep = this.follow && this.follow.ship && this.follow.view;
     this.startTransition(1.6, () => this.pose.focus);
     this.mode = 'follow';
-    this.follow = { get, dist, distGoal: dist, yaw: 0.8, pitch: 0.45 };
+    this.follow = { get, ship, shot, view: keep || 'auto', dist: 6, distGoal: 6, yaw: 0.8, pitch: 0.3, spin: 0, off: null, up: null };
     this.onModeChange && this.onModeChange();
+  }
+  setFollowView(view) {
+    const f = this.follow;
+    if (!f || !f.ship) return;
+    if (view === 'free' && f.view !== 'free' && f.off) {
+      // Carry on from where the camera is.
+      const l = f.off.length();
+      f.dist = f.distGoal = Math.max(2.5, Math.min(80, l));
+      f.yaw = Math.atan2(f.off.x, f.off.z);
+      f.pitch = Math.max(-1.4, Math.min(1.4, Math.asin(Math.max(-1, Math.min(1, f.off.y / l)))));
+    }
+    f.view = view;
   }
 
   // Circle a station from above its world. get: () => {pos, center, radius}, all in world space.
@@ -111,6 +125,7 @@ export class CameraRig {
       this.sys.yaw -= dx * 0.005;
       this.sys.pitch = Math.max(-1.45, Math.min(1.45, this.sys.pitch + dy * 0.004));
     } else if (this.mode === 'follow') {
+      this.setFollowView('free');
       this.follow.yaw -= dx * 0.006;
       this.follow.pitch = Math.max(-1.4, Math.min(1.4, this.follow.pitch + dy * 0.005));
     }
@@ -194,6 +209,7 @@ export class CameraRig {
     const f = this.follow;
     const tgt = f.get();
     if (!tgt) { this.goSystem(); return this.systemPose(out); }
+    if (f.ship) return this.shipPose(out, f, tgt);
     const cp = Math.cos(f.pitch);
     const info = f.info && f.info(), away = info && tgt.clone().sub(info.center);
     // Round a station the view turns with the orbit, so the world stays behind it.
@@ -201,6 +217,60 @@ export class CameraRig {
     out.pos.set(tgt.x + Math.sin(yaw) * cp * f.dist, tgt.y + Math.sin(f.pitch) * f.dist, tgt.z + Math.cos(yaw) * cp * f.dist);
     if (info) { const c = out.pos.clone().sub(info.center), min = info.radius * 1.12; if (c.length() < min) out.pos.copy(info.center).add(c.setLength(min)); }
     _m.lookAt(out.pos, tgt, AX.y);
+    out.quat.setFromRotationMatrix(_m);
+    out.focus = tgt.clone();
+    out.altitude = f.dist;
+    return out;
+  }
+
+  // Spectating a rocket. Cinematic: from the ground at launch and landing, drifting alongside in between.
+  shipPose(out, f, tgt) {
+    const s = f.shot() || { state: 'docked', t: 0, fwd: AX.y, near: null }, dt = this.dt || 0;
+    let want, up = AX.y.clone(), world = null;
+    for (const id in this.groups) if (tgt.distanceTo(this.groups[id].position) < WORLDS[id].radius * 3) world = id;
+    const grp = world && this.groups[world];
+    if (grp) up = tgt.clone().sub(grp.position).normalize();
+    const side = (a, b) => { const v = new THREE.Vector3().crossVectors(a, b); return v.lengthSq() < 1e-4 ? new THREE.Vector3(1, 0, 0).projectOnPlane(a).normalize() : v.normalize(); };
+    if (f.view === 'free') {
+      const cp = Math.cos(f.pitch);
+      want = new THREE.Vector3(Math.sin(f.yaw) * cp, Math.sin(f.pitch), Math.cos(f.yaw) * cp).multiplyScalar(f.dist);
+      up = AX.y.clone();
+    } else if (f.view === 'auto' && s.near && s.near.dir) {
+      // A camera standing near the pad, towed along once the rocket is far off.
+      const g = this.groups[s.near.world], t = terrainOf(s.near.world), n = new THREE.Vector3(...s.near.dir).normalize();
+      const e = side(AX.y, n), k = side(n, e);
+      const spot = n.clone().multiplyScalar(t.R).addScaledVector(e, 3.4).addScaledVector(k, -2.6).normalize();
+      spot.multiplyScalar(t.radiusAt([spot.x, spot.y, spot.z]) + 0.9);
+      g.updateMatrixWorld();
+      want = spot.applyMatrix4(g.matrixWorld).sub(tgt).clampLength(3.5 * f.dist / 6, 10 * f.dist / 6);
+    } else if (f.view === 'auto') {
+      f.spin += dt * 0.07;
+      const r = side(s.fwd, AX.y), u2 = new THREE.Vector3().crossVectors(r, s.fwd).normalize();
+      const a = 0.6 + f.spin;
+      want = r.multiplyScalar(Math.cos(a)).addScaledVector(s.fwd, Math.sin(a) * 0.8).addScaledVector(u2, 0.28 + 0.15 * Math.sin(f.spin * 1.7)).normalize().multiplyScalar(f.dist * 0.85);
+    } else {
+      const r = side(s.fwd, up), u2 = new THREE.Vector3().crossVectors(r, s.fwd).normalize();
+      want = s.fwd.clone().multiplyScalar(-0.92).addScaledVector(u2, 0.32).addScaledVector(r, 0.16).normalize().multiplyScalar(f.dist);
+    }
+    // Cuts between shots become smooth swings round the rocket.
+    if (!f.off || f.view === 'free') { f.off = want; f.up = f.up && f.view === 'free' ? f.up.lerp(up, Math.min(1, dt * 4)).normalize() : up; }
+    else {
+      const k = 1 - Math.exp(-dt * 2.4), la = f.off.length(), lb = want.length();
+      const a = f.off.clone().divideScalar(la), b = want.clone().divideScalar(lb);
+      a.applyQuaternion(new THREE.Quaternion().slerp(_q.setFromUnitVectors(a, b), k));
+      f.off = a.multiplyScalar(la + (lb - la) * k);
+      f.up.lerp(up, k).normalize();
+      if (f.up.lengthSq() < 0.5) f.up.copy(up);
+    }
+    out.pos.copy(tgt).add(f.off);
+    // Never under the ground.
+    if (grp) {
+      const c = out.pos.clone().sub(grp.position), l = c.length(), d = c.clone().applyQuaternion(_q.copy(grp.quaternion).invert()).divideScalar(l);
+      const min = terrainOf(world).radiusAt([d.x, d.y, d.z]) + 0.5;
+      if (l < min) out.pos.copy(grp.position).add(c.multiplyScalar(min / l));
+    }
+    // Aim a little below the rocket, so it stands clear of the panel at the bottom of the screen.
+    _m.lookAt(out.pos, tgt.clone().addScaledVector(f.up, -0.13 * f.off.length()), f.up);
     out.quat.setFromRotationMatrix(_m);
     out.focus = tgt.clone();
     out.altitude = f.dist;
@@ -226,6 +296,7 @@ export class CameraRig {
   }
 
   update(dt) {
+    this.dt = dt;
     // Smooth zoom.
     this.alt += (this.altTarget - this.alt) * Math.min(1, dt * 8);
     const s = this.sys;

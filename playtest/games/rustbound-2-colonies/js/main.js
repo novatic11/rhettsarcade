@@ -125,9 +125,17 @@ class Game {
 
   attachSim() {
     const sim = this.sim;
-    sim.on((type, d) => { this.view.onEvent(type, d); this.ui.onEvent(type, d); });
+    sim.on((type, d) => { this.view.onEvent(type, d); this.ui.onEvent(type, d); this.onRocket(type, d); });
     for (const id of WORLD_ORDER) this.ensurePlanet(id);
     sim.samplePower(); sim.sampleRates();
+  }
+  // A watched rocket that is done leaves the camera at its pad.
+  onRocket(type, d) {
+    const f = this.rig.mode === 'follow' && this.rig.follow;
+    if (type === 'rocketGone' && f && f.ship === d.ship.id) {
+      const at = d.pad || d.ship.to;
+      if (at && at.dir) this.rig.goPlanet(at.world, at.dir, 7); else this.goSystem();
+    }
   }
   ensurePlanet(id) {
     const p = this.planets[id];
@@ -172,6 +180,8 @@ class Game {
       const w = d.cam && this.sim.s.worlds[d.cam.world] && this.sim.s.worlds[d.cam.world].colony ? d.cam.world : 'cinder';
       const anchor = this.sim.buildingsOn(w).find(b => b.type === 'launchpad' || b.type === 'hub');
       this.rig.goPlanet(w, anchor ? anchor.dir : undefined, 9);
+      const mg = this.sim.migrated;
+      if (mg) this.ui.toast('Rockets work differently now: pay for a launch, choose a signal and watch it fly.' + (mg.refund ? ' Your Mills and parked rockets were bought back for ' + mg.refund.toLocaleString('en-US') + ' credits.' : '') + (mg.routes ? ' Your cargo routes became repeat launches.' : ''), 'good', { big: true, dur: 14000 });
       return true;
     } catch (e) { console.warn(e); return false; }
   }
@@ -206,9 +216,23 @@ class Game {
     const site = terrainOf(id).features.find(f => f.type === 'site');
     this.rig.goPlanet(id, anchor ? anchor.dir : site ? site.dir : undefined, WORLDS[id].radius * (anchor ? 1.0 : 1.6));
   }
-  followShip(id) {
+  // Ride along with a rocket until it has landed and been packed up.
+  spectate(id) {
+    if (!this.sim.s.ships[id]) return;
     this.controls.setMode('select');
-    this.rig.followShip(() => this.view.shipWorldPos(id), 8);
+    this.ui.select(null);
+    this.ui.closeModal();
+    this.view.syncShips(0); // a rocket bought this moment has no model yet
+    this.rig.followShip(() => this.view.shipWorldPos(id), id, () => this.shotInfo(id));
+    this.ui.updateSpectate();
+  }
+  // What the spectator camera needs to know about a rocket this frame.
+  shotInfo(id) {
+    const sh = this.sim.s.ships[id], fwd = this.view.shipHeading(id);
+    if (!sh || !fwd) return null;
+    const leaving = sh.state === 'prep' || sh.state === 'launch', end = leaving ? sh.from : sh.to;
+    const near = sh.state === 'cruise' || sh.state === 'orbit' ? null : { world: end.world, dir: end.dir };
+    return { state: sh.state, t: sh.phaseT, fwd, near };
   }
 
   // Fly up to a station. While its launch is still climbing, ride along with the rocket.

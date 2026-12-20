@@ -1,9 +1,9 @@
 // Keeps the 3D scene in step with the simulation: buildings, wires with moving cargo, rockets,
 // particles, labels, highlights, placement ghosts and picking.
 import * as THREE from '../vendor/three.min.js';
-import { BUILDINGS, RES, WORLDS, WORLD_ORDER, GAS_GIANT, orbitR } from './data.js';
+import { BUILDINGS, RES, WORLDS, WORLD_ORDER, GAS_GIANT, SIGNALS, orbitR } from './data.js';
 import { terrainOf, norm, sub, len, dot } from './terrain.js';
-import { buildingBasis, LAUNCH_TIME, LAND_TIME, fmt } from './sim.js';
+import { buildingBasis, PREP_TIME, LAUNCH_TIME, LAND_TIME, fmt } from './sim.js';
 import { instantiateBuilding, animateBuilding, ghostFor, buildRocket, flameTime, STATUS_COLORS } from './models.js';
 import { MAT, TEX } from './materials.js';
 import { surfaceRing, decalMaterial } from './planets.js';
@@ -228,9 +228,8 @@ export class View {
       else if (b.type === 'warehouse') { st.goods = b.stock; st.cap = sim.goodsCap(b); }
       else if (b.type === 'reservoir') st.fill = ((b.stock.gas || 0) + (b.stock.fuel || 0)) / Math.max(1, sim.fluidCap(b));
       else if (b.type === 'exporter' || b.type === 'freight') st.selling = (b.rate || 0) > 0.01;
-      else if (b.type === 'mill') { st.printing = !!b.job; st.progress = b.job ? sim.printProgress(b.job).time : 0; st.working = !!b.job && working; }
+      else if (b.type === 'launchpad') st.armOpen = !b.shipId;
       else if (b.type === 'launcher') { st.kit = b.kit ? sim.kitProgress(b) : 0; st.flying = !!b.launch; st.count = b.launch ? b.launch.t / STATION_COUNTDOWN : 0; st.linked = !!sim.station(b.world); st.beam = b.genRate || 0; }
-      else if (b.type === 'launchpad') st.armOpen = !(b.shipId || b.printFor);
       if (b.type === 'gaswell' || b.type === 'drill' || b.type === 'magdrill') st.working = working;
       animateBuilding(b.type, e.inst, st);
       if (e.inst.fired) { e.inst.fired = false; this.exporterShot(e); }
@@ -253,7 +252,6 @@ export class View {
       case 'magdrill': if (Math.random() < dtv * 10) this.glow.emit(at(0, 0.2, 0).add(jitter(0.3)), up.clone().multiplyScalar(0.6).add(jitter(0.6)), _c.set('#ff7b2e'), 0.07, 0.8, { grow: -0.5, drag: 1 }); break;
       case 'drill': if (e.smokeT > 0.5) { e.smokeT = 0; this.smoke.emit(at(0, 0.22, 0).add(jitter(0.3)), jitter(0.3), _c.set(terrainOf(b.world).def.palette.dust), 0.18, 1.6, { grow: 2, drag: 1.5, alpha: 0.35 }); } break;
       case 'fab': if (Math.random() < dtv * 4) for (let i = 0; i < 4; i++) this.glow.emit(at(-0.3, 0.26, 0.02), up.clone().multiplyScalar(0.5).add(jitter(1.2)), _c.set('#ffe0a0'), 0.05, 0.45, { grow: -0.7, drag: 1 }); break;
-      case 'mill': if (b.job && Math.random() < dtv * 9) for (let i = 0; i < 3; i++) this.glow.emit(at(0.2, 0.3 + Math.random() * 0.3, 0.05).add(jitter(0.2)), jitter(1.4), _c.set('#9fd8ff'), 0.05, 0.4, { grow: -0.7, drag: 1 }); break;
       case 'fusion': if (Math.random() < dtv * 6) this.glow.emit(at(0, 0.56, 0).add(jitter(1.0)), jitter(0.3), _c.set('#8fe6ff'), 0.1, 0.8, { grow: -0.6, drag: 0.6 }); break;
     }
   }
@@ -574,12 +572,19 @@ export class View {
     if (vs.state !== sh.state) { this.shipStateChange(sh, e, vs.state, sh.state); vs.state = sh.state; }
     let flame = 0, visible = true;
     const W = this.planets;
-    if (sh.state === 'docked') {
+    let size = 1;
+    if (sh.state === 'docked' || sh.state === 'prep') {
       const pad = s.buildings[sh.pad];
       if (!pad) { visible = false; }
       else {
         const pp = this.padPose(pad);
         g.position.copy(pp.pos); g.quaternion.copy(pp.quat);
+        if (sh.state === 'prep') {
+          // Drones put the rocket together from the engines up.
+          size = Math.max(0.02, smooth(clamp01(sh.phaseT / (PREP_TIME * 0.5))));
+          if (dtv > 0 && size < 0.98) for (let i = 0; i < 4; i++) this.glow.emit(g.localToWorld(_v.set((Math.random() - 0.5) * 0.7, e.height * Math.random(), (Math.random() - 0.5) * 0.7)).clone(), new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), _c.set(i % 2 ? '#9fd8ff' : '#ffe0a0'), 0.07, 0.5, { grow: -0.6, drag: 1 });
+          if (dtv > 0 && sh.phaseT > PREP_TIME - 1.6 && Math.random() < 0.6) this.smoke.emit(pp.pos.clone(), pp.up.clone().multiplyScalar(0.3).add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)), _c.set('#efeae4'), 0.2, 1.4, { grow: 3, drag: 1.2, alpha: 0.4 });
+        } else if (sh.ops && sh.ops.phase === 'pack') size = Math.max(0.02, 1 - smooth(clamp01((sh.ops.t - 0.8) / 1.2)));
       }
       e.trailPts.length = 0;
     } else if (sh.state === 'launch') {
@@ -678,6 +683,7 @@ export class View {
       if (dtv > 0) this.glow.emit(g.localToWorld(_v.set(0, -0.12, 0)).clone(), new THREE.Vector3(0, -3, 0).applyQuaternion(g.quaternion), _c.set('#ffb060'), 0.22, 0.25, { grow: -0.5, drag: 0.5 });
     }
     g.visible = visible;
+    g.scale.setScalar(size);
     // Flames.
     e.flames.visible = flame > 0.01;
     if (e.flames.visible) {
@@ -687,7 +693,7 @@ export class View {
     // System-map marker and trail.
     const camD = this.camera.position.distanceTo(g.position);
     e.marker.visible = camD > 25 && visible;
-    if (e.marker.visible) { const sc = camD * 0.018; e.marker.scale.set(sc, sc, 1); e.marker.position.set(0, e.height * 0.5, 0); e.marker.material.color.set(sh.route ? '#7dffb0' : '#ffd890'); }
+    if (e.marker.visible) { const sc = camD * 0.018; e.marker.scale.set(sc, sc, 1); e.marker.position.set(0, e.height * 0.5, 0); e.marker.material.color.set(sh.signal ? SIGNALS[sh.signal].color : '#ffd890'); }
     if (sh.state === 'cruise' || sh.state === 'orbit') {
       e.trailT += dtv;
       if (e.trailT > 0.15) { e.trailT = 0; e.trailPts.push(g.position.clone()); if (e.trailPts.length > 90) e.trailPts.shift(); }
@@ -740,6 +746,11 @@ export class View {
     return Math.max(1, Math.min(k, (orbitR(id) - pr) * 0.7 / d.radius));
   }
 
+  // Which way a rocket is pointing, for the spectator camera.
+  shipHeading(id) {
+    const e = this.ships.get(id);
+    return e ? new THREE.Vector3(0, 1, 0).applyQuaternion(e.group.quaternion) : null;
+  }
   shipWorldPos(id) {
     const e = this.ships.get(id);
     return e ? e.group.position.clone().add(new THREE.Vector3(0, e.height * 0.5, 0).applyQuaternion(e.group.quaternion)) : null;
@@ -905,7 +916,6 @@ export class View {
       return { t: Math.floor(n), s: 'stored', cls: 'ok' };
     }
     if (b.type === 'observatory') return { t: Math.floor(((b.obsT || 0) / 22) * 100) + '%', s: 'observing', cls: tone };
-    if (b.type === 'mill') return { t: b.job ? Math.floor(sim.printProgress(b.job).time * 100) + '%' : '-', s: b.job ? 'printing' : 'idle', cls: tone };
     return { t: '', s: '', cls: tone };
   }
   updateLabels(dt) {
@@ -994,6 +1004,7 @@ export class View {
     else if (type === 'removed' && d.b) { this.syncBuildings(); this.burst(d.b, 'dust'); }
     else if (type === 'colony') { const hub = s.buildings[d.hubId]; if (hub) { this.syncBuildings(); this.burst(hub, 'sparkle'); } }
     else if (type === 'reveal') { this.planets[d.world].sync(this.sim); this.pulseAt(d.world, d.f.dir, '#ffe08a', 4); }
+    else if (type === 'rocketGone') { if (d.pad) this.burst(d.pad, 'sparkle'); }
     else if (type === 'recovered') { this.planets[d.world].sync(this.sim); this.pulseAt(d.world, d.f.dir, '#7dffb0', 3); }
   }
 }
