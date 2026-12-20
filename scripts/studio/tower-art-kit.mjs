@@ -38,9 +38,24 @@ export function crayon(list,w,h,scale=2,seed=3,card=true){
  const wob=`<feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="2" seed="${seed}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="4.2" xChannelSelector="R" yChannelSelector="G" result="w"/>`;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w*scale}" height="${h*scale}" viewBox="0 0 ${w} ${h}"><defs><filter id="${id}b" filterUnits="userSpaceOnUse" x="${-R}" y="${-R}" width="${R*3}" height="${R*3}">${wob}</filter><filter id="${id}w" filterUnits="userSpaceOnUse" x="${-R}" y="${-R}" width="${R*3}" height="${R*3}">${wob}<feTurbulence type="fractalNoise" baseFrequency=".035 .42" numOctaves="2" seed="${seed+5}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.2 3.5" result="m"/><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="${seed+9}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -4 3.05" result="g"/><feComposite in="w" in2="m" operator="in"/><feComposite in2="g" operator="in"/></filter></defs><g stroke-linejoin="round" stroke-linecap="round"><g filter="url(#${id}b)">${back}</g><g filter="url(#${id}b)" opacity=".5">${fill}</g><g filter="url(#${id}w)" transform="rotate(-38 ${w/2} ${h/2})"><g transform="rotate(38 ${w/2} ${h/2})">${fill}</g></g></g></svg>`;
 }
-/** Turns a list of shapes into an SVG. style: cartoon, pixel, neon, paper or crayon. */
+const pop=k=>{const v=hex(k),m=(v[0]+v[1]+v[2])/3;return '#'+v.map(x=>Math.max(0,Math.min(255,Math.round(m+(x-m)*1.3+6))).toString(16).padStart(2,'0')).join('');};
+export const INK='#140f1c';
+/** Ink comic: flat bold colour, heavy black lines, a hard shadow down one side and halftone dots. */
+export function ink(list,w,h,scale=2,card=true){
+ const id='i'+(uid++),R=Math.max(w,h),u=Math.max(.8,Math.min(1.5,R/72)),g=2.6*u;
+ const solid=list.filter(q=>!q[2]?.al&&!q[2]?.f);
+ const back=card?`<g fill="${INK}" stroke="${INK}" stroke-width="${5.6*u}">${solid.map(([,d,o={}])=>o.l||o.o?`<g fill="none" stroke-width="${(o.l||2.6)+4.4*u}">${d}</g>`:d).join('')}</g>`:'';
+ const body=list.map(([k,d,o={}])=>{const q=k===K?INK:k===W?'#ffffff':pop(k);
+  if(o.l)return `${o.l>=2.6&&k!==K?`<g fill="none" stroke="${INK}" stroke-width="${o.l+3.4*u}">${d}</g>`:''}<g fill="none" stroke="${q}" stroke-width="${o.l}">${d}</g>`;
+  if(o.o)return `<g fill="none" stroke="${q}" stroke-width="2.8">${d}</g>`;
+  if(o.f||k===K)return `<g fill="${q}"${o.al?` opacity="${o.al}"`:''}>${d}</g>`;
+  return `<g${o.al?` opacity="${o.al}"`:''}><g fill="${q}" filter="url(#${id}s)">${d}</g><g fill="url(#${id}p)" mask="url(#${id}m)">${d}</g><g fill="none" stroke="${INK}" stroke-width="${(o.w?o.w:2.5)*u**.5}">${d}</g></g>`;}).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${w*scale}" height="${h*scale}" viewBox="0 0 ${w} ${h}"><defs><filter id="${id}s" filterUnits="userSpaceOnUse" x="${-R}" y="${-R}" width="${R*3}" height="${R*3}"><feOffset in="SourceAlpha" dx="${-g}" dy="${-g*1.1}" result="a"/><feFlood flood-color="#1c0c4a" flood-opacity=".34"/><feComposite in2="SourceAlpha" operator="in"/><feComposite in2="a" operator="out" result="s"/><feOffset in="SourceAlpha" dx="${g*.8}" dy="${g*.8}" result="b"/><feFlood flood-color="#ffffff" flood-opacity=".5"/><feComposite in2="SourceAlpha" operator="in"/><feComposite in2="b" operator="out" result="l"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="l"/><feMergeNode in="s"/></feMerge></filter><pattern id="${id}p" width="${3.6*u}" height="${3.6*u}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="${1.8*u}" cy="${1.8*u}" r="${1.05*u}" fill="#1c0c4a" fill-opacity=".42"/></pattern><linearGradient id="${id}g" x1=".2" y1="0" x2=".62" y2="1"><stop offset=".5" stop-color="#000"/><stop offset=".62" stop-color="#fff"/></linearGradient><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="url(#${id}g)"/></mask></defs><g stroke-linejoin="round" stroke-linecap="round">${back}${body}</g></svg>`;
+}
+/** Turns a list of shapes into an SVG. style: cartoon, pixel, neon, paper, crayon or ink. */
 export function render(list,w,h,style,scale=2,o={}){
  if(style==='paper')return paper(list,w,h,scale,o.card);
+ if(style==='ink')return ink(list,w,h,scale,o.card);
  if(style==='crayon')return crayon(list,w,h,scale,o.seed,o.card);
  const id='t'+(uid++),defs=new Map();
  const grad=k=>{const n=id+k.slice(1);if(!defs.has(k))defs.set(k,`<linearGradient id="${n}" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${mix(k,[255,255,255],.28)}"/><stop offset=".5" stop-color="${k}"/><stop offset="1" stop-color="${mix(k,[40,16,84],.3)}"/></linearGradient>`);return `url(#${n})`;};
