@@ -1,6 +1,6 @@
 // Planet meshes, surface features, sky, sun and the gas giant Brontes.
 import * as THREE from '../vendor/three.min.js';
-import { WORLDS, BUILDINGS, GAS_GIANT, worldPosAt } from './data.js';
+import { WORLDS, BUILDINGS, GAS_GIANT, SUN_RADIUS, planetPos, worldPosAt } from './data.js';
 import { terrainOf, tangentFrame, norm, dot, angleBetween } from './terrain.js';
 import { fbm, mulberry32 } from './noise.js';
 import { MAT, canvasTex } from './materials.js';
@@ -139,7 +139,7 @@ function atmosphereMaterial(color, strength) {
     vertexShader: `varying vec3 vN; varying vec3 vW;
       void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform vec3 uColor; uniform vec3 uSun; uniform float uStrength; varying vec3 vN; varying vec3 vW;
-      void main(){ vec3 v = normalize(cameraPosition - vW); float f = 1.0 - max(dot(v, vN), 0.0);
+      void main(){ vec3 v = normalize(cameraPosition - vW); float f = 1.0 - clamp(dot(v, vN), 0.0, 1.0);
         float rim = pow(f, 2.6); float sun = smoothstep(-0.35, 0.6, dot(vN, uSun));
         gl_FragColor = vec4(uColor * rim * uStrength * (0.15 + 1.6*sun), 1.0); }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide,
@@ -489,7 +489,7 @@ export class PlanetVisual {
   }
 
   update(t, sunWorld, realT) {
-    this.group.rotation.y = this.t.spinAngle(t);
+    this.group.rotation.y = this.t.spinAngle();
     this.uTime.value = realT;
     if (this.atmo) this.atmo.material.uniforms.uSun.value.copy(sunWorld);
     for (const e of Object.values(this.features)) {
@@ -565,13 +565,14 @@ export function buildSun(glowTex) {
     glows.push(sp);
   }
   group.userData.glows = glows;
+  group.scale.setScalar(SUN_RADIUS / 16);
   return group;
 }
 
 export function buildBrontes() {
   planetTextures();
   const g = new THREE.Group();
-  g.position.set(...GAS_GIANT.pos);
+  g.position.set(...planetPos('brontes'));
   const mat = new THREE.MeshStandardMaterial({ map: PTEX.bands, roughness: 0.85, metalness: 0 });
   const m = new THREE.Mesh(new THREE.SphereGeometry(GAS_GIANT.radius, 96, 64), mat);
   m.rotation.z = 0.12;

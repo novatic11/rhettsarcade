@@ -91,9 +91,7 @@ export class Controls {
     this.setMode('site');
     g.rig.goPlanet(world, undefined, WORLDS[world].radius * 1.5);
     const t = terrainOf(world);
-    const now = this.sim.s.t + 60;
-    const site = t.features.filter(f => f.type === 'site' && this.sim.validateColonySite(world, f.dir).ok)
-      .sort((a, b) => t.sunFactor(b.dir, now) - t.sunFactor(a.dir, now))[0];
+    const site = t.features.find(f => f.type === 'site' && this.sim.validateColonySite(world, f.dir).ok);
     if (site) g.rig.lookAtDir(site.dir, WORLDS[world].radius * 1.4);
     g.view.setGhost('pad', world);
     this.updateHint();
@@ -141,24 +139,16 @@ export class Controls {
   onWheel(e) {
     const g = this.g;
     const d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+    // On the map, zooming in closes on the world under the pointer.
+    if (g.rig.mode === 'system' && d < 0) {
+      const pk = g.view.pick(this.ndc(e.clientX, e.clientY));
+      if (pk && pk.kind === 'world') g.rig.mapWorld = pk.world;
+    }
     const r = g.rig.zoom(d);
     if (r === 'system') { this.setMode('select'); g.goSystem(); }
     else if (r === 'enter') {
-      const pk = g.view.pick(this.ndc(e.clientX, e.clientY));
-      const target = pk && pk.kind === 'world' ? pk.world : this.nearestWorldToCenter();
-      if (target) g.goWorld(target);
+      g.goWorld(g.rig.mapWorld);
     }
-  }
-  nearestWorldToCenter() {
-    const g = this.g, cam = g.camera;
-    let best = null, bd = 1e9;
-    for (const id of Object.keys(WORLDS)) {
-      if (!this.sim.s.worlds[id].discovered) continue;
-      const p = g.planets[id].group.position.clone().project(cam);
-      const d = Math.hypot(p.x, p.y);
-      if (p.z < 1 && d < bd) { bd = d; best = id; }
-    }
-    return best;
   }
   onDbl(e) {
     const g = this.g;

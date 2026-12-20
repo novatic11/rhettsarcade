@@ -1,6 +1,6 @@
 // Boot, main loop, lighting, save/load and settings.
 import * as THREE from '../vendor/three.min.js';
-import { WORLDS, WORLD_ORDER, BUILDINGS, GAS_GIANT, worldPosAt } from './data.js';
+import { WORLDS, WORLD_ORDER, BUILDINGS, GAS_GIANT, orbitR, planetPos, worldPosAt } from './data.js';
 import { Sim, SAVE_VERSION } from './sim.js';
 import { terrainOf } from './terrain.js';
 import { buildMaterials, makeEnvironment, TEX } from './materials.js';
@@ -28,7 +28,7 @@ class Game {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     canvas.tabIndex = 0;
     const scene = this.scene = new THREE.Scene();
-    const camera = this.camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 9000);
+    const camera = this.camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 150000);
     progress(0.05, 'Mixing paint…');
     await nextFrame();
     const env = makeEnvironment(renderer);
@@ -52,7 +52,7 @@ class Game {
     scene.add(this.sunLight, this.sunLight.target);
     this.sysLight = new THREE.PointLight('#fff0dc', 3.2, 0, 0);
     scene.add(this.sysLight);
-    // A soft blue fill from the camera keeps the night side readable.
+    // A soft fill from the camera keeps shaded slopes, and worlds seen from behind, readable.
     this.fillLight = new THREE.DirectionalLight('#8aa4ff', 0.6);
     scene.add(this.fillLight, this.fillLight.target);
     // Worlds.
@@ -78,6 +78,7 @@ class Game {
     this.audio.setVolumes(this.settings.music, this.settings.sfx);
     this.sim = new Sim();
     this.view = new View({ sim: this.sim, scene, camera, rig: this.rig, planets: this.planets, labelRoot: $('labels'), renderer });
+    this.view.brontesPos = this.brontes.position;
     this.view.showLabels = this.settings.labels;
     this.ui = new UI(this);
     this.controls = new Controls(this);
@@ -107,18 +108,19 @@ class Game {
     this.orbits = {};
     const ring = (center, r, tilt) => {
       const pts = [];
-      for (let i = 0; i < 160; i++) { const a = (i / 160) * Math.PI * 2; pts.push(new THREE.Vector3(center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r * Math.sin(tilt), center[2] + Math.sin(a) * r * Math.cos(tilt))); }
+      for (let i = 0; i < 720; i++) { const a = (i / 720) * Math.PI * 2; pts.push(new THREE.Vector3(center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r * Math.sin(tilt), center[2] + Math.sin(a) * r * Math.cos(tilt))); }
       const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#9fb8ff', transparent: true, opacity: 0.2, depthWrite: false }));
       line.visible = false;
       this.scene.add(line);
       return line;
     };
+    const sunRing = id => { const p = planetPos(id); return ring([0, p[1], 0], Math.hypot(p[0], p[2]), 0); };
     for (const id of WORLD_ORDER) {
       const d = WORLDS[id];
-      if (d.orbit) this.orbits[id] = ring(d.orbit.parent === 'brontes' ? GAS_GIANT.pos : WORLDS[d.orbit.parent].pos, d.orbit.r, d.orbit.tilt || 0);
-      else this.orbits[id] = ring([0, d.pos[1], 0], Math.hypot(d.pos[0], d.pos[2]), 0);
+      if (d.orbit) this.orbits[id] = ring(planetPos(d.orbit.parent), orbitR(id), d.orbit.tilt || 0);
+      else this.orbits[id] = sunRing(id);
     }
-    this.orbits.brontes = ring([0, GAS_GIANT.pos[1], 0], Math.hypot(GAS_GIANT.pos[0], GAS_GIANT.pos[2]), 0);
+    this.orbits.brontes = sunRing('brontes');
   }
 
   attachSim() {
@@ -195,7 +197,8 @@ class Game {
   setSpeed(s) { this.speed = s; if (s > 0) this.lastSpeed = s; }
   togglePause() { if (this.speed === 0) this.setSpeed(this.lastSpeed || 1); else { this.lastSpeed = this.speed; this.setSpeed(0); } }
   toggleMap() { if (this.rig.mode === 'planet' || this.stationOpen) this.goSystem(); else this.goWorld(this.rig.world); }
-  goSystem(target) { this.controls.setMode('select'); this.rig.goSystem(target); }
+  goSystem() { this.controls.setMode('select'); this.rig.goSystem(); }
+  mapScale(id) { return this.rig.mode === 'follow' ? 1 : this.view.mapScale(id); }
   goWorld(id) {
     if (!this.sim.s.worlds[id].discovered) return;
     const s = this.sim;
@@ -228,7 +231,10 @@ class Game {
     if (focusWorld) {
       const pos = this.planets[focusWorld].group.position;
       const R = WORLDS[focusWorld].radius;
-      const dir = pos.clone().normalize().negate(); // towards the sun
+      // There is no night: the key light stays high, over the viewer's shoulder, wherever they look.
+      const dir = new THREE.Vector3(-0.4, -0.25, 0.9).normalize().applyQuaternion(rig.q).applyQuaternion(this.planets[focusWorld].group.quaternion);
+      const atmo = this.planets[focusWorld].atmo;
+      if (atmo) atmo.material.uniforms.uSun.value.copy(dir);
       const L = this.sunLight;
       L.position.copy(pos).addScaledVector(dir, R + 40);
       L.target.position.copy(pos);
@@ -243,7 +249,12 @@ class Game {
       F.target.updateMatrixWorld();
       F.intensity = 0.6;
     } else {
-      this.sunLight.intensity = 0; this.sysLight.intensity = 3.2; this.fillLight.intensity = 0;
+      this.sunLight.intensity = 0; this.sysLight.intensity = 3.2;
+      const F = this.fillLight;
+      F.position.copy(this.camera.position);
+      F.target.position.copy(rig.pose.focus);
+      F.target.updateMatrixWorld();
+      F.intensity = 2.6;
     }
     this.sunLight.castShadow = planet && this.settings.gfx !== 'low';
   }
@@ -281,10 +292,28 @@ class Game {
     this.controls.update(real);
     this.rig.update(real);
     this.view.update(real, dtv);
+    // Rockets cover several of their own lengths each frame, so the camera moves along with this frame's step.
+    if (this.rig.mode === 'follow' && !this.stationOpen && this.rig.follow && this.rig.pose.focus) {
+      const now = this.rig.follow.get();
+      if (now) { this.camera.position.add(now.clone().sub(this.rig.pose.focus)); this.camera.updateMatrixWorld(); this.rig.pose.focus.copy(now); }
+    }
     this.updateLights();
     this.sky.position.copy(this.camera.position);
     if (this.playing) this.ui.update(real);
+    // Far-off worlds are drawn larger than life, only for the picture: everything else works at true size.
+    const big = [...WORLD_ORDER.map(id => [this.planets[id].group, id]), [this.brontes, 'brontes']];
+    const scales = big.map(x => this.rig.mode === 'system' || this.rig.trans && this.rig.mode === 'planet' && x[1] !== this.rig.world ? this.mapScale(x[1]) : 1);
+    big.forEach((x, i) => x[0].scale.setScalar(scales[i]));
+    // From far away only the ground and air are drawn. Rocks smaller than a pixel would just sparkle.
+    const hidden = [];
+    for (const id of WORLD_ORDER) {
+      const P = this.planets[id];
+      if (this.camera.position.distanceTo(P.group.position) < WORLDS[id].radius * 25) continue;
+      for (const o of P.group.children) if (o.visible && o !== P.surface && o !== P.atmo) { o.visible = false; hidden.push(o); }
+    }
     this.post.render(this.scene, this.camera);
+    big.forEach(x => x[0].scale.setScalar(1));
+    for (const o of hidden) o.visible = true;
     void g;
   }
 }

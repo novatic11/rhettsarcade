@@ -1,7 +1,7 @@
 // Keeps the 3D scene in step with the simulation: buildings, wires with moving cargo, rockets,
 // particles, labels, highlights, placement ghosts and picking.
 import * as THREE from '../vendor/three.min.js';
-import { BUILDINGS, RES, WORLDS, WORLD_ORDER } from './data.js';
+import { BUILDINGS, RES, WORLDS, WORLD_ORDER, GAS_GIANT, orbitR } from './data.js';
 import { terrainOf, norm, sub, len, dot } from './terrain.js';
 import { buildingBasis, LAUNCH_TIME, LAND_TIME, fmt } from './sim.js';
 import { instantiateBuilding, animateBuilding, ghostFor, buildRocket, flameTime, STATUS_COLORS } from './models.js';
@@ -10,7 +10,7 @@ import { surfaceRing, decalMaterial } from './planets.js';
 import { StationView } from './stationview.js';
 import { STATION_COUNTDOWN } from './station.js';
 
-export const STATUS_TONE = { ok: 'ok', low: 'warn', low_power: 'warn', no_power: 'bad', missing: 'bad', full: 'bad', night: 'warn', idle: 'info', build: 'info', paused: 'off', locked: 'bad' };
+export const STATUS_TONE = { ok: 'ok', low: 'warn', low_power: 'warn', no_power: 'bad', missing: 'bad', full: 'bad', idle: 'info', build: 'info', paused: 'off', locked: 'bad' };
 const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
 const Y0 = new THREE.Vector3(0, 1, 0);
@@ -220,10 +220,9 @@ export class View {
       const working = !building && (b.status === 'ok' || b.status === 'low');
       const st = { t, dt: dtv, working, k: b.k ?? 1, tone, status: b.status };
       if (b.type === 'solar') {
-        const sl = terrainOf(b.world).sunLocal(s.t);
-        const { X, Y, Z } = buildingBasis(b.dir, b.yaw);
+        // Panels all lean a little the same way, to the north.
+        const { X, Y, Z } = buildingBasis(b.dir, b.yaw), sl = [b.dir[0], b.dir[1] + 0.6, b.dir[2]];
         st.sunLocal = { x: dot(sl, X), y: dot(sl, Y), z: dot(sl, Z) };
-        st.night = b.status === 'night';
         st.working = !building;
       } else if (b.type === 'battery') st.fill = (b.stock.energy || 0) / sim.batteryCap();
       else if (b.type === 'warehouse') { st.goods = b.stock; st.cap = sim.goodsCap(b); }
@@ -728,6 +727,19 @@ export class View {
     }
   }
 
+  // How much larger than life a world is drawn from here. On the system map the gaps between worlds are so
+  // wide that a true-to-scale planet would vanish, so far-off worlds keep a minimum size on screen.
+  mapScale(id) {
+    const at = w => Math.max(1, this.camera.position.distanceTo(w) * 0.00055);
+    const brontes = id === 'brontes', d = WORLDS[id];
+    if (brontes) return at(this.brontesPos);
+    const pos = this.planets[id].group.position, k = at(pos);
+    if (!d.orbit) return k;
+    // A moon never swells into its planet.
+    const p = d.orbit.parent, pr = (p === 'brontes' ? GAS_GIANT.radius : WORLDS[p].radius) * this.mapScale(p);
+    return Math.max(1, Math.min(k, (orbitR(id) - pr) * 0.7 / d.radius));
+  }
+
   shipWorldPos(id) {
     const e = this.ships.get(id);
     return e ? e.group.position.clone().add(new THREE.Vector3(0, e.height * 0.5, 0).applyQuaternion(e.group.quaternion)) : null;
@@ -796,6 +808,8 @@ export class View {
       for (const [id, e] of this.ships) {
         if (!e.group.visible) continue;
         const p = this.shipWorldPos(id);
+        // A parked rocket must not catch clicks meant for its world.
+        if (this.sim.s.ships[id]?.state === 'docked' && p.distanceTo(ray.origin) > 60) continue;
         const d = ray.distanceToPoint(p), along = p.clone().sub(ray.origin).dot(ray.direction);
         const tol = Math.max(0.6, along * 0.025);
         if (along > 0 && d < tol && (!best || along < best.t)) best = { kind: 'ship', id, t: along };
@@ -805,10 +819,10 @@ export class View {
         if (!this.planets[id].group.visible) continue;
         const c = this.planets[id].group.position.clone();
         const d = ray.distanceToPoint(c);
-        if (d < WORLDS[id].radius * 1.35 && c.clone().sub(ray.origin).dot(ray.direction) > 0) {
-          const t = c.clone().sub(ray.origin).dot(ray.direction);
-          if (!best || t < best.t) best = { kind: 'world', world: id, t };
-        }
+        const t = c.clone().sub(ray.origin).dot(ray.direction);
+        // Distant worlds are small, so they catch the pointer from a little way off. The nearest to it wins.
+        const tol = Math.max(WORLDS[id].radius * 1.35 * this.mapScale(id), t * 0.012);
+        if (t > 0 && d < tol && (!best || d / tol < best.off)) best = { kind: 'world', world: id, t, off: d / tol };
       }
       return best;
     }
@@ -874,10 +888,10 @@ export class View {
     const sim = this.sim, d = BUILDINGS[b.type];
     if (b.built < 1) return { t: Math.floor(b.built * 100) + '%', s: 'building', cls: 'info' };
     const tone = STATUS_TONE[b.status] || 'ok';
-    const bad = b.type !== 'launcher' && { no_power: 'No power', missing: 'Missing input', full: 'Output full', locked: 'Needs research', paused: 'Off', night: 'Night' }[b.status];
+    const bad = b.type !== 'launcher' && { no_power: 'No power', missing: 'Missing input', full: 'Output full', locked: 'Needs research', paused: 'Off' }[b.status];
     if (bad && tone !== 'ok' && b.type !== 'solar') return { t: '!', s: bad, cls: tone };
     if (b.type === 'launcher') { const up = sim.station(b.world); return up ? { t: b.genRate > 0 ? fmt(b.genRate) : '', s: b.genRate > 0 ? 'energy/s' : 'station link', cls: 'ok' } : b.launch ? { t: 'T' + (b.launch.t < STATION_COUNTDOWN ? '-' + Math.ceil(STATION_COUNTDOWN - b.launch.t) : '+' + Math.floor(b.launch.t - STATION_COUNTDOWN)), s: '', cls: 'ok' } : { t: Math.floor(sim.kitProgress(b) * 100) + '%', s: 'kit', cls: tone === 'bad' ? 'warn' : tone }; }
-    if (b.type === 'solar') return { t: fmt(b.genRate || 0), s: 'energy/s', cls: b.status === 'night' ? 'warn' : 'ok' };
+    if (b.type === 'solar') return { t: fmt(b.genRate || 0), s: 'energy/s', cls: 'ok' };
     if (b.type === 'battery') return { t: Math.floor(b.stock.energy || 0), s: 'stored', cls: 'ok' };
     if (d.gen) return { t: fmt(b.genRate || 0), s: 'energy/s', cls: tone };
     if (d.extract) { const r = sim.extractRes(b); return { t: fmt(b.rate || 0), s: RES[r].name.toLowerCase() + '/s', cls: tone }; }

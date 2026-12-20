@@ -52,17 +52,17 @@ export const BUILDINGS = {
   solar: {
     name: 'Solar Panel', cat: 'power', cost: 75, buildTime: 2.5, radius: 0.5, gen: 6,
     ports: [P('energy', 'out', 0.55, 0)],
-    desc: '6 energy/s in full sunlight, nothing at night. Panels on the sunny side work best.',
+    desc: '6 energy/s in full sunlight, all the time and anywhere on a world. Worlds far from Helios give less.',
   },
   battery: {
     name: 'Battery Bank', cat: 'power', cost: 90, buildTime: 3, radius: 0.45, storeEnergy: 300,
     ports: [P('energy', 'in', -0.52, 0), P('energy', 'out', 0.52, 0)],
-    desc: 'Stores 300 energy from connected panels and feeds it out when sunlight fades.',
+    desc: 'Stores 300 energy from connected panels and feeds it out when machines need more than the panels make.',
   },
   thermal: {
     name: 'Thermal Generator', cat: 'power', cost: 300, buildTime: 5, radius: 0.6, unlock: 'thermal', recipes: ['burnfuel'],
     ports: [P('fuel', 'in', -0.68, 0), P('energy', 'out', 0.68, 0)],
-    desc: 'Burns 0.5 fuel/s for a steady 14 energy/s, day or night.',
+    desc: 'Burns 0.5 fuel/s for a steady 14 energy/s, however weak the sunlight.',
   },
   geo: {
     name: 'Geothermal Plant', cat: 'power', cost: 600, buildTime: 7, radius: 0.7, gen: 20, needsVent: true, unlock: 'geo',
@@ -216,15 +216,16 @@ export const EMERGENCY_COOLDOWN = 300;
 // Worlds of the Helios system, laid out like Rustbound 1's Helios: Ferrum, Cinder, Viridia and Nix
 // circle the star; Luma circles Cinder, Shard circles Ferrum, and Ember, Zephyr, Opal and Bastion
 // circle the gas giant Brontes. Planets hold their place (their years outlast a play session);
-// moons visibly orbit. pos is system space (Helios at the origin). Features use latitude/longitude in degrees.
+// moons visibly orbit. pos and orbit.r are chart units (Helios at the origin); PLANET_SPREAD and
+// MOON_SPREAD below turn them into real distances. Worlds do not spin, and every side is always sunlit. Features use latitude/longitude in degrees.
 // resources lists what can be mined anywhere on a world, with its yield multiplier.
 // 'flat' features are level building ground. They were mineral deposits once: their places in the list
 // keep feature ids stable for old saves, and 'was' tells those saves what an extractor there was mining.
 export const WORLDS = {
   cinder: {
-    name: 'Cinder', kind: 'Home planet', radius: 10, pos: [140, 0, 30], gravity: 1.0, solar: 1.0, day: 600, seed: 1201,
+    name: 'Cinder', kind: 'Home planet', radius: 10, pos: [140, 0, 30], gravity: 1.0, solar: 1.0, seed: 1201,
     blurb: 'Reliable sunlight and balanced minerals make Cinder the heart of your first colony.',
-    challenge: 'Long nights. Spread solar panels around the world and keep Battery Banks charged.',
+    challenge: 'Crystal is thin here and gas comes slowly. Build extra Gas Wells before you fly.',
     resources: { ore: 1, gas: 0.8, crystal: 0.5 },
     style: 'rocky', palette: { low: '#7a3a26', mid: '#b0573a', high: '#d07a52', peak: '#e9a77c', crater: '#6a2e22', slope: '#8e4630', dust: '#e08e62' },
     atmosphere: '#ffb08a', atmoStrength: 0.4,
@@ -252,7 +253,7 @@ export const WORLDS = {
   },
   luma: {
     name: 'Luma', kind: 'Moon of Cinder', radius: 5.2, orbit: { parent: 'cinder', r: 24, phase: -0.4, speed: 0.012, tilt: 0.12 },
-    gravity: 0.17, solar: 1.0, day: 300, seed: 2203,
+    gravity: 0.17, solar: 1.0, seed: 2203,
     blurb: 'Rich ore and very low gravity; import fuel or build more wells.',
     challenge: 'Gas is thin here. Fly fuel in from Cinder or squeeze it out of extra Gas Wells.',
     resources: { ore: 2, gas: 0.5 },
@@ -272,7 +273,7 @@ export const WORLDS = {
     ],
   },
   ferrum: {
-    name: 'Ferrum', kind: 'Iron planet', radius: 12.4, pos: [93, 3, -20], gravity: 1.35, solar: 1.2, day: 540, seed: 6113,
+    name: 'Ferrum', kind: 'Iron planet', radius: 12.4, pos: [93, 3, -20], gravity: 1.35, solar: 1.2, seed: 6113,
     blurb: 'Iron mesas and copper fault lines feed fast refineries. Strong gravity and scarce gas make departures expensive to prepare.',
     challenge: 'The heaviest gravity in Helios: launches burn a lot of fuel, and there is little gas to make it from.',
     resources: { ore: 2.5, gas: 0.3 },
@@ -296,7 +297,7 @@ export const WORLDS = {
   },
   shard: {
     name: 'Shard', kind: 'Metal moon of Ferrum', radius: 4.6, orbit: { parent: 'ferrum', r: 26, phase: 1.8, speed: 0.009, tilt: -0.1 },
-    gravity: 0.28, solar: 1.2, day: 210, seed: 3307,
+    gravity: 0.28, solar: 1.2, seed: 3307,
     blurb: 'A fractured metallic moon with excellent ore, plenty of crystal and gentle gravity. It has no gas at all, so plan a fuel supply route.',
     challenge: 'Limited construction space: only the flatter hollows hold buildings. No gas, so supply its fuel by route.',
     resources: { ore: 2.2, crystal: 1.5 },
@@ -315,7 +316,7 @@ export const WORLDS = {
     ],
   },
   viridia: {
-    name: 'Viridia', kind: 'Verdigris planet', radius: 11, pos: [142, 4, 119], gravity: 0.85, solar: 0.85, day: 480, seed: 7207,
+    name: 'Viridia', kind: 'Verdigris planet', radius: 11, pos: [142, 4, 119], gravity: 0.85, solar: 0.85, seed: 7207,
     blurb: 'Green mineral crust covers deep amber gas. Moderate gravity and abundant gas make this a useful refueling colony.',
     challenge: 'Ore is thin here. Ship metal in for big builds, and send fuel out to the rest of the system.',
     resources: { gas: 2.2, ore: 1.2 },
@@ -338,7 +339,7 @@ export const WORLDS = {
     ],
   },
   nix: {
-    name: 'Nix', kind: 'Frozen outer planet', radius: 8.8, pos: [221, -5, -80], gravity: 0.52, solar: 0.55, day: 600, seed: 4421,
+    name: 'Nix', kind: 'Frozen outer planet', radius: 8.8, pos: [221, -5, -80], gravity: 0.52, solar: 0.55, seed: 4421,
     blurb: 'Blue rock breaks through ancient ice. Good ore and manageable gravity reward miners who can support weaker sunlight.',
     challenge: 'Weak sunlight (solar panels make about half) and deep crevasses that cannot be built on.',
     resources: { ore: 1.8, gas: 0.8 },
@@ -361,7 +362,7 @@ export const WORLDS = {
   },
   ember: {
     name: 'Ember', kind: 'Volcanic moon of Brontes', radius: 9.4, orbit: { parent: 'brontes', r: 46, phase: 0.3, speed: 0.0045, tilt: 0.06 },
-    gravity: 0.75, solar: 0.5, day: 360, seed: 5519,
+    gravity: 0.75, solar: 0.5, seed: 5519,
     blurb: 'Lava exposes dense ore veins and glowing magmite beneath a dark crust. Strong metal throughput makes Ember an industrial moon; local fuel is scarce.',
     challenge: 'Far out at Brontes. Lava flows block buildings and conveyors, sunlight is weak, and local gas is scarce.',
     resources: { magmite: 1, ore: 2, crystal: 1, gas: 0.35 },
@@ -386,7 +387,7 @@ export const WORLDS = {
   },
   zephyr: {
     name: 'Zephyr', kind: 'Hazy moon of Brontes', radius: 11.2, orbit: { parent: 'brontes', r: 76, phase: 2.1, speed: 0.0028, tilt: -0.05 },
-    gravity: 0.6, solar: 0.45, day: 420, seed: 8311,
+    gravity: 0.6, solar: 0.45, seed: 8311,
     blurb: 'Amber haze hangs over deep gas reservoirs. Exceptional gas production offsets weak ore and sunlight; bring enough solar panels.',
     challenge: 'Dim, hazy sunlight and very little ore. Bring metal and plenty of panels or batteries.',
     resources: { gas: 3.5, ore: 0.7 },
@@ -408,7 +409,7 @@ export const WORLDS = {
   },
   opal: {
     name: 'Opal', kind: 'Crystal moon of Brontes', radius: 10.2, orbit: { parent: 'brontes', r: 110, phase: -1.6, speed: 0.0018, tilt: 0.09 },
-    gravity: 0.38, solar: 0.48, day: 380, seed: 9403,
+    gravity: 0.38, solar: 0.48, seed: 9403,
     blurb: 'Turquoise fractures expose the richest ore in the system. Low gravity makes landings gentle, but fuel remains a bottleneck.',
     challenge: 'Almost no gas: every drop of fuel must be flown in. Weak sunlight far out at Brontes.',
     resources: { ore: 2.8, crystal: 1.6, gas: 0.4 },
@@ -430,7 +431,7 @@ export const WORLDS = {
   },
   bastion: {
     name: 'Bastion', kind: 'Basalt moon of Brontes', radius: 13, orbit: { parent: 'brontes', r: 146, phase: 3.1, speed: 0.0011, tilt: -0.07 },
-    gravity: 0.9, solar: 0.4, day: 600, seed: 10501,
+    gravity: 0.9, solar: 0.4, seed: 10501,
     blurb: 'Broad basalt continents provide space for a large colony. Excellent refining and usable gas balance the system’s weakest sunlight.',
     challenge: 'The weakest sunlight in Helios. Tap the thermal vents, burn fuel, or bring a lot of batteries.',
     resources: { ore: 1.6, gas: 1.3 },
@@ -458,28 +459,39 @@ export const WORLD_ORDER = ['cinder', 'luma', 'ferrum', 'shard', 'viridia', 'nix
 export const GAS_GIANT = { name: 'Brontes', pos: [329, -6, 120], radius: 26,
   blurb: 'A banded gas giant with no solid surface. Its four large moons offer a complete mining, fuel and manufacturing network.' };
 
+// How far apart worlds really are. Planets sit hundreds of their own radii from each other, so from the
+// ground they are points of light, and moons hang small in the sky. Fuel and flight times are worked
+// out in chart units (travelDistance), so these can change without touching the balance.
+export const PLANET_SPREAD = 40;
+export const MOON_SPREAD = 8;
+export const SUN_RADIUS = 128;
+export const orbitR = id => WORLDS[id].orbit.r * MOON_SPREAD;
+export const planetPos = id => topPos(id).map(x => x * PLANET_SPREAD);
+
 // Where a world is at sim time t (seconds). Moons circle their parent; planets stay put.
 const topPos = id => (id === 'brontes' ? GAS_GIANT.pos : WORLDS[id].pos);
 export function worldPosAt(id, t, out = [0, 0, 0]) {
   const d = WORLDS[id];
-  if (!d.orbit) { out[0] = d.pos[0]; out[1] = d.pos[1]; out[2] = d.pos[2]; return out; }
-  const o = d.orbit, p = topPos(o.parent);
+  if (!d.orbit) { const k = PLANET_SPREAD; out[0] = d.pos[0] * k; out[1] = d.pos[1] * k; out[2] = d.pos[2] * k; return out; }
+  const o = d.orbit, p = topPos(o.parent), k = PLANET_SPREAD, r = o.r * MOON_SPREAD;
   const a = o.phase + o.speed * t;
-  const c = Math.cos(a) * o.r, s = Math.sin(a) * o.r;
-  out[0] = p[0] + c; out[1] = p[1] + s * Math.sin(o.tilt || 0); out[2] = p[2] + s * Math.cos(o.tilt || 0);
+  const c = Math.cos(a) * r, s = Math.sin(a) * r;
+  out[0] = p[0] * k + c; out[1] = p[1] * k + s * Math.sin(o.tilt || 0); out[2] = p[2] * k + s * Math.cos(o.tilt || 0);
   return out;
 }
-// Flight distance between two worlds. It does not depend on where the moons are in their orbits,
+// Flight distance between two worlds, in chart units. It does not depend on where the moons are in their orbits,
 // so fuel and flight times stay the same from one trip to the next.
-export function travelDistance(a, b) {
+export function travelDistance(a, b, planets = 1, moons = 1) {
   if (a === b) return 0;
   const A = WORLDS[a], B = WORLDS[b];
   const pa = A.orbit ? A.orbit.parent : a, pb = B.orbit ? B.orbit.parent : b;
-  const ra = A.orbit ? A.orbit.r : 0, rb = B.orbit ? B.orbit.r : 0;
+  const ra = A.orbit ? A.orbit.r * moons : 0, rb = B.orbit ? B.orbit.r * moons : 0;
   if (pa === pb) return Math.abs(ra - rb) + 0.5 * Math.min(ra, rb);
   const P = topPos(pa), Q = topPos(pb);
-  return Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]) + 0.5 * (ra + rb);
+  return Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]) * planets + 0.5 * (ra + rb);
 }
+// The same trip as it is really laid out in space, for showing to the player.
+export const realDistance = (a, b) => travelDistance(a, b, PLANET_SPREAD, MOON_SPREAD);
 
 // What an Observatory charts, in order, nearest first. "local" entries reveal hidden features on the observatory's own world.
 export const OBSERVE_TIME = 22;
@@ -503,15 +515,15 @@ export const START_CREDITS = 700;
 
 export const OBJECTIVES = [
   { id: 'solar', title: 'Let there be light', text: 'Buy a Solar Panel and place it near the launchpad.', kind: 'build', type: 'solar', n: 1,
-    hint: 'Open Power in the shop. Sunny ground gives the most energy.', reward: 50 },
+    hint: 'Open Power in the shop. A panel works anywhere on Cinder.', reward: 50 },
   { id: 'drill', title: 'Strike ore', text: 'Place a Drill near your panel. Any ground has ore. Auto-connect wires it to your panel.', kind: 'produce', res: 'ore', n: 10,
     hint: 'Drills work anywhere you can build and need 1 energy/s.', reward: 50 },
   { id: 'metal', title: 'First metal', text: 'Buy a Metal Refinery and refine 20 metal.', kind: 'produce', res: 'metal', n: 20,
     hint: 'The refinery needs ore and energy wired in. Watch the conveyors carry ore across.', reward: 75 },
   { id: 'export', title: 'Open for business', text: 'Buy a Metal Exporter and earn 250 credits from exports.', kind: 'earn', n: 250,
     hint: 'Exporters cost only 5 credits. Wire the refinery’s metal into one.', reward: 100 },
-  { id: 'battery', title: 'Night shift', text: 'Buy a Battery Bank so the colony keeps working after sunset.', kind: 'build', type: 'battery', n: 1,
-    hint: 'Night comes every few minutes. Wire panels into the battery and the battery into your machines.', reward: 60 },
+  { id: 'battery', title: 'Power reserve', text: 'Buy a Battery Bank to store spare energy.', kind: 'build', type: 'battery', n: 1,
+    hint: 'Wire panels into the battery and the battery into your machines. It covers them when they all run at once.', reward: 60 },
   { id: 'components', title: 'Machined parts', text: 'Buy a Fabricator and make 20 Components.', kind: 'produce', res: 'components', n: 20,
     hint: 'A Fabricator turns metal into components. A Warehouse keeps the spares.', reward: 100 },
   { id: 'research', title: 'Spark of science', text: 'Build a Research Lab, feed it Components, and complete any research.', kind: 'anyResearch', n: 1,

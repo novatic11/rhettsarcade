@@ -466,7 +466,7 @@ export class Sim {
         const hungry = x => {
           const od = BUILDINGS[x.o.type];
           if (od.holds || od.storeEnergy || !this.wireOptions(b, x.o).some(op => op.res === r)) return false;
-          // A battery backs up every nearby machine that has no battery yet, so the colony runs through the night.
+          // A battery backs up every nearby machine that has no battery yet, so the colony rides out busy spells.
           if (r === 'energy' && d.storeEnergy) return !!this.inputNeeds(x.o).energy && !fromBattery(x.o);
           return this.shortfall(x.o, r) > 0.05;
         };
@@ -491,7 +491,7 @@ export class Sim {
     return made;
   }
   isStore(b, r) { if (!b) return false; const d = BUILDINGS[b.type]; return !!(d.holds || d.storeEnergy || (d.fuelStore && r === 'fuel')); }
-  // Rough daytime output of a building, per second, for wiring decisions.
+  // Rough output of a building, per second, for wiring decisions.
   nominalOut(src, r) {
     const d = BUILDINGS[src.type];
     if (d.holds || d.storeEnergy || (d.fuelStore && r === 'fuel')) return Infinity;
@@ -590,18 +590,14 @@ export class Sim {
   runGenerator(b, dt) {
     const d = BUILDINGS[b.type];
     let g = d.gen;
-    if (b.type === 'solar') {
-      const f = terrainOf(b.world).sunFactor(b.dir, this.s.t);
-      b.sun = f;
-      g = d.gen * f * this.solarMult(b.world);
-    }
+    if (b.type === 'solar') g = d.gen * this.solarMult(b.world);
     const cap = Math.max(2, d.gen * 1.5);
     const room = Math.max(0, cap - (b.out.energy || 0));
     const add = Math.min(room, g * dt);
     b.out.energy = (b.out.energy || 0) + add;
     b.genRate = g;
     b.rate = g;
-    b.status = b.type === 'solar' && g < 0.05 ? 'night' : 'ok';
+    b.status = 'ok';
   }
 
   // Power fraction available from the energy buffer.
@@ -1313,8 +1309,7 @@ export class Sim {
             out.wires.push(w.id);
             const src = this.s.buildings[w.from];
             out.suppliers.push(src.id);
-            if (src.type === 'solar' && src.status === 'night') parts.push('Its Solar Panel is in darkness.' + (ew.some(x => BUILDINGS[this.s.buildings[x.from]?.type]?.storeEnergy) ? '' : ' Wire a charged Battery Bank into it to keep it running at night.'));
-            else if (src.type === 'battery' && (src.stock.energy || 0) < 1) parts.push('Its Battery Bank is empty.');
+            if (src.type === 'battery' && (src.stock.energy || 0) < 1) parts.push('Its Battery Bank is empty.');
             else if (src.type === 'solar') parts.push('That panel is shared with ' + this.wiresOf(src).outs.length + ' machines; add more panels.');
           }
           out.text = parts.join(' ');
@@ -1371,7 +1366,6 @@ export class Sim {
         break;
       }
       case 'locked': out.title = 'Needs research'; out.tone = 'bad'; out.text = this.extractRes(b) === 'crystal' ? 'Drilling Crystal needs Crystal Lattice Theory.' : 'This recipe needs research first.'; break;
-      case 'night': out.title = 'Night'; out.tone = 'warn'; out.text = 'No sunlight here right now. Battery Banks carry the colony until sunrise.'; break;
       case 'idle':
         out.title = 'Idle'; out.tone = 'info';
         if (b.type === 'observatory') { const blk = this.observationBlocked(); out.text = blk ? 'Everything in range is charted. Long-Range Optics would let it reach ' + WORLDS[blk.world].name + '.' : 'Everything in range is charted.'; }
@@ -1382,7 +1376,7 @@ export class Sim {
         out.title = b.status === 'low' ? 'Running slowly' : 'Working';
         out.tone = b.status === 'low' ? 'warn' : 'ok';
         if (d.extract) out.text = 'Extracting ' + fmt(b.rate || 0) + ' ' + RES[this.extractRes(b)].name.toLowerCase() + '/s.';
-        else if (b.type === 'solar') out.text = 'Making ' + fmt(b.genRate || 0) + ' energy/s (' + Math.round((b.sun || 0) * 100) + '% sunlight).';
+        else if (b.type === 'solar') out.text = 'Making ' + fmt(b.genRate || 0) + ' energy/s (' + Math.round(this.solarMult(b.world) * 100) + '% sunlight).';
         else if (b.type === 'battery') out.text = 'Holding ' + Math.floor(b.stock.energy || 0) + ' of ' + this.batteryCap() + ' energy.';
         else if (d.sells) out.text = 'Selling ' + fmt(b.rate || 0) + ' goods/s.';
         else if (d.holds) out.text = 'Storing goods for the colony.';

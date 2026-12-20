@@ -2,9 +2,9 @@
 // objective card, system panel, research tree, Mill rocket designer, launch planner, cargo routes, menus.
 import {
   RES, GOODS, BUILDINGS, BUILD_ORDER, CATEGORIES, RESEARCH, BRANCHES, MODULES, WORLDS, WORLD_ORDER, OBJECTIVES,
-  EXPORT_PRICES, OBSERVATORY_UPGRADE, OBSERVE_TIME, DISCOVERY_NAMES, RECIPES, EMERGENCY_COOLDOWN, RES_ORDER,
+  EXPORT_PRICES, OBSERVATORY_UPGRADE, OBSERVE_TIME, DISCOVERY_NAMES, RECIPES, EMERGENCY_COOLDOWN, RES_ORDER, realDistance,
 } from './data.js';
-import { fmt, worldDistance, legFactor, sumObj, LAUNCH_TIME, LAND_TIME } from './sim.js';
+import { fmt, legFactor, sumObj, LAUNCH_TIME, LAND_TIME } from './sim.js';
 import { terrainOf } from './terrain.js';
 import { STATUS_TONE } from './view.js';
 import { stationUI } from './stationui.js';
@@ -116,18 +116,7 @@ export class UI {
     const inSystem = this.g.rig.mode !== 'planet' && !this.g.stationOpen;
     $('worldname').textContent = inSystem ? 'Helios system' : WORLDS[w].name + (this.g.stationOpen ? ' Station' : '');
     const colony = s.worlds[w].colony;
-    // Day/night at the colony.
-    if (!inSystem && colony) {
-      const anchor = sim.buildingsOn(w).find(b => b.type === 'hub' || b.type === 'launchpad') || sim.buildingsOn(w)[0];
-      if (anchor) {
-        const t = terrainOf(w);
-        const sf = t.sunFactor(anchor.dir, s.t);
-        const day = sf > 0.05;
-        let k = 0;
-        for (; k < 240; k++) { const f = t.sunFactor(anchor.dir, s.t + k * 5); if ((f > 0.05) !== day) break; }
-        $('daynight').textContent = (day ? '☀ Day' : '☾ Night') + (k < 240 ? ' · ' + mmss(k * 5) + (day ? ' to sunset' : ' to sunrise') : '');
-      }
-    } else $('daynight').textContent = inSystem ? '' : (s.worlds[w].discovered ? 'No colony yet' : '');
+    $('daynight').textContent = inSystem || colony ? '' : (s.worlds[w].discovered ? 'No colony yet' : '');
     // Stocks.
     let html = '';
     if (!inSystem && colony) {
@@ -319,7 +308,7 @@ export class UI {
       const kv = [];
       if (b.built >= 1) {
         if (d.extract) { const r = sim.extractRes(b); kv.push(['Extracting', fmt(b.rate || 0) + ' / ' + fmt(sim.extractRate(b)) + ' ' + RES[r].name.toLowerCase() + '/s'], [WORLDS[b.world].name + ' yield', '×' + WORLDS[b.world].resources[r]]); }
-        if (b.type === 'solar') kv.push(['Sunlight', Math.round((b.sun || 0) * 100) + '%'], ['Output', fmt(b.genRate || 0) + ' energy/s']);
+        if (b.type === 'solar') kv.push(['Sunlight', Math.round(sim.solarMult(b.world) * 100) + '%'], ['Output', fmt(b.genRate || 0) + ' energy/s']);
         if (d.gen && b.type !== 'solar') kv.push(['Output', fmt(b.genRate || 0) + ' energy/s']);
         if (b.type === 'battery') kv.push(['Stored', Math.floor(b.stock.energy || 0) + ' / ' + sim.batteryCap()]);
         if (recipe && b.type !== 'battery') {
@@ -499,12 +488,12 @@ export class UI {
   updateSys() {
     if (this.g.rig.mode === 'planet') return;
     const sim = this.sim, s = sim.s;
-    let html = `<h2>Helios system</h2><div class="sub">Click a world to fly there. Scroll in to land the camera.</div><h4>Worlds</h4>`;
+    let html = `<h2>Helios system</h2><div class="sub">Click a world to fly there. Point at one and scroll in to land the camera.</div><h4>Worlds</h4>`;
     let uncharted = 0;
     for (const id of WORLD_ORDER) {
       const w = s.worlds[id], d = WORLDS[id];
       if (!w.discovered) { uncharted++; continue; }
-      const dist = id === 'cinder' ? '' : ' · ' + Math.round(worldDistance('cinder', id)) + ' from Cinder';
+      const dist = id === 'cinder' ? '' : ' · ' + Math.round(realDistance('cinder', id)).toLocaleString() + ' from Cinder';
       html += `<div class="wrow" data-world="${id}"><b>${d.name}</b>${w.colony ? '<span class="tag col">Colony</span>' : '<span class="tag">Charted</span>'}<small>${d.kind}${dist}</small><small>Gravity ${d.gravity} · Sunlight ${Math.round(d.solar * 100)}% · ${Object.entries(d.resources).map(([r, n]) => RES[r].name + ' ×' + n).join(', ')}</small><small>${d.challenge}</small></div>`;
     }
     if (uncharted) html += `<div class="wrow" style="cursor:default;opacity:0.7"><b>${uncharted} uncharted world${uncharted > 1 ? 's' : ''}</b><span class="tag unk">?</span><small>An Observatory charts them, nearest first.</small></div>`;
@@ -561,12 +550,12 @@ export class UI {
     if (show) {
       const rank = id => (s.worlds[id].colony ? 0 : 2) + (WORLDS[id].orbit ? 1 : 0);
       const order = WORLD_ORDER.filter(id => s.worlds[id].discovered).sort((a, b) => rank(a) - rank(b));
-      const bp = g.brontes.position.clone().add(cam.up.clone().multiplyScalar(-30));
+      const bp = g.brontes.position.clone().add(cam.up.clone().multiplyScalar(-30 * g.mapScale('brontes')));
       place('w:brontes', 'wlbl unk', 'Brontes<small>gas giant</small>', bp, 4, true);
       for (const id of order) {
         const w = s.worlds[id];
         const pos = g.planets[id].group.position.clone();
-        const off = WORLDS[id].radius * 1.25;
+        const off = WORLDS[id].radius * 1.25 * g.mapScale(id);
         const p2 = pos.clone().add(cam.up.clone().multiplyScalar(-off));
         place('w:' + id, 'wlbl', `${WORLDS[id].name}<small>${w.colony ? 'Colony' + (s.stations[id] ? ' · Station' : '') : 'Charted'}</small>`, p2, 4, true);
       }
@@ -769,7 +758,7 @@ export class UI {
         any = true;
         const chk = sim.missionCheck(sh2, { kind: plan.kind, dest: id, site: [0, 1, 0] });
         const ok = chk.ok;
-        const dist = Math.round(worldDistance(world, id));
+        const dist = Math.round(realDistance(world, id)).toLocaleString();
         const t = sim.travelTime(world, id) + LAUNCH_TIME + LAND_TIME;
         if (!plan.dest && ok) plan.dest = id;
         dests += `<div class="dest ${plan.dest === id ? 'on' : ''} ${ok ? '' : 'no'}" data-dest="${id}"><span class="grow"><b>${WORLDS[id].name}</b> ${w.colony ? '<span class="tag col">Colony</span>' : ''}
@@ -959,7 +948,7 @@ export class UI {
       <p>Solar Panels make energy. Drills make ore anywhere on the ground. Every spot on a world holds the same materials, but each world has its own mix and yields. A Metal Refinery turns ore and energy into metal, and a Metal Exporter sells it for credits. Fabricators make Components for research and rockets.</p>
       <h4>Wires and conveyors</h4><p>Resources travel between coloured ports: cables carry energy, pipes carry gas and fuel, conveyors carry goods. New buildings auto-connect to their neighbours. Use the Wire tool (W) to draw your own: click the building that makes something, then the one that needs it. Click open ground on the way to bend the route around lava or crevasses. Right-click a wire to remove it.</p>
       <h4>When something stalls</h4><p>Click a building. Its status card names the exact problem, and the supplier or wire at fault glows on the map, even on the far side of the world.</p>
-      <h4>Night</h4><p>Worlds turn. Solar Panels stop at night, so Battery Banks keep the colony running until sunrise.</p>
+      <h4>Power</h4><p>Solar Panels work all the time, anywhere on a world. Worlds far from Helios get weaker sunlight. Battery Banks save spare energy for when your machines need more than the panels make.</p>
       <h4>Rockets and colonies</h4><p>Research Orbital Rocketry, build a Mill, and wire Metal and Components into it. Design a rocket with an engine, fuel tanks, cargo and a Colony Module, then print it onto the Launchpad. A Refueler Station wired into the pad fills it with fuel. Plan the launch, pick a landing site, and found an outpost. Automated cargo routes then fly goods between colonies on their own.</p>
       <h4>Space stations</h4><p>Research Orbital Assembly and build a Space Station Launcher, one for each colony. It packs a kit of Metal, Components and Fuel, then you press Launch. In orbit the station grows module by module, and the layout matters: Solar Wings like open space, Antimatter Farms resonate side by side, and Radiators work best touching something hot.</p>
       <p>Antimatter can be sold in orbit for 200 credits, or sent down to the launcher, where a Freight Exporter sells it for 250. It also builds Annihilation Engines and Wormhole Gates. Overdrive fills a bonus pot faster and faster while heat climbs. Bank it before 100% heat, or lose the pot. Asteroid Nets bring passing rocks in, and clicking one yourself doubles the haul.</p>

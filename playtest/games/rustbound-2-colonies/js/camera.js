@@ -1,13 +1,14 @@
 // Orbit camera: a free trackball around the focused world (any side, including the underside),
 // a system map when zoomed out, ship following, and smooth flights between them.
 import * as THREE from '../vendor/three.min.js';
-import { WORLDS } from './data.js';
+import { WORLDS, PLANET_SPREAD } from './data.js';
 import { terrainOf } from './terrain.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-export const SYSTEM_CENTER = new THREE.Vector3(220, 0, 80);
+export const SYSTEM_CENTER = new THREE.Vector3(220, 0, 80).multiplyScalar(PLANET_SPREAD);
+const MAP = { min: 40, close: 2500, open: 600 * PLANET_SPREAD, max: 1100 * PLANET_SPREAD };
 
 export class CameraRig {
   constructor(camera, worldGroups) {
@@ -20,7 +21,7 @@ export class CameraRig {
     this.altTarget = 9;
     this.userTilt = 0;
     this.outPush = 0;
-    this.sys = { target: SYSTEM_CENTER.clone(), targetGoal: SYSTEM_CENTER.clone(), yaw: 0.6, pitch: 0.75, dist: 600, distGoal: 600 };
+    this.sys = { target: SYSTEM_CENTER.clone(), focus: new THREE.Vector3(), yaw: 0.6, pitch: 0.75, dist: MAP.open, distGoal: MAP.open };
     this.follow = null; // {get: () => Vector3, dist}
     this.trans = null;
     this.pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
@@ -45,13 +46,14 @@ export class CameraRig {
 
   focusDir() { return _v.set(0, 0, 1).applyQuaternion(this.q).clone(); }
 
-  startTransition(dur = 1.1) {
-    this.trans = { t: 0, dur, from: { pos: this.camera.position.clone(), quat: this.camera.quaternion.clone() } };
+  // anchor: () => Vector3, what to keep in view on a long flight.
+  startTransition(dur = 1.1, anchor = null) {
+    this.trans = { t: 0, dur, anchor, from: { pos: this.camera.position.clone(), quat: this.camera.quaternion.clone() } };
   }
 
   goPlanet(world, dir, alt) {
     const changed = this.mode !== 'planet' || world !== this.world;
-    this.startTransition(changed ? (world !== this.world && this.mode === 'planet' ? 1.8 : 1.3) : 0.6);
+    this.startTransition(changed ? (world !== this.world && this.mode === 'planet' ? 2.4 : 2) : 0.6, changed ? () => this.groups[world].position : null);
     this.mode = 'planet';
     this.world = world;
     this.follow = null;
@@ -62,17 +64,20 @@ export class CameraRig {
     this.onModeChange && this.onModeChange();
   }
 
-  goSystem(target) {
-    this.startTransition(1.4);
+  // The map opens on the whole system. Zooming in closes on mapWorld.
+  goSystem() {
+    const left = this.mode === 'follow' && this.pose.focus ? this.pose.focus.clone() : this.groups[this.world].position;
+    this.startTransition(2, () => left);
     this.mode = 'system';
     this.follow = null;
-    if (target) this.sys.targetGoal.copy(target); else this.sys.targetGoal.copy(SYSTEM_CENTER);
-    this.sys.distGoal = target ? 120 : 600;
+    this.mapWorld = this.world;
+    this.sys.focus.copy(this.groups[this.world].position);
+    this.sys.dist = this.sys.distGoal = MAP.open;
     this.onModeChange && this.onModeChange();
   }
 
   followShip(get, dist = 9) {
-    this.startTransition(1.2);
+    this.startTransition(1.6, () => this.pose.focus);
     this.mode = 'follow';
     this.follow = { get, dist, distGoal: dist, yaw: 0.8, pitch: 0.45 };
     this.onModeChange && this.onModeChange();
@@ -80,7 +85,7 @@ export class CameraRig {
 
   // Circle a station from above its world. get: () => {pos, center, radius}, all in world space.
   viewStation(world, get, dist = 8) {
-    this.startTransition(1.5);
+    this.startTransition(1.8, () => this.groups[world].position);
     this.mode = 'follow';
     this.world = world;
     this.follow = { get: () => { const g = get(); return g && g.pos; }, info: get, station: world, dist, distGoal: dist, yaw: 0.55, pitch: 0.6 };
@@ -124,8 +129,8 @@ export class CameraRig {
       this.outPush = 0;
       this.altTarget = Math.max(L.min, Math.min(L.max, this.altTarget * f));
     } else if (this.mode === 'system') {
-      this.sys.distGoal = Math.max(40, Math.min(1100, this.sys.distGoal * Math.exp(delta * 0.0012)));
-      if (delta < 0 && this.sys.distGoal <= 40.5) return 'enter';
+      this.sys.distGoal = Math.max(MAP.min, Math.min(MAP.max, this.sys.distGoal * Math.exp(delta * 0.0028)));
+      if (delta < 0 && this.sys.distGoal <= MAP.min * 1.01) return 'enter';
     } else if (this.mode === 'follow') {
       this.follow.distGoal = Math.max(2.5, Math.min(this.follow.station ? 30 : 80, this.follow.distGoal * Math.exp(delta * 0.0012)));
     }
@@ -202,20 +207,43 @@ export class CameraRig {
     return out;
   }
 
+  // Long flights: the distance to the anchor shrinks or grows by an even factor each moment, and the camera
+  // faces it on the way, so the trip never crosses empty sky. Short hops return false and move in a line.
+  flyPose(cam, tr, pose, e) {
+    const A = tr.anchor();
+    if (!A) return false;
+    const a = tr.from.pos.clone().sub(A), b = pose.pos.clone().sub(A), la = a.length(), lb = b.length();
+    if (Math.min(la, lb) < 0.5 || Math.max(la, lb) < 4 * Math.min(la, lb)) return false;
+    a.divideScalar(la); b.divideScalar(lb);
+    _q.setFromUnitVectors(a, b);
+    a.applyQuaternion(new THREE.Quaternion().slerp(_q, e));
+    cam.position.copy(A).addScaledVector(a, la * Math.pow(lb / la, e));
+    const up = AX.y.clone().applyQuaternion(tr.from.quat).lerp(AX.y.clone().applyQuaternion(pose.quat), e);
+    _m.lookAt(cam.position, A, up);
+    const face = new THREE.Quaternion().setFromRotationMatrix(_m), t = Math.min(1, tr.t);
+    cam.quaternion.copy(tr.from.quat).slerp(face, ease(Math.min(1, t / 0.5))).slerp(pose.quat, ease(Math.max(0, (t - 0.45) / 0.55)));
+    return true;
+  }
+
   update(dt) {
     // Smooth zoom.
     this.alt += (this.altTarget - this.alt) * Math.min(1, dt * 8);
     const s = this.sys;
     s.dist += (s.distGoal - s.dist) * Math.min(1, dt * 6);
-    s.target.lerp(s.targetGoal, Math.min(1, dt * 4));
+    // Far out the map centres on the system; closing in, it slides over to the world being approached.
+    s.focus.lerp(this.groups[this.mapWorld || this.world].position, Math.min(1, dt * 6));
+    const out = Math.max(0, Math.min(1, Math.log(s.dist / MAP.close) / Math.log(MAP.open / MAP.close)));
+    s.target.copy(s.focus).lerp(SYSTEM_CENTER, out * out * (3 - 2 * out));
     if (this.follow) this.follow.dist += (this.follow.distGoal - this.follow.dist) * Math.min(1, dt * 6);
     const pose = this.mode === 'planet' ? this.planetPose(this.pose) : this.mode === 'follow' ? this.followPose(this.pose) : this.systemPose(this.pose);
     const cam = this.camera;
     if (this.trans) {
       this.trans.t += dt / this.trans.dur;
       const e = ease(Math.min(1, this.trans.t));
-      cam.position.copy(this.trans.from.pos).lerp(pose.pos, e);
-      cam.quaternion.copy(this.trans.from.quat).slerp(pose.quat, e);
+      if (!this.trans.anchor || !this.flyPose(cam, this.trans, pose, e)) {
+        cam.position.copy(this.trans.from.pos).lerp(pose.pos, e);
+        cam.quaternion.copy(this.trans.from.quat).slerp(pose.quat, e);
+      }
       if (this.trans.t >= 1) this.trans = null;
     } else {
       cam.position.copy(pose.pos);
@@ -227,7 +255,13 @@ export class CameraRig {
       cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a;
     }
     // Near plane follows altitude for depth precision.
-    const near = this.mode === 'planet' ? Math.max(0.03, Math.min(1, pose.altitude * 0.04)) : this.mode === 'follow' ? 0.05 : 0.5;
+    let near = this.mode === 'planet' ? Math.max(0.03, Math.min(1, pose.altitude * 0.04)) : this.mode === 'follow' ? (this.follow && !this.follow.station ? Math.max(0.05, this.follow.dist * 0.05) : 0.05) : Math.max(0.5, s.dist * 0.01);
+    if (this.trans && this.mode !== 'follow') {
+      // Between worlds, it follows the nearest ground instead.
+      let d = Infinity;
+      for (const id in this.groups) d = Math.min(d, cam.position.distanceTo(this.groups[id].position) - WORLDS[id].radius * 1.1);
+      near = Math.max(0.03, Math.min(200, d * 0.05));
+    }
     if (Math.abs(cam.near - near) > near * 0.1) { cam.near = near; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
   }

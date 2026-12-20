@@ -641,8 +641,8 @@ export function animateBuilding(type, inst, st) {
         const s = st.sunLocal;
         const targetYaw = Math.atan2(-s.z, s.x);
         const elev = Math.atan2(s.y, Math.hypot(s.x, s.z));
-        const tilt = st.night ? 0 : Math.max(0, Math.min(1.3, Math.PI / 2 - elev));
-        p.yaw.rotation.y += angleLerp(p.yaw.rotation.y, st.night ? p.yaw.rotation.y : targetYaw, Math.min(1, dt * 0.8));
+        const tilt = Math.max(0, Math.min(1.3, Math.PI / 2 - elev));
+        p.yaw.rotation.y += angleLerp(p.yaw.rotation.y, targetYaw, Math.min(1, dt * 0.8));
         p.tilt.rotation.z += (tilt * -1 - p.tilt.rotation.z) * Math.min(1, dt * 0.8);
       }
       break;
