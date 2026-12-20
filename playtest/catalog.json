@@ -11,6 +11,7 @@
   },
   {
     "id": "take-flight",
+    "inPlaytest": false,
     "title": "Take Flight",
     "genre": "Simulation",
     "description": "Start in a wooden plane and earn your way to experimental jets. Explore an island city, farmland, a painted canyon, coral islands and a smoking volcano. Fly 48 missions: race a rival, drop mail on a moving train, put out fires, tail smugglers and glide home with a dead engine. Or explore at your own pace through a full day and night. Keep an eye on your fuel.",
