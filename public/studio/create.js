@@ -11,12 +11,15 @@ import {thumbEl} from './thumb.js';
 import {paintScene,sceneSize} from './editor/world.js';
 import {autoThumb} from './editor/thumb-make.js';
 import {TUTORIALS} from './editor/tutorials.js';
+import {STARTERS} from './sandbox/list.js';
 
 let store=null;export const artStore=()=>store||(store=getManifest().then(m=>{const s=new AssetStore(m);setArt(s);return s;}).catch(e=>{store=null;throw e;}));
 const edit=(id,tutorial='')=>{location.href='/studio/editor.html?project='+id+(tutorial?'&tutorial='+tutorial:'');};
-const SHOW={platformer:['cartoon','nature'],runner:['pixel','city'],bullet:['neon','scifi'],tower:['pixel','fantasy'],tycoon:['cartoon','farm'],puzzle:['cartoon','candy']};
+const SHOW={platformer:['cartoon','nature'],runner:['pixel','city'],bullet:['neon','scifi'],tower:['pixel','fantasy'],tycoon:['cartoon','farm'],puzzle:['cartoon','candy'],sandbox:['lowpoly','sandbox']};
+/** Sandbox games are 3D with one look of their own, so they skip the Look step and use ready-made pictures. */
+const flat=t=>t!=='sandbox',layoutsOf=t=>flat(t)?LAYOUTS[t]:STARTERS,starterPic=id=>h('img.mk-level',{src:'/studio/sandbox/pics/'+id+'.jpg',alt:'',width:480,height:270,loading:'lazy'});
 /** Projects that never had a thumbnail made still get a proper picture. */
-const coverOf=(p,A)=>p.thumb?.layers?.length?p.thumb:autoThumb({template:p.template,style:p.style,theme:p.theme,settings:{},roster:[],scenes:[]},p.name,A);
+const coverOf=(p,A)=>p.thumb?.layers?.length?p.thumb:!flat(p.template)?{color:'#2f6f9a',color2:'#8bdc4a',fx:'rays',layers:[{k:'text',s:p.name,x:240,y:135,w:440,h:200,font:'Fredoka',c:'#ffffff',edge:'#1b1330',size:54}]}:autoThumb({template:p.template,style:p.style,theme:p.theme,settings:{},roster:[],scenes:[]},p.name,A);
 
 /** A small painting of a level from a game definition. */
 function levelPic(def,A,w,ratio=.5625){
@@ -33,26 +36,29 @@ function swarm(c,def,A,cx,y,w,h){
 }
 const artShot=s=>DEFAULT_SHOT[s];
 const make=(A,o)=>createGame({...o,size:id=>A.get(id)});
+/** The picture on a card: a painted level, or a photo of a 3D world. */
+const cardPic=(A,t,w,ratio)=>{if(!flat(t))return starterPic(STARTERS[0][0]);const [style,theme]=SHOW[t];return levelPic(make(A,{template:t,style,theme,layout:LAYOUTS[t][0][0],name:''}),A,w,ratio);};
 
 // ---------- New game ----------
 export async function newGame({template='',tutorial=''}={}){
- const A=await artStore();const o={template:template||'platformer',style:'cartoon',theme:'nature',layout:'',name:''};let step=template?1:0,busy=false,last='';if(template)[o.style,o.theme]=SHOW[template];
+ const A=await artStore();const o={template:template||'platformer',style:'cartoon',theme:'nature',layout:'',name:''};let step=template?flat(template)?1:2:0,busy=false,last='';if(template)[o.style,o.theme]=SHOW[template];
  const body=h('div.mk'),STEPS=['Kind of game','Look','Starting point','Name'];
  const p=dialog({title:'New game',wide:'maker',cls:'studio',body}),box=p.box;
- const go=async n=>{step=n;await paint();box.querySelector('.st-dialog-body').scrollTop=0;};
+ const go=async n=>{if(n===1&&!flat(o.template))n=n>step?2:0;step=n;await paint();box.querySelector('.st-dialog-body').scrollTop=0;};
  async function create(){
   if(busy)return;const name=o.name.trim()||'My '+TEMPLATES[o.template].name.toLowerCase()+' game';busy=true;paint();
-  try{const def=make(A,{...o,name});const r=await post('project-create',{name,def});p.close();edit(r.id,tutorial);}catch(e){busy=false;toast(e.message,'bad');paint();}}
+  try{let def,thumb;if(flat(o.template))def=make(A,{...o,name});else{const [{createSandbox},{cover}]=await Promise.all([import('./sandbox/starters.js'),import('./sandbox/covers.js')]);def=createSandbox(o.layout,name);try{thumb={...cover(def,name),auto:true};}catch(e){console.warn(e);}}
+   const r=await post('project-create',{name,def,thumb});p.close();edit(r.id,tutorial);}catch(e){busy=false;toast(e.message,'bad');paint();}}
  const foot=(next,label='Next')=>h('div.mk-foot',step>0?h('button.st-btn.soft',{onclick:()=>go(step-1)},icon('back',18),'Back'):h('span'),next&&h('button.st-btn.go',{disabled:busy,onclick:next},busy?'Making it…':label,icon(step===3?'rocket':'next',18)));
- const preview=()=>{const key=[o.template,o.style,o.theme,o.layout].join();const d=make(A,{...o,layout:o.layout||LAYOUTS[o.template][0][0],name:o.name||'My Game'});last=key;return levelPic(d,A,560);};
+ const preview=()=>{if(!flat(o.template))return starterPic(o.layout||STARTERS[0][0]);const key=[o.template,o.style,o.theme,o.layout].join();const d=make(A,{...o,layout:o.layout||LAYOUTS[o.template][0][0],name:o.name||'My Game'});last=key;return levelPic(d,A,560);};
  async function paint(){
-  const rail=h('ol.mk-steps',STEPS.map((s,i)=>h('li',{class:i===step?'now':i<step?'done':''},h('button',{disabled:i>step||busy,onclick:()=>go(i)},h('i',i<step?icon('check',14):i+1),s))));
-  if(step===0)fill(body,rail,h('h3.mk-q','What do you want to make?'),h('div.mk-kinds',TEMPLATE_IDS.map(t=>{const [style,theme]=SHOW[t];return h('button',{data:{kind:t,tut:'kind-'+t},onclick:()=>{o.template=t;o.style=style;o.theme=theme;o.layout='';go(1);}},levelPic(make(A,{template:t,style,theme,layout:LAYOUTS[t][0][0],name:''}),A,300),h('b',TEMPLATES[t].name),h('span',TEMPLATES[t].blurb));})));
+  const rail=h('ol.mk-steps',STEPS.map((s,i)=>(i!==1||flat(o.template))&&h('li',{class:i===step?'now':i<step?'done':''},h('button',{disabled:i>step||busy,onclick:()=>go(i)},h('i',i<step?icon('check',14):flat(o.template)||i<1?i+1:i),s))));
+  if(step===0)fill(body,rail,h('h3.mk-q','What do you want to make?'),h('div.mk-kinds',TEMPLATE_IDS.map(t=>{const [style,theme]=SHOW[t];return h('button',{data:{kind:t,tut:'kind-'+t},onclick:()=>{o.template=t;o.style=style;o.theme=theme;o.layout='';go(1);}},cardPic(A,t,300),h('b',TEMPLATES[t].name),h('span',TEMPLATES[t].blurb));})));
   if(step===1){const big=h('div.mk-preview',preview());const re=()=>{fill(big,preview());for(const b of body.querySelectorAll('[data-style]'))b.setAttribute('aria-pressed',String(b.dataset.style===o.style));for(const b of body.querySelectorAll('[data-theme-id]')){b.setAttribute('aria-pressed',String(b.dataset.themeId===o.theme));b.replaceChild(pic(artFor(b.dataset.themeId,o.style).bg,104,58),b.firstChild);}};
    fill(body,rail,h('div.mk-split',big,h('div',h('h3.mk-q','Pick a look'),h('div.mk-styles',STYLES.map(([id,n])=>h('button',{data:{style:id},'aria-pressed':String(o.style===id),onclick:()=>{o.style=id;re();}},pic(artFor(o.theme,id).hero,58,50),n))),h('div.mk-themes',THEMES.map(([id,n])=>h('button',{data:{themeId:id},'aria-pressed':String(o.theme===id),onclick:()=>{o.theme=id;re();}},pic(artFor(id,o.style).bg,104,58),n))),h('p.mk-note','You can change both later, and your levels stay the same.'))),foot(()=>go(2)));}
-  if(step===2)fill(body,rail,h('h3.mk-q','Where should it start?'),h('div.mk-layouts',LAYOUTS[o.template].map(([id,n,d,best])=>h('button',{'aria-pressed':String(o.layout===id),onclick:()=>{o.layout=id;go(3);}},levelPic(make(A,{...o,layout:id,name:''}),A,360),h('span',h('b',n,best?h('em','Best for learning'):null),h('small',d))))),foot(null));
+  if(step===2)fill(body,rail,h('h3.mk-q','Where should it start?'),h('div.mk-layouts',layoutsOf(o.template).map(([id,n,d,best])=>h('button',{'aria-pressed':String(o.layout===id),onclick:()=>{o.layout=id;go(3);}},flat(o.template)?levelPic(make(A,{...o,layout:id,name:''}),A,360):starterPic(id),h('span',h('b',n,best?h('em','Best for learning'):null),h('small',d))))),foot(null));
   if(step===3){const i=h('input.st-input.big',{value:o.name,maxLength:40,placeholder:'My '+TEMPLATES[o.template].name.toLowerCase()+' game','aria-label':'Name',autofocus:true,oninput:e=>{o.name=e.target.value;},onkeydown:e=>{if(e.key==='Enter')create();}});
-   fill(body,rail,h('div.mk-split',h('div.mk-preview',preview()),h('div',h('h3.mk-q','What’s it called?'),i,h('p.mk-note','You can rename it any time.'),h('dl.mk-sum',h('div',h('dt','Game'),h('dd',TEMPLATES[o.template].name)),h('div',h('dt','Look'),h('dd',STYLES.find(s=>s[0]===o.style)[1]+', '+THEMES.find(s=>s[0]===o.theme)[1])),h('div',h('dt','Starts with'),h('dd',LAYOUTS[o.template].find(l=>l[0]===o.layout)[1])))))
+   fill(body,rail,h('div.mk-split',h('div.mk-preview',preview()),h('div',h('h3.mk-q','What’s it called?'),i,h('p.mk-note','You can rename it any time.'),h('dl.mk-sum',h('div',h('dt','Game'),h('dd',TEMPLATES[o.template].name)),flat(o.template)&&h('div',h('dt','Look'),h('dd',STYLES.find(s=>s[0]===o.style)[1]+', '+THEMES.find(s=>s[0]===o.theme)[1])),h('div',h('dt','Starts with'),h('dd',layoutsOf(o.template).find(l=>l[0]===o.layout)[1])))))
     ,foot(create,'Start building'));i.focus();}
  }
  void last;await paint();
@@ -84,7 +90,7 @@ export async function render(root,status){
  const t=q.get('tutorial'),n=q.get('new');if(t||n){const u=new URL(location.href);u.searchParams.delete('tutorial');u.searchParams.delete('new');history.replaceState(history.state,'',u);if(t&&Object.hasOwn(TUTORIALS,t))tutorial(t,list);else newGame({template:TEMPLATE_IDS.includes(n)?n:''});}
 }
 const tutorial=(id)=>newGame({template:id==='basics'?'':id,tutorial:id});
-const shelf=(A,locked)=>h('section.cr-shelf',TEMPLATE_IDS.map(t=>{const [style,theme]=SHOW[t];return h('button',{data:{kind:t},disabled:locked,onclick:()=>newGame({template:t})},levelPic(make(A,{template:t,style,theme,layout:LAYOUTS[t][0][0],name:''}),A,250,.62),h('b',TEMPLATES[t].name),h('small',TEMPLATES[t].tag));}));
+const shelf=(A,locked)=>h('section.cr-shelf',TEMPLATE_IDS.map(t=>h('button',{data:{kind:t},disabled:locked,onclick:()=>newGame({template:t})},cardPic(A,t,250,.62),h('b',TEMPLATES[t].name),h('small',TEMPLATES[t].tag))));
 /** Plays over the last two weeks, one bar a day. */
 const graph=days=>{const m=Math.max(1,...days);return h('div.cr-graph',{role:'img','aria-label':'Plays over the last 14 days: '+days.join(', ')},days.map((n,i)=>h('i',{title:(i===days.length-1?'Today':(days.length-1-i)+' days ago')+': '+n+(n===1?' play':' plays'),style:{height:Math.max(4,n/m*100)+'%'}})),h('small','Last 14 days'));};
 export const go=o=>{const u=new URL('/',location.origin);for(const k in o)if(o[k])u.searchParams.set(k,o[k]);history.pushState({},'',u);window.arcadeHub.show(o.view);scrollTo(0,0);};

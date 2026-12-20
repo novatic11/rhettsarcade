@@ -1,6 +1,7 @@
 // Short hands-on tutorials. Each step points at a real control and moves on when the creator has really done it.
 import {h,icon,btn,fill,dialog,local} from './bits.js';
 import {TEMPLATES} from '../engine/kit.js';
+import {SANDBOX} from '../sandbox/lessons.js';
 
 const count=(ed,t)=>ed.def.scenes.reduce((n,s)=>n+s.objects.filter(o=>!t||o.t===t).length,0),foes=ed=>ed.def.roster.filter(r=>r.kind!=='tower').length;
 /** `at` is what to highlight, `when` compares now with how things were when the step began, `on` waits for an event. */
@@ -74,10 +75,11 @@ export const TUTORIALS={
   PLAY('Solve your own puzzle. If you can’t, nobody can!'),
   S('Open World, then This level. Add a hint for stuck players.','[data-tut=tab-level],[data-tut=mode-world]',{mark:ed=>ed.scene.p.hints.length,when:(ed,m)=>ed.scene.p.hints.length>m,next:'No hints'})]}
 };
+TUTORIALS.sandbox=SANDBOX.sandbox;
 export const tutorialFor=t=>Object.hasOwn(TUTORIALS,t)?TUTORIALS[t]:null;
 
 export class Tutor{
- constructor(ed,id){this.ed=ed;this.id=id;this.t=tutorialFor(id);this.i=-1;if(!this.t)return;this.card=h('div.tu-card',{role:'dialog','aria-label':'Tutorial'});this.ring=h('div.tu-ring',{'aria-hidden':'true'});document.body.append(this.ring,this.card);ed.tutor?.end?.();ed.tutor=this;this.follow=()=>{if(this.dead)return;this.place();this.raf=requestAnimationFrame(this.follow);};this.timer=setInterval(()=>this.poll(),500);this.go(0);this.follow();}
+ constructor(ed,id){this.ed=ed;this.id=id;this.t=ed.lesson?.(id)||tutorialFor(id);this.i=-1;if(!this.t)return;this.card=h('div.tu-card',{role:'dialog','aria-label':'Tutorial'});this.ring=h('div.tu-ring',{'aria-hidden':'true'});document.body.append(this.ring,this.card);ed.tutor?.end?.();ed.tutor=this;this.follow=()=>{if(this.dead)return;this.place();this.raf=requestAnimationFrame(this.follow);};this.timer=setInterval(()=>this.poll(),500);this.go(0);this.follow();}
  age(){return (performance.now()-this.began)/1000;}
  go(i){const s=this.t.steps[i];if(!s)return this.finish();this.i=i;this.step=s;this.began=performance.now();this.got=false;this.base=s.mark?.(this.ed);const n=this.t.steps.length;
   fill(this.card,h('div.tu-top',h('span',this.t.name),btn('st-x','close','',()=>this.end(),{label:'Leave the tutorial'})),h('p',s.say),h('div.tu-foot',h('div.tu-dots',{'aria-label':'Step '+(i+1)+' of '+n},this.t.steps.map((x,k)=>h('i',{class:k<i?'done':k===i?'now':''}))),i>0&&h('button.link',{onclick:()=>this.go(i-1)},'Back'),s.next?h('button.st-btn.go.small',{onclick:()=>this.go(i+1)},s.last||i===n-1?'Finish':typeof s.next==='string'?s.next:'Next'):h('button.link',{onclick:()=>this.go(i+1)},'Skip step')));this.card.classList.remove('pop');void this.card.offsetWidth;this.card.classList.add('pop');}
@@ -93,6 +95,6 @@ export class Tutor{
 }
 export async function openTutorials(ed){
  const done=await local.get('tutorials')||{},t=ed.def.template,list=['basics',t,...Object.keys(TEMPLATES).filter(x=>x!==t)];
- const pick=await dialog({title:'Tutorials',wide:'mid',body:close=>h('div.tu-list',h('button.tu-item',{onclick:()=>close('hello')},h('i',icon('eye',24)),h('span',h('b',TUTORIALS.hello.name),h('small','1 minute'))),list.map(id=>{const x=TUTORIALS[id],here=id==='basics'||id===t;return h('button.tu-item',{data:{here:here?'1':''},onclick:()=>close(id)},h('i',icon(done[id]?'check':'book',24)),h('span',h('b',x.name),h('small',x.mins+' minutes'+(here?'':', opens a new '+TEMPLATES[id].name+' project')+(done[id]?', finished':''))));}))});
- if(!pick)return;if(pick==='hello'||pick==='basics'||pick===t){if(ed.view!=='stage')ed.open('stage');new Tutor(ed,pick);}else{ed.flush();await ed.store.save();ed.store.saved=ed.store.parts;location.href='/?view=create&tutorial='+pick;}
+ const pick=await dialog({title:'Tutorials',wide:'mid',body:close=>h('div.tu-list',h('button.tu-item',{onclick:()=>close('hello')},h('i',icon('eye',24)),h('span',h('b',TUTORIALS.hello.name),h('small','1 minute'))),list.map(id=>{const x=TUTORIALS[id],here=id==='basics'&&t!=='sandbox'||id===t;return h('button.tu-item',{data:{here:here?'1':''},onclick:()=>close(id)},h('i',icon(done[id]?'check':'book',24)),h('span',h('b',x.name),h('small',x.mins+' minutes'+(here?'':', opens a new '+(TEMPLATES[id]?.name||'game')+' project')+(done[id]?', finished':''))));}))});
+ if(!pick)return;if(pick==='hello'||pick==='basics'&&t!=='sandbox'||pick===t){if(ed.view!=='stage')ed.open('stage');new Tutor(ed,pick);}else{ed.flush();await ed.store.save();ed.store.saved=ed.store.parts;location.href='/?view=create&tutorial='+pick;}
 }

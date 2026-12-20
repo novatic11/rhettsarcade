@@ -2,7 +2,7 @@ import {STYLES,FORMAT,VERSION,TILE,LIMITS,TEMPLATES,TEMPLATE_IDS,TYPES,SETTINGS,
 import {ASSET_IDS,ASSET_INDEX} from './asset-index.js';
 import {SOUND_IDS,TRACK_IDS} from './sound-data.js';
 import {parseFormula,MAX_FORMULA} from './formula.js';
-import {cleanSandbox,checkSandbox} from '../sandbox/clean.js';
+import {cleanSandbox,checkSandbox,cleanShot3} from '../sandbox/clean.js';
 // Turns any input into a safe, complete game definition. Only fields described in kit.js survive, every number is
 // bounded and every id is checked, so a hand-edited definition can never carry extra data or code into a game.
 const ID=/^[A-Za-z0-9_-]{1,24}$/,COLOR={test:v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)},KEY=/^[A-Za-z0-9]{1,20}$/,THEME_IDS=new Set(THEMES.map(t=>t[0]));
@@ -82,11 +82,12 @@ export function cleanGame(raw){
 export const THUMB={w:480,h:270,layers:24,shots:220};
 /** Thumbnails are stored as a list of library art, words and captured sprite positions. Never as an uploaded image. */
 export function cleanThumb(raw){
- raw=isObj(raw)?raw:{};const t={bg:cleanAsset(raw.bg),color:COLOR.test(raw.color)?raw.color:'#2a1a5e',color2:COLOR.test(raw.color2)?raw.color2:'#ff5fa2',fx:['none','rays','sparkle','dots','speed','vignette'].includes(raw.fx)?raw.fx:'none',layers:[]};
- for(const l of arr(raw.layers).slice(0,THUMB.layers)){if(!isObj(l)||!['art','text','shot','shape'].includes(l.k))continue;const o={k:l.k,x:cleanNum(l.x,240,-480,960),y:cleanNum(l.y,135,-270,540),w:cleanNum(l.w,120,4,1400),h:cleanNum(l.h,120,4,900),r:cleanNum(l.r,0,-360,360)};
+ raw=isObj(raw)?raw:{};const t={bg:cleanAsset(raw.bg),color:COLOR.test(raw.color)?raw.color:'#2a1a5e',color2:COLOR.test(raw.color2)?raw.color2:'#ff5fa2',fx:['none','rays','sparkle','dots','speed','vignette'].includes(raw.fx)?raw.fx:'none',layers:[]};if(raw.auto===true)t.auto=true;
+ for(const l of arr(raw.layers).slice(0,THUMB.layers)){if(!isObj(l)||!['art','text','shot','shape','world'].includes(l.k))continue;const o={k:l.k,x:cleanNum(l.x,240,-480,960),y:cleanNum(l.y,135,-270,540),w:cleanNum(l.w,120,4,1400),h:cleanNum(l.h,120,4,900),r:cleanNum(l.r,0,-360,360)};
   if(l.k==='art'){o.a=cleanAsset(l.a);if(!o.a)continue;o.fl=l.fl===true;if(COLOR.test(l.c))o.c=l.c;o.glow=COLOR.test(l.glow)?l.glow:'';o.sh=l.sh!==false;}
   if(l.k==='text'){o.s=cleanText(l.s,60);if(!o.s)continue;o.font=FONTS.some(f=>f[0]===l.font)?l.font:'Luckiest Guy';o.c=COLOR.test(l.c)?l.c:'#ffffff';o.edge=COLOR.test(l.edge)?l.edge:'#1b1330';o.size=cleanNum(l.size,48,8,140);}
   if(l.k==='shape'){o.c=COLOR.test(l.c)?l.c:'#ffd23f';o.al=cleanNum(l.al,1,.05,1);o.kind=['box','circle','burst','ribbon'].includes(l.kind)?l.kind:'box';}
+  if(l.k==='world'){const w=cleanShot3(l,{cleanProps,cleanNum,COLOR});if(!w)continue;Object.assign(o,w);}
   if(l.k==='shot'){o.bg=cleanAsset(l.bg);o.c=COLOR.test(l.c)?l.c:'#10162e';o.vw=cleanNum(l.vw,640,100,4000);o.vh=cleanNum(l.vh,360,100,4000);o.s=arr(l.s).slice(0,THUMB.shots).map(q=>{if(!Array.isArray(q))return null;const a=cleanAsset(q[0]);return a?[a,ANIMS.some(z=>z[0]===q[1])||q[1]==='body'?q[1]:'idle',cleanNum(q[2],0,0,40,1),cleanNum(q[3],0,-2000,6000),cleanNum(q[4],0,-2000,6000),cleanNum(q[5],32,1,4000),cleanNum(q[6],32,1,4000),cleanNum(q[7],0,-7,7),q[8]?1:0,COLOR.test(q[9])?q[9]:'']:null;}).filter(Boolean);if(!o.s.length&&!o.bg)continue;}
   t.layers.push(o);}
  return t;

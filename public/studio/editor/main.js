@@ -20,12 +20,24 @@ const STAT_FOR={bosshp:'prbt',bossmax:'prbt',health:'prbt',maxhealth:'prbt',live
 export class Editor{
  constructor(project,manifest,root){
   this.root=root;this.store=new Store(project);this.project=project;this.assets=new AssetStore(manifest);setArt(this.assets);const bump=this.assets.onload;this.assets.onload=k=>{bump?.(k);this.world?.redraw();this.bench?.stage?.redraw();this.paintLevelsSoon();};
-  this.audio=new StudioAudio();this.audio.configure({music:.5,sfx:.8});this.mode='objects';this.tabs={};this.view='stage';this.sceneId=this.def.start;this.clip=[];this.shots=[];this.pics=new Map();this.build();this.listen();
+  this.audio=new StudioAudio();this.audio.configure({music:.5,sfx:.8});this.mode=this.startMode;this.tabs={};this.view='stage';this.sceneId=this.def.start;this.clip=[];this.shots=[];this.pics=new Map();this.build();this.listen();
  }
  get def(){return this.store.def;}
  get scene(){return this.def.scenes.find(s=>s.id===this.sceneId)||this.def.scenes.find(s=>s.kind==='level');}
  get levels(){return this.def.scenes.filter(s=>s.kind==='level');}
  get T(){return TEMPLATES[this.def.template];}
+
+ // ---------- Pieces another kind of editor can swap out (see sandbox/editor.js) ----------
+ get startMode(){return 'objects';}
+ get placeWord(){return 'level';}
+ modes(){return MODES;}
+ makeWorld(c){return new World(c,this);}
+ makeTest(o){return new Playtest(this,o);}
+ drawerEl(){return drawers[this.mode](this);}
+ viewFor(v){return views[v];}
+ inspectorFor(){return inspector(this);}
+ keepsTool(mode){return mode==='world';}
+ pickNames(types){return types.map(t=>TYPES[t].name.toLowerCase()).join(' or ');}
 
  // ---------- Names ----------
  nameOf(o){if(!o)return '?';if(o.n)return o.n;const T=TYPES[o.t];if(o.t==='npc')return o.p.who||T.name;if(o.t==='boss')return o.p.title||T.name;if(o.t==='label')return '"'+o.p.s.slice(0,16)+'"';const a=this.assets.get(o.a);return ['decor','enemy','gen','treasure','clicker','piece','slot'].includes(o.t)&&a?a.n:T.name;}
@@ -42,13 +54,13 @@ export class Editor{
   E.undo=btn('ed-tool','undo','',()=>this.undo(),{label:'Undo (Ctrl+Z)'});E.redo=btn('ed-tool','redo','',()=>this.redo(),{label:'Redo (Ctrl+Y)'});
   E.checks=h('button.ed-checks',{onclick:()=>this.showChecks()});
   E.top=h('header.ed-top',h('a.ed-home',{href:'/?view=create',title:'Back to Create',onclick:e=>{e.preventDefault();this.leave();}},icon('back',20),h('img',{src:'/studio/mark.svg',alt:'Arcade Studio',width:34,height:34})),h('div.ed-id',E.name,E.status),h('div.ed-hist',E.undo,E.redo),h('div.ed-gap'),E.checks,btn('ed-tool','book','',()=>openTutorials(this),{label:'Tutorials'}),btn('ed-tool','keyboard','',()=>this.shortcuts(),{label:'Shortcuts'}),btn('ed-tool','full','',()=>this.fullscreen(),{label:'Full screen'}),h('button.ed-play',{data:{tut:'play'},title:'Playtest (P)',onclick:()=>this.play()},icon('play',20),h('span','Playtest')),h('button.ed-publish',{data:{tut:'publish'},onclick:()=>openPublish(this)},icon('rocket',19),h('span','Publish')));
-  E.rail=h('nav.ed-rail',{'aria-label':'Editor sections'},MODES.map(([id,name,ico])=>h('button',{data:{mode:id,tut:'mode-'+id},onclick:()=>this.setMode(id,this.mode===id&&this.view==='stage'&&!E.body.classList.contains('drawer-shut'))},h('i',icon(ico,25)),h('span',name))));
+  E.rail=h('nav.ed-rail',{'aria-label':'Editor sections'},this.modes().map(([id,name,ico])=>h('button',{data:{mode:id,tut:'mode-'+id},onclick:()=>this.setMode(id,this.mode===id&&this.view==='stage'&&!E.body.classList.contains('drawer-shut'))},h('i',icon(ico,25)),h('span',name))));
   E.drawer=h('aside.ed-drawer',{'aria-label':'Options'});E.inspect=h('aside.ed-inspect',{'aria-label':'Selected thing',hidden:true});
   E.canvas=h('canvas.ed-canvas',{tabIndex:0,'aria-label':'Level canvas'});E.tools=h('div.ed-tools',{role:'toolbar','aria-label':'Canvas tools'});E.zoom=h('div.ed-zoom');E.hint=h('div.ed-hint',{hidden:true});
   E.stage=h('div.ed-stage',E.canvas,E.tools,E.zoom,E.hint);E.bench=h('div.ed-bench',{hidden:true});E.strip=h('section.ed-strip',{'aria-label':'Levels'});
   E.body=h('div.ed-body',E.rail,E.drawer,h('main.ed-mid',E.stage,E.bench,E.strip),E.inspect);r.replaceChildren(E.top,E.body);
-  this.world=new World(E.canvas,this);this.world.zoomed=()=>this.paintZoom();this.world.load(true);
-  this.paintTools();this.paintZoom();this.setMode('objects',this.narrow());E.canvas.addEventListener('pointerdown',()=>{if(this.narrow())E.body.classList.add('drawer-shut');});this.paintStrip();this.paintStatus();this.paintHistory();this.checkSoon();
+  this.world=this.makeWorld(E.canvas);this.world.zoomed=()=>this.paintZoom();this.world.load(true);
+  this.paintTools();this.paintZoom();this.setMode(this.startMode,this.narrow());E.canvas.addEventListener('pointerdown',()=>{if(this.narrow())E.body.classList.add('drawer-shut');});this.paintStrip();this.paintStatus();this.paintHistory();this.checkSoon();
   E.canvas.addEventListener('dragover',e=>{if(!this.dragging)return;e.preventDefault();e.dataTransfer.dropEffect='copy';this.world.mouse=this.world.at(e);if(!this.world.stamp)this.world.stamp={...this.dragging};this.world.redraw();});
   E.canvas.addEventListener('dragleave',()=>{if(this.dragging){this.world.stamp=null;this.world.redraw();}});
   E.canvas.addEventListener('drop',e=>{if(!this.dragging)return;e.preventDefault();this.world.stamp=null;this.place(this.dragging,...this.world.at(e));this.dragging=null;E.canvas.focus();});
@@ -65,12 +77,12 @@ export class Editor{
  refresh(){this.paintDrawer();this.paintBench();this.paintInspect();}
  /** On small screens the side panel covers the level, so it gets out of the way by itself. */
  narrow(){return matchMedia('(max-width:820px)').matches;}
- setMode(id,shut=false){this.mode=id;this.el.body.classList.toggle('drawer-shut',shut);for(const b of this.el.rail.children)b.setAttribute('aria-current',String(b.dataset.mode===id));this.el.drawer.dataset.mode=id;if(this.world&&id!=='world'&&this.world.brush()&&!this.world.stamp)this.setTool('select');if(this.view!=='stage')this.open('stage');this.paintDrawer();this.tutor?.poll();}
- paintDrawer(){const d=this.el.drawer,top=d.querySelector('.dr-scroll')?.scrollTop||0,was=d.dataset.was;fill(d,drawers[this.mode](this));d.dataset.was=this.mode;const s=d.querySelector('.dr-scroll');if(s&&was===this.mode)s.scrollTop=top;}
+ setMode(id,shut=false){this.mode=id;this.el.body.classList.toggle('drawer-shut',shut);for(const b of this.el.rail.children)b.setAttribute('aria-current',String(b.dataset.mode===id));this.el.drawer.dataset.mode=id;if(this.world&&!this.keepsTool(id)&&this.world.brush()&&!this.world.stamp)this.setTool('select');if(this.view!=='stage')this.open('stage');this.paintDrawer();this.tutor?.poll();}
+ paintDrawer(){const d=this.el.drawer,top=d.querySelector('.dr-scroll')?.scrollTop||0,was=d.dataset.was;fill(d,this.drawerEl());d.dataset.was=this.mode;const s=d.querySelector('.dr-scroll');if(s&&was===this.mode)s.scrollTop=top;}
  /** Swap the middle between the level canvas and a bigger workspace such as rules or menus. */
  open(view,arg){this.flush();this.bench?.close?.();this.bench=null;this.view=view;const stage=view==='stage';this.el.stage.hidden=!stage;this.el.strip.hidden=!stage&&view!=='waves';this.el.bench.hidden=stage;this.world.paused=!stage;this.el.body.classList.toggle('benched',!stage);if(!stage)this.world.select([]);this.arg=arg;this.paintBench();this.paintInspect();if(stage)this.world.fit();for(const b of this.el.drawer.querySelectorAll('[data-view]'))b.setAttribute('aria-current',String(b.dataset.view===view));this.tutor?.poll();}
- paintBench(){if(this.view==='stage')return;const keep=this.el.bench.querySelector('.bn-scroll')?.scrollTop||0;const old=this.bench;this.bench?.close?.();this.bench=null;const r=views[this.view](this,this.arg,old);this.bench=r.api||null;fill(this.el.bench,r.el||r);const s=this.el.bench.querySelector('.bn-scroll');if(s)s.scrollTop=keep;this.bench?.ready?.();}
- paintInspect(){const i=this.el.inspect,c=this.view==='stage'?inspector(this):null;const top=i.scrollTop,same=i.dataset.for===(c?.key||'');i.hidden=!c;i.dataset.for=c?.key||'';if(c){fill(i,c.el);i.scrollTop=same?top:0;}else i.replaceChildren();}
+ paintBench(){if(this.view==='stage')return;const keep=this.el.bench.querySelector('.bn-scroll')?.scrollTop||0;const old=this.bench;this.bench?.close?.();this.bench=null;const r=this.viewFor(this.view)(this,this.arg,old);this.bench=r.api||null;fill(this.el.bench,r.el||r);const s=this.el.bench.querySelector('.bn-scroll');if(s)s.scrollTop=keep;this.bench?.ready?.();}
+ paintInspect(){const i=this.el.inspect,c=this.view==='stage'?this.inspectorFor():null;const top=i.scrollTop,same=i.dataset.for===(c?.key||'');i.hidden=!c;i.dataset.for=c?.key||'';if(c){fill(i,c.el);i.scrollTop=same?top:0;}else i.replaceChildren();}
  picked(){if(this.view==='stage')this.paintInspect();this.tutor?.poll();}
  live(){this.liveInspect?.();}
  paintStatus(){const s=this.store,t={saved:['check','Saved'],dirty:['clock','Unsaved changes'],saving:['clock','Saving…'],failed:['warn','Not saved'],conflict:['warn','Changed elsewhere']}[s.status];fill(this.el.status,icon(t[0],15),h('span',t[1]));this.el.status.dataset.s=s.status;this.el.status.title=s.status==='saved'?'Last saved '+ago(s.savedAt):s.status==='failed'?(s.message||'')+' Your work is kept safe in this browser. Trying again soon.':'';this.tutor?.poll();}
@@ -87,7 +99,7 @@ export class Editor{
  stampChanged(){const s=this.world.stamp;if(s&&this.narrow())this.el.body.classList.add('drawer-shut');this.hint(s&&!this.dragging?'Click in the level to place it. Hold Shift to place several.':'',()=>this.world.setStamp(null));this.paintDrawerMarks?.();}
  /** Ask the creator to click something in the level. */
  pickObject(types){if(this.view!=='stage'){const v=this.view,a=this.arg;this.open('stage');return this.pickObject(types).then(x=>{this.open(v,a);return x;});}
-  return new Promise(ok=>{const end=v=>{this.waitPick=null;this.hint('');ok(v);};this.waitPick=o=>{if(!o)return;if(types&&!types.includes(o.t)){toast('Pick '+types.map(t=>TYPES[t].name.toLowerCase()).join(' or ')+' this time.','bad');return;}end(o.t==='player'&&!types?'player':o.id);};this.hint('Click something in the level.',()=>end(null));this.cancelPick=()=>end(null);});}
+  return new Promise(ok=>{const end=v=>{this.waitPick=null;this.hint('');ok(v);};this.waitPick=o=>{if(!o)return;if(types&&!types.includes(o.t)){toast('Pick '+this.pickNames(types)+' this time.','bad');return;}end(o.t==='player'&&!types?'player':o.id);};this.hint('Click something in the '+this.placeWord+'.',()=>end(null));this.cancelPick=()=>end(null);});}
  pickAsset(o){return pickAsset(this,o);}pickSound(v,n){return pickSound(this,v,n);}pickMusic(v,n){return pickMusic(this,v,n);}
  preview(id){this.audio.unlock();if(!id||this.playing===id){this.playing=null;this.audio.stopMusic();return;}this.playing=id;this.audio.music(id);}
 
@@ -142,7 +154,7 @@ export class Editor{
   if(v==='mine'){s.rev=rev;s.status='dirty';await s.save({manual:true,label:'Kept from this tab'});}else{try{const p=await get('project',{id:s.id});await local.del(recoveryKey(s.id));s.rev=p.rev;s.def=p.def;s.parts=s.split();s.saved=s.parts;s.past=[];s.future=[];s.setStatus('saved');s.emit('replace',{});s.emit('change',{});}catch(e){toast(e.message,'bad');}}}
  async leave(){this.flush();if(this.store.unsaved){const ok=await this.store.save();if(!ok&&!await confirm('Leave without saving?','The last changes could not be sent. They are kept in this browser, and you can recover them from Create.','Leave'))return;await this.store.keepCopy();this.store.saved=this.store.parts;}location.href='/?view=create';}
  fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>toast('Full screen is not available here.','bad'));}
- async play(scene){if(this.test)return;if(this.tutor?.t?.tiny)this.tutor.end();this.flush();this.audio.stopMusic();this.playing=null;this.world.paused=true;this.test=new Playtest(this,{scene:scene||(this.scene.kind==='level'?this.scene.id:'')});try{await this.test.start();}catch(e){console.error(e);toast('The playtest could not start: '+e.message,'bad');this.stopPlay();}this.tutor?.did('play');}
+ async play(scene){if(this.test)return;if(this.tutor?.t?.tiny)this.tutor.end();this.flush();this.audio.stopMusic();this.playing=null;this.world.paused=true;this.test=this.makeTest({scene:scene||(this.scene.kind==='level'?this.scene.id:'')});try{await this.test.start();}catch(e){console.error(e);toast('The playtest could not start: '+e.message,'bad');this.stopPlay();}this.tutor?.did('play');}
  stopPlay(){const t=this.test;if(!t)return;this.test=null;t.close();this.world.paused=this.view!=='stage';this.world.redraw();this.el.canvas.focus({preventScroll:true});this.tutor?.did('stop');}
  shortcuts(){const K=[['Space + drag','Move around the level'],['Scroll','Zoom'],['0','See the whole level'],['V','Select'],['B / R / E','Paint, fill, erase'],['G','Snapping on or off'],['P','Playtest'],['Ctrl + Z / Y','Undo and redo'],['Ctrl + S','Save'],['Ctrl + C / V','Copy and paste'],['Ctrl + D','Make a copy'],['Ctrl + A','Select everything'],['Delete','Delete'],['Arrow keys','Nudge (Shift for more)'],['[ and ]','Send back, bring forward'],['F','Flip'],['Alt + drag','Drag out a copy'],['Alt + click','Pick the thing underneath'],['Shift + click','Add to the selection'],['Ctrl while dragging','Ignore snapping'],['Escape','Clear the selection']];dialog({title:'Keyboard shortcuts',wide:'mid',body:h('dl.keys',K.map(([k,v])=>h('div',h('dt',k.split(/( \+ | \/ )/).map(x=>/^ [+/] $/.test(x)?x:h('kbd',x))),h('dd',v))))});}
  keys(e){
@@ -165,9 +177,9 @@ async function boot(){
   const st=await get('status');if(!st.open)return note('Arcade Studio isn’t open yet','It’s still being finished. Check back soon!');if(!st.signedIn)return note('Sign in to keep building','Your projects are tied to your save password. Sign in at the arcade, then come back.');if(!id)return note('No project chosen','Open one of your projects from Create.');
   const [m,p,copy]=await Promise.all([getManifest(),get('project',{id}),local.get(recoveryKey(id))]);const bar=document.querySelector('#ed-bar');if(bar)bar.style.width='45%';
   p.def=cleanGame(p.def);const store=new AssetStore(m);await Promise.race([Promise.all([store.ensure(usedAssets(p.def)),loadFonts([...fontsIn(p.def),'Fredoka'])]),new Promise(r=>setTimeout(r,9000))]);
-  const ed=new Editor(p,m,root);window.studio=ed;document.title=p.name+' · Arcade Studio';ed.status=st;
+  const Kind=p.def.template==='sandbox'?(await import('../sandbox/editor.js')).Editor3:Editor,ed=new Kind(p,m,root);window.studio=ed;document.title=p.name+' · Arcade Studio';ed.status=st;
   if(copy?.def&&copy.at>p.updatedAt+1500&&JSON.stringify(cleanGame(copy.def))!==JSON.stringify(p.def)){const v=await dialog({title:'Recover unsaved work?',dismiss:false,body:h('p','This browser has changes from '+ago(copy.at)+' that never reached the arcade.'),actions:[['Throw them away',false,'soft'],['Recover them',true,'go']]});if(v){ed.store.replace(copy.def,'Recover unsaved work');toast('Recovered. Your earlier version is one Undo away.','good',5000);}else await local.del(recoveryKey(id));}else if(copy)await local.del(recoveryKey(id));
-  const tut=q.get('tutorial');if(tut)ed.tutor=new Tutor(ed,tut);
+  const tut=p.def.template==='sandbox'&&q.get('tutorial')==='basics'?'sandbox':q.get('tutorial');if(tut)ed.tutor=new Tutor(ed,tut);
   else if(!await local.get('seen-welcome')){await local.set('seen-welcome',1);ed.tutor=new Tutor(ed,'hello');}
  }catch(e){console.error(e);note(e.status===404?'That project could not be found':'The editor could not open',e.message||'Try again in a moment.',h('button.st-btn.go',{onclick:()=>location.reload()},'Try again'));}
 }

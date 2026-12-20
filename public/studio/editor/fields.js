@@ -9,7 +9,7 @@ export const SWATCHES=['#ffffff','#ffd23f','#ff9a3d','#ff5c6c','#ff5fa2','#b06cf
 const tidy=v=>Math.round(v*1000)/1000;
 /** Names for things a rule or setting can point at. */
 export function options(ed,kind,p={}){
- const d=ed.def,none=p.none?[['',p.none]]:[];
+ const own=ed.optionsFor?.(kind,p);if(own)return own;const d=ed.def,none=p.none?[['',p.none]]:[];
  switch(kind){
   case 'scene':return [...none,...(p.none?[]:[['','Choose a level…']]),...d.scenes.filter(s=>s.kind==='level').map(s=>[s.id,s.name])];
   case 'segment':return [['','Choose a piece…'],...d.scenes.filter(s=>s.kind==='segment').map(s=>[s.id,s.name])];
@@ -25,7 +25,7 @@ export function options(ed,kind,p={}){
   case 'any':return [['','Choose…'],...d.screens.map(s=>[s.id,'Menu: '+s.name]),...d.scenes.filter(s=>s.kind==='level').map(s=>[s.id,'Level: '+s.name]),...d.shops.map(s=>[s.id,'Shop: '+s.name])];
  }return [['','None']];
 }
-export const select=(opts,value,on,label)=>{const s=h('select.st-select',{'aria-label':label,onchange:()=>on(s.value)},opts.map(([v,n])=>h('option',{value:v,selected:String(v)===String(value)},n)));if(value&&!opts.some(o=>String(o[0])===String(value))){s.prepend(h('option',{value,selected:true},'Missing'));s.classList.add('missing');}return s;};
+export const select=(opts,value,on,label)=>{const s=h('select.st-select',{'aria-label':label},opts.map(([v,n])=>h('option',{value:v,selected:String(v)===String(value)},n)));s.onchange=()=>{const o=opts.find(q=>String(q[0])===s.value);on(o?o[0]:s.value);};if(value&&!opts.some(o=>String(o[0])===String(value))){s.prepend(h('option',{value,selected:true},'Missing'));s.classList.add('missing');}return s;};
 export const toggle=(value,on,label)=>{const b=h('button.st-toggle',{role:'switch','aria-checked':String(!!value),'aria-label':label,onclick:()=>{value=!value;b.setAttribute('aria-checked',String(value));on(value);}},h('i'));return b;};
 export const chips=(opts,value,on,label)=>{const box=h('div.st-chips',{role:'radiogroup','aria-label':label});const paint=()=>[...box.children].forEach(b=>b.setAttribute('aria-checked',String(b.dataset.v===String(value))));for(const [v,n,ico] of opts)box.append(h('button',{role:'radio',data:{v},onclick:()=>{value=v;paint();on(v);}},ico&&icon(ico,17),n));paint();return box;};
 /** A slider with a number beside it, or a plain number for huge ranges. */
@@ -68,9 +68,9 @@ function formulaHelp(ed,i,on){const names=[...STATS.filter(s=>ed.statFits(s[0]))
 export function control(ed,p,v,on,owner){
  switch(p.type){
   case 'num':return number(p,v??p.def,on);case 'bool':return toggle(v??p.def,x=>on(x,true),p.label);
-  case 'sel':{const o=owner?.options?.[p.k]||p.options;if(p.k==='font')return fontPicker(o,v,x=>on(x,true));return o.length<=4&&o.reduce((n,q)=>n+String(q[1]).length,0)<34?chips(o,v??p.def,x=>on(x,true),p.label):select(o,v??p.def,x=>on(x,true),p.label);}
+  case 'sel':if(p.model&&ed.modelButton)return ed.modelButton(p,v??p.def,on);{const o=owner?.options?.[p.k]||p.options;if(p.k==='font')return fontPicker(o,v,x=>on(x,true));return o.length<=4&&o.reduce((n,q)=>n+String(q[1]).length,0)<34?chips(o,v??p.def,x=>on(x,true),p.label):select(o,v??p.def,x=>on(x,true),p.label);}
   case 'text':return text(p,v,on);case 'color':return color(v,on,{label:p.label});case 'asset':return assetButton(ed,p,v,on);case 'sound':return soundButton(ed,v,on,{none:'Normal sound'});
-  case 'ref':if(p.kind==='music')return musicButton(ed,v,on,{none:p.none||'No music'});{const s=select(options(ed,p.kind,p),v,x=>on(x,true),p.label);return p.kind==='object'?h('div.st-with',s,btn('st-mini','target','',async()=>{const id=await ed.pickObject(p.types);if(id)on(id,true);},{label:'Click one in the level',size:17})):s;}
+  case 'ref':if(p.kind==='music')return musicButton(ed,v,on,{none:p.none||'No music'});{const s=select(options(ed,p.kind,p),v,x=>on(x,true),p.label);const types=ed.canPick?.(p.kind)||(p.kind==='object'&&{t:p.types});return types?h('div.st-with',s,btn('st-mini','target','',async()=>{const id=await ed.pickObject(Array.isArray(types)?types:types.t);if(id){on(id,true);ed.afterPick?.();}},{label:'Click one in the level',size:17})):s;}
   case 'value':return value(ed,p,v,on);case 'target':return target(ed,v,on,p.label);
  }return h('span');
 }
@@ -89,7 +89,7 @@ export function form(ed,props,obj,onChange,{advanced=true,options:opts,open=fals
  const redraw=()=>{const a=document.activeElement,k=a?.closest?.('.st-row')?.dataset.k,n=box.contains(a)?a.tagName:'';draw();if(k&&n)box.querySelector('[data-k="'+k+'"] '+n)?.focus({preventScroll:true});};
  draw();box.redraw=draw;return box;
 }
-const title=(ed,p,item,i)=>{const t=item.n||item.name||item.s;if(t)return String(t).slice(0,34);if(item.who){const r=ed.def.roster.find(q=>q.id===item.who);if(r)return (item.n||1)+' × '+r.name;}const k=p.of.find(q=>q.k==='k');if(k)return k.options.find(o=>o[0]===item.k)?.[1];return p.item+' '+(i+1);};
+const title=(ed,p,item,i)=>{const t=[item.n,item.name,item.s].find(x=>typeof x==='string'&&x);if(t)return t.slice(0,34);if(item.who){const r=ed.def.roster.find(q=>q.id===item.who);if(r)return (item.n||1)+' × '+r.name;}const k=p.of.find(q=>q.k==='k');if(k)return k.options.find(o=>o[0]===item.k)?.[1];return p.item+' '+(i+1);};
 /** An editable list: waves, boss phases, attacks, upgrades, spoken lines. */
 export function list(ed,p,items,onChange){
  const box=h('div.st-list');let open=-1;

@@ -57,7 +57,7 @@ export class Game3{
   case 'hitmark':H.hitmark(d.down);H.pop(String(d.n),d.x,d.y,d.z,true);break;
   case 'smack':A(['fists','bat','bow'].includes(d.id)?'hit':'crash',d,.5+d.pow*.3);this.jolt(Math.min(.3,d.pow*.15));break;
   case 'swing':A('whoosh',d,.45,d.id==='hammer'?.6:1);break;
-  case 'earn':if(this.set.money.show){H.pop((d.n>0?'+':'')+s.cash(d.n),d.x,d.y,d.z);A(d.n>=100?'cash':'coin',{},.4);}break;
+  case 'earn':if(this.set.money.show){const m=this.sum,up=d.n>0?'+':'';if(m&&d.n>0&&m.q.t<.7&&m.q.e.isConnected){m.n+=d.n;m.q.e.textContent='+'+s.cash(m.n);m.q.t=Math.min(m.q.t,.2);}else this.sum={n:d.n,q:H.pop(up+s.cash(d.n),d.x,d.y,d.z)};A(d.n>=100?'cash':'coin',{},.4);}break;
   case 'take':A({money:'coin',health:'heal',armor:'heal',key:'key'}[d.g]||'power-up',{},.6);break;
   case 'weapon':A('power-up',{},.5);H.note(d.name);break;
   case 'note':H.note(d.text);break;

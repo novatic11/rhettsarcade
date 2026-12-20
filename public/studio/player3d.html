@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Arcade Studio game</title>
+<style>html,body,#game{margin:0;height:100%}body{background:#0d0a1a;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#game{position:relative;touch-action:none}#load{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#fff;font:600 17px Fredoka,system-ui,sans-serif}#load[hidden]{display:none}#load div{width:min(260px,60vw);height:14px;border-radius:9px;background:#2c2057;overflow:hidden;margin:auto}#bar{display:block;height:100%;width:8%;background:linear-gradient(90deg,#ff7a3d,#ffd23f);border-radius:9px;transition:width .2s}</style>
+</head><body><div id="game"></div><div id="load" role="status"><span id="note">Building the world…</span><div><i id="bar"></i></div></div><script src="player3d.js"></script></body></html>

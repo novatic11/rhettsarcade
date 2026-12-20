@@ -23,6 +23,12 @@ export function cleanSandbox(raw,{cleanProps,cleanText,cleanNum,cleanId,COLOR,FO
  g.hud={look:{font:'Fredoka',panel:'',button:'',color:'#ffffff',accent:'#ffd23f'},items:[]};g.screens=[];g.shops=[];g.roster=[];g.rules=[];g.vars=[];g.anims=[];
  const au=isObj(raw.audio)?raw.audio:{};g.audio={music:'',musicVol:cleanNum(au.musicVol,.6,0,1),sfxVol:cleanNum(au.sfxVol,.8,0,1),muteMusic:au.muteMusic===true,muteSfx:au.muteSfx===true,sounds:{}};g.controls={touch:'stick',keys:{}};return g;
 }
+/** A cover picture: a camera and a short list of models. Never an image. */
+export function cleanShot3(l,{cleanProps,cleanNum,COLOR}){
+ if(!Array.isArray(l.cam)||!isObj(l.g))return null;const g=l.g,cam=[0,1,2,3,4,5].map(i=>r2(cleanNum(l.cam[i],i===1?20:0,-700,900)));cam.push(r2(cleanNum(l.cam[6],1,.15,1.8)));if(Math.hypot(cam[0]-cam[3],cam[1]-cam[4],cam[2]-cam[5])<.05)cam[5]+=1;
+ const p=cleanProps(WORLD_PROPS,g.p),n=p.size,H=readRuns(g.high,(n*2+1)**2),A=readPaint(g.paint,n*n),ms=arr(g.ms).slice(0,220).map(m=>MODEL.has(m)&&kindOf(m)?m:''),o=[];
+ for(const q of arr(g.o).slice(0,220)){if(!Array.isArray(q)||!ms[q[0]])continue;const v=[Math.round(cleanNum(q[0],0,0,219)),r2(cleanNum(q[1],0,-700,700)),r2(cleanNum(q[2],0,-700,700)),r2(cleanNum(q[3],0,-30,300)),Math.round(cleanNum(q[4],0,-360,360)),r2(cleanNum(q[5],1,.03,12))];if(COLOR.test(q[6]))v.push(q[6].toLowerCase());o.push(v);}
+ return {cam,g:{p:slim(WORLD_PROPS,p),paint:A.some(v=>v!=='.')?packPaint(A):'',high:H.some(v=>v)?packRuns(H):'',o,ms}};}
 /** Friendly problems, shown in the editor and enforced before publishing. */
 export function checkSandbox(g){
  const out=[],add=(level,text,o={})=>out.push({level,text,...o}),worlds=new Set(g.scenes.map(s=>s.id)),set=Object.fromEntries(SETTINGS3.map(q=>[q.id,full(q.props,g.settings[q.id])]));let canWin=false;
