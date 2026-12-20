@@ -43,7 +43,7 @@ export class Editor3 extends Editor{
  keepsTool(mode){return mode==='land'||mode==='things'&&['scatter','erase'].includes(this.world.tool);}
  lesson(id){return SANDBOX[id];}
  afterPick(){if(this.view!=='stage')this.paintBench();else this.paintInspect();}
- get covers(){const ed=this;return {presets:PRESETS3,key:()=>ed.def.start+(ed.def.scenes.find(s=>s.id===ed.def.start)?.objects.length||0),make:id=>cover(ed.def,ed.store.name,id,ed.thumb?.layers?.find(l=>l.k==='world')),worlds:()=>ed.def.scenes.map(s=>autoShot(ed.def,s))};}
+ get covers(){return {presets:PRESETS3,key:()=>this.def.start+(this.def.scenes.find(s=>s.id===this.def.start)?.objects.length||0),make:id=>cover(this.def,this.store.name,id,this.thumb?.layers?.find(l=>l.k==='world')),worlds:()=>this.def.scenes.map(s=>autoShot(this.def,s))};}
  drawerEl(){return drawers[this.mode](this);}
  viewFor(v){return views[v]||shared[v];}
  inspectorFor(){return inspect(this);}

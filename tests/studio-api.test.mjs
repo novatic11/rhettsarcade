@@ -8,6 +8,8 @@ import {handleStudio,cleanSave} from '../lib/studio.mjs';
 import {STUDIO_SCHEMA,rude} from '../lib/studio-store.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
 import {make} from './studio-harness.mjs';
+import {createSandbox} from '../public/studio/sandbox/starters.js';
+import {cleanGame} from '../public/studio/engine/validate.js';
 
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const catalogs=profileCatalogs(JSON.parse(read('public/games.json')),JSON.parse(read('public/junkyard-games.json')),JSON.parse(read('playtest/catalog.json')));
@@ -124,6 +126,12 @@ test('administrators can take games down, edit them and restrict accounts',async
  await ok(admin('restrict',{name:'ben_88',on:true,reason:'Spamming.'}));assert.equal((await call('ben','comment',{game,text:'hello there'})).status,403);assert.equal((await call('ben','publish',{project,rev:1})).status,403);await ok(call('ben','play',{game}));await ok(admin('restrict',{name:'Ben_88',on:false}));
  const i=await ok(admin('inspect?id='+game));assert.ok(i.objects>10&&i.words.length);assert.ok((await ok(admin('overview'))).log.length>3);assert.ok((await ok(admin('games?q=nicer'))).games.length);
  await ok(call('ben','project-delete',{id:project,confirm:'Test game'}));assert.equal((await call('amy','play',{game})).status,404);
+});
+test('Sandbox games are saved, published, played and remixed like any other',async()=>{
+ const def=createSandbox('wreck','Smash town'),p=await ok(call('amy','project-create',{name:'Smash town',def}));const send=(rev,o={})=>call('amy','publish',{project:p.id,rev,title:'Smash town',about,tags:['Easy'],thumb:{layers:[{k:'text',s:'Hi'}]},remix:true,...o});
+ const rudeDef=structuredClone(def);rudeDef.scenes[0].missions=[{id:'m1',name:'Fuck this',k:'smash'}];await ok(call('amy','project-save',{id:p.id,rev:1,def:rudeDef}));assert.ok((await ok(send(2))).problems?.length,'rude mission names are refused');
+ await ok(call('amy','project-save',{id:p.id,rev:2,def}));const g=await ok(send(3));assert.ok(g.id);const r=await ok(call('ben','play',{game:g.id}));assert.equal(r.def.template,'sandbox');assert.deepEqual(r.def,cleanGame(def));
+ assert.ok((await ok(call('ben','games?genre=sandbox'))).games.some(x=>x.id===g.id));const m=await ok(call('ben','remix',{game:g.id}));assert.equal((await ok(call('ben','project?id='+m.id))).def.scenes[0].objects.length,def.scenes[0].objects.length);
 });
 test('player saves are separate for every game and player',async()=>{
  const a=await publish('amy',{title:'Save one'}),b=await publish('amy',{title:'Save two'}),save={v:1,coins:50,progress:{unlocked:['s1']},vars:{}};

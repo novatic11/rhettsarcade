@@ -14,11 +14,13 @@ It is open to everyone. Making, publishing and commenting need a signed-in profi
 | `public/studio/editor/` | The editor at `/studio/editor.html?project=ID`. |
 | `public/studio/hub.js`, `create.js`, `community.js`, `admin.js` | The launcher tabs and the moderation panel. |
 | `public/studio/player.html`, `player.js`, `embed.js` | The sealed frame that runs community games. |
+| `public/studio/player3d.html`, `player3d.js` | The sealed frame for Sandbox games. |
+| `public/studio/sandbox/` | Everything for the 3D Sandbox game type. See below. |
 | `public/studio/assets/` | Packed art sheets and their index. See `CREDITS.txt`. |
 | `lib/studio*.mjs`, `app/api/saves/studio/` | The API: ownership, limits, publishing, saves, moderation. |
 | `scripts/studio/` | Builds the art sheets and the sealed player. |
 
-After any change in `public/studio/engine/`, run `node scripts/studio/bundle-player.mjs`. A test fails if `player.js` is out of date.
+After any change in `public/studio/engine/` or `public/studio/sandbox/`, run `node scripts/studio/bundle-player.mjs`. A test fails if `player.js` or `player3d.js` is out of date.
 
 ## Rules that must not be broken
 
@@ -42,3 +44,21 @@ Everything is in the existing D1 database in tables that start with `studio_`. T
 ## Tests
 
 `node --test tests/studio-engine.test.mjs tests/studio-api.test.mjs` plays every starter game, solves every puzzle room, feeds damaged data to the cleaner and checks ownership, limits, publishing and the owner gate.
+
+## Sandbox (3D)
+
+Sandbox uses the same project, saving, publishing and Community code as the 2D types, but has its own engine and editor panels. Its games have `template: 'sandbox'` and one fixed look, so there is no style or theme step.
+
+| File in `public/studio/sandbox/` | What it does |
+| --- | --- |
+| `kit.js` | Every setting, weapon, vehicle option, mission kind, event and limit. Start here. |
+| `clean.js` | Cleans and checks games, in the browser and on the server. Also cleans 3D covers. |
+| `models-*.js`, `models.js`, `library.js` | The low poly models, drawn in code. `model-ids.js` is the light list the server uses. Run `node scripts/studio/model-ids.mjs` after adding one. |
+| `gl.js`, `mesh.js`, `view.js`, `pose.js` | The WebGL2 renderer and what it draws each frame. |
+| `sim.js` with `drive`, `wreck`, `minds`, `arms`, `story`, `solids`, `terrain` | The game itself. It has no drawing code, so tests can run it. |
+| `game.js`, `hud.js` | Input, camera, menus, sound and the screen. |
+| `list.js`, `starters.js`, `maker.js` | The starting worlds and the helpers that build them, including districts. Card pictures are in `pics/`. |
+| `editor.js`, `world3.js`, `play3.js`, `lessons.js` | The editor. It extends `editor/main.js` and swaps in its own canvas, panels, playtest and tutorial. |
+| `look.js`, `covers.js` | Model pictures, world pictures and covers. A cover is saved as a camera and a list of models, never as an image. |
+
+Distances are in metres, forward is +z and angles in saved games are degrees. The frame allows pointer lock so the mouse can turn the camera. It still has no origin, no network and no storage.

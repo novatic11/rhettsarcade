@@ -8,7 +8,7 @@ const count=(ed,t)=>ed.def.scenes.reduce((n,s)=>n+s.objects.filter(o=>!t||o.t===
 const S=(say,at,o)=>({say,at,...o});
 const grew=f=>({mark:f,when:(ed,m)=>f(ed)>m}),changed=f=>({mark:f,when:(ed,m)=>f(ed)!==m});
 const moved=f=>({mark:ed=>[ed.scene.id,ed.scene.objects.length,JSON.stringify(ed.scene.objects.map(f))],when:(ed,m)=>ed.scene.id===m[0]&&ed.scene.objects.length===m[1]&&JSON.stringify(ed.scene.objects.map(f))!==m[2]});
-const PLAY=(t='Press Playtest and try it out. Press Back to editing when you’re done.')=>S(t,'[data-tut=play],.pt-stop',{on:'stop'});
+const PLAY=(t='Press Playtest and try it out. Press Back to editing when you’re done.')=>S(t,'.pt-stop,[data-tut=play]',{on:'stop'});
 const objects=S('Open Objects.','[data-tut=mode-objects]',{when:ed=>ed.mode==='objects'&&ed.view==='stage'}),gameplay=S('Open Gameplay. This is where the rules of your game live.','[data-tut=mode-gameplay]',{when:ed=>ed.mode==='gameplay'}),back=S('Press Done to go back to the level.','[data-tut=bench-done],.bn-acts .st-btn:last-child',{when:ed=>ed.view==='stage'});
 const fold=id=>'[data-tut=set-'+id+']';
 export const TUTORIALS={
@@ -40,7 +40,7 @@ export const TUTORIALS={
   S('Make your own. Press New piece and choose the empty one.','.lv-group:last-child .lv-add',grew(ed=>ed.def.scenes.length)),
   objects,S('Place two or three obstacles. Leave enough room to land between them.','[data-tut=ob-hurdle]',grew(ed=>ed.scene.objects.filter(o=>o.t==='hurdle').length+1)),
   S('Add coins that show the safe way through.','[data-tut=ob-coin]',grew(ed=>count(ed,'coin')+1)),
-  S('Playtest now runs only this piece, so you can tune it. Come back when it feels fair.','[data-tut=play],.pt-stop',{on:'stop'}),
+  S('Playtest now runs only this piece, so you can tune it. Come back when it feels fair.','.pt-stop,[data-tut=play]',{on:'stop'}),
   gameplay,S('Open Running and change the starting speed or how fast it speeds up.',fold('run'),changed(ed=>JSON.stringify(ed.def.settings.run))),
   S('Want drama? Open Boss visits and switch them on.',fold('boss'),{when:ed=>ed.def.settings.boss.on,next:'Maybe later'}),PLAY('Run again. In the list at the top, choose an environment to play the whole thing.')]},
  bullet:{name:'Make a bullet storm',mins:4,steps:[

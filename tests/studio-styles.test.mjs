@@ -5,7 +5,7 @@ import {PREMADE,TOWER_SETS,towerDesign} from '../public/studio/engine/towers.js'
 import {nextUps,upgrade} from '../public/studio/engine/genres/tower.js';
 const names=d=>[...new Set(JSON.stringify(d).match(/(?<=")(?:ui-)?(?:px|ct|nx|pc|cr|ic|fx|bg)-[a-z0-9-]+(?=")/g)||[])];
 const STYLES=kit.STYLES.map(s=>s[0]),ids=new Map(manifest.assets.map(a=>[a.id,a]));
-const each=fn=>{for(const t of kit.TEMPLATE_IDS)for(const [l] of templates.LAYOUTS[t])fn(t,l);};
+const each=fn=>{for(const t of Object.keys(templates.LAYOUTS))for(const [l] of templates.LAYOUTS[t])fn(t,l);};
 test('every premade tower has two paths of four upgrades and its own art in every style',()=>{
  assert.equal(TOWER_SETS.length,16);assert.equal(PREMADE.length,128);assert.equal(new Set(PREMADE.map(t=>t.id)).size,128);assert.equal(new Set(PREMADE.map(t=>t.name)).size,128);
  for(const t of PREMADE)for(const s of STYLES){const P=kit.STYLE_PREFIX[s],d=towerDesign(t,P),p=kit.defaults(kit.ROSTER.tower.tower,d.p);

@@ -1,5 +1,20 @@
 [
   {
+    "id": "arcade-studio-sandbox",
+    "gameId": null,
+    "date": "2026-12-20T00:19:44.931Z",
+    "title": "Arcade Studio: Sandbox, a new 3D game type",
+    "summary": "Build 3D worlds to drive through, fight in, fly over or flatten. Play in first or third person.",
+    "changes": [
+      "Sandbox is a seventh kind of game, next to the others in Create. It is 3D and has more than 340 low poly models to build with.",
+      "Start from 18 ready-made worlds, including an open city, a city smasher, a giant monster, zombies, street racing, islands and a moon base. Or begin with empty land.",
+      "Buildings break apart and collapse, explosions leave craters, and disasters like meteors, tornadoes and earthquakes can hit.",
+      "Drive cars, bikes, tanks, boats, helicopters and planes, with traffic, people and police in your city.",
+      "Paint roads, shape hills, or drag a box to build a whole neighbourhood at once.",
+      "Add missions, shops and events, pick from 23 weapons, and turn your player into a superhero or a giant."
+    ]
+  },
+  {
     "id": "arcade-studio-towers",
     "gameId": null,
     "date": "2026-12-19T22:49:02.572Z",

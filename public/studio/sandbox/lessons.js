@@ -13,6 +13,6 @@ export const SANDBOX={
   S('Now give people something to do. Open Story, then Missions.','[data-tut=view-missions],[data-tut=mode-story]',{when:ed=>ed.view==='missions'}),
   S('Add a mission. Wreck buildings is a good one to start with.','.w3-cards .w3-cats',{on:'new-mission'}),
   S('Press Done to go back to your world.','[data-tut=bench-done]',{when:ed=>ed.view==='stage'}),
-  S('Press Playtest and cause some trouble. Press Back to editing when you’re done.','[data-tut=play],.pt-stop',{on:'stop'}),
+  S('Press Playtest and cause some trouble. Press Back to editing when you’re done.','.pt-stop,[data-tut=play]',{on:'stop'}),
   S('That’s the heart of it. Find a good view, press the camera button for a cover picture, and publish when you’re happy.','[data-tut=snap]',{next:1,last:1})]}
 };
