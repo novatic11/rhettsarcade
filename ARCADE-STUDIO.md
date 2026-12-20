@@ -35,9 +35,10 @@ Everything is in the existing D1 database in tables that start with `studio_`. T
 
 ## Adding to it
 
-- **Art:** add it to `scripts/studio/catalog.mjs`, then run `build-assets.mjs`. Never rename or remove an ID that is already live, because saved games point to it. Run `build-storybook.mjs` after it: that adds the premade towers, their enemies and shots in all five styles, and the whole Paper craft and Crayon sets.
+- **Art:** every picture is drawn from code in `scripts/studio`. Names, sizes and frame counts of the pixel and cartoon library are in `library.json`; the drawings are in `own-things.mjs`, `own-cast.mjs`, `own-machines.mjs`, `own-tiles.mjs` and `backgrounds.mjs`. Run `build-assets.mjs`, then `build-storybook.mjs`, which adds the premade towers, enemies and shots in all six styles, and the whole Paper craft, Crayon and Ink comic sets. Never rename or remove an ID that is already live, because saved games point to it.
 - **Premade towers:** one line each in `public/studio/engine/towers.js`, drawn in `scripts/studio/tower-art.mjs`. Run `build-storybook.mjs` and `bundle-player.mjs` afterwards.
-- **Art styles:** `STYLES` in `kit.js`. Paper craft and Crayon reuse the neon names, and `TWIN` lists the exceptions.
+- **Premade enemies:** one line each in `public/studio/engine/foes.js`. Zombies and monsters are drawn in `scripts/studio/foe-art.mjs`, the older ones in `tower-art-2.mjs`.
+- **Art styles:** `STYLES` in `kit.js`. Paper craft, Crayon and Ink comic (`STORY_STYLES`) reuse the neon names, and `TWIN` lists the exceptions.
 - **Objects, settings, rules:** describe them in `kit.js`, then handle them in the engine. The editor builds its controls from the description.
 - **Templates:** add a module in `engine/genres/`, an entry in `kit.js` and starting layouts in `templates.js`.
 

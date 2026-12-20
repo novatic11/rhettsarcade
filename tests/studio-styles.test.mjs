@@ -1,9 +1,11 @@
-// Premade towers, the one-path rule and the five art styles.
+// Premade towers, premade enemies, the one-path rule and the six art styles.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {make,start,play,kit,valid,templates,manifest} from './studio-harness.mjs';
 import {PREMADE,TOWER_SETS,towerDesign} from '../public/studio/engine/towers.js';
+import {FOES,FOE_SETS,foeFamily,foeDesign} from '../public/studio/engine/foes.js';
+import fs from 'node:fs';
 import {nextUps,upgrade} from '../public/studio/engine/genres/tower.js';
-const names=d=>[...new Set(JSON.stringify(d).match(/(?<=")(?:ui-)?(?:px|ct|nx|pc|cr|ic|fx|bg)-[a-z0-9-]+(?=")/g)||[])];
+const names=d=>[...new Set(JSON.stringify(d).match(/(?<=")(?:ui-)?(?:px|ct|nx|pc|cr|ik|ic|fx|bg)-[a-z0-9-]+(?=")/g)||[])];
 const STYLES=kit.STYLES.map(s=>s[0]),ids=new Map(manifest.assets.map(a=>[a.id,a]));
 const each=fn=>{for(const t of Object.keys(templates.LAYOUTS))for(const [l] of templates.LAYOUTS[t])fn(t,l);};
 test('every premade tower has two paths of four upgrades and its own art in every style',()=>{
@@ -18,6 +20,16 @@ test('buying on one path closes the other one for good',()=>{const d=make('tower
   const left=g.stats.coins;upgrade(g,t,stale);upgrade(g,t,nextUps(t).find(u=>u.path===other));assert.equal(t.ups.length,1);assert.equal(g.stats.coins,left,'a closed path takes no coins');for(let i=0;i<6;i++)upgrade(g,t,nextUps(t).find(u=>u.path===way));assert.equal(t.ups.length,4);assert.ok(nextUps(t).find(u=>u.path===way).done);}
  assert.deepEqual(g.log.problems,[]);});
 test('every starter, theme and style uses art that exists',()=>{for(const s of STYLES)for(const [th] of kit.THEMES)each((t,l)=>{const d=make(t,l,s,th);for(const a of names(d))assert.ok(ids.has(a),[s,th,t,l,a].join(' '));});});
-test('starters in Paper craft and Crayon are clean and use only their own art',()=>each((t,l)=>{for(const s of ['paper','crayon']){const d=make(t,l,s,'nature');assert.equal(d.style,s);assert.deepEqual(valid.cleanGame(structuredClone(d)),d,t+' '+l);assert.deepEqual(valid.checkGame(d).filter(x=>x.level==='error'),[],t+' '+l+' '+s);const odd=names(d).filter(a=>ids.get(a).s!==s&&!/^(ic-|fx-|px-hand$)/.test(a)&&ids.get(a).s!=='any');assert.deepEqual(odd,[],t+' '+l+' '+s);}}));
-test('every starter level runs in Paper craft and Crayon',()=>each((t,l)=>{for(const st of ['paper','crayon']){const d=make(t,l,st);for(const s of d.scenes.filter(x=>x.kind==='level')){const g=start(d,{level:s.id});play(g,5);assert.deepEqual(g.log.problems,[],t+' '+l+' '+s.name);}}}));
-test('the new styles have every kind of art a game needs',()=>{for(const s of ['paper','crayon'])for(const [c,n] of Object.entries({hero:5,enemy:30,boss:6,item:12,power:6,weapon:6,tower:384,shot:30,terrain:6,background:9,building:8,furniture:3,decor:15,trap:3,button:4,panel:4}))assert.ok(manifest.assets.filter(a=>a.s===s&&a.c===c).length>=n,s+' '+c+' '+manifest.assets.filter(a=>a.s===s&&a.c===c).length);});
+test('starters in Paper craft, Crayon and Ink comic are clean and use only their own art',()=>each((t,l)=>{for(const s of kit.STORY_STYLES){const d=make(t,l,s,'nature');assert.equal(d.style,s);assert.deepEqual(valid.cleanGame(structuredClone(d)),d,t+' '+l);assert.deepEqual(valid.checkGame(d).filter(x=>x.level==='error'),[],t+' '+l+' '+s);const odd=names(d).filter(a=>ids.get(a).s!==s&&!/^(ic-|fx-|px-hand$)/.test(a)&&ids.get(a).s!=='any');assert.deepEqual(odd,[],t+' '+l+' '+s);}}));
+test('every starter level runs in Paper craft, Crayon and Ink comic',()=>each((t,l)=>{for(const st of kit.STORY_STYLES){const d=make(t,l,st);for(const s of d.scenes.filter(x=>x.kind==='level')){const g=start(d,{level:s.id});play(g,5);assert.deepEqual(g.log.problems,[],t+' '+l+' '+s.name);}}}));
+test('the new styles have every kind of art a game needs',()=>{for(const s of kit.STORY_STYLES)for(const [c,n] of Object.entries({hero:5,enemy:30,boss:6,item:12,power:6,weapon:6,tower:384,shot:30,terrain:6,background:9,building:8,furniture:3,decor:15,trap:3,button:4,panel:4}))assert.ok(manifest.assets.filter(a=>a.s===s&&a.c===c).length>=n,s+' '+c+' '+manifest.assets.filter(a=>a.s===s&&a.c===c).length);});
+test('every premade enemy is drawn in every style and fits the enemy settings',()=>{
+ assert.equal(FOES.length,95);assert.equal(new Set(FOES.map(f=>f.id)).size,95);assert.equal(new Set(FOES.map(f=>f.name)).size,95);assert.ok(FOES.filter(f=>f.set==='zombies').length>=30);assert.equal(FOE_SETS.length,4);
+ for(const f of FOES){assert.ok(f.about&&f.p.hp>0&&f.p.spd>0);const fam=foeFamily(f.id);assert.equal(!!f.p.split,fam.length>1,f.id);for(const s of STYLES){const P=kit.STYLE_PREFIX[s],a=ids.get(P+'f-'+f.id);assert.ok(a,P+f.id);assert.equal(a.s,s);}
+  const g=make('tower','blank','ink');g.roster=[...g.roster.filter(r=>r.kind==='tower'),...fam.map(q=>{const d=foeDesign(q,'ik-',x=>'n'+x.replace(/-/g,''));return {id:'n'+q.id.replace(/-/g,''),kind:'enemy',name:d.name,a:d.a,p:kit.defaults(kit.ROSTER.tower.enemy,d.p)};})];g.scenes[0].p.waves=[{n:'',bonus:0,groups:[{who:g.roster[1].id,n:2,gap:.5,wait:0,path:''}]}];
+  const c=valid.cleanGame(structuredClone(g));assert.deepEqual(c.roster,g.roster,f.id+' is kept as it is');}});
+test('Zombie night runs from the first wave to the Zombie king without a problem',()=>{for(const s of STYLES){const d=make('tower','zombies',s,'horror');assert.deepEqual(valid.checkGame(d).filter(x=>x.level==='error'),[],s);const g=start(d,{level:d.start});play(g,1.5);g.stats.health=g.stats.maxhealth=1e6;const seen=new Set();for(let w=0;w<10;w++){g.input.pressed.start=true;for(let i=0;i<90&&(i<3||g.runs.length);i++){play(g,.5);g.input.pressed.start=false;for(const e of g.ents)if(e.from?.[0]==='z'&&!e.dead){seen.add(e.n);if(i%4===3)e.dead=true;}}}assert.deepEqual(g.log.problems,[]);for(const n of ['Mecha zombie','Brute zombie','Balloon zombie','Zombie king'])assert.ok(seen.has(n),s+' '+n+' '+[...seen]);}});
+test('the art library only uses pictures drawn by the code in this project',()=>{const root=new URL('../',import.meta.url),lib=JSON.parse(fs.readFileSync(new URL('scripts/studio/library.json',root)));
+ // Saved games point at these names, so each one must stay, at the same size and with at least the same frames.
+ for(const a of lib){const b=ids.get(a.id);assert.ok(b,a.id);assert.equal(b.c,a.c);for(const k of ['w','h'])if(a[k]&&a.k!=='row')assert.equal(b[k],a[k],a.id);for(const k in a.f||{})assert.ok(b.f[k]?.length>=a.f[k],a.id+' '+k);}
+ for(const f of fs.readdirSync(new URL('scripts/studio/',root)).filter(x=>/^(build|own|background|bosses|story|neon|tower|foe)/.test(x)))assert.doesNotMatch(fs.readFileSync(new URL('scripts/studio/'+f,root),'utf8'),/kenney/i,f);});

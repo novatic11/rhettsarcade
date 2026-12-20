@@ -29,7 +29,7 @@ export const TEMPLATES={
  sandbox:{name:'Sandbox',tag:'A 3D world to play in or wreck',key:'x',blurb:'Build 3D worlds with cars, weapons, missions and cities that fall down.'}
 };
 export const TEMPLATE_IDS=Object.keys(TEMPLATES);
-export const STYLES=[['pixel','Pixel art'],['cartoon','Cartoon'],['neon','Neon arcade'],['paper','Paper craft'],['crayon','Crayon']];
+export const STYLES=[['pixel','Pixel art'],['cartoon','Cartoon'],['neon','Neon arcade'],['paper','Paper craft'],['crayon','Crayon'],['ink','Ink comic']];
 export const THEMES=[['nature','Nature'],['fantasy','Fantasy'],['scifi','Sci-fi'],['horror','Spooky'],['industrial','Industrial'],['desert','Desert'],['ice','Ice'],['candy','Candy'],['ocean','Ocean'],['city','City'],['arcade','Arcade'],['farm','Farm'],['military','Battle'],['abstract','Abstract']];
 export const FONTS=[['Press Start 2P','Arcade'],['Pixelify Sans','Pixel'],['VT323','Terminal'],['Fredoka','Friendly'],['Luckiest Guy','Cartoon'],['Bangers','Comic'],['Bungee','Chunky'],['Orbitron','Space'],['Audiowide','Neon'],['Creepster','Spooky'],['Cinzel','Royal'],['Rubik','Clean']];
 export const TAGS=['Easy','Tricky','Hardcore','Short','Long','Story','Boss fights','Relaxing','Funny','Spooky','Cute','Retro','Fast','Strategy','Exploration','Collecting','Idle','One more go','Two endings','Secrets'];
@@ -66,7 +66,7 @@ export const TYPES=Object.fromEntries([
  O('block','Block','World','prbtz',['px-crate','ct-block-yellow','nx-crate'],['obstacle','structure'],[sel('kind','Type','solid',[['solid','Solid'],['break','Breakable'],['bonus','Bonus box'],['bouncy','Bouncy']]),num('n','Coins inside',3,1,99,1,If('kind','bonus')),sel('gift','Also drops','',DROPS,If('kind','bonus')),num('hp','Hits to break',1,1,50,1,If('kind','break'))],{solid:1,tip:'A solid block. Try bonus boxes full of coins.'}),
  O('spring','Spring','World','pr',['px-spring','ct-spring','nx-spring'],['structure'],[num('pow','Bounce height (blocks)',6,1,20,.5)],{tip:'Launches the player. Turn it to launch sideways.'}),
  O('ladder','Ladder','World','p',['px-ladder','ct-ladder','nx-ladder'],['structure','decor'],[],{tip:'Climb with up and down. Stretch it taller.'}),
- O('water','Water','World','p',['ct-water','ct-water','ct-water','pc-water','cr-water'],['liquid'],[],{area:1,tip:'Swim through it.'}),
+ O('water','Water','World','p',['ct-water','ct-water','ct-water','pc-water','cr-water','ik-water'],['liquid'],[],{area:1,tip:'Swim through it.'}),
  O('hazard','Hazard','Danger','prb',['px-spikes','ct-spikes','nx-spikes'],['trap','obstacle','particle','liquid'],[num('dmg','Damage',1,0,100),sel('kind','Type','still',[['still','Stays put'],['move','Moves'],['spin','Spins around a point'],['blink','Turns on and off'],['fall','Falls when you get close']]),...glide.map(p=>({...p,if:['kind',['move']]})),num('rad','Circle size (blocks)',3,1,20,.5,If('kind','spin')),num('turn','Turn speed',120,-720,720,10,If('kind','spin')),num('on','Seconds on',1.5,.2,30,.1,If('kind','blink')),num('gone','Seconds off',1.5,.2,30,.1,If('kind','blink')),sel('ch','Turned off by switch','',[['','No switch'],...CH],A)],{tip:'Hurts the player. It can move, spin or blink.'}),
  O('enemy','Enemy','Danger','prb',['px-mini-bot','ct-slime','nx-cube'],['enemy','boss','hero'],[num('hp','Health',1,1,9999),num('spd','Speed',2,0,15,.5),num('dmg','Damage on touch',1,0,100),sel('move','Movement','walk',[['walk','Patrols the ground'],['still','Stays put'],['fly','Flies back and forth'],['float','Bobs up and down'],['jump','Hops along'],['chase','Chases the player'],['drop','Drops from above'],['charge','Charges when it sees you'],['turret','Turret']]),num('range','Patrol distance (blocks)',4,0,40,.5),tog('stomp','Can be jumped on',true),tog('shoots','Shoots',false),obj('atk','Attack',attackProps(),If('shoots',true)),num('sight','Notices player within (blocks)',10,1,40,1,A),num('pts','Score',100,0,1000000,10),sel('drop','Drops','',DROPS),num('dropN','How many coins',1,1,50,1,If('drop','coin'))],{tip:'Pick how it moves and whether it shoots.'}),
  O('boss','Boss','Danger','pb',['px-boss-slime-king','ct-boss-crusher','nx-overlord'],['boss','enemy','hero'],[txt('title','Boss name','The Big Boss',30),num('hp','Health',30,1,99999),num('dmg','Damage on touch',1,0,100),list('phases','Phases',phaseProps,6,'Phase'),num('sight','Wakes up within (blocks)',12,2,60,1),tog('stomp','Can be jumped on',true),num('pts','Score',2000,0,1000000,50),tog('exit','Beating it finishes the level',false)],{tip:'A big fight with phases. Each phase can attack differently.'}),
@@ -217,16 +217,18 @@ export const allowedIn=(x,template)=>!x.t||x.t.includes(TEMPLATES[template].key)
 
 // ---------- Defaults ----------
 export function defaults(props,given={}){const o={};for(const p of props){const v=given?.[p.k];o[p.k]=v!==undefined?v:p.type==='list'?[]:p.type==='obj'?defaults(p.of):p.def;}return o;}
-export const STYLE_PREFIX={pixel:'px-',cartoon:'ct-',neon:'nx-',paper:'pc-',crayon:'cr-'};
-// Paper craft and Crayon share one naming scheme that follows the neon set. These are the pieces with a different name.
+export const STYLE_PREFIX={pixel:'px-',cartoon:'ct-',neon:'nx-',paper:'pc-',crayon:'cr-',ink:'ik-'};
+/** The styles whose whole set shares one list of names. */
+export const STORY_STYLES=['paper','crayon','ink'];
+// Paper craft, Crayon and Ink comic share one naming scheme that follows the neon set. These are the pieces with a different name.
 const TWIN={cube:'f-goblin',crawler:'f-beetle',drone:'f-plane',tank:'f-tank',jelly:'f-balloonr',invader:'f-saucerbug',seeker:'f-plane',virus:'f-spiderling',skull:'f-mummy',bat:'f-imp',mech:'f-bot',eye:'f-balloonb',ufo:'f-saucerbug',sentry:'f-bot',spider:'f-spiderling','shot-pink':'s-plasma',circuit:'grass',matrix:'sand',hex:'stone',bricks:'stone'};
 const TWIN_UI={'btn-pink':'btn-red','btn-cyan':'btn-blue','btn-lime':'btn-green','panel-tech':'panel-blue','panel-cut':'panel-plum','panel-double':'panel-night','panel-violet':'panel-brown'};
-/** Swaps neon art ids for the same piece in Paper craft or Crayon, anywhere inside a value. */
-export function twin(style,v){const P=STYLE_PREFIX[style];if(style!=='paper'&&style!=='crayon')return v;const go=x=>typeof x==='string'?x.startsWith('nx-')?P+(TWIN[x.slice(3)]||x.slice(3)):x.startsWith('ui-nx-')?'ui-'+P+(TWIN_UI[x.slice(6)]||x.slice(6)):x:Array.isArray(x)?x.map(go):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,q])=>[k,go(q)])):x;return go(v);}
-/** Fills in the two newer styles for a table keyed by pixel, cartoon and neon. */
-export const styled=o=>({paper:twin('paper',o.neon),crayon:twin('crayon',o.neon),...o});
+/** Swaps neon art ids for the same piece in Paper craft, Crayon or Ink comic, anywhere inside a value. */
+export function twin(style,v){const P=STYLE_PREFIX[style];if(!STORY_STYLES.includes(style))return v;const go=x=>typeof x==='string'?x.startsWith('nx-')?P+(TWIN[x.slice(3)]||x.slice(3)):x.startsWith('ui-nx-')?'ui-'+P+(TWIN_UI[x.slice(6)]||x.slice(6)):x:Array.isArray(x)?x.map(go):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,q])=>[k,go(q)])):x;return go(v);}
+/** Fills in the story styles for a table keyed by pixel, cartoon and neon. */
+export const styled=o=>({...Object.fromEntries(STORY_STYLES.map(s=>[s,twin(s,o.neon)])),...o});
 /** Picks from a pixel, cartoon, neon list. */
-export const inStyle=(style,a)=>style==='cartoon'?a[1]:style==='neon'?a[2]:style==='paper'||style==='crayon'?a[STYLES.findIndex(s=>s[0]===style)]??twin(style,a[2]):a[0];
+export const inStyle=(style,a)=>style==='cartoon'?a[1]:style==='neon'?a[2]:STORY_STYLES.includes(style)?a[STYLES.findIndex(s=>s[0]===style)]??twin(style,a[2]):a[0];
 export const defaultArt=(type,style)=>TYPES[type]?.d?inStyle(style,TYPES[type].d):'';
 export const DEFAULT_SHOT=styled({pixel:'px-bullet-white',cartoon:'ct-plasma-blue',neon:'nx-shot-pink'});
 export const propOn=(p,o)=>{if(!p.if)return true;const v=o?.[p.if[0]];return p.if[1].includes('*')?!!v:p.if[1].includes(v);};

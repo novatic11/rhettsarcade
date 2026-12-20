@@ -1,11 +1,7 @@
 Arcade Studio art library
 
-Pixel and cartoon art: Kenney (https://kenney.nl), released under Creative Commons Zero (CC0 1.0).
-https://creativecommons.org/publicdomain/zero/1.0/
-Kenney does not require credit. It is given here with thanks.
+Every picture here was made for Rhett's Arcade: the Pixel art, Cartoon, Neon arcade, Paper craft, Crayon and Ink comic sets, the premade towers and enemies, the backgrounds, the effects and the interface pieces. They are drawn by the code in scripts/studio.
 
-Some pieces are changed: recoloured, combined into new enemies, bosses and backgrounds, or given extra animation frames.
-
-Neon, Paper craft and Crayon art, the premade towers, several backgrounds, all music and all sound effects were made for Rhett's Arcade. The music and sounds are generated in the browser.
+All music and sound effects were made for Rhett's Arcade too. They are generated in the browser.
 
 Interface lettering uses fonts from Google Fonts under their open licences.
