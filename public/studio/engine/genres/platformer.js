@@ -19,7 +19,7 @@ const edgeAhead=(g,e,s)=>{const x=e.x+s*(e.bw/2+3),y=e.y+e.bh/2+6;if(g.tiles.isS
 const canSee=(e,p,d)=>p&&!p.dead&&Math.hypot(p.x-e.x,p.y-e.y)<d*TILE;
 
 function makePlayer(g,o){const h=g.set.hero,a=h.a||o.a,q=g.assets.natural(a),e=g.makeEnt({...o,a});const k=44/Math.max(30,Math.min(60,q.h));e.w=q.w*k*h.size;e.h=q.h*k*h.size;e.bw=Math.min(e.w*.6,24*h.size);e.bh=e.h*.92;e.y=o.y+o.h/2-e.h/2;e.jumps=0;e.safe=0;e.coy=0;e.buf=0;g.player=e;return e;}
-const stats=g=>{const h=g.set.hero;return {spd:(h.spd+g.bonus('spd'))*TILE*(has(g,'speed')?1.5:1),jump:(h.jump+g.bonus('jump'))*(has(g,'jump')?1.6:1),jumps:h.jumps+g.bonus('jumps')+(has(g,'double')?1:0),dash:h.dash||g.bonus('dash')>0,wall:h.wall||g.bonus('wall')>0,dmg:(h.dmg+g.bonus('dmg'))*(has(g,'weapon')?2:1),rate:h.rate*(1+g.bonus('rate')*.2)};};
+const stats=g=>{const h=g.set.hero;return {spd:h.spd*g.boost('spd')*TILE*(has(g,'speed')?1.5:1),jump:h.jump*g.boost('jump')*(has(g,'jump')?1.6:1),jumps:h.jumps+g.bonus('jumps')+(has(g,'double')?1:0),dash:h.dash||g.bonus('dash')>0,wall:h.wall||g.bonus('wall')>0,dmg:h.dmg*g.boost('dmg')*(has(g,'weapon')?2:1),rate:h.rate*g.boost('rate')};};
 
 export default {
  clearText:'Level complete!',

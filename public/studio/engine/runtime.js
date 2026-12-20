@@ -34,6 +34,8 @@ export class Game{
  resetVar(id){if(id.startsWith('v:')){const v=this.def.vars.find(q=>'v:'+q.id===id);if(v)this.write(id,v.init);}else this.write(id,this.freshStats()[id]||0);}
  curName(id){if(!id||id==='coins')return this.set.money?.name||'Coins';return this.def.vars.find(v=>'v:'+v.id===id)?.name||'?';}
  curIcon(id){if(!id||id==='coins')return this.set.money?.icon||'ic-coin';return this.def.vars.find(v=>'v:'+v.id===id)?.icon||'ic-gem';}
+ /** A percent upgrade as a multiplier: 15 bought twice gives 1.3. */
+ boost(eff){return 1+this.bonus(eff)/100;}
  bonus(eff,who){let n=0;for(const s of this.def.shops)for(const i of s.items)if(i.eff===eff&&(!who||i.who===who))n+=(this.owned[s.id+'/'+i.id]||0)*i.by;return n;}
 
  // ---------- Saving ----------

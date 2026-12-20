@@ -1,5 +1,18 @@
 [
   {
+    "id": "arcade-studio-upgrade-percents",
+    "gameId": null,
+    "date": "2026-12-20T06:55:38.240Z",
+    "title": "Arcade Studio: upgrade amounts are real percents",
+    "summary": "In shop upgrades, an amount of 1 now means 1%.",
+    "changes": [
+      "Damage, speed, jump height and attack speed upgrades now use percents, so 1 is 1% and 25 is 25%.",
+      "The box is called Amount % whenever the number is a percent.",
+      "Upgrades that count things, like health, lives and extra jumps, still add whole numbers.",
+      "If a game sells speed, jump, damage or attack speed upgrades, check the amounts. Small numbers are now much gentler than before."
+    ]
+  },
+  {
     "id": "arcade-studio-ink-comic",
     "gameId": null,
     "date": "2026-12-20T04:38:17.837Z",

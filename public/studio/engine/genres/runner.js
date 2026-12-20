@@ -58,7 +58,7 @@ export default {
  clearSub:g=>Math.floor(g.stats.distance)+' metres'
 };
 const points2=(g,n)=>{g.frac=(g.frac||0)+n*g.stats.mult*(has(g,'x2')?2:1)*(1+g.bonus('scorex')/100);if(g.frac>=1){const k=Math.floor(g.frac);g.frac-=k;g.add('score',k);}};
-function jumpRun(g,p,h,dt){const inp=g.input,J=h.jump+g.bonus('jump')+(has(g,'jump')?1.5:0),N=h.jumps+g.bonus('jumps')+(has(g,'double')?1:0);p.coy=p.ground?.09:Math.max(0,(p.coy||0)-dt);p.buf=inp.pressed.jump?.14:Math.max(0,(p.buf||0)-dt);p.slideT=Math.max(0,(p.slideT||0)-dt);
+function jumpRun(g,p,h,dt){const inp=g.input,J=h.jump*g.boost('jump')+(has(g,'jump')?1.5:0),N=h.jumps+g.bonus('jumps')+(has(g,'double')?1:0);p.coy=p.ground?.09:Math.max(0,(p.coy||0)-dt);p.buf=inp.pressed.jump?.14:Math.max(0,(p.buf||0)-dt);p.slideT=Math.max(0,(p.slideT||0)-dt);
  if(h.slide&&inp.pressed.down){if(p.ground){p.slideT=h.slideSecs;g.sound('slide');g.fx.play('dust',p.x,p.y+p.h/2);}else p.vy=Math.max(p.vy,640);}if(h.slide&&inp.held.down&&p.ground&&p.slideT<=.05&&p.slideT>0)p.slideT=.06;
  if(p.buf>0){if(p.coy>0){p.vy=-Math.sqrt(2*grav(g)*J*TILE);p.ground=false;p.coy=0;p.buf=0;p.jumps=1;p.slideT=0;p.squash=-.5;p.hold=true;g.sound('jump');g.fx.play('dust',p.x,p.y+p.h/2);}else if((p.jumps||1)<N){p.vy=-Math.sqrt(2*grav(g)*J*.85*TILE);p.jumps=(p.jumps||1)+1;p.buf=0;g.sound('double');g.fx.play('ring',p.x,p.y+p.h/2,.4);}}
  const full=p.h*.9,small=p.h*.48,want=p.slideT>0?small:full;if(p.bh!==want){const feet=p.y+p.bh/2;p.bh=want;p.y=feet-want/2;}
