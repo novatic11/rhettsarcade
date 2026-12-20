@@ -2,16 +2,16 @@
 // Resources flow continuously along typed wires, like the original Rustbound: each tick every
 // building produces, then each resource is shared out equally along its wires.
 import {
-  RES, GOODS, RECIPES, EXPORT_PRICES, BUILDINGS, RESEARCH, MODULES, COCKPIT, CARGO_MASS, FUEL_MASS, SHIP_SPEED,
-  PRINT_TIME_PER_MODULE, EMERGENCY_COOLDOWN, WORLDS, WORLD_ORDER, OBSERVE_TIME, OBSERVATION_PLAN, OBSERVATORY_UPGRADE,
-  START_CREDITS, OBJECTIVES, travelDistance,
+  RES, GOODS, RECIPES, EXPORT_PRICES, BUILDINGS, RESEARCH, WORLDS, WORLD_ORDER, OBSERVE_TIME, OBSERVATION_PLAN, OBSERVATORY_UPGRADE,
+  START_CREDITS, OBJECTIVES,
 } from './data.js';
 import { terrainOf, tangentFrame, norm, cross, dot, len, sub, add, scale, angleBetween } from './terrain.js';
 import { stationMethods } from './station.js';
+import { rocketMethods } from './rockets.js';
+
+export { PREP_TIME, LAUNCH_TIME, LAND_TIME } from './rockets.js';
 
 export const SAVE_VERSION = 2;
-export const LAUNCH_TIME = 7;
-export const LAND_TIME = 7;
 const OUT_CAP = 20;
 const WIRE_MAX = 16;
 
@@ -22,11 +22,6 @@ export function buildingBasis(dir, yaw) {
   const Z = cross(X, up);
   return { X, Y: up, Z };
 }
-export function worldDistance(a, b) { return travelDistance(a, b); }
-export function legFactor(a, b) {
-  return 1.2 * WORLDS[a].gravity + 0.3 + worldDistance(a, b) / 100 + 0.6 * WORLDS[b].gravity;
-}
-export function cruiseTime(a, b) { return worldDistance(a, b) / SHIP_SPEED; }
 export const sumObj = o => Object.values(o || {}).reduce((s, v) => s + v, 0);
 const sumGoods = o => { let n = 0; for (const g of GOODS) n += o[g] || 0; return n; };
 const isGood = r => GOODS.includes(r);
@@ -42,9 +37,11 @@ export class Sim {
     this.rates = {};
     this.rateWindow = [];
     this.objTimer = 0;
+    this.repeatTimer = 0;
     // Saves from before the full Helios system lack the newer worlds.
     for (const id of WORLD_ORDER) if (!this.s.worlds[id]) this.s.worlds[id] = { discovered: false, colony: false, revealed: {}, recovered: {} };
     this.s.stations ||= {};
+    this.migrateRockets();
     // Saves from when extractors sat on deposits: keep each one mining what it mined.
     for (const b of Object.values(this.s.buildings)) {
       if (!b.deposit) continue;
@@ -58,7 +55,7 @@ export class Sim {
   static newState() {
     const s = {
       v: SAVE_VERSION, t: 0, nextId: 1, credits: START_CREDITS, earned: 0, rp: 0, rpTotal: 0,
-      research: {}, discoveries: {}, worlds: {}, buildings: {}, wires: {}, ships: {}, cargoRoutes: {},
+      research: {}, discoveries: {}, worlds: {}, buildings: {}, wires: {}, ships: {}, signals: 1,
       stats: { produced: {}, sold: {}, launches: 0, colonyLaunches: 0, trips: 0, delivered: {} },
       stations: {}, obj: { index: 0, done: [] }, observe: { step: 0, t: 0 }, seenRes: { energy: true },
       autoConnect: true,
@@ -172,7 +169,6 @@ export class Sim {
   inputNeeds(b) {
     const d = BUILDINGS[b.type];
     if (d.extract || b.type === 'observatory') return { energy: d.power };
-    if (b.type === 'mill') { const o = { energy: d.power, metal: 4, components: 4 }; if (this.has('hammer') || this.has('crystal')) o.electronics = 4; if (this.has('torch') || this.has('magma')) o.alloy = 4; if (this.has('antidrive')) o.antimatter = 1; return o; }
     if (b.type === 'lab') { const o = { components: 0.25, energy: 3 }; if (this.has('research2')) o.electronics = 0.1; return o; }
     const r = this.recipeFor(b);
     return r ? r.in : {};
@@ -210,7 +206,6 @@ export class Sim {
     if (d.holds === 'goods') return GOODS.slice();
     if (d.sells) return d.sells.slice();
     if (b.type === 'lab') return ['components', 'electronics'];
-    if (b.type === 'mill') return ['metal', 'components', 'electronics', 'alloy', 'antimatter'];
     const set = new Set();
     for (const id of d.recipes || []) for (const r of Object.keys(RECIPES[id].in)) if (isGood(r)) set.add(r);
     return [...set];
@@ -294,10 +289,8 @@ export class Sim {
   }
 
   canRemove(b) {
-    if (b.shipId) return 'A rocket is docked here. Launch or scrap it first.';
-    if (b.printFor) return 'A rocket is being printed here.';
+    if (b.shipId) return 'A rocket is standing here. Wait for it to leave.';
     if (b.launch) return 'A space station is launching.';
-    if (b.job) return 'The Mill is printing a rocket. Cancel the print first.';
     for (const s of Object.values(this.s.ships)) if (s.reservedPad === b.id) return 'A rocket is on its way to land here.';
     if (b.type === 'hub') return 'The Outpost Hub is the heart of this colony and cannot be removed.';
     return null;
@@ -324,7 +317,7 @@ export class Sim {
   move(id, dir, yaw) {
     const b = this.s.buildings[id];
     if (!b) return { ok: false };
-    if (b.shipId || b.printFor) return { ok: false, err: 'Cannot move a pad with a rocket on it.' };
+    if (b.shipId || this.reservedFor(b.id)) return { ok: false, err: 'A rocket is using this pad.' };
     if (b.launch) return { ok: false, err: 'A space station is launching.' };
     const v = this.validatePlacement(b.type, b.world, dir, yaw, id);
     if (!v.ok) return v;
@@ -466,7 +459,7 @@ export class Sim {
         const hungry = x => {
           const od = BUILDINGS[x.o.type];
           if (od.holds || od.storeEnergy || !this.wireOptions(b, x.o).some(op => op.res === r)) return false;
-          // A battery backs up every nearby machine that has no battery yet, so the colony runs through the night.
+          // A battery backs up every nearby machine that has no battery yet, so the colony rides out busy spells.
           if (r === 'energy' && d.storeEnergy) return !!this.inputNeeds(x.o).energy && !fromBattery(x.o);
           return this.shortfall(x.o, r) > 0.05;
         };
@@ -491,7 +484,7 @@ export class Sim {
     return made;
   }
   isStore(b, r) { if (!b) return false; const d = BUILDINGS[b.type]; return !!(d.holds || d.storeEnergy || (d.fuelStore && r === 'fuel')); }
-  // Rough daytime output of a building, per second, for wiring decisions.
+  // Rough output of a building, per second, for wiring decisions.
   nominalOut(src, r) {
     const d = BUILDINGS[src.type];
     if (d.holds || d.storeEnergy || (d.fuelStore && r === 'fuel')) return Infinity;
@@ -538,6 +531,7 @@ export class Sim {
     this.transferAll(dt);
     for (const st of Object.values(s.stations)) this.updateStation(st, dt);
     for (const sh of Object.values(s.ships)) this.updateShip(sh, dt);
+    if ((this.repeatTimer += dt) > 0.5) { this.repeatTimer = 0; this.updateRepeats(); }
     this.objTimer += dt;
     if (this.objTimer > 0.5) { this.objTimer = 0; this.checkObjectives(); this.sampleRates(); this.samplePower(); }
   }
@@ -583,25 +577,21 @@ export class Sim {
     if (d.recipes) return this.runRecipe(b, dt);
     if (d.sells) return this.runExporter(b, dt);
     if (b.type === 'observatory') return this.runObservatory(b, dt);
-    if (b.type === 'mill') return this.runMill(b, dt);
+
     if (!d.gen) b.status = 'ok';
   }
 
   runGenerator(b, dt) {
     const d = BUILDINGS[b.type];
     let g = d.gen;
-    if (b.type === 'solar') {
-      const f = terrainOf(b.world).sunFactor(b.dir, this.s.t);
-      b.sun = f;
-      g = d.gen * f * this.solarMult(b.world);
-    }
+    if (b.type === 'solar') g = d.gen * this.solarMult(b.world);
     const cap = Math.max(2, d.gen * 1.5);
     const room = Math.max(0, cap - (b.out.energy || 0));
     const add = Math.min(room, g * dt);
     b.out.energy = (b.out.energy || 0) + add;
     b.genRate = g;
     b.rate = g;
-    b.status = b.type === 'solar' && g < 0.05 ? 'night' : 'ok';
+    b.status = 'ok';
   }
 
   // Power fraction available from the energy buffer.
@@ -863,264 +853,7 @@ export class Sim {
     return { ok: true };
   }
 
-  // ---------- Rockets ----------
-  designModules(design) {
-    const mods = [];
-    for (let i = 0; i < (design.engines || 0); i++) mods.push(design.engine || 'kestrel');
-    for (const k of ['tank', 'bigtank', 'pod', 'bay', 'colony']) for (let i = 0; i < (design[k] || 0); i++) mods.push(k);
-    return mods;
-  }
-  shipStats(modules) {
-    let dry = COCKPIT.mass, fuelCap = 0, cargoCap = 0, thrust = 0, eff = 1, engines = 0;
-    const cost = { ...COCKPIT.cost };
-    for (const m of modules) {
-      const md = MODULES[m];
-      dry += md.mass;
-      if (md.fuel) fuelCap += md.fuel;
-      if (md.cargo) cargoCap += md.cargo;
-      if (md.thrust) { thrust += md.thrust; eff = md.eff; engines++; }
-      for (const [r, n] of Object.entries(md.cost)) cost[r] = (cost[r] || 0) + n;
-    }
-    return { dry, fuelCap, cargoCap, thrust, eff, engines, cost, colony: modules.includes('colony') };
-  }
-  legFuel(st, from, to, cargo) { return Math.ceil(legFactor(from, to) * (st.dry + cargo * CARGO_MASS) * st.eff * 2.5 * (this.gated(from, to) ? 0.2 : 1)); }
-  travelTime(from, to) { return this.gated(from, to) ? 4 : cruiseTime(from, to); }
-  liftoff(st, world, cargo, fuel) {
-    const weight = (st.dry + cargo * CARGO_MASS + fuel * FUEL_MASS) * WORLDS[world].gravity;
-    return { ok: st.thrust >= weight * 1.15, twr: st.thrust / Math.max(0.01, weight), need: weight * 1.15 };
-  }
-  designCheck(design) {
-    const mods = this.designModules(design);
-    const st = this.shipStats(mods);
-    const errs = [];
-    if (st.engines < 1) errs.push('Add an engine.');
-    if (st.fuelCap <= 0) errs.push('Add at least one fuel tank.');
-    for (const m of mods) if (MODULES[m].unlock && !this.has(MODULES[m].unlock)) { errs.push(MODULES[m].name + ' is not researched.'); break; }
-    if (mods.length > 12) errs.push('Too tall: at most 12 modules.');
-    return { mods, st, errs };
-  }
-  freeLaunchpad(world) {
-    return this.buildingsOn(world).find(b => BUILDINGS[b.type].assembles && b.built >= 1 && !b.shipId && !b.printFor && !Object.values(this.s.ships).some(s => s.reservedPad === b.id));
-  }
-  startPrint(millId, design) {
-    const mill = this.s.buildings[millId];
-    if (!mill || mill.type !== 'mill' || mill.built < 1) return { ok: false, err: 'Only a finished Mill can print rockets.' };
-    if (mill.job) return { ok: false, err: 'This Mill is already printing.' };
-    const { mods, st, errs } = this.designCheck(design);
-    if (errs.length) return { ok: false, err: errs[0] };
-    const pad = this.freeLaunchpad(mill.world);
-    if (!pad) return { ok: false, err: 'No free Launchpad on ' + WORLDS[mill.world].name + '. Launch or scrap the rocket on it, or buy another Launchpad.' };
-    mill.job = { mods, name: (design.name || '').trim() || this.shipName(), pad: pad.id, need: st.cost, paid: {}, t: 0, time: (mods.length + 1) * PRINT_TIME_PER_MODULE };
-    pad.printFor = mill.id;
-    this.emit('printStart', { mill, pad });
-    return { ok: true };
-  }
-  cancelPrint(mill) {
-    if (!mill.job) return;
-    for (const [r, n] of Object.entries(mill.job.paid)) mill.stock[r] = (mill.stock[r] || 0) + n;
-    const pad = this.s.buildings[mill.job.pad];
-    if (pad) pad.printFor = null;
-    mill.job = null;
-    this.emit('printCancel', { mill });
-  }
-  printProgress(job) {
-    const need = sumObj(job.need), paid = sumObj(job.paid);
-    return { goods: need ? paid / need : 1, time: job.t / job.time };
-  }
-  runMill(b, dt) {
-    const d = BUILDINGS[b.type];
-    const job = b.job;
-    if (!job) { b.status = 'idle'; b.rate = 0; return; }
-    const pad = this.s.buildings[job.pad];
-    if (!pad) { this.cancelPrint(b); return; }
-    // Pull goods from the Mill's own stock into the print.
-    let missing = [];
-    for (const [r, n] of Object.entries(job.need)) {
-      const left = n - (job.paid[r] || 0);
-      if (left <= 1e-9) continue;
-      const take = Math.min(left, b.stock[r] || 0, 12 * dt);
-      if (take > 0) { b.stock[r] -= take; if (b.stock[r] < 1e-9) delete b.stock[r]; job.paid[r] = (job.paid[r] || 0) + take; }
-      // Drones also fetch parts from storage on the same world.
-      const left2 = n - (job.paid[r] || 0);
-      if (left2 > 1e-9 && take < 12 * dt) {
-        const got = this.take(b.world, r, Math.min(left2, 12 * dt - take));
-        if (got > 0) job.paid[r] = (job.paid[r] || 0) + got;
-      }
-      if (n - (job.paid[r] || 0) > 1e-6 && (b.stock[r] || 0) <= 1e-9) missing.push(r);
-    }
-    const pr = this.printProgress(job);
-    const fe = this.energyFrac(b, d.power, dt);
-    const canAdvance = pr.goods >= pr.time - 1e-6;
-    const k = this.setStatus(b, { energy: fe, input: missing.length && !canAdvance ? Object.fromEntries(missing.map(r => [r, 0])) : {}, output: 1 });
-    if (canAdvance && k > 0) {
-      job.t = Math.min(job.time, job.t + dt * k);
-      b.stock.energy = Math.max(0, (b.stock.energy || 0) - d.power * dt * k);
-      b.useRate = d.power * k;
-    }
-    b.rate = k;
-    if (job.t >= job.time && pr.goods >= 0.999) {
-      const id = this.newId('s');
-      const ship = { id, name: job.name, modules: job.mods, fuel: 0, cargo: {}, state: 'docked', world: b.world, pad: pad.id, phaseT: 0, ops: null, wait: null, emergencyAt: -1e9 };
-      this.s.ships[id] = ship;
-      pad.shipId = id; pad.printFor = null;
-      b.job = null;
-      this.emit('printed', { mill: b, pad, ship });
-    }
-  }
-  shipName() {
-    const names = ['Rusty Kestrel', 'Old Faithful', 'Iron Lark', 'Copper Crow', 'Patchwork', 'Ember Jay', 'Slag Hauler', 'Bolt Bucket', 'Dawn Mule', 'Cinder Wren', 'Grit Finch', 'Long Haul', 'Frost Ferry', 'Helios Mule', 'Tin Heron'];
-    const used = new Set(Object.values(this.s.ships).map(s => s.name));
-    for (const n of names) if (!used.has(n)) return n;
-    return 'Freighter ' + (Object.keys(this.s.ships).length + 1);
-  }
-  scrapShip(id) {
-    const sh = this.s.ships[id];
-    if (!sh || sh.state !== 'docked') return { ok: false, err: 'Only a docked rocket can be scrapped.' };
-    const st = this.shipStats(sh.modules);
-    this.giveAll(sh.world, st.cost, true);
-    this.giveAll(sh.world, sh.cargo, true);
-    if (sh.fuel > 0) this.give(sh.world, 'fuel', sh.fuel, true);
-    const pad = this.s.buildings[sh.pad];
-    if (pad) pad.shipId = null;
-    for (const cr of Object.values(this.s.cargoRoutes)) if (cr.ship === id) delete this.s.cargoRoutes[cr.id];
-    delete this.s.ships[id];
-    this.emit('scrapped', { ship: sh });
-    return { ok: true };
-  }
-  cargoUnits(sh) { return sumObj(sh.cargo); }
-  loadCargo(sh, res, n) {
-    const st = this.shipStats(sh.modules);
-    const room = st.cargoCap - this.cargoUnits(sh);
-    const got = this.take(sh.world, res, Math.min(n, room), sh.pad);
-    if (got > 0) sh.cargo[res] = (sh.cargo[res] || 0) + got;
-    return got;
-  }
-  unloadCargo(sh, res, n) {
-    const have = sh.cargo[res] || 0, want = Math.min(n, have);
-    const left = this.give(sh.world, res, want, false, sh.pad);
-    const moved = want - left;
-    sh.cargo[res] = have - moved;
-    if (sh.cargo[res] <= 1e-9) delete sh.cargo[res];
-    if (moved > 0) { const dl = this.s.stats.delivered; dl[res] = (dl[res] || 0) + moved; }
-    return moved;
-  }
-  refuel(sh, target) {
-    const st = this.shipStats(sh.modules);
-    const want = Math.min(st.fuelCap, target) - sh.fuel;
-    if (want <= 0) return 0;
-    const got = this.take(sh.world, 'fuel', want, sh.pad);
-    sh.fuel = Math.min(st.fuelCap, sh.fuel + got);
-    return got;
-  }
-  emergencyReady(sh) { return this.s.t - (sh.emergencyAt ?? -1e9) >= EMERGENCY_COOLDOWN; }
-  emergencyRefill(sh) {
-    if (sh.state !== 'docked') return { ok: false, err: 'Only a docked rocket can call for an Emergency Refill.' };
-    if (!this.emergencyReady(sh)) return { ok: false, err: 'Emergency Refill ready in ' + Math.ceil(EMERGENCY_COOLDOWN - (this.s.t - sh.emergencyAt)) + ' s.' };
-    const st = this.shipStats(sh.modules);
-    if (sh.fuel >= st.fuelCap - 0.5) return { ok: false, err: 'Tanks are already full.' };
-    sh.fuel = Math.min(st.fuelCap, sh.fuel + 150);
-    sh.emergencyAt = this.s.t;
-    this.emit('emergency', { ship: sh });
-    return { ok: true };
-  }
-  freePadOn(world, exceptShip = null) {
-    return this.buildingsOn(world).find(b => BUILDINGS[b.type].pad && b.built >= 1 && !b.shipId && !b.printFor &&
-      !Object.values(this.s.ships).some(s => s.id !== exceptShip && s.reservedPad === b.id));
-  }
-  missionCheck(sh, mission) {
-    const st = this.shipStats(sh.modules);
-    const from = sh.world, to = mission.dest;
-    if (!to || to === from) return { ok: false, err: 'Choose another world as the destination.' };
-    if (!this.s.worlds[to].discovered) return { ok: false, err: 'That world has not been charted yet.' };
-    const cargo = this.cargoUnits(sh);
-    const need = this.legFuel(st, from, to, cargo);
-    if (mission.kind === 'colony') {
-      if (!st.colony) return { ok: false, err: 'A Colony Module is needed to found an outpost.', need };
-      if (this.s.worlds[to].colony) return { ok: false, err: WORLDS[to].name + ' already has a colony. Fly a supply run instead.', need };
-      if (!mission.site) return { ok: false, err: 'Pick a landing site.', need };
-    } else if (!this.buildingsOn(to).some(b => BUILDINGS[b.type].pad && b.built >= 1)) return { ok: false, err: WORLDS[to].name + ' has no landing pad.', need };
-    if (need > st.fuelCap) return { ok: false, err: 'Out of range: needs ' + need + ' fuel, tanks hold ' + st.fuelCap + '.', need };
-    const lift = this.liftoff(st, from, cargo, Math.max(sh.fuel, need));
-    if (!lift.ok) return { ok: false, err: 'Too heavy to lift off ' + WORLDS[from].name + ': needs ' + lift.need.toFixed(0) + ' thrust, has ' + st.thrust + '.', need };
-    return { ok: true, need };
-  }
-  launch(shipId, mission) {
-    const sh = this.s.ships[shipId];
-    if (!sh || sh.state !== 'docked') return { ok: false, err: 'The rocket is not docked.' };
-    if (sh.route) return { ok: false, err: 'This rocket is flying a cargo route. Clear the route first.' };
-    const chk = this.missionCheck(sh, mission);
-    if (!chk.ok) return chk;
-    // Load the fuel for this leg plus, when the destination has none stored, the way back.
-    const st = this.shipStats(sh.modules);
-    const back = this.legFuel(mission.kind === 'colony' ? { ...st, dry: st.dry - MODULES.colony.mass } : st, mission.dest, sh.world, 0);
-    const extra = this.stock(mission.dest, 'fuel') >= back ? 0 : back;
-    if (sh.fuel < chk.need + extra) this.refuel(sh, Math.min(st.fuelCap, chk.need + extra));
-    if (sh.fuel < chk.need - 1e-6) return { ok: false, err: 'Needs ' + chk.need + ' fuel; only ' + Math.floor(sh.fuel) + ' aboard and none left in storage. Store more fuel or use Emergency Refill.' };
-    this.depart(sh, mission.dest, mission, chk.need);
-    if (mission.kind === 'colony') this.s.stats.colonyLaunches++;
-    return { ok: true };
-  }
-  depart(sh, dest, mission, fuelUse) {
-    const pad = this.s.buildings[sh.pad];
-    sh.fuel = Math.max(0, sh.fuel - fuelUse);
-    sh.from = { world: sh.world, pad: sh.pad, dir: pad ? pad.dir.slice() : null };
-    sh.to = { world: dest, pad: null, dir: null };
-    if (mission.kind === 'colony') sh.to.dir = mission.site.slice();
-    else {
-      const want = mission.pad && this.s.buildings[mission.pad];
-      const fp = want && !want.shipId && !want.printFor ? want : this.freePadOn(dest, sh.id);
-      if (fp) { sh.reservedPad = fp.id; sh.to.pad = fp.id; sh.to.dir = fp.dir.slice(); }
-    }
-    sh.mission = mission;
-    sh.state = 'launch'; sh.phaseT = 0; sh.ops = null; sh.wait = null;
-    if (pad) pad.shipId = null;
-    sh.pad = null;
-    this.s.stats.launches++;
-    this.emit('launch', { ship: sh });
-  }
-  updateShip(sh, dt) {
-    sh.phaseT += dt;
-    if (sh.state === 'launch') {
-      if (sh.phaseT >= LAUNCH_TIME) { sh.state = 'cruise'; sh.phaseT = 0; sh.gated = this.gated(sh.from.world, sh.to.world); sh.cruiseTime = this.travelTime(sh.from.world, sh.to.world); }
-    } else if (sh.state === 'cruise') {
-      if (sh.phaseT >= sh.cruiseTime) this.arriveOrbit(sh);
-    } else if (sh.state === 'orbit') {
-      if (sh.phaseT > 1) {
-        sh.phaseT = 0;
-        const fp = this.freePadOn(sh.to.world, sh.id);
-        if (fp) { sh.reservedPad = fp.id; sh.to.pad = fp.id; sh.to.dir = fp.dir.slice(); sh.state = 'land'; sh.wait = null; this.emit('descend', { ship: sh }); }
-      }
-    } else if (sh.state === 'land') {
-      if (sh.phaseT >= LAND_TIME) this.touchdown(sh);
-    } else if (sh.state === 'docked') this.updateDocked(sh, dt);
-  }
-  arriveOrbit(sh) {
-    sh.world = sh.to.world;
-    if (sh.mission.kind !== 'colony') {
-      const p = sh.to.pad && this.s.buildings[sh.to.pad];
-      if (!p || p.shipId || p.printFor) {
-        const fp = this.freePadOn(sh.to.world, sh.id);
-        if (fp) { sh.reservedPad = fp.id; sh.to.pad = fp.id; sh.to.dir = fp.dir.slice(); }
-        else { sh.state = 'orbit'; sh.phaseT = 0; sh.reservedPad = null; sh.wait = 'Holding in orbit: every pad on ' + WORLDS[sh.to.world].name + ' is busy.'; return; }
-      }
-    }
-    sh.state = 'land'; sh.phaseT = 0;
-    this.emit('descend', { ship: sh });
-  }
-  touchdown(sh) {
-    sh.world = sh.to.world;
-    sh.state = 'docked'; sh.phaseT = 0;
-    if (sh.mission.kind === 'colony') this.foundColony(sh, sh.world, sh.to.dir);
-    else {
-      const pad = this.s.buildings[sh.to.pad];
-      if (pad) { pad.shipId = sh.id; sh.pad = pad.id; }
-      sh.reservedPad = null;
-    }
-    this.emit('landed', { ship: sh });
-    if (sh.route && this.s.cargoRoutes[sh.route]) { sh.ops = { phase: 'unload', t: 0 }; this.onRouteLanded(sh); }
-    else if (sh.mission.kind === 'deliver') { sh.route = null; sh.ops = { phase: 'unload', t: 0 }; }
-    else { sh.route = null; sh.ops = null; sh.mission = { kind: 'idle' }; }
-  }
+  // ---------- Founding colonies ----------
   hubSpotFor(world, padDir) {
     const t = terrainOf(world);
     const { east, north } = tangentFrame(padDir);
@@ -1162,99 +895,12 @@ export class Sim {
     const hubId = this.newId('b');
     this.s.buildings[hubId] = { id: hubId, type: 'hub', world, dir: hubDir.slice(), yaw, built: 1, stock: {}, out: {}, paused: false };
     sh.pad = padId;
-    const ci = sh.modules.indexOf('colony');
-    if (ci >= 0) sh.modules = sh.modules.filter((_, i) => i !== ci);
+    sh.modules = sh.modules.filter(m => m !== 'colony');
     for (const [r, n] of Object.entries(sh.cargo)) this.give(world, r, n, true, hubId);
     sh.cargo = {};
     sh.reservedPad = null;
     this.emit('colony', { world, ship: sh, padId, hubId });
   }
-  updateDocked(sh, dt) {
-    if (!sh.ops) return;
-    const ops = sh.ops;
-    ops.t = (ops.t || 0) + dt;
-    if (ops.phase === 'unload') {
-      if (ops.t < 0.2) return;
-      ops.t = 0;
-      const keys = Object.keys(sh.cargo);
-      if (!keys.length) {
-        if (!sh.route) { sh.ops = null; sh.wait = null; sh.mission = { kind: 'idle' }; this.emit('unloaded', { ship: sh }); return; }
-        ops.phase = 'load'; sh.wait = null; return;
-      }
-      const moved = this.unloadCargo(sh, keys[0], 5);
-      if (moved > 0) { sh.wait = null; this.emit('cargoMove', { ship: sh, res: keys[0], out: true }); }
-      else sh.wait = 'Waiting for storage space on ' + WORLDS[sh.world].name + '. Build a Warehouse near the pad.';
-      return;
-    }
-    const cr = sh.route && this.s.cargoRoutes[sh.route];
-    if (!cr) { sh.ops = null; return; }
-    const stop = cr.stops[cr.leg], next = cr.stops[1 - cr.leg];
-    const st = this.shipStats(sh.modules);
-    if (ops.phase === 'load') {
-      if (ops.t < 0.2) return;
-      ops.t = 0;
-      for (const [res, amt] of Object.entries(stop.load || {})) {
-        const want = Math.min(amt - (sh.cargo[res] || 0), st.cargoCap - this.cargoUnits(sh));
-        if (want >= 1) {
-          const got = this.loadCargo(sh, res, Math.min(5, want));
-          if (got > 0) { this.emit('cargoMove', { ship: sh, res, out: false }); return; }
-        }
-      }
-      ops.phase = 'fuel'; ops.t = 0;
-      return;
-    }
-    if (ops.phase === 'fuel') {
-      const cargo = this.cargoUnits(sh);
-      const need = this.legFuel(st, sh.world, next.world, cargo);
-      const back = this.legFuel(st, next.world, sh.world, 0);
-      const target = Math.min(st.fuelCap, need + (this.stock(next.world, 'fuel') >= back ? 0 : back));
-      if (sh.fuel < target) this.refuel(sh, target);
-      if (need > st.fuelCap) { sh.wait = 'Out of range: this leg needs ' + need + ' fuel; tanks hold ' + st.fuelCap + '.'; return; }
-      if (!this.liftoff(st, sh.world, cargo, sh.fuel).ok) { sh.wait = 'Too heavy to lift off. Load less or fit a stronger engine.'; return; }
-      if (sh.fuel + 1e-6 < need) { sh.wait = 'Waiting for fuel: ' + Math.floor(sh.fuel) + ' / ' + need + '. Store fuel here or use Emergency Refill.'; return; }
-      if (!cr.active) { sh.wait = 'Route paused.'; return; }
-      if (ops.t < 1.5) return;
-      sh.wait = null;
-      cr.leg = 1 - cr.leg;
-      this.depart(sh, next.world, { kind: 'route', pad: next.pad }, need);
-    }
-  }
-  createCargoRoute(shipId, stops) {
-    if (!this.has('autoroute')) return { ok: false, err: 'Research Automated Cargo Routing first.' };
-    const sh = this.s.ships[shipId];
-    if (!sh || sh.state !== 'docked') return { ok: false, err: 'The rocket must be docked.' };
-    if (stops.length !== 2 || stops[0].world === stops[1].world) return { ok: false, err: 'Pick two different colonies.' };
-    for (const s of stops) if (!this.s.worlds[s.world].colony) return { ok: false, err: WORLDS[s.world].name + ' has no colony.' };
-    if (stops[0].world !== sh.world) return { ok: false, err: 'The first stop must be where the rocket is docked.' };
-    const st = this.shipStats(sh.modules);
-    if (st.cargoCap <= 0) return { ok: false, err: 'This rocket has no cargo pods.' };
-    const f1 = this.legFuel(st, stops[0].world, stops[1].world, st.cargoCap);
-    const f2 = this.legFuel(st, stops[1].world, stops[0].world, st.cargoCap);
-    if (Math.max(f1, f2) > st.fuelCap) return { ok: false, err: 'Out of range fully loaded: needs ' + Math.max(f1, f2) + ' fuel; tanks hold ' + st.fuelCap + '.' };
-    if (sh.route) delete this.s.cargoRoutes[sh.route];
-    const id = this.newId('c');
-    const padB = (this.buildingsOn(stops[1].world).find(b => BUILDINGS[b.type].pad && b.built >= 1) || {}).id || null;
-    this.s.cargoRoutes[id] = {
-      id, ship: shipId, active: true, leg: 0, trips: 0,
-      stops: [{ world: stops[0].world, pad: sh.pad, load: stops[0].load || {} }, { world: stops[1].world, pad: padB, load: stops[1].load || {} }],
-    };
-    sh.route = id; sh.mission = { kind: 'route' }; sh.ops = { phase: 'unload', t: 0 };
-    this.emit('cargoRoute', { id });
-    return { ok: true, id };
-  }
-  removeCargoRoute(id) {
-    const cr = this.s.cargoRoutes[id];
-    if (!cr) return;
-    const sh = this.s.ships[cr.ship];
-    if (sh) { sh.route = null; if (sh.state === 'docked') { sh.ops = null; sh.wait = null; sh.mission = { kind: 'idle' }; } }
-    delete this.s.cargoRoutes[id];
-  }
-  onRouteLanded(sh) {
-    const cr = this.s.cargoRoutes[sh.route];
-    if (!cr) return;
-    if (cr.leg === 0) { cr.trips++; this.s.stats.trips++; this.emit('trip', { cr }); }
-  }
-
   // ---------- Objectives ----------
   objectiveProgress(o) {
     const s = this.s;
@@ -1266,13 +912,13 @@ export class Sim {
       case 'anyResearch': return [Object.keys(s.research).length, o.n];
       case 'discover': return [WORLD_ORDER.filter(w => w !== 'cinder' && s.worlds[w].discovered).length, o.n];
       case 'stock': { let n = 0; for (const w of WORLD_ORDER) if (s.worlds[w].colony) n += this.stock(w, o.res); return [Math.floor(n), o.n]; }
-      case 'launch': return [s.stats.colonyLaunches, o.n];
+      case 'launch': return [s.stats.launches, o.n];
       case 'colonies': return [WORLD_ORDER.filter(w => s.worlds[w].colony).length, o.n];
       case 'trips': return [s.stats.trips, o.n];
       case 'colonyAt': return [s.worlds[o.world].colony ? 1 : 0, 1];
       case 'stations': return [Object.keys(s.stations).length, o.n];
       case 'gates': return [Object.values(s.stations).filter(q => q.gate).length, o.n];
-      case 'routes': return [Object.values(s.cargoRoutes).filter(c => c.active).length, o.n];
+      case 'routes': return [this.repeats().length, o.n];
     }
     return [0, 1];
   }
@@ -1313,8 +959,7 @@ export class Sim {
             out.wires.push(w.id);
             const src = this.s.buildings[w.from];
             out.suppliers.push(src.id);
-            if (src.type === 'solar' && src.status === 'night') parts.push('Its Solar Panel is in darkness.' + (ew.some(x => BUILDINGS[this.s.buildings[x.from]?.type]?.storeEnergy) ? '' : ' Wire a charged Battery Bank into it to keep it running at night.'));
-            else if (src.type === 'battery' && (src.stock.energy || 0) < 1) parts.push('Its Battery Bank is empty.');
+            if (src.type === 'battery' && (src.stock.energy || 0) < 1) parts.push('Its Battery Bank is empty.');
             else if (src.type === 'solar') parts.push('That panel is shared with ' + this.wiresOf(src).outs.length + ' machines; add more panels.');
           }
           out.text = parts.join(' ');
@@ -1371,23 +1016,20 @@ export class Sim {
         break;
       }
       case 'locked': out.title = 'Needs research'; out.tone = 'bad'; out.text = this.extractRes(b) === 'crystal' ? 'Drilling Crystal needs Crystal Lattice Theory.' : 'This recipe needs research first.'; break;
-      case 'night': out.title = 'Night'; out.tone = 'warn'; out.text = 'No sunlight here right now. Battery Banks carry the colony until sunrise.'; break;
       case 'idle':
         out.title = 'Idle'; out.tone = 'info';
         if (b.type === 'observatory') { const blk = this.observationBlocked(); out.text = blk ? 'Everything in range is charted. Long-Range Optics would let it reach ' + WORLDS[blk.world].name + '.' : 'Everything in range is charted.'; }
-        else if (b.type === 'mill') out.text = 'Ready. Press Design a rocket to print one.';
         else out.text = 'Waiting.';
         break;
       default: {
         out.title = b.status === 'low' ? 'Running slowly' : 'Working';
         out.tone = b.status === 'low' ? 'warn' : 'ok';
         if (d.extract) out.text = 'Extracting ' + fmt(b.rate || 0) + ' ' + RES[this.extractRes(b)].name.toLowerCase() + '/s.';
-        else if (b.type === 'solar') out.text = 'Making ' + fmt(b.genRate || 0) + ' energy/s (' + Math.round((b.sun || 0) * 100) + '% sunlight).';
+        else if (b.type === 'solar') out.text = 'Making ' + fmt(b.genRate || 0) + ' energy/s (' + Math.round(this.solarMult(b.world) * 100) + '% sunlight).';
         else if (b.type === 'battery') out.text = 'Holding ' + Math.floor(b.stock.energy || 0) + ' of ' + this.batteryCap() + ' energy.';
         else if (d.sells) out.text = 'Selling ' + fmt(b.rate || 0) + ' goods/s.';
         else if (d.holds) out.text = 'Storing goods for the colony.';
         else if (b.type === 'observatory') out.text = 'Observing the sky.';
-        else if (b.type === 'mill') out.text = 'Printing ' + (b.job ? b.job.name : 'a rocket') + '.';
         else out.text = 'Running normally.';
       }
     }
@@ -1410,4 +1052,4 @@ export function fmt(n) {
   return n.toFixed(2).replace(/0$/, '').replace(/\.0$/, '');
 }
 
-Object.assign(Sim.prototype, stationMethods);
+Object.assign(Sim.prototype, stationMethods, rocketMethods);

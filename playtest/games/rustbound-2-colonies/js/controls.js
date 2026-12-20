@@ -1,6 +1,6 @@
 // Mouse and keyboard: camera drags, picking, and the build / wire / move / remove / landing-site tools.
 import * as THREE from '../vendor/three.min.js';
-import { BUILDINGS, RES, WORLDS, CATEGORIES } from './data.js';
+import { BUILDINGS, RES, WORLDS, CATEGORIES, SIGNALS } from './data.js';
 import { terrainOf, len, sub } from './terrain.js';
 import { fmt } from './sim.js';
 import { STATUS_TONE } from './view.js';
@@ -85,15 +85,14 @@ export class Controls {
     this.yaw = b.yaw;
     this.g.view.setGhost(b.type, b.world);
   }
-  startSitePick(shipId, world) {
-    const g = this.g;
-    this.site = { shipId, world };
+  // order: a launch from the signal screen, waiting only for where to land.
+  startSitePick(order) {
+    const g = this.g, world = order.dest;
+    this.site = { order, world };
     this.setMode('site');
     g.rig.goPlanet(world, undefined, WORLDS[world].radius * 1.5);
     const t = terrainOf(world);
-    const now = this.sim.s.t + 60;
-    const site = t.features.filter(f => f.type === 'site' && this.sim.validateColonySite(world, f.dir).ok)
-      .sort((a, b) => t.sunFactor(b.dir, now) - t.sunFactor(a.dir, now))[0];
+    const site = t.features.find(f => f.type === 'site' && this.sim.validateColonySite(world, f.dir).ok);
     if (site) g.rig.lookAtDir(site.dir, WORLDS[world].radius * 1.4);
     g.view.setGhost('pad', world);
     this.updateHint();
@@ -141,24 +140,16 @@ export class Controls {
   onWheel(e) {
     const g = this.g;
     const d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+    // On the map, zooming in closes on the world under the pointer.
+    if (g.rig.mode === 'system' && d < 0) {
+      const pk = g.view.pick(this.ndc(e.clientX, e.clientY));
+      if (pk && pk.kind === 'world') g.rig.mapWorld = pk.world;
+    }
     const r = g.rig.zoom(d);
     if (r === 'system') { this.setMode('select'); g.goSystem(); }
     else if (r === 'enter') {
-      const pk = g.view.pick(this.ndc(e.clientX, e.clientY));
-      const target = pk && pk.kind === 'world' ? pk.world : this.nearestWorldToCenter();
-      if (target) g.goWorld(target);
+      g.goWorld(g.rig.mapWorld);
     }
-  }
-  nearestWorldToCenter() {
-    const g = this.g, cam = g.camera;
-    let best = null, bd = 1e9;
-    for (const id of Object.keys(WORLDS)) {
-      if (!this.sim.s.worlds[id].discovered) continue;
-      const p = g.planets[id].group.position.clone().project(cam);
-      const d = Math.hypot(p.x, p.y);
-      if (p.z < 1 && d < bd) { bd = d; best = id; }
-    }
-    return best;
   }
   onDbl(e) {
     const g = this.g;
@@ -167,7 +158,7 @@ export class Controls {
     if (!pk) return;
     if (pk.kind === 'building') { const b = this.sim.s.buildings[pk.id]; g.rig.goPlanet(b.world, b.dir, 4.5); }
     else if (pk.kind === 'world') g.goWorld(pk.world);
-    else if (pk.kind === 'ship') g.followShip(pk.id);
+    else if (pk.kind === 'ship') g.spectate(pk.id);
     else if (pk.kind === 'station') { if (!g.stationOpen) g.viewStation(pk.world); }
     else if (pk.ground && g.rig.mode === 'planet') g.rig.goPlanet(g.rig.world, pk.ground.dir, Math.max(3, g.rig.alt * 0.6));
   }
@@ -225,14 +216,10 @@ export class Controls {
         const dir = this.snapSite(world, pk.ground.dir);
         const v = sim.validateColonySite(world, dir);
         if (!v.ok) return ui.err(v.err);
-        const sh = sim.s.ships[this.site.shipId];
-        const r = sim.launch(this.site.shipId, { kind: 'colony', dest: world, site: dir });
+        const r = sim.launch(this.site.order.pad, { ...this.site.order, site: dir });
         if (!r.ok) return ui.err(r.err);
         this.setMode('select');
-        ui.toast(`${esc(sh.name)} is on its way. It will land here.`, 'good');
-        const pad = sim.s.buildings[sh.from.pad];
-        if (pad) g.rig.goPlanet(pad.world, pad.dir, 7);
-        ui.select({ kind: 'ship', id: sh.id });
+        ui.afterLaunch(r.ship);
         return;
       }
     }
@@ -439,7 +426,7 @@ export class Controls {
       html = `<b>${RES[w.res].name} wire</b>${fmt(w.flow || 0)} /s · ${BUILDINGS[sim.s.buildings[w.from].type].name} → ${BUILDINGS[sim.s.buildings[w.to].type].name}<br>Right-click to remove.`;
     } else if (pk.kind === 'ship') {
       const sh = sim.s.ships[pk.id];
-      html = `<b>${esc(sh.name)}</b>${sh.state === 'docked' ? 'Docked on ' + WORLDS[sh.world].name : 'In flight'}`;
+      html = `<b>${esc(sh.name)}</b>${SIGNALS[sh.to.world].name}<br>${esc(ui.flightText(sh)[0])}`;
     } else if (pk.kind === 'world') {
       const w = WORLDS[pk.world];
       html = `<b>${w.name}</b>${w.kind}<br>${w.blurb}`;
@@ -467,7 +454,7 @@ export class Controls {
       if (this.cancel()) return;
       if (ui.sel) return ui.select(null);
       if (g.stationOpen) return ui.leaveStation();
-      if (g.rig.mode === 'follow') return g.goSystem();
+      if (g.rig.mode === 'follow') return ui.leaveSpectate();
       return ui.openMenu();
     }
     if (ui.modal) return;
@@ -476,6 +463,7 @@ export class Controls {
     if (key === 'q' || key === 'e') { if (this.mode === 'build' || this.mode === 'move') this.yaw += (key === 'q' ? 1 : -1) * Math.PI / 4; return; }
     if (key === 'm') return g.toggleMap();
     if (g.stationOpen) { if (key === 'o') ui.stationAct('overdrive'); return; }
+    if (key === 'v') return ui.openRockets();
     if (key === 'w') return this.toggleTool('wire');
     if (key === 'g') return this.toggleTool('move');
     if (key === 'x') return this.toggleTool('remove');
@@ -483,7 +471,7 @@ export class Controls {
     if (key === 'h' || key === '?') return ui.openMenu() || ui.openHelp(false);
     if (key === 'f') {
       const sel = ui.sel;
-      if (sel && sel.kind === 'ship') g.followShip(sel.id);
+      if (sel && sel.kind === 'ship') g.spectate(sel.id);
       else if (sel && sel.kind === 'building') { const b = g.sim.s.buildings[sel.id]; g.rig.goPlanet(b.world, b.dir, 4.5); }
       return;
     }

@@ -31,3 +31,10 @@ test('catalog and direct game files both require a valid playtest session',async
  assert.equal((await servePlaytestAsset(get('game/missing.js',session),env,assets)).status,404);
  assert.match((await handlePlaytest(post('lock',{}),env,catalog)).headers.get('set-cookie'),/Max-Age=0/);
 });
+test('a game taken out of Playtest is hidden there but keeps its files for the library',async()=>{
+ const list=[...catalog,{id:'gone',title:'Gone',url:'/api/playtest/game/gone/index.html',inPlaytest:false}];
+ const unlocked=await handlePlaytest(post('unlock',{password:env.PLAYTEST_PASSWORD}),env,list),session=unlocked.headers.get('set-cookie').split(';')[0];
+ assert.deepEqual((await unlocked.json()).games,catalog);
+ assert.deepEqual((await (await handlePlaytest(get('catalog',session),env,list)).json()).games,catalog);
+ assert.equal((await servePlaytestAsset(get('game/gone/index.html',session),env,{'gone/index.html':btoa('ok')},list)).status,200);
+});

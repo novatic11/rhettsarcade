@@ -406,28 +406,6 @@ BUILD.observatory = b => {
   b.lampMast(-0.46, 0.42, 0.7);
 };
 
-BUILD.mill = b => {
-  b.foundation(0.72, 8);
-  b.box(1.4, 0.06, 1.0, MAT.iron, 0, 0.13, 0);
-  b.box(1.4, 0.7, 0.06, MAT.rust, 0, 0.5, -0.47);
-  b.box(0.06, 0.7, 0.94, MAT.rust, -0.68, 0.5, 0);
-  for (const x of [-0.66, 0.66]) for (const z of [-0.45, 0.45]) b.box(0.06, 1.0, 0.06, MAT.mustard, x, 0.65, z);
-  b.box(1.42, 0.06, 0.06, MAT.mustard, 0, 1.15, 0.45);
-  b.box(1.42, 0.06, 0.06, MAT.mustard, 0, 1.15, -0.45);
-  const crane = b.group('crane', 0, 1.15, 0);
-  b.box(0.08, 0.08, 0.96, MAT.navy, 0, 0, 0, { parent: crane });
-  const hook = b.group('hook', 0, -0.05, 0, crane);
-  b.cyl(0.006, 0.006, 0.4, MAT.steel, 0, -0.2, 0, { parent: hook });
-  b.box(0.1, 0.06, 0.1, MAT.dark, 0, -0.42, 0, { parent: hook });
-  // printer bed + part on it
-  b.box(0.6, 0.08, 0.5, MAT.dark, 0.2, 0.2, 0.05);
-  b.box(0.5, 0.02, 0.4, MAT.grate, 0.2, 0.25, 0.05);
-  const part = b.group('part', 0.2, 0.26, 0.05);
-  b.cyl(0.14, 0.14, 0.3, MAT.bands, 0, 0.15, 0, { parent: part });
-  b.box(0.28, 0.18, 0.04, MAT.screen, -0.4, 0.3, -0.42);
-  b.lampMast(0.6, 0.38, 0.5);
-};
-
 BUILD.launchpad = b => {
   b.cyl(1.32, 1.4, 0.55, MAT.concrete, 0, -0.1, 0, { seg: 8 });
   b.cyl(1.25, 1.25, 0.02, MAT.pad, 0, 0.185, 0, { seg: 8, shadow: false });
@@ -641,8 +619,8 @@ export function animateBuilding(type, inst, st) {
         const s = st.sunLocal;
         const targetYaw = Math.atan2(-s.z, s.x);
         const elev = Math.atan2(s.y, Math.hypot(s.x, s.z));
-        const tilt = st.night ? 0 : Math.max(0, Math.min(1.3, Math.PI / 2 - elev));
-        p.yaw.rotation.y += angleLerp(p.yaw.rotation.y, st.night ? p.yaw.rotation.y : targetYaw, Math.min(1, dt * 0.8));
+        const tilt = Math.max(0, Math.min(1.3, Math.PI / 2 - elev));
+        p.yaw.rotation.y += angleLerp(p.yaw.rotation.y, targetYaw, Math.min(1, dt * 0.8));
         p.tilt.rotation.z += (tilt * -1 - p.tilt.rotation.z) * Math.min(1, dt * 0.8);
       }
       break;
@@ -703,13 +681,6 @@ export function animateBuilding(type, inst, st) {
       if (p.dome) p.dome.rotation.y += dt * 0.25 * w;
       if (p.scope) p.scope.rotation.z = Math.sin(t * 0.3) * 0.15 * w;
       break;
-    case 'mill': {
-      const printing = st.printing;
-      if (p.crane) p.crane.position.x = printing ? Math.sin(t * 0.9) * 0.45 : p.crane.position.x * 0.98;
-      if (p.hook) p.hook.position.y = printing ? -0.05 - Math.abs(Math.sin(t * 1.7)) * 0.2 : -0.05;
-      if (p.part) { p.part.visible = !!printing; p.part.scale.y = printing ? Math.max(0.05, (st.progress || 0)) : 0.01; }
-      break;
-    }
     case 'launchpad': {
       const tgt = st.armOpen ? -1.2 : 0;
       if (p.arm) p.arm.rotation.y += (tgt - p.arm.rotation.y) * Math.min(1, dt * 2);

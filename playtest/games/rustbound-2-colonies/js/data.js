@@ -1,19 +1,19 @@
 // Static game data for Rustbound 2: a 3D reimagining of Rustbound's colony game.
 // Credits buy buildings from the colony shop, typed wires carry resources between ports,
-// exporters sell goods, the Observatory charts the Helios system and the Mill prints rockets.
+// exporters sell goods, the Observatory charts the Helios system and paid launches send rockets to the signals it finds.
 
 export const RES = {
   energy:      { name: 'Energy',      color: '#f7c967', carrier: 'cable', desc: 'Electricity. Solar panels make it; almost every machine needs it.' },
   ore:         { name: 'Ore',         color: '#84b5ac', carrier: 'belt',  desc: 'Raw rock from Drills. Refine it into Metal.' },
-  gas:         { name: 'Gas',         color: '#df6556', carrier: 'pipe',  desc: 'Volatile gas from Gas Wells. A Refueler Station turns it into rocket fuel.' },
-  fuel:        { name: 'Fuel',        color: '#eaa878', carrier: 'pipe',  desc: 'Rocket fuel. Rockets burn it; Thermal Generators too.' },
+  gas:         { name: 'Gas',         color: '#df6556', carrier: 'pipe',  desc: 'Volatile gas from Gas Wells. A Refueler Station turns it into fuel.' },
+  fuel:        { name: 'Fuel',        color: '#eaa878', carrier: 'pipe',  desc: 'Thermal Generators burn it for power, and space stations need it to reach orbit.' },
   metal:       { name: 'Metal',       color: '#c9cfca', carrier: 'belt',  desc: 'Refined plate metal. Sell it, or build with it.' },
-  components:  { name: 'Components',  color: '#e7a94c', carrier: 'belt',  desc: 'Machined parts for rockets and research.' },
+  components:  { name: 'Components',  color: '#e7a94c', carrier: 'belt',  desc: 'Machined parts for research, space stations and export.' },
   crystal:     { name: 'Crystal',     color: '#b892f2', carrier: 'belt',  desc: 'Silicate crystal. With Metal it becomes Electronics.' },
-  electronics: { name: 'Electronics', color: '#62d69e', carrier: 'belt',  desc: 'Circuit boards for advanced engines, research and export.' },
+  electronics: { name: 'Electronics', color: '#62d69e', carrier: 'belt',  desc: 'Circuit boards for research and export.' },
   magmite:     { name: 'Magmite',     color: '#ff7b2e', carrier: 'belt',  desc: 'Glowing volcanic mineral from Ember. Refine with Metal into Alloy.' },
-  antimatter:  { name: 'Antimatter',  color: '#ff5fc8', carrier: 'belt',  desc: 'Made in orbit by Antimatter Farms and shipped in magnetic canisters. Builds Annihilation Engines and Wormhole Gates, and sells for a fortune.' },
-  alloy:       { name: 'Alloy',       color: '#86c4ee', carrier: 'belt',  desc: 'Heat-proof magmite alloy for Torch engines and Fusion Reactors.' },
+  antimatter:  { name: 'Antimatter',  color: '#ff5fc8', carrier: 'belt',  desc: 'Made in orbit by Antimatter Farms and shipped in magnetic canisters. Builds Wormhole Gates, and sells for a fortune.' },
+  alloy:       { name: 'Alloy',       color: '#86c4ee', carrier: 'belt',  desc: 'Heat-proof magmite alloy for Fusion Reactors and export.' },
 };
 export const GOODS = ['ore', 'metal', 'components', 'crystal', 'electronics', 'magmite', 'alloy', 'antimatter'];
 export const FLUIDS = ['gas', 'fuel'];
@@ -41,7 +41,7 @@ export const CATEGORIES = [
   { id: 'storage', name: 'Storage', key: '4' },
   { id: 'trade', name: 'Trade', key: '5' },
   { id: 'science', name: 'Science', key: '6' },
-  { id: 'ships', name: 'Shipbuilding', key: '7' },
+  { id: 'ships', name: 'Rockets', key: '7' },
 ];
 
 // Ports: { res, dir, x, z }. res is a resource id, 'goods' (any solid good the building accepts),
@@ -52,17 +52,17 @@ export const BUILDINGS = {
   solar: {
     name: 'Solar Panel', cat: 'power', cost: 75, buildTime: 2.5, radius: 0.5, gen: 6,
     ports: [P('energy', 'out', 0.55, 0)],
-    desc: '6 energy/s in full sunlight, nothing at night. Panels on the sunny side work best.',
+    desc: '6 energy/s in full sunlight, all the time and anywhere on a world. Worlds far from Helios give less.',
   },
   battery: {
     name: 'Battery Bank', cat: 'power', cost: 90, buildTime: 3, radius: 0.45, storeEnergy: 300,
     ports: [P('energy', 'in', -0.52, 0), P('energy', 'out', 0.52, 0)],
-    desc: 'Stores 300 energy from connected panels and feeds it out when sunlight fades.',
+    desc: 'Stores 300 energy from connected panels and feeds it out when machines need more than the panels make.',
   },
   thermal: {
     name: 'Thermal Generator', cat: 'power', cost: 300, buildTime: 5, radius: 0.6, unlock: 'thermal', recipes: ['burnfuel'],
     ports: [P('fuel', 'in', -0.68, 0), P('energy', 'out', 0.68, 0)],
-    desc: 'Burns 0.5 fuel/s for a steady 14 energy/s, day or night.',
+    desc: 'Burns 0.5 fuel/s for a steady 14 energy/s, however weak the sunlight.',
   },
   geo: {
     name: 'Geothermal Plant', cat: 'power', cost: 600, buildTime: 7, radius: 0.7, gen: 20, needsVent: true, unlock: 'geo',
@@ -102,17 +102,17 @@ export const BUILDINGS = {
   refueler: {
     name: 'Refueler Station', cat: 'processing', cost: 150, buildTime: 4, radius: 0.6, recipes: ['fuel'],
     ports: [P('energy', 'in', -0.66, 0.3), P('gas', 'in', -0.66, -0.3), P('fuel', 'out', 0.66, 0)],
-    desc: 'Gas + energy → 2.5× fuel: 5 fuel/s from 2 gas/s. Wire it to a launchpad.',
+    desc: 'Gas + energy → 2.5× fuel: 5 fuel/s from 2 gas/s. Wire it to a Gas Reservoir or a Thermal Generator.',
   },
   warehouse: {
     name: 'Warehouse', cat: 'storage', cost: 80, buildTime: 3, radius: 0.7, storage: 400, holds: 'goods',
     ports: [P('goods', 'in', -0.76, 0), P('goods', 'out', 0.76, 0)],
-    desc: 'Stores 400 goods (raw ore, crystal or magmite fill at most half). Rockets load from storage on the same world.',
+    desc: 'Stores 400 goods (raw ore, crystal or magmite fill at most half). Rockets load their cargo from any storage on the same world.',
   },
   reservoir: {
     name: 'Gas Reservoir', cat: 'storage', cost: 100, buildTime: 3, radius: 0.55, storage: 400, holds: 'fluid',
     ports: [P('fluid', 'in', -0.6, 0), P('fluid', 'out', 0.6, 0)],
-    desc: 'Stores 400 gas or fuel. Rockets refuel from any fuel stored on their world.',
+    desc: 'Stores 400 gas or fuel.',
   },
   exporter: {
     name: 'Metal Exporter', cat: 'trade', cost: 5, buildTime: 2, radius: 0.55, sells: ['metal'], sellRate: 3,
@@ -134,20 +134,15 @@ export const BUILDINGS = {
     ports: [P('energy', 'in', -0.76, 0)],
     desc: 'Needs 6 energy/s. Every observation charts one new object: a world, a vent or a relic.',
   },
-  mill: {
-    name: 'Mill', cat: 'ships', cost: 250, buildTime: 6, radius: 0.8, unlock: 'rocketry', power: 3,
-    ports: [P('energy', 'in', -0.88, 0.3), P('goods', 'in', -0.88, -0.3), P('goods', 'in', 0.88, 0)],
-    desc: 'Shipyard. Design a rocket, then print it onto a free launchpad from the Metal and Components wired in.',
-  },
   launchpad: {
-    name: 'Launchpad', cat: 'ships', cost: 600, buildTime: 10, radius: 1.35, pad: true, assembles: true, storage: 200, holds: 'goods', fuelStore: 400,
+    name: 'Launchpad', cat: 'ships', cost: 600, buildTime: 10, radius: 1.35, pad: true, storage: 200, holds: 'goods', fuelStore: 400,
     ports: [P('fuel', 'in', -1.42, 0.45), P('goods', 'in', -1.42, -0.45), P('goods', 'out', 1.42, 0)],
-    desc: 'Rockets are printed, fuelled and launched here. Holds 400 fuel and 200 goods.',
+    desc: 'Buy a launch here and pick a signal to fly to. Sends big rockets that carry 150 cargo. Stores 200 goods and 400 fuel.',
   },
   pad: {
     name: 'Landing Pad', cat: 'ships', cost: 300, buildTime: 7, radius: 1.05, pad: true, storage: 200, holds: 'goods', fuelStore: 300, unlock: 'rocketry',
     ports: [P('fuel', 'in', -1.12, 0.35), P('goods', 'in', -1.12, -0.35), P('goods', 'out', 1.12, 0)],
-    desc: 'Rockets land, unload, refuel and take off here. Holds 300 fuel and 200 goods.',
+    desc: 'Incoming rockets land here and unload. It can launch small rockets too, with 75 cargo. Stores 200 goods and 300 fuel.',
   },
   launcher: {
     name: 'Space Station Launcher', cat: 'ships', cost: 2500, buildTime: 12, radius: 1.35, storage: 200, holds: 'goods', fuelStore: 300, unlock: 'station',
@@ -157,10 +152,10 @@ export const BUILDINGS = {
   hub: {
     name: 'Outpost Hub', cat: 'storage', cost: 0, buildTime: 0, radius: 0.85, storage: 300, holds: 'goods', gen: 6, noBuild: true,
     ports: [P('energy', 'out', 0.2, 0.92), P('goods', 'in', -0.92, 0), P('goods', 'out', 0.92, 0)],
-    desc: 'The habitat a Colony Module unfolds into. Stores 300 goods; its reactor makes 6 energy/s.',
+    desc: 'The habitat the first rocket to a world unfolds into. Stores 300 goods; its reactor makes 6 energy/s.',
   },
 };
-export const BUILD_ORDER = ['solar', 'battery', 'thermal', 'geo', 'fusion', 'drill', 'gaswell', 'magdrill', 'refinery', 'fab', 'refueler', 'warehouse', 'reservoir', 'exporter', 'freight', 'lab', 'observatory', 'mill', 'launchpad', 'pad', 'launcher'];
+export const BUILD_ORDER = ['solar', 'battery', 'thermal', 'geo', 'fusion', 'drill', 'gaswell', 'magdrill', 'refinery', 'fab', 'refueler', 'warehouse', 'reservoir', 'exporter', 'freight', 'lab', 'observatory', 'launchpad', 'pad', 'launcher'];
 
 export const RESEARCH = [
   { id: 'bits', name: 'Hardened Drill Bits', branch: 'Extraction', tier: 0, cost: 50, req: [], desc: 'Drills and Gas Wells work 50% faster.' },
@@ -175,14 +170,14 @@ export const RESEARCH = [
   { id: 'trade', name: 'Trade Contracts', branch: 'Science & Trade', tier: 0, cost: 60, req: [], desc: 'Unlocks the Freight Exporter for Components, Electronics and Alloy.' },
   { id: 'research2', name: 'Advanced Research', branch: 'Science & Trade', tier: 2, cost: 150, req: ['crystal'], desc: 'Research Labs can study Electronics for 3 research/s.' },
   { id: 'longrange', name: 'Long-Range Optics', branch: 'Science & Trade', tier: 2, cost: 180, req: ['crystal'], desc: 'Observatories can chart the four moons of Brontes: Ember, Zephyr, Opal and Bastion.' },
-  { id: 'rocketry', name: 'Orbital Rocketry', branch: 'Rocketry', tier: 1, cost: 80, req: [], desc: 'Unlocks the Mill, Landing Pads, the Kestrel engine, Small Tanks, Cargo Pods and the Colony Module.' },
-  { id: 'cargo', name: 'Cargo Bays', branch: 'Rocketry', tier: 2, cost: 150, req: ['rocketry'], desc: 'Unlocks the Large Cargo Bay (150 cargo).' },
-  { id: 'tanks', name: 'Heavy Tanks', branch: 'Rocketry', tier: 2, cost: 150, req: ['rocketry'], desc: 'Unlocks the Large Tank (250 fuel).' },
-  { id: 'autoroute', name: 'Automated Cargo Routing', branch: 'Rocketry', tier: 2, cost: 160, req: ['rocketry'], desc: 'Rockets can fly repeating cargo routes between colonies.' },
-  { id: 'hammer', name: 'Hammer Engine', branch: 'Rocketry', tier: 3, cost: 200, req: ['rocketry', 'crystal'], desc: 'Unlocks the Hammer: more than twice the thrust, 15% better fuel economy.' },
-  { id: 'torch', name: 'Torch Engine', branch: 'Rocketry', tier: 4, cost: 400, req: ['hammer', 'magma'], desc: 'Unlocks the Torch: huge thrust, 30% better fuel economy.' },
+  { id: 'rocketry', name: 'Orbital Rocketry', branch: 'Rocketry', tier: 1, cost: 80, req: [], desc: 'Launch rockets to any signal your Observatory has found. Also unlocks Landing Pads.' },
+  { id: 'cargo', name: 'Cargo Bays', branch: 'Rocketry', tier: 2, cost: 150, req: ['rocketry'], desc: 'Rockets carry twice as much cargo.' },
+  { id: 'tanks', name: 'Reusable Boosters', branch: 'Rocketry', tier: 2, cost: 150, req: ['rocketry'], desc: 'Every launch costs 25% less.' },
+  { id: 'autoroute', name: 'Repeat Launches', branch: 'Rocketry', tier: 2, cost: 160, req: ['rocketry'], desc: 'A pad can launch the same cargo to the same signal again and again on its own.' },
+  { id: 'hammer', name: 'Hammer Engine', branch: 'Rocketry', tier: 3, cost: 200, req: ['rocketry', 'crystal'], desc: 'Rockets cross space 1.5 times as fast.' },
+  { id: 'torch', name: 'Torch Engine', branch: 'Rocketry', tier: 4, cost: 400, req: ['hammer', 'magma'], desc: 'Rockets cross space 2.2 times as fast.' },
   { id: 'station', name: 'Orbital Assembly', branch: 'Rocketry', tier: 2, cost: 200, req: ['rocketry'], desc: 'Unlocks the Space Station Launcher: one space station for every colony.' },
-  { id: 'antidrive', name: 'Annihilation Engine', branch: 'Rocketry', tier: 5, cost: 500, req: ['antimatter', 'hammer'], desc: 'Unlocks an antimatter rocket engine: 600 thrust, 65% better fuel economy.' },
+  { id: 'antidrive', name: 'Annihilation Engine', branch: 'Rocketry', tier: 5, cost: 500, req: ['antimatter', 'hammer'], desc: 'Antimatter engines: rockets cross space 4 times as fast.' },
   { id: 'antimatter', name: 'Antimatter Containment', branch: 'Science & Trade', tier: 3, cost: 300, req: ['station', 'crystal'], desc: 'Stations can build Antimatter Farms, Containment Vaults and Annihilation Reactors.' },
   { id: 'gates', name: 'Wormhole Theory', branch: 'Science & Trade', tier: 4, cost: 600, req: ['antimatter'], desc: 'Stations can build Wormhole Gates that link two worlds.' },
   { id: 'solar2', name: 'High-Efficiency Solar', branch: 'Power', tier: 0, cost: 70, req: [], desc: 'Solar Panels make 50% more energy.' },
@@ -194,37 +189,44 @@ export const RESEARCH = [
 export const BRANCHES = ['Extraction', 'Processing', 'Logistics', 'Science & Trade', 'Rocketry', 'Power'];
 export const DISCOVERY_NAMES = { crystal: 'Crystal samples', vent: 'A thermal vent', microbes: 'Cryo microbes' };
 
-// Rocket modules, printed by the Mill from wired-in goods. Stacked bottom to top: engines, tanks, cargo, colony, cockpit.
+// What a rocket model is stacked from, bottom to top: engine, tanks, cargo, colony, cockpit.
 export const MODULES = {
-  kestrel: { name: 'Kestrel Engine', kind: 'engine', mass: 3, thrust: 60, eff: 1.0, cost: { metal: 20, components: 10 }, unlock: 'rocketry', desc: 'Reliable starter engine. 60 thrust.' },
-  hammer:  { name: 'Hammer Engine', kind: 'engine', mass: 5, thrust: 140, eff: 0.85, cost: { metal: 30, components: 20, electronics: 10 }, unlock: 'hammer', desc: '140 thrust, 15% better economy.' },
-  torch:   { name: 'Torch Engine', kind: 'engine', mass: 6, thrust: 280, eff: 0.7, cost: { metal: 20, components: 20, electronics: 15, alloy: 15 }, unlock: 'torch', desc: '280 thrust, 30% better economy.' },
-  annihilator: { name: 'Annihilation Engine', kind: 'engine', mass: 8, thrust: 600, eff: 0.35, cost: { metal: 30, components: 20, electronics: 20, antimatter: 10 }, unlock: 'antidrive', desc: '600 thrust, 65% better economy.' },
-  tank:    { name: 'Small Tank', kind: 'tank', mass: 1.5, fuel: 100, cost: { metal: 15 }, unlock: 'rocketry', desc: 'Holds 100 fuel.' },
-  bigtank: { name: 'Large Tank', kind: 'tank', mass: 3.5, fuel: 250, cost: { metal: 30, components: 8 }, unlock: 'tanks', desc: 'Holds 250 fuel.' },
-  pod:     { name: 'Cargo Pod', kind: 'cargo', mass: 1.5, cargo: 50, cost: { metal: 12, components: 6 }, unlock: 'rocketry', desc: 'Carries 50 goods.' },
-  bay:     { name: 'Large Cargo Bay', kind: 'cargo', mass: 4, cargo: 150, cost: { metal: 25, components: 15 }, unlock: 'cargo', desc: 'Carries 150 goods.' },
-  colony:  { name: 'Colony Module', kind: 'colony', mass: 6, cost: { metal: 40, components: 30 }, unlock: 'rocketry', desc: 'Lands and unfolds into an Outpost Hub with a landing pad.' },
+  kestrel: { kind: 'engine' }, hammer: { kind: 'engine' }, torch: { kind: 'engine' }, annihilator: { kind: 'engine' },
+  tank: { kind: 'tank' }, bigtank: { kind: 'tank' }, pod: { kind: 'cargo' }, bay: { kind: 'cargo' }, colony: { kind: 'colony' },
 };
-export const COCKPIT = { name: 'Cockpit', mass: 2, cost: { metal: 10 } };
-export const CARGO_MASS = 0.04;
-export const FUEL_MASS = 0.02;
-export const SHIP_SPEED = 5.5;
-export const PRINT_TIME_PER_MODULE = 3;
-export const EMERGENCY_COOLDOWN = 300;
+
+// The signal each world sends out. Rockets fly to a signal. The wave drawn for it: waves across, height,
+// and shape (how jagged it is, 0 smooth to 1 spiky).
+export const SIGNALS = {
+  cinder:  { name: 'Home Signal', color: '#e8743c', waves: 3, amp: 0.7, shape: 0 },
+  luma:    { name: 'Moonlit Signal', color: '#8d97a8', waves: 2, amp: 0.5, shape: 0 },
+  ferrum:  { name: 'Iron Signal', color: '#b5622f', waves: 4, amp: 0.9, shape: 0.7 },
+  shard:   { name: 'Splintered Signal', color: '#8a6bc2', waves: 8, amp: 0.95, shape: 1 },
+  viridia: { name: 'Verdant Signal', color: '#3f9a63', waves: 3, amp: 0.8, shape: 0.2 },
+  nix:     { name: 'Icy Signal', color: '#3fa6d8', waves: 6, amp: 0.6, shape: 0.9 },
+  ember:   { name: 'Molten Signal', color: '#e0442a', waves: 5, amp: 1, shape: 0.4 },
+  zephyr:  { name: 'Hazy Signal', color: '#c99a3a', waves: 2, amp: 0.85, shape: 0 },
+  opal:    { name: 'Crystal Signal', color: '#22b3a2', waves: 7, amp: 0.75, shape: 1 },
+  bastion: { name: 'Basalt Signal', color: '#6a5f92', waves: 3, amp: 1, shape: 0.8 },
+};
+// Credits for one launch: a flat fee plus a price for the distance. SHIP_SPEED sets the flight timers.
+export const ROCKET_BASE_PRICE = 100;
+export const ROCKET_PRICE_PER_UNIT = 5;
+export const SHIP_SPEED = 1.6;
 
 // Worlds of the Helios system, laid out like Rustbound 1's Helios: Ferrum, Cinder, Viridia and Nix
 // circle the star; Luma circles Cinder, Shard circles Ferrum, and Ember, Zephyr, Opal and Bastion
 // circle the gas giant Brontes. Planets hold their place (their years outlast a play session);
-// moons visibly orbit. pos is system space (Helios at the origin). Features use latitude/longitude in degrees.
+// moons visibly orbit. pos and orbit.r are chart units (Helios at the origin); PLANET_SPREAD and
+// MOON_SPREAD below turn them into real distances. Worlds do not spin, and every side is always sunlit. Features use latitude/longitude in degrees.
 // resources lists what can be mined anywhere on a world, with its yield multiplier.
 // 'flat' features are level building ground. They were mineral deposits once: their places in the list
 // keep feature ids stable for old saves, and 'was' tells those saves what an extractor there was mining.
 export const WORLDS = {
   cinder: {
-    name: 'Cinder', kind: 'Home planet', radius: 10, pos: [140, 0, 30], gravity: 1.0, solar: 1.0, day: 600, seed: 1201,
+    name: 'Cinder', kind: 'Home planet', radius: 10, pos: [140, 0, 30], gravity: 1.0, solar: 1.0, seed: 1201,
     blurb: 'Reliable sunlight and balanced minerals make Cinder the heart of your first colony.',
-    challenge: 'Long nights. Spread solar panels around the world and keep Battery Banks charged.',
+    challenge: 'Crystal is thin here and gas comes slowly. Build extra Gas Wells if you burn fuel for power.',
     resources: { ore: 1, gas: 0.8, crystal: 0.5 },
     style: 'rocky', palette: { low: '#7a3a26', mid: '#b0573a', high: '#d07a52', peak: '#e9a77c', crater: '#6a2e22', slope: '#8e4630', dust: '#e08e62' },
     atmosphere: '#ffb08a', atmoStrength: 0.4,
@@ -252,9 +254,9 @@ export const WORLDS = {
   },
   luma: {
     name: 'Luma', kind: 'Moon of Cinder', radius: 5.2, orbit: { parent: 'cinder', r: 24, phase: -0.4, speed: 0.012, tilt: 0.12 },
-    gravity: 0.17, solar: 1.0, day: 300, seed: 2203,
-    blurb: 'Rich ore and very low gravity; import fuel or build more wells.',
-    challenge: 'Gas is thin here. Fly fuel in from Cinder or squeeze it out of extra Gas Wells.',
+    gravity: 0.17, solar: 1.0, seed: 2203,
+    blurb: 'Rich ore and very low gravity, a short and cheap flight from home.',
+    challenge: 'Gas is thin here. Build extra Gas Wells or fly fuel in from Cinder.',
     resources: { ore: 2, gas: 0.5 },
     style: 'rocky', palette: { low: '#4f5158', mid: '#767a82', high: '#9da1a8', peak: '#c6c9ce', crater: '#3f4147', slope: '#60646c', dust: '#b0b3b8' },
     atmosphere: null,
@@ -272,9 +274,9 @@ export const WORLDS = {
     ],
   },
   ferrum: {
-    name: 'Ferrum', kind: 'Iron planet', radius: 12.4, pos: [93, 3, -20], gravity: 1.35, solar: 1.2, day: 540, seed: 6113,
-    blurb: 'Iron mesas and copper fault lines feed fast refineries. Strong gravity and scarce gas make departures expensive to prepare.',
-    challenge: 'The heaviest gravity in Helios: launches burn a lot of fuel, and there is little gas to make it from.',
+    name: 'Ferrum', kind: 'Iron planet', radius: 12.4, pos: [93, 3, -20], gravity: 1.35, solar: 1.2, seed: 6113,
+    blurb: 'Iron mesas and copper fault lines feed fast refineries. Gas is scarce under its heavy gravity.',
+    challenge: 'The heaviest gravity in Helios, and very little gas. Run it on sunlight.',
     resources: { ore: 2.5, gas: 0.3 },
     style: 'rocky', palette: { low: '#5a3626', mid: '#8a5a3c', high: '#b07a50', peak: '#d9a676', crater: '#46281c', slope: '#6e4630', dust: '#c98f5a' },
     atmosphere: '#ffc48a', atmoStrength: 0.3,
@@ -296,9 +298,9 @@ export const WORLDS = {
   },
   shard: {
     name: 'Shard', kind: 'Metal moon of Ferrum', radius: 4.6, orbit: { parent: 'ferrum', r: 26, phase: 1.8, speed: 0.009, tilt: -0.1 },
-    gravity: 0.28, solar: 1.2, day: 210, seed: 3307,
-    blurb: 'A fractured metallic moon with excellent ore, plenty of crystal and gentle gravity. It has no gas at all, so plan a fuel supply route.',
-    challenge: 'Limited construction space: only the flatter hollows hold buildings. No gas, so supply its fuel by route.',
+    gravity: 0.28, solar: 1.2, seed: 3307,
+    blurb: 'A fractured metallic moon with excellent ore, plenty of crystal and gentle gravity. It has no gas at all.',
+    challenge: 'Limited construction space: only the flatter hollows hold buildings. No gas, so run it on sunlight.',
     resources: { ore: 2.2, crystal: 1.5 },
     style: 'asteroid', palette: { low: '#4a4552', mid: '#6d6478', high: '#8f84a0', peak: '#b4a9c4', crater: '#38343f', slope: '#5a5264', dust: '#9c8eac' },
     atmosphere: null,
@@ -315,9 +317,9 @@ export const WORLDS = {
     ],
   },
   viridia: {
-    name: 'Viridia', kind: 'Verdigris planet', radius: 11, pos: [142, 4, 119], gravity: 0.85, solar: 0.85, day: 480, seed: 7207,
-    blurb: 'Green mineral crust covers deep amber gas. Moderate gravity and abundant gas make this a useful refueling colony.',
-    challenge: 'Ore is thin here. Ship metal in for big builds, and send fuel out to the rest of the system.',
+    name: 'Viridia', kind: 'Verdigris planet', radius: 11, pos: [142, 4, 119], gravity: 0.85, solar: 0.85, seed: 7207,
+    blurb: 'Green mineral crust covers deep amber gas. Moderate gravity and abundant gas make this a natural home for fuel and fusion power.',
+    challenge: 'Ore is thin here. Fly metal in if you need more than it can dig.',
     resources: { gas: 2.2, ore: 1.2 },
     style: 'rocky', palette: { low: '#2c5444', mid: '#4b8468', high: '#72a888', peak: '#a4cfae', crater: '#244838', slope: '#3b6a54', dust: '#c8a35a' },
     atmosphere: '#a8f0c8', atmoStrength: 0.45,
@@ -338,7 +340,7 @@ export const WORLDS = {
     ],
   },
   nix: {
-    name: 'Nix', kind: 'Frozen outer planet', radius: 8.8, pos: [221, -5, -80], gravity: 0.52, solar: 0.55, day: 600, seed: 4421,
+    name: 'Nix', kind: 'Frozen outer planet', radius: 8.8, pos: [221, -5, -80], gravity: 0.52, solar: 0.55, seed: 4421,
     blurb: 'Blue rock breaks through ancient ice. Good ore and manageable gravity reward miners who can support weaker sunlight.',
     challenge: 'Weak sunlight (solar panels make about half) and deep crevasses that cannot be built on.',
     resources: { ore: 1.8, gas: 0.8 },
@@ -361,7 +363,7 @@ export const WORLDS = {
   },
   ember: {
     name: 'Ember', kind: 'Volcanic moon of Brontes', radius: 9.4, orbit: { parent: 'brontes', r: 46, phase: 0.3, speed: 0.0045, tilt: 0.06 },
-    gravity: 0.75, solar: 0.5, day: 360, seed: 5519,
+    gravity: 0.75, solar: 0.5, seed: 5519,
     blurb: 'Lava exposes dense ore veins and glowing magmite beneath a dark crust. Strong metal throughput makes Ember an industrial moon; local fuel is scarce.',
     challenge: 'Far out at Brontes. Lava flows block buildings and conveyors, sunlight is weak, and local gas is scarce.',
     resources: { magmite: 1, ore: 2, crystal: 1, gas: 0.35 },
@@ -386,7 +388,7 @@ export const WORLDS = {
   },
   zephyr: {
     name: 'Zephyr', kind: 'Hazy moon of Brontes', radius: 11.2, orbit: { parent: 'brontes', r: 76, phase: 2.1, speed: 0.0028, tilt: -0.05 },
-    gravity: 0.6, solar: 0.45, day: 420, seed: 8311,
+    gravity: 0.6, solar: 0.45, seed: 8311,
     blurb: 'Amber haze hangs over deep gas reservoirs. Exceptional gas production offsets weak ore and sunlight; bring enough solar panels.',
     challenge: 'Dim, hazy sunlight and very little ore. Bring metal and plenty of panels or batteries.',
     resources: { gas: 3.5, ore: 0.7 },
@@ -408,9 +410,9 @@ export const WORLDS = {
   },
   opal: {
     name: 'Opal', kind: 'Crystal moon of Brontes', radius: 10.2, orbit: { parent: 'brontes', r: 110, phase: -1.6, speed: 0.0018, tilt: 0.09 },
-    gravity: 0.38, solar: 0.48, day: 380, seed: 9403,
-    blurb: 'Turquoise fractures expose the richest ore in the system. Low gravity makes landings gentle, but fuel remains a bottleneck.',
-    challenge: 'Almost no gas: every drop of fuel must be flown in. Weak sunlight far out at Brontes.',
+    gravity: 0.38, solar: 0.48, seed: 9403,
+    blurb: 'Turquoise fractures expose the richest ore in the system. Low gravity makes landings gentle, but there is hardly any gas.',
+    challenge: 'Almost no gas, so fuel must be flown in. Weak sunlight far out at Brontes.',
     resources: { ore: 2.8, crystal: 1.6, gas: 0.4 },
     style: 'crystal', palette: { low: '#6a8a90', mid: '#93b6ba', high: '#b6d4d6', peak: '#e0f2f2', crater: '#557379', slope: '#7a9ea3', dust: '#cbe4e0', vein: '#36d8c6' },
     atmosphere: '#9ff0ff', atmoStrength: 0.25,
@@ -430,7 +432,7 @@ export const WORLDS = {
   },
   bastion: {
     name: 'Bastion', kind: 'Basalt moon of Brontes', radius: 13, orbit: { parent: 'brontes', r: 146, phase: 3.1, speed: 0.0011, tilt: -0.07 },
-    gravity: 0.9, solar: 0.4, day: 600, seed: 10501,
+    gravity: 0.9, solar: 0.4, seed: 10501,
     blurb: 'Broad basalt continents provide space for a large colony. Excellent refining and usable gas balance the system’s weakest sunlight.',
     challenge: 'The weakest sunlight in Helios. Tap the thermal vents, burn fuel, or bring a lot of batteries.',
     resources: { ore: 1.6, gas: 1.3 },
@@ -458,28 +460,39 @@ export const WORLD_ORDER = ['cinder', 'luma', 'ferrum', 'shard', 'viridia', 'nix
 export const GAS_GIANT = { name: 'Brontes', pos: [329, -6, 120], radius: 26,
   blurb: 'A banded gas giant with no solid surface. Its four large moons offer a complete mining, fuel and manufacturing network.' };
 
+// How far apart worlds really are. Planets sit hundreds of their own radii from each other, so from the
+// ground they are points of light, and moons hang small in the sky. Fuel and flight times are worked
+// out in chart units (travelDistance), so these can change without touching the balance.
+export const PLANET_SPREAD = 40;
+export const MOON_SPREAD = 8;
+export const SUN_RADIUS = 128;
+export const orbitR = id => WORLDS[id].orbit.r * MOON_SPREAD;
+export const planetPos = id => topPos(id).map(x => x * PLANET_SPREAD);
+
 // Where a world is at sim time t (seconds). Moons circle their parent; planets stay put.
 const topPos = id => (id === 'brontes' ? GAS_GIANT.pos : WORLDS[id].pos);
 export function worldPosAt(id, t, out = [0, 0, 0]) {
   const d = WORLDS[id];
-  if (!d.orbit) { out[0] = d.pos[0]; out[1] = d.pos[1]; out[2] = d.pos[2]; return out; }
-  const o = d.orbit, p = topPos(o.parent);
+  if (!d.orbit) { const k = PLANET_SPREAD; out[0] = d.pos[0] * k; out[1] = d.pos[1] * k; out[2] = d.pos[2] * k; return out; }
+  const o = d.orbit, p = topPos(o.parent), k = PLANET_SPREAD, r = o.r * MOON_SPREAD;
   const a = o.phase + o.speed * t;
-  const c = Math.cos(a) * o.r, s = Math.sin(a) * o.r;
-  out[0] = p[0] + c; out[1] = p[1] + s * Math.sin(o.tilt || 0); out[2] = p[2] + s * Math.cos(o.tilt || 0);
+  const c = Math.cos(a) * r, s = Math.sin(a) * r;
+  out[0] = p[0] * k + c; out[1] = p[1] * k + s * Math.sin(o.tilt || 0); out[2] = p[2] * k + s * Math.cos(o.tilt || 0);
   return out;
 }
-// Flight distance between two worlds. It does not depend on where the moons are in their orbits,
-// so fuel and flight times stay the same from one trip to the next.
-export function travelDistance(a, b) {
+// Flight distance between two worlds, in chart units. It does not depend on where the moons are in their orbits,
+// so prices and flight times stay the same from one trip to the next.
+export function travelDistance(a, b, planets = 1, moons = 1) {
   if (a === b) return 0;
   const A = WORLDS[a], B = WORLDS[b];
   const pa = A.orbit ? A.orbit.parent : a, pb = B.orbit ? B.orbit.parent : b;
-  const ra = A.orbit ? A.orbit.r : 0, rb = B.orbit ? B.orbit.r : 0;
+  const ra = A.orbit ? A.orbit.r * moons : 0, rb = B.orbit ? B.orbit.r * moons : 0;
   if (pa === pb) return Math.abs(ra - rb) + 0.5 * Math.min(ra, rb);
   const P = topPos(pa), Q = topPos(pb);
-  return Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]) + 0.5 * (ra + rb);
+  return Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]) * planets + 0.5 * (ra + rb);
 }
+// The same trip as it is really laid out in space, for showing to the player.
+export const realDistance = (a, b) => travelDistance(a, b, PLANET_SPREAD, MOON_SPREAD);
 
 // What an Observatory charts, in order, nearest first. "local" entries reveal hidden features on the observatory's own world.
 export const OBSERVE_TIME = 22;
@@ -503,41 +516,41 @@ export const START_CREDITS = 700;
 
 export const OBJECTIVES = [
   { id: 'solar', title: 'Let there be light', text: 'Buy a Solar Panel and place it near the launchpad.', kind: 'build', type: 'solar', n: 1,
-    hint: 'Open Power in the shop. Sunny ground gives the most energy.', reward: 50 },
+    hint: 'Open Power in the shop. A panel works anywhere on Cinder.', reward: 50 },
   { id: 'drill', title: 'Strike ore', text: 'Place a Drill near your panel. Any ground has ore. Auto-connect wires it to your panel.', kind: 'produce', res: 'ore', n: 10,
     hint: 'Drills work anywhere you can build and need 1 energy/s.', reward: 50 },
   { id: 'metal', title: 'First metal', text: 'Buy a Metal Refinery and refine 20 metal.', kind: 'produce', res: 'metal', n: 20,
     hint: 'The refinery needs ore and energy wired in. Watch the conveyors carry ore across.', reward: 75 },
   { id: 'export', title: 'Open for business', text: 'Buy a Metal Exporter and earn 250 credits from exports.', kind: 'earn', n: 250,
     hint: 'Exporters cost only 5 credits. Wire the refinery’s metal into one.', reward: 100 },
-  { id: 'battery', title: 'Night shift', text: 'Buy a Battery Bank so the colony keeps working after sunset.', kind: 'build', type: 'battery', n: 1,
-    hint: 'Night comes every few minutes. Wire panels into the battery and the battery into your machines.', reward: 60 },
+  { id: 'battery', title: 'Power reserve', text: 'Buy a Battery Bank to store spare energy.', kind: 'build', type: 'battery', n: 1,
+    hint: 'Wire panels into the battery and the battery into your machines. It covers them when they all run at once.', reward: 60 },
   { id: 'components', title: 'Machined parts', text: 'Buy a Fabricator and make 20 Components.', kind: 'produce', res: 'components', n: 20,
     hint: 'A Fabricator turns metal into components. A Warehouse keeps the spares.', reward: 100 },
   { id: 'research', title: 'Spark of science', text: 'Build a Research Lab, feed it Components, and complete any research.', kind: 'anyResearch', n: 1,
     hint: 'Open Research (R) once you have points. Orbital Rocketry leads to rockets.', reward: 150 },
   { id: 'observe', title: 'A little farther into the unknown', text: 'Build the Observatory and chart a new world.', kind: 'discover', n: 1,
     hint: 'The Observatory needs 6 energy/s. Each observation charts one new object.', reward: 200 },
-  { id: 'fuel', title: 'Fill the tanks', text: 'Build a Gas Well and a Refueler Station, and store 200 fuel.', kind: 'stock', res: 'fuel', n: 200,
-    hint: 'Gas Wells work anywhere on Cinder. Wire the Refueler into the launchpad.', reward: 150 },
+  { id: 'fuel', title: 'Launch fund', text: 'Earn 2,000 credits from exports. Every rocket launch costs credits.', kind: 'earn', n: 2000,
+    hint: 'More drills, refineries and exporters earn faster. Trade Contracts lets you sell Components for 15 each.', reward: 150 },
   { id: 'rocketry', title: 'Orbital Rocketry', text: 'Research Orbital Rocketry.', kind: 'research', tech: 'rocketry',
     hint: 'Open Research (R), Rocketry branch.', reward: 150 },
-  { id: 'launch', title: 'Liftoff', text: 'Build a Mill, print a rocket with a Colony Module, and launch it.', kind: 'launch', n: 1,
-    hint: 'Wire Metal and Components into the Mill. Open it to design the rocket: engine, tanks, cargo pods and a Colony Module.', reward: 250 },
-  { id: 'colony', title: 'A second home', text: 'Land the Colony Module and found an outpost on another world.', kind: 'colonies', n: 2,
-    hint: 'Pick a highlighted landing site. Carry Metal and Components to build with.', reward: 400 },
-  { id: 'autoroute', title: 'Supply lines', text: 'Research Automated Cargo Routing.', kind: 'research', tech: 'autoroute',
+  { id: 'launch', title: 'Liftoff', text: 'Launch a rocket: click the Launchpad, press Launch a rocket and choose a signal.', kind: 'launch', n: 1,
+    hint: 'Nearby signals cost less and arrive sooner. The Moonlit Signal leads to Luma. Press Spectate to ride along.', reward: 250 },
+  { id: 'colony', title: 'A second home', text: 'Reach a world with no colony. The rocket founds an outpost where it lands.', kind: 'colonies', n: 2,
+    hint: 'The first rocket to any world carries an Outpost Hub and a landing pad, and whatever cargo you load.', reward: 400 },
+  { id: 'autoroute', title: 'Supply lines', text: 'Research Repeat Launches.', kind: 'research', tech: 'autoroute',
     hint: 'Open Research (R), Rocketry branch.', reward: 200 },
-  { id: 'route', title: 'Reliable route', text: 'Run an automated cargo route between two colonies and complete 2 round trips.', kind: 'trips', n: 2,
-    hint: 'Select a docked rocket and press Cargo route. Load goods at both stops so every leg carries something useful.', reward: 600 },
+  { id: 'route', title: 'Reliable route', text: 'Turn on Repeat for a launch with cargo and complete 2 deliveries.', kind: 'trips', n: 2,
+    hint: 'Tick Repeat on the launch screen. The pad launches again after each delivery, whenever the cargo and the credits are there.', reward: 600 },
   { id: 'electronics', title: 'Circuitry', text: 'Make 20 Electronics.', kind: 'produce', res: 'electronics', n: 20,
     hint: 'Research Crystal Lattice Theory, switch a Drill to Crystal, and switch a Fabricator to Electronics.', reward: 500 },
   { id: 'ember', title: 'Into the fire', text: 'Chart Ember with Long-Range Optics and found a colony there.', kind: 'colonyAt', world: 'ember',
-    hint: 'Ember circles Brontes, far out. Bring a Hammer engine and plenty of fuel.', reward: 800 },
+    hint: 'Ember circles Brontes, far out. The Molten Signal is a long, pricey flight. A Hammer Engine shortens it.', reward: 800 },
   { id: 'alloy', title: 'Forged in fire', text: 'Make 20 Alloy from Magmite.', kind: 'produce', res: 'alloy', n: 20,
     hint: 'Research Magmite Processing, drill Magmite on Ember, refine it with Metal.', reward: 1000 },
-  { id: 'network', title: 'Helios network', text: 'Run 3 cargo routes at the same time.', kind: 'routes', n: 3,
-    hint: 'Link every colony. Viridia or Zephyr fuel, Shard or Opal crystal and Ember magmite all feed Cinder.', reward: 2000 },
+  { id: 'network', title: 'Helios network', text: 'Keep 3 repeat launches running at the same time.', kind: 'routes', n: 3,
+    hint: 'Every pad can repeat its own launch. Shard or Opal crystal and Ember magmite all feed Cinder.', reward: 2000 },
   { id: 'station', title: 'A star of our own', text: 'Put a space station in orbit.', kind: 'stations', n: 1,
     hint: 'Research Orbital Assembly and build a Space Station Launcher. It loads Metal, Components and Fuel, then waits for you to press Launch.', reward: 2000 },
   { id: 'antimatter', title: 'Bottled lightning', text: 'Make 10 antimatter on a space station.', kind: 'produce', res: 'antimatter', n: 10,
