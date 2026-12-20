@@ -1,5 +1,19 @@
 [
   {
+    "id": "arcade-studio-ink-comic",
+    "gameId": null,
+    "date": "2026-12-20T04:38:17.837Z",
+    "title": "Arcade Studio: Ink comic, zombies and all-new art",
+    "summary": "A sixth art style, 95 premade enemies for Tower Defense, and every picture redrawn by hand for the arcade.",
+    "changes": [
+      "Ink comic is a new art style with thick black lines, bold colors and comic dots. It has its own heroes, bosses, towers, worlds and more.",
+      "Every Pixel art and Cartoon picture is now an original drawing made for the arcade. Your games keep working and pick up the new look by themselves.",
+      "Tower Defense has Premade enemies: 31 zombies, plus goblins, skeletons, dragons, beasts and raiders. Open Enemies to add them in one click.",
+      "Each premade enemy comes with its own stats. Some fly, heal, wear armor or split into more enemies.",
+      "New starting point: Zombie night, ten waves that end with the Zombie king."
+    ]
+  },
+  {
     "id": "arcade-studio-sandbox",
     "gameId": null,
     "date": "2026-12-20T00:19:44.931Z",
