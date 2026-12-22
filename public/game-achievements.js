@@ -29,6 +29,10 @@ const stars=(game,field)=>s=>vals(s.obj(game+'-prototype-v1')[field]).map(num);
 const swy=s=>obj(s.json('switchyard-stats-v1'));
 const sqProgress=s=>obj(s.obj('squircle-siege-v1').progress);
 const frontier=s=>obj(s.obj('frontier-save-v1').colony);
+const rb2c=s=>obj(s.obj('rustbound2-colonies-save-v1').state);
+const rb2cStat=k=>s=>num(obj(rb2c(s).stats)[k]);
+const rb2cMade=k=>s=>num(obj(obj(rb2c(s).stats).produced)[k]);
+const rb2cWorlds=k=>s=>vals(rb2c(s).worlds).filter(w=>obj(w)[k]===true).length;
 const uc2=s=>s.obj('undercroft2-save-v1');
 const UC2_CHARS=['lampwright','tinker','penitent','thief'];
 const UC2_WARDENS=['choir','bishop','astrolabe','bloom','saint','digger','siren','carillon','mothqueen','abbot','rival'];
@@ -130,6 +134,18 @@ export const GAME_ACHIEVEMENTS={
   ['twenty-five','Deeper Still','Reach room twenty-five.',150,s=>[num(s.obj('undercroft-save').best),25]],
   ['fifty','Where the Light Ends','Reach room fifty.',350,s=>[num(s.obj('undercroft-save').best),50]],
   ['hoard','Ember Hoard','Hold 250 embers at once.',120,s=>[num(s.obj('undercroft-save').embers),250]]
+ ],
+ 'rustbound-2-colonies':[
+  ['first-metal','First Metal','Refine 20 metal.',20,s=>[rb2cMade('metal')(s),20]],
+  ['industry','Cinder Works','Have 25 buildings standing at once.',70,s=>[vals(rb2c(s).buildings).length,25]],
+  ['liftoff','Liftoff','Launch your first rocket.',50,s=>[rb2cStat('launches')(s),1]],
+  ['second-home','A Second Home','Found a colony on another world.',80,s=>[rb2cWorlds('colony')(s),2]],
+  ['charted','Every Signal Found','Chart all ten worlds.',150,s=>[rb2cWorlds('discovered')(s),10]],
+  ['settled','Helios Is Home','Found a colony on all ten worlds.',350,s=>[rb2cWorlds('colony')(s),10]],
+  ['frequent-flyer','Rocket Regular','Launch 50 rockets.',160,s=>[rb2cStat('launches')(s),50]],
+  ['tycoon','Export Empire','Earn 100,000 credits in one colony save.',200,s=>[num(rb2c(s).earned),100000]],
+  ['lightning','Bottled Lightning','Make 10 antimatter.',220,s=>[rb2cMade('antimatter')(s),10]],
+  ['wormhole','The Short Way Round','Build two Wormhole Gates.',300,s=>[vals(rb2c(s).stations).filter(q=>obj(q).gate).length,2]]
  ],
  'the-undercroft-2':[
   ['descent','Into the Crypt','Begin your first descent.',20,s=>[num(uc2(s).runs),1]],

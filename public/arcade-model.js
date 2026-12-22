@@ -44,6 +44,12 @@ export function gameRecord(id,storage){
   if(!save||!save.runs)return null;
   return {label:'Deepest floor',value:n(save.best).toLocaleString(),extra:n(save.wins)+' victories'};
  }
+ if(id==='rustbound-2-colonies'){
+  const state=readJSON(storage,'rustbound2-colonies-save-v1')?.state;
+  if(!state)return null;
+  const colonies=Object.values(state.worlds||{}).filter(w=>w?.colony===true).length;
+  return {label:'Worlds settled',value:String(colonies),extra:n(state.stats?.launches).toLocaleString()+' rockets launched'};
+ }
  if(id==='guanlong-rush'){
   const best=storage.getItem('guanlongBest'),closet=readJSON(storage,'guanlongCloset');
   if(best===null&&!closet)return null;

@@ -1,5 +1,21 @@
 [
   {
+    "id": "rustbound-2-colonies-launch",
+    "gameId": "rustbound-2-colonies",
+    "date": "2026-12-22T23:51:58.787Z",
+    "title": "Rustbound 2 is here",
+    "summary": "The 3D sequel to Rustbound leaves Playtest and joins the main library, right after the original.",
+    "changes": [
+      "Build drills, refineries, fabricators and labs on the curved surface of Cinder, and wire them into working chains.",
+      "Pay for a rocket launch and pick a signal to fly to. Every world has its own signal, and farther worlds cost more and take longer to reach.",
+      "Spectate any rocket from countdown to landing with Cinematic, Chase and Free cameras.",
+      "Found colonies on ten worlds and keep them supplied with repeat launches.",
+      "Later on, put space stations in orbit, farm antimatter and link worlds with wormhole gates.",
+      "Follow 21 objectives, and earn Tokens from ten new achievements.",
+      "Your Playtest save carries over."
+    ]
+  },
+  {
     "id": "arcade-studio-upgrade-percents",
     "gameId": null,
     "date": "2026-12-20T06:55:38.240Z",

@@ -13,7 +13,7 @@ function choiceSchedule(now=Date.now()){
   const midnight=target=>{let low=now-30*3600000,high=now+30*3600000;while(high-low>1){const middle=Math.floor((low+high)/2);if(centralDayNumber(middle)<target)low=middle;else high=middle;}return high;};
   return choiceDayCache={day,start:midnight(day),next:midnight(day+1)};
 }
-const arcadeTints={'ducks-vs-dogs-2':'#9ed4c7','meridian-space-program':'#91c6f4','slide-between':'#a6bde8','crazy-sort':'#a9bdff','car-spleef-3d':'#6cc8ff','cargo-swing':'#9bd8ea','pocket-heist':'#e4bd8d','deep-signal':'#8ddfc8','ducks-vs-dogs':'#9ed4c7','switchyard':'#9acdbd','arcade-tycoon':'#9cc9dc','car-spleef':'#9cdcff','square-off':'#79d3ed','neon-slip':'#b29aff','rustbound':'#91bdff','the-rooms-between':'#aaa7ff','stellar-forge':'#88cdf6','the-undercroft':'#b29df0'};
+const arcadeTints={'ducks-vs-dogs-2':'#9ed4c7','meridian-space-program':'#91c6f4','slide-between':'#a6bde8','crazy-sort':'#a9bdff','car-spleef-3d':'#6cc8ff','cargo-swing':'#9bd8ea','pocket-heist':'#e4bd8d','deep-signal':'#8ddfc8','ducks-vs-dogs':'#9ed4c7','switchyard':'#9acdbd','arcade-tycoon':'#9cc9dc','car-spleef':'#9cdcff','square-off':'#79d3ed','neon-slip':'#b29aff','rustbound':'#91bdff','rustbound-2-colonies':'#e8926a','the-rooms-between':'#aaa7ff','stellar-forge':'#88cdf6','the-undercroft':'#b29df0'};
 function updateChoiceClock(now=Date.now()){
   const schedule=choiceSchedule(now);
   $('.choice-progress span').style.width=((now-schedule.start)/(schedule.next-schedule.start)*100)+'%';

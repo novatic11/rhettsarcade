@@ -420,5 +420,18 @@
       "Drag and release to flick. Weapons aim and fire on their own.",
       "Press Esc to pause."
     ]
+  },
+  "rustbound-2-colonies": {
+    "session": "20+ min",
+    "features": [
+      "Wire drills, refineries, fabricators and labs into production chains on ten different worlds.",
+      "Launch rockets to signals. Price and flight time depend on distance, and you can spectate every trip.",
+      "Unlock space stations, antimatter and wormhole gates through the research tree."
+    ],
+    "controls": [
+      "Drag to orbit, scroll to zoom, and click to build and inspect.",
+      "W wires buildings, G moves and X removes. V opens Rockets, R opens Research and M opens the map.",
+      "Press Space to pause or Esc for the menu."
+    ]
   }
 }

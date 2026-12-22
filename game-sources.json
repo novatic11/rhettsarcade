@@ -274,5 +274,12 @@
     "mode": "bundled",
     "source": "public/games/the-undercroft-2",
     "originalSource": "Playtest build playtest/games/the-undercroft-2"
+  },
+  {
+    "id": "rustbound-2-colonies",
+    "title": "Rustbound 2",
+    "mode": "bundled",
+    "source": "public/games/rustbound-2-colonies",
+    "originalSource": "Playtest build playtest/games/rustbound-2-colonies"
   }
 ]
