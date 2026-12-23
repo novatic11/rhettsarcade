@@ -19,7 +19,7 @@ svg.i{width:1em;height:1em;fill:currentColor;vertical-align:-.12em;flex:none}
 #wallet .rate{margin-top:8px;font-weight:700;font-size:15px;text-shadow:0 1px 0 #1a1238,0 0 10px #1a1238}
 #buffs{display:flex;justify-content:center;gap:8px;margin-top:10px;min-height:34px;flex-wrap:wrap;max-width:400px;margin-inline:auto}
 .buff{position:relative;overflow:hidden;background:#1f1640;color:#fff;border-radius:99px;padding:7px 14px;font-weight:800;font-size:13px;white-space:nowrap;display:flex;gap:7px;align-items:center;animation:pop .4s var(--ease)}
-.buff::before{content:'';position:absolute;inset:0;background:var(--c);transform-origin:0 0;transform:scaleX(var(--k));z-index:0}.buff>*{position:relative}
+.buff::before{content:'';position:absolute;inset:0;background:var(--c);transform-origin:0 0;transform:scaleX(var(--k));z-index:0}.buff>*{position:relative}.buff.fast{--c:#d5304a;--k:1}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
 
 #heat{position:fixed;overflow:visible;pointer-events:none;z-index:1;fill:none;stroke-linecap:round;transition:opacity .4s}
@@ -27,7 +27,7 @@ svg.i{width:1em;height:1em;fill:currentColor;vertical-align:-.12em;flex:none}
 #heat.hot .fill{stroke:#ff5a2c;stroke-width:10;filter:drop-shadow(0 0 14px #ff5a1f)}
 #pops{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 .num{position:absolute;left:0;top:0;font-weight:900;font-size:25px;color:#fff;-webkit-text-stroke:6px #1f1640;paint-order:stroke fill;stroke-linejoin:round;white-space:nowrap;will-change:transform,opacity;letter-spacing:-.02em}
-.num.crit{font-size:46px;color:var(--gold);-webkit-text-stroke-width:9px}.num.hot{color:#ffb35c;font-size:29px}.num.big{font-size:40px;color:#9df0ff;-webkit-text-stroke-width:8px}.num.gold{font-size:54px;color:var(--gold);-webkit-text-stroke-width:10px}
+.num.crit{font-size:46px;color:var(--gold);-webkit-text-stroke-width:9px}.num.hot{color:#ffb35c;font-size:29px}.num.big{font-size:40px;color:#9df0ff;-webkit-text-stroke-width:8px}.num.gold{font-size:54px;color:var(--gold);-webkit-text-stroke-width:10px}.num.fast{color:#ff9aa8;font-size:20px}
 .fly{position:absolute;left:0;top:0;font-size:22px;color:var(--gold);filter:drop-shadow(0 2px 0 #1f1640)}
 
 /* level and goals */

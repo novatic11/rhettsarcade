@@ -3,6 +3,7 @@ import * as T from '../vendor/three.js';
 import {WORLD, SYSTEMS, STAGES, sysWorlds} from './data.js';
 import {model, paint, shared} from './models.js';
 import {createGalaxy} from './galaxy.js';
+import {createTools} from './toolfx.js';
 import {buildPlanet, atmosphere, stationRecipe, surfaceAt} from './planets.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), rand = (a = 1, b = 0) => b + Math.random() * (a - b), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t);
@@ -76,8 +77,8 @@ export function createStage(canvas, on) {
   }
   function spray(p, n, color, count, speed = 2.2, size = .05) { for (let i = 0; i < count; i++) spark(p, tmp2.set(rand() - .5, rand() - .5, rand() - .5).normalize().multiplyScalar(rand(speed, speed * .3)).addScaledVector(n, speed * .5), color, rand(.7, .3), size * rand(1.4, .6)); }
 
-  // the tool that swings in with every tap
-  const tools = Array.from({length: 3}, () => { const m = new T.Mesh(new T.BufferGeometry(), paint({glow: 1.2})); m.visible = false; world.add(m); return {m, t: 9, p: V(), n: V()}; }); let ti = 0, toolText = null;
+  // the tools that work the planet with every tap
+  const shards = (p, n, cols, count) => burst(p, n, cols, st.low ? count >> 1 : count, 2.2, false), tools = createTools({world, st, ring, spark, burst, shards, spray: (p, n, c, count, v, z) => spray(p, n.clone().normalize(), c, st.low ? count >> 1 : count, v, z), shake: a => shake(a), colors: () => chunkColors(), tick: () => on.tick?.()});
 
   // ───────── flyers and crystals
   const FLY = {comet: 'o .34 @0,0,0 #e4fbff!; o .2 @.22,.1,.1 B!; o .18 @-.1,-.2,.14 W', rock: 'o .4 @0,0,0 x1.1,.85,1 #a87a58; o .24 @.24,.14,.1 #8a6248; o .2 @-.24,-.12,.1 #c09070; s .07 @.1,.2,.3 B!; s .06 @-.2,.12,.28 B!', gold: 'o .4 @0,0,0 G!; o .26 @.26,.12,.06 Y!; o .22 @-.24,-.14,.08 O!; k .1 .3 4 @.08,.36,0 Y!'};
@@ -106,7 +107,7 @@ export function createStage(canvas, on) {
     if (levels) { station = new T.Mesh(model(stationRecipe(levels)).clone(), paint({glow: 1})); station.scale.setScalar(.15); station.bump = 1; world.add(station); } return true;
   }
   function showWorld(id, look, counts, levels) {
-    const spin = st.planet?.id === id ? st.planet.spin.quaternion.clone() : null; if (st.planet) { world.remove(st.planet.group); st.planet.dispose(); } dropCrystal(); flyers.slice().forEach(dropFlyer);
+    const spin = st.planet?.id === id ? st.planet.spin.quaternion.clone() : null; if (st.planet) { world.remove(st.planet.group); st.planet.dispose(); } dropCrystal(); tools.clear(); flyers.slice().forEach(dropFlyer);
     const sys = WORLD[id].sys; if (st.sys !== sys || !world.background || st.dressed !== st.stage) { st.sys = sys; st.dressed = st.stage; dress(sys); }
     st.planet = buildPlanet(id, look, {detail: st.low ? 20 : 34, shadows: !st.low}); if (spin) st.planet.spin.quaternion.copy(spin); world.add(st.planet.group); counts.forEach(([n, lv], i) => st.planet.setCount(i, n, lv, false)); stationKey = '?'; setStation(levels); st.focus = null; st.vel.x = st.vel.y = 0; st.mode = 'world';
   }
@@ -117,14 +118,18 @@ export function createStage(canvas, on) {
   const R = {origin: V(), dir: V()};
   function ray(x, y, c) { tmp.set(x / st.w * 2 - 1, 1 - y / st.h * 2, .5).unproject(c); R.origin.copy(c.position); R.dir.copy(tmp).sub(c.position).normalize(); }
   const project = (p, c) => { tmp.copy(p).project(c); return {x: (tmp.x + 1) / 2 * st.w, y: (1 - tmp.y) / 2 * st.h, z: tmp.z}; };
-  function strike(p, {crit = false, over = false, tool = null, quiet = false} = {}) {
+  // The hit itself waits for the tool to touch down, a few hundredths of a second after the tap.
+  function strike(p, o = {}) {
+    if (!o.tool) return impact(p, o); const n = p.clone().normalize();
+    tools.use(o.tool, p, n, {big: o.crit ? 1.25 : 1, ghost: o.ghost, land: () => { if (st.mode !== 'world' || !st.planet) return; impact(p, o); o.hit?.(); }}); if (o.helper) tools.use(o.helper, p, n);
+  }
+  function impact(p, {crit = false, over = false, quiet = false, ghost = false} = {}) {
     const n = p.clone().normalize(), cols = chunkColors(), k = st.low ? .5 : 1;
     if (quiet) { ring(p, n, cols[1], .16, .35); burst(p, n, cols, 1, 1.1); st.squashV += .5; return; }
     burst(p, n, crit ? ['#ffd23d', '#fff0a8', '#ff9a2f'] : cols, Math.round((crit ? 18 : over ? 7 : 5) * k), crit ? 2.5 : 1.6); spray(p, n, crit ? '#ffc83d' : over ? '#ff8a3c' : cols[0], Math.round((crit ? 34 : 9) * k), crit ? 3.6 : 2.2, crit ? .075 : .05);
     ring(p, n, crit ? '#ffd23d' : over ? '#ff9a4c' : '#ffffff', crit ? .8 : .34, crit ? .6 : .4); if (crit) { ring(p, n, '#ffffff', .5, .4); st.planet.flash.value = .3; }
     st.squashV += crit ? 3.4 : 1.7; st.kick.set(-n.x, -n.y, 0).multiplyScalar(crit ? .07 : .022); shake(crit ? .5 : over ? .14 : .05);
     tmp.set(n.y * .035, -n.x * .035, 0); st.vel.x += n.x * .12; st.vel.y -= n.y * .06;
-    if (tool) { const t = tools[ti]; ti = (ti + 1) % tools.length; if (toolText !== tool) { toolText = tool; tools.forEach(q => { q.m.geometry = model(tool); }); } t.t = 0; t.p.copy(p); t.n.copy(n); t.side = p.x > 0 ? -1 : 1; t.big = crit ? 1.35 : 1; t.m.visible = true; }
   }
   const shake = a => { if (st.shakeOn) st.shake = Math.min(1.4, Math.max(st.shake, a)); };
   let lastBig = 0;
@@ -219,12 +224,12 @@ export function createStage(canvas, on) {
     }
     else if (st.mode === 'gal') { gal.update(dt, t); if (!st.drag) { const h = pointer.over && !st.lock ? gal.pick(pointer.x, pointer.y, st.w, st.h) : null; if (h !== gal.v.hover) { gal.v.hover = h; on.hoverStar?.(h); } canvas.style.cursor = h ? 'pointer' : 'grab'; } else canvas.style.cursor = 'grabbing'; }
     // effects
+    if (st.mode === 'world') tools.update(dt);
     const target = st.hud; let live = 0;
     for (let i = 0; i < NC; i++) { const c = chunks[i]; if (!c.life) continue; live++; c.t += dt; if (c.t < c.hold || c.life === 2) { c.v.multiplyScalar(Math.exp(-dt * 2.4)); c.v.y -= dt * 1.2; c.p.addScaledVector(c.v, dt); if (c.life === 2 && c.t > 1) { c.life = 0; } } else { if (!c.from) c.from = c.p.clone(); const u = Math.min(1, (c.t - c.hold) / .42), k = u * u; c.p.lerpVectors(c.from, target, k); c.p.x += Math.sin(u * 3.14) * .12 * ((i % 7) / 3 - 1); if (u >= 1) { c.life = 0; on.arrive?.(); } }
       const s = c.life ? c.s * Math.min(1, c.t * 12) : 0; M.compose(c.p, Q.setFromAxisAngle(tmp.set(1, .6, .3).normalize(), c.a.x + c.t * 9), S3.set(s, s, s)); chunkMesh.setMatrixAt(i, M); } if (live) chunkMesh.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < NS; i++) { const s = sv[i]; if (s.life <= 0) { sc[i * 4 + 3] = 0; ss[i] = 0; continue; } s.life -= dt; const k = Math.exp(-dt * s.drag); s.v.multiplyScalar(k); s.v.y -= s.grav * dt; sp[i * 3] += s.v.x * dt; sp[i * 3 + 1] += s.v.y * dt; sp[i * 3 + 2] += s.v.z * dt; const f = Math.max(0, s.life / s.max); sc.set([s.c.r, s.c.g, s.c.b, f * 1.3], i * 4); ss[i] = s.size * (.35 + .65 * f) * .62; } for (const k in sg.attributes) sg.attributes[k].needsUpdate = true;
     for (const r of rings) if (r.m.visible) { r.t += dt; const u = r.t / r.d; if (u >= 1) r.m.visible = false; else { r.m.scale.setScalar(r.size * (.1 + .9 * (1 - (1 - u) ** 3))); r.m.material.opacity = (1 - u) ** 1.5 * .9; } }
-    for (const k of tools) if (k.m.visible) { k.t += dt; const u = k.t / .3; if (u >= 1) { k.m.visible = false; continue; } const hit = Math.min(1, u / .22), out = clamp((u - .3) / .7), s = .3 * k.big * (1 - out * out); k.m.position.copy(k.p).addScaledVector(k.n, .06 + (1 - hit) * .3 + out * .35); k.m.position.x += k.side * .1; k.m.rotation.set(-.2, k.side * -.5, k.side * (1.0 - hit * 1.75 + out * .7)); k.m.scale.setScalar(Math.max(.001, s)); }
     if (st.mode !== 'map' && st.mode !== 'gal' && canvas.style.cursor) canvas.style.cursor = '';
     // black holes refresh their picture only while they're on screen
     for (const k in holes) { const h = holes[k], seen = st.mode === 'map' ? st.mapSys === k : st.sys === k; if (seen && (h.live++ % (st.low ? 20 : 3) === 0)) { renderer.setRenderTarget(h.rt); renderer.render(h.s, h.c); renderer.setRenderTarget(null); } }
@@ -239,7 +244,7 @@ export function createStage(canvas, on) {
   function setLow(low) { if (st.low === low && composer) return; st.low = low; sun.castShadow = !low; renderer.shadowMap.enabled = !low; pipeline(); resize(); }
   function setHud(x, y) { tmp.set(x / st.w * 2 - 1, 1 - y / st.h * 2, .5).unproject(cam).sub(cam.position).normalize(); st.hud.copy(cam.position).addScaledVector(tmp, st.zoom - 1.6); }
   const quat = new T.Quaternion();
-  return {st, frame, showGalaxy, get gal() { return gal; }, resize, layout, setLow, setHud, showWorld, setStation, showMap, warp, supernova, strike, shake, machineBought, addFlyer, addCrystal, hasCrystal: () => !!crystal, flash: v => { white.v = Math.max(white.v, v); }, setCount: (...a) => st.planet?.setCount(...a),
+  return {st, frame, tools, showGalaxy, get gal() { return gal; }, resize, layout, setLow, setHud, showWorld, setStation, showMap, warp, supernova, strike, shake, machineBought, addFlyer, addCrystal, hasCrystal: () => !!crystal, flash: v => { white.v = Math.max(white.v, v); }, setCount: (...a) => st.planet?.setCount(...a),
     burstAt(x, y, colors, n = 20, speed = 2.4) { ray(x, y, cam); const p = R.origin.clone().addScaledVector(R.dir, st.zoom - 1.4); burst(p, V(0, 0, 1), colors, n, speed, false); spray(p, V(0, 0, 1), colors[0], n, speed * 1.4, .07); },
     autoPoint: () => { const p = V(rand(.6, -.6), rand(.5, -.4), 1).normalize().multiplyScalar(1.05); return {p, ...project(p, cam)}; }, planetScreen: () => { const a = project(V(), cam), b = project(tmp2.set(0, 1, 0), cam); return {x: a.x, y: a.y, r: Math.abs(b.y - a.y)}; },
     mapLabels: () => [...mapItems.map(m => { m.holder.getWorldPosition(tmp2); tmp2.y -= m.s * 1.5; return {id: m.w.id, open: m.open, ...project(tmp2, mapCam)}; }), ...gates.map(g => { g.obj.getWorldPosition(tmp2); tmp2.y -= .85; return {gate: g.id, ...project(tmp2, mapCam)}; })],

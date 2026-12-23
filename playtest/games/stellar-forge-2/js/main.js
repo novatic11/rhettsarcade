@@ -3,6 +3,7 @@ import * as G from './sim.js';
 import {S, R, fmt, fmtTime} from './sim.js';
 import {WORLDS, WORLD, SYSTEMS, GATES, sysWorlds, STATION, TOOLS, RELICS, RARITY, EFFECT, TROPHIES} from './data.js';
 import {NODE, ARMS} from './galaxy-data.js';
+import {BOOSTERS} from './toolfx.js';
 import {photo, portrait} from './models.js';
 import {stationRecipe, buildPlanet} from './planets.js';
 import {createStage} from './scene.js';
@@ -47,8 +48,13 @@ function coins(from, to, n = 6, name) { for (let i = 0; i < n; i++) { const c = 
 const mid = n => { const b = n.getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2}; };
 
 let bump = 0, shown = 0; cb.arrive = () => { bump = Math.min(1.5, bump + .3); sfx.coin(); }; cb.landed = () => sfx.land();
-const bestTool = () => { const T = G.wallet().tools; for (let i = TOOLS.length - 1; i >= 0; i--) if (T[TOOLS[i].id] && !TOOLS[i].share && !TOOLS[i].mult) return TOOLS[i].m; return 'c .06 .07 1 6 @0,.5,0 N; b .5 .3 .3 @0,1.05,0 M'; };
-cb.tap = (p, x, y) => { const over = G.isOver(), {power, crit, giant, echo} = G.tap(); stage.strike(p, {crit: crit || giant, over, tool: giant ? NODE.swing.m : bestTool()}); if (giant) { stage.shake(1); sfx.land(); pop(x, y - 70, 'Hundred tons!', 'big', 1200); } if (echo) setTimeout(() => { stage.strike(p, {over, tool: NODE.echo.m}); sfx.auto(); pop(x + 40, y - 10, 'Echo', '', 600); }, 110); sfx.tap(crit, over); pop(x + (Math.random() - .5) * 30, y - 26, '+' + fmt(power), crit || giant ? 'crit' : over ? 'hot' : '', crit ? 1200 : 850); };
+const bestTool = () => { const T = G.wallet().tools; for (let i = TOOLS.length - 1; i >= 0; i--) if (T[TOOLS[i].id] && !TOOLS[i].share && !TOOLS[i].mult) return TOOLS[i].id; return 'hammer'; };
+cb.tick = () => sfx.auto();
+cb.tap = (p, x, y) => {
+  const over = G.isOver(), {power, crit, giant, echo, fast} = G.tap(false, performance.now()), T = G.wallet().tools, tool = giant ? 'swing' : bestTool(), help = crit && !giant ? BOOSTERS.filter(id => T[id]) : [];
+  stage.strike(p, {crit: crit || giant, over, tool, helper: help[Math.floor(Math.random() * help.length)], hit: () => { sfx.tap(crit, over); sfx.tool(tool); if (giant) { sfx.land(); pop(x, y - 70, 'Hundred tons!', 'big', 1200); } pop(x + (Math.random() - .5) * 30, y - 26, '+' + (power < 1 ? power.toFixed(2) : fmt(power)), fast ? 'fast' : crit || giant ? 'crit' : over ? 'hot' : '', crit && !fast ? 1200 : 850); }});
+  if (echo) setTimeout(() => { if (stage.st.mode === 'world') stage.strike(p, {over, tool, ghost: true, hit: () => { sfx.auto(); pop(x + 40, y - 10, 'Echo', '', 600); }}); }, 120);
+};
 cb.flyer = (type, x, y) => { const gold = type === 'gold', r = G.catchFlyer(type); sfx.comet(gold); pop(x, y, '+' + fmt(r.n), gold ? 'gold' : 'big', 1500); coins({x, y}, {...mid($('#cur')), wallet: 1}, gold ? 16 : 8); if (gold) { const k = G.g('shine') ? 2 : 1, T = {eclipse: ['Eclipse!', `Everything ×25 for ${12 * k} seconds`], rush: ['Gold rush!', `Everything ×${G.rushMult()} for ${15 * k} seconds`], hammer: ['Giant hammer!', `Taps ×${G.hammerMult()} for ${10 * k} seconds`], shower: ['Meteor shower!', 'Twelve meteors, coming in fast'], capsule: ['Capsule found!', 'Open it in Relics']}; if (r.bonus.length > 1) banner('The sky is falling!', 'Every golden effect at once', '#c46bff'); else banner(...T[r.bonus[0]]); if (r.bonus.includes('shower')) for (let i = 0; i < 12; i++) setTimeout(() => { if (stage.st.mode === 'world') stage.addFlyer('rock'); }, i * 600); } drawDock(); };
 cb.missed = type => { if (G.g('net') && stage.st.mode === 'world') { const p = stage.planetScreen(); cb.flyer(type, p.x + p.r * 1.5, p.y - p.r * .5); } };
 cb.crystal = (hits, x, y) => { sfx.crystal(hits); if (hits >= 3) { const n = G.crackCrystal(); pop(x, y, '+' + fmt(n), 'big', 1400); coins({x, y}, {...mid($('#cur')), wallet: 1}, 9); } else pop(x, y - 20, `${3 - hits} more`, '', 700); };
@@ -145,6 +151,7 @@ function hud() {
   S.goals.forEach((g, i) => { const n = $('#goals').children[i]; if (!n) return; const p = Math.min(g.n, G.goalProgress(g)), done = G.goalDone(g); if (done && !n.classList.contains('done')) { n.classList.add('done'); sfx.goal(); n.querySelector('span').textContent = g.text; } text(n.querySelector('.p'), done ? 'Claim' : `${fmt(p)}/${fmt(g.n)}`); n.querySelector('.bar i').style.setProperty('--k', p / g.n); });
   const nx = $('#next'), target = nextTarget(sys); if (nx && target) { text(nx.querySelector('.a'), target.name); text(nx.querySelector('.b'), Math.floor(target.k * 100) + '%'); nx.querySelector('i').style.setProperty('--k', target.k); } if (nx) nx.hidden = !target;
   const b = $('#buffs'), defs = {over: ['Overdrive', '#ff5a2c', () => `taps ×${G.overMult()}`], rush: ['Gold rush', '#c98300', () => `everything ×${G.rushMult()}`], hammer: ['Giant hammer', '#8a45e0', () => `taps ×${G.hammerMult()}`], eclipse: ['Eclipse', '#3a2a7a', () => 'everything ×25']}; for (const k in defs) { let n = b.querySelector('[data-k=' + k + ']'); const left = G.buffLeft(k); if (left > 0) { if (!n) n = el(`<div class="buff" data-k="${k}" style="--c:${defs[k][1]}"><span>${defs[k][0]}</span><span>${defs[k][2]()}</span></div>`, b); n.style.setProperty('--k', clamp(left / R.buffs[k].len)); } else n?.remove(); }
+  let slow = b.querySelector('.fast'); if (G.tooFast(performance.now())) { if (!slow) el(`<div class="buff fast"><span>Clicking too fast</span><span>${G.FAST.cps}+ per second pays ${G.FAST.pay * 100}%</span></div>`, b); } else slow?.remove();
 }
 const logk = (a, b) => clamp(a < 1 ? 0 : Math.log10(a) / Math.log10(b));
 function nextTarget(sys) {

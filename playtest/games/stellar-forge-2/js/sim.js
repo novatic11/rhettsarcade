@@ -110,20 +110,25 @@ export function xp(n) {
 export const xpNeed = (l = S.level) => Math.round(150 + 90 * (l - 1) ** 1.5);
 
 // ───────── tapping
-export function tap(auto = false) {
+// Autoclickers: from 30 taps in one second, each tap pays 1% until the pace drops. Auto-taps from upgrades never count.
+export const FAST = {cps: 30, pay: .01}; const beats = []; let fastUntil = 0;
+export const tooFast = now => now < fastUntil;
+function pace(now) { while (beats.length && beats[0] <= now - 1000) beats.shift(); beats.push(now); if (beats.length >= FAST.cps) fastUntil = now + 600; return tooFast(now) ? FAST.pay : 1; }
+export function tap(auto = false, now = null) {
+  const pay = auto || now === null ? 1 : pace(now);
   if (!auto) { combo = R.clock - comboAt < 2 ? combo + 1 : 0; comboAt = R.clock; }
-  const crit = Math.random() < R.crit, giant = g('swing') && ++swing % 40 === 0, echo = g('echo') && Math.random() < .15, power = tapPower() * (crit ? R.critp : 1) * (giant ? 50 : 1) * (echo ? 2 : 1);
+  const crit = Math.random() < R.crit, giant = g('swing') && ++swing % 40 === 0, echo = g('echo') && Math.random() < .15, power = tapPower() * (crit ? R.critp : 1) * (giant ? 50 : 1) * (echo ? 2 : 1) * pay;
   earn(sysOf(), power, S.cur);
   S.stats.taps++; if (crit) { S.stats.crits++; bump('crit'); }
   if (!auto) {
-    xp(crit ? 1.5 : .35);
+    xp((crit ? 1.5 : .35) * pay);
     if (g('over') && !buff('over')) {
-      S.heat = Math.min(1, S.heat + .022 * (1 + relicSum('heat') + R.inv[sysOf()].heat + .5 * g('coals')));
+      S.heat = Math.min(1, S.heat + .022 * pay * (1 + relicSum('heat') + R.inv[sysOf()].heat + .5 * g('coals')));
       if (S.heat >= 1) { S.heat = 0; S.stats.overs++; giveBuff('over', 9 * (1 + g('long')) * (1 + relicSum('over') + R.inv[sysOf()].over)); bump('over'); xp(8); emit('over'); }
     }
   }
   bump('tap');
-  return {power, crit, giant, echo};
+  return {power, crit, giant, echo, fast: pay < 1};
 }
 
 // ───────── machines
