@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stellar Forge 2</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="The planet. Tap it to mine."></canvas>
+<svg id="heat" aria-hidden="true"><circle class="track"/><circle class="fill"/></svg>
+<div id="pops" aria-hidden="true"></div>
+<div id="labels"></div>
+
+<header id="wallet">
+  <div class="amount"><span id="cur"></span><b id="res">0</b></div>
+  <div class="rate"><span id="rate">+0</span> per second</div>
+  <div id="buffs"></div>
+</header>
+
+<aside id="left">
+  <button id="level" class="level" aria-label="Forge level"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle id="xpArc" cx="32" cy="32" r="27" pathLength="100"/></svg><b id="lvl">1</b><span><i>Forge level</i><em id="xpText"></em></span></button>
+  <div id="goals"></div>
+</aside>
+
+<nav id="dock"></nav>
+<section id="plate"></section>
+
+<main id="shop">
+  <div class="tabs" role="tablist"></div>
+  <div class="head"><div id="shopTitle"></div><div id="modes" role="group" aria-label="How many to buy"></div></div>
+  <div id="list"></div>
+</main>
+
+<div id="mapbar" hidden></div>
+<div id="banners" aria-live="polite"></div>
+<div id="modal" hidden></div>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

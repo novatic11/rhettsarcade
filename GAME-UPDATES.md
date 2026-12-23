@@ -111,3 +111,6 @@ Neon Slip’s Warden encounters are implemented in public/games/neon-slip/boss.j
 ## Playtest tab
 
 Admin is for the request inbox and publishing teasers. Place future unfinished hosted builds under `playtest/games/<id>/`, outside `public/`. Add cards to `playtest/catalog.json`: use `id`, `title`, `description`, and optional `controls`, `cover` and `url`. Point covers and launch URLs to `/api/playtest/game/<id>/<filename>`, including `index.html` explicitly. Use relative links for game assets. Builds are embedded in the Worker, so use this for small builds and choose private object storage for larger ones. Unfinished builds stay out of public game catalogs and updates. Keep the shared password in the `PLAYTEST_PASSWORD` runtime secret; sessions use a signed, eight-hour cookie. Existing personal links remain browser-local and are shown after unlocking.
+
+
+Stellar Forge 2 is a Playtest build in playtest/games/stellar-forge-2 (hand-written ES modules, no build step). js/data.js and js/extra.js hold all content, js/sim.js the rules (runs in Node for balance checks), js/scene.js and js/planets.js the 3D view, js/main.js the interface. vendor/three.js is a trimmed three r160 bundle. Preserve stellar-forge-2-save-v1; machines are saved by position, so only add new ones at the end of a world's list.
