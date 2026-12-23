@@ -1,6 +1,7 @@
 // The F2 test panel. The first tool used switches the game to test mode: main.js saves the real game one last time and
 // then never writes again until the page reloads, so everything done here disappears on refresh.
 import * as G from './sim.js';
+import {RHYTHM} from './rhythm.js';
 import {WORLDS, WORLD, SYSTEMS, STATION, TOOLS, RELICS, RARITY, RELIC_MAX, TROPHIES, sysWorlds} from './data.js';
 import {INVENTIONS} from './extra.js';
 import {NODES, NODE, ARMS} from './galaxy-data.js';
@@ -40,7 +41,7 @@ const SETUPS = {
 // ───────── the panel
 export function createAdmin(api) {
   const {fmt, fmtTime} = G; let box = null, tab = 'money', drag = null, fps = 60, live = 0, clicks = 0, shots = [], old = null;
-  const st = {speed: 1, auto: 0, free: false, calm: false, limit: true}; const put = (sel, v) => { const n = box?.querySelector(sel); if (n && n.textContent !== v) n.textContent = v; };
+  const st = {speed: 1, auto: 0, free: false, calm: false, human: false}; const put = (sel, v) => { const n = box?.querySelector(sel); if (n && n.textContent !== v) n.textContent = v; };
   const S = () => G.S, here = () => WORLD[S().cur], money = () => SYSTEMS[here().sys].cur;
   const b = (a, name, on) => `<button data-do="${a}" class="${on ? 'on' : ''}" ${on === undefined ? '' : `aria-pressed="${!!on}"`}>${name}</button>`, row = (name, html, cls = '') => `<section><h4>${name}</h4><div class="${cls}">${html}</div></section>`;
   const pick = (id, list) => `<select id="${id}" aria-label="Choose">${list.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>`;
@@ -50,7 +51,7 @@ export function createAdmin(api) {
       + row('Earnings', [1, 10, 100, 1000].map(n => b('gain ' + n, '×' + n.toLocaleString('en-US'), G.TEST.gain === n)).join('')) + row('Cheats', b('free', 'Endless money', st.free) + b('crit', 'Always crit', G.TEST.crit))
       + row('Buy for free', b('tools 10', '+10 of every tool') + b('ups', 'All upgrades') + b('goals', 'Finish goals') + b('level 1', '+1 level') + b('level 10', '+10 levels') + b('trophies', 'All trophies')),
     time: () => row('Game speed', [0, 1, 2, 10, 100, 1000].map(n => b('speed ' + n, n ? '×' + n.toLocaleString('en-US') : 'Pause', st.speed === n)).join('')) + row('Skip ahead', b('skip 60', '1 min') + b('skip 600', '10 min') + b('skip 3600', '1 hour') + b('skip 28800', '8 hours'))
-      + row('Come back after being away', b('away 3600', '1 hour') + b('away 28800', '8 hours') + b('away 86400', '1 day')) + row('Autoclicker, clicks per second', [0, 5, 15, 29, 40].map(n => b('auto ' + n, n || 'Off', st.auto === n)).join('') + b('limit', 'Click limit', st.limit))
+      + row('Come back after being away', b('away 3600', '1 hour') + b('away 28800', '8 hours') + b('away 86400', '1 day')) + row('Autoclicker, clicks per second', [0, 5, 10, 20, 40].map(n => b('auto ' + n, n || 'Off', st.auto === n)).join('') + b('human', 'Uneven like a hand', st.human) + b('limit', 'Autoclicker check', RHYTHM.on))
       + row('Send past the planet', b('fly comet', 'Comet') + b('fly gold', 'Golden asteroid') + b('fly rock', 'Asteroid') + b('crystal', 'Crystal') + b('calm', 'None by themselves', st.calm))
       + row('Start an effect for 30 seconds', b('buff over', 'Overdrive') + b('buff rush', 'Gold rush') + b('buff hammer', 'Giant hammer') + b('buff eclipse', 'Eclipse') + b('calmdown', 'End all')),
     world: () => row('Travel', pick('adworld', WORLDS.map(w => [w.id, w.name])) + b('go', 'Open and go')) + row('Discover', b('open ignis', 'All of Ignis') + b('open all', 'All 13 worlds') + b('shut', 'Only Homeworld'))
@@ -75,7 +76,7 @@ export function createAdmin(api) {
     set: () => { const k = box.querySelector('#adwhat').value, raw = box.querySelector('#adnum').value.replace(/[,\s]/g, ''), n = Number(raw), s = S(); if (!raw || !Number.isFinite(n) || n < 0) return 'Type a number, like 5000 or 1e12'; if (k === 'res') { G.wallet().res = Math.min(1e290, n); G.wallet().run = Math.max(G.wallet().run, G.wallet().res); } if (k === 'stars') s.gal.stars = s.gal.spent + Math.min(1e15, Math.floor(n)); if (k === 'level') { s.level = Math.max(1, Math.min(1e5, Math.floor(n))); s.xp = 0; } if (k === 'caps') s.caps = Math.min(1e6, Math.floor(n)); if (k === 'n') s.gal.n = Math.min(1e6, Math.floor(n)); },
     gain: n => { G.TEST.gain = n; }, free: () => { st.free = !st.free; if (st.free) old = Object.fromEntries(Object.entries(S().sys).map(([k, v]) => [k, v.res])); else if (old) for (const k in old) S().sys[k].res = old[k]; }, crit: () => { G.TEST.crit = !G.TEST.crit; },
     tools: n => { tools(here().sys, n); }, ups: () => { upgrades(here().sys); }, goals: () => { for (let i = S().goals.length - 1; i >= 0; i--) { S().goals[i].n = 0; G.claimGoal(i); } }, level: n => { S().level += n; S().caps += n; }, trophies: () => { S().trophies = TROPHIES.map(t => t.id); },
-    speed: n => { st.speed = n; }, skip: n => { skip(n); return 'all'; }, away: n => { const r = G.offline(n); if (r) api.welcome(r); else return 'You need a machine first'; }, auto: n => { st.auto = n; clicks = 0; }, limit: () => { st.limit = !st.limit; G.FAST.cps = st.limit ? 30 : Infinity; },
+    speed: n => { st.speed = n; }, skip: n => { skip(n); return 'all'; }, away: n => { const r = G.offline(n); if (r) api.welcome(r); else return 'You need a machine first'; }, auto: n => { st.auto = n; clicks = 0; }, human: () => { st.human = !st.human; }, limit: () => { RHYTHM.on = !RHYTHM.on; },
     fly: t => { if (!api.fly(t)) return 'Go to a world first'; }, crystal: () => { if (!api.crystal()) return 'Go to a world first'; }, calm: () => { st.calm = !st.calm; }, buff: k => { G.giveBuff(k, 30); }, calmdown: () => { G.R.buffs = {}; S().heat = 0; },
     go: () => { const id = box.querySelector('#adworld').value; openWorld(id); api.quiet(); api.travel(id); return 'none'; }, open: k => { for (const w of k === 'all' ? WORLDS : sysWorlds(k)) openWorld(w.id); return 'all'; }, shut: () => { for (const k of Object.values(S().sys)) k.run = 0; edit(d => { d.unlocked = ['home']; d.cur = 'home'; }); return 'all'; },
     here: n => { machines(here(), n); return 'all'; }, none: () => { S().worlds[S().cur].m.fill(0); return 'all'; }, every: n => { for (const id of S().unlocked) machines(WORLD[id], n); return 'all'; }, station: () => { station(here()); return 'all'; }, nostation: () => { S().worlds[S().cur].st = null; return 'all'; }, looks: () => { looks(here()); return 'all'; },
@@ -102,8 +103,9 @@ export function createAdmin(api) {
   addEventListener('keydown', e => { if (e.key !== 'F2') return; e.preventDefault(); if (!e.repeat) toggle(); });
   return {st, toggle, draw, open: () => !!box, frame(gap) {
     if (gap > 0) fps += (1 / gap - fps) * .05; if (st.free) for (const k of Object.values(S().sys)) k.res = 1e60;
-    if (st.auto && gap < 1) { clicks = Math.min(st.auto, clicks + gap * st.auto); while (clicks >= 1) { clicks--; api.click(); } }
+    // Each click carries the moment it was due, so slow frames don't disturb the rhythm being tested.
+    if (st.auto) { const now = performance.now(); if (!clicks || now - clicks > 1000) clicks = now; while (clicks <= now) { api.click(clicks); clicks += 1000 / st.auto * (st.human ? .8 + Math.random() * .4 : 1); } }
     if (box && (live -= gap) < 0) { live = .25; const wait = G.starGain() ? '+' + fmt(G.starGain()) : G.R.rate.ignis ? (x => x > 3.6e6 ? 'Far off' : fmtTime(x))(Math.max(0, G.starNext() - S().sys.ignis.run) / G.R.rate.ignis) : 'Never';
-      const h = [['Frames', Math.round(fps) + '/s'], ['Income', fmt(G.R.rate[here().sys]) + '/s'], ['Tap power', fmt(G.tapPower())], ['Crit', Math.min(100, Math.round((G.TEST.crit ? 1 : G.R.crit) * 100)) + '%'], ['Everything', '×' + fmt(G.R.all)], ['Earned', fmt(S().sys.ignis.run)], ['Starlight', wait], ['Next comet', Math.max(0, Math.ceil(api.comet())) + 's']].map(([a, c]) => `<div><dt>${a}</dt><dd>${c}</dd></div>`).join(''), dl = box.querySelector('dl'); if (dl.innerHTML !== h) dl.innerHTML = h; }
+      const h = [['Frames', Math.round(fps) + '/s'], ['Income', fmt(G.R.rate[here().sys]) + '/s'], ['Tap power', fmt(G.tapPower())], ['Crit', Math.min(100, Math.round((G.TEST.crit ? 1 : G.R.crit) * 100)) + '%'], ['Everything', '×' + fmt(G.R.all)], ['Clicking', {human: 'Human', checking: 'Checking', machine: 'Machine'}[G.rhythmState(performance.now())]], ['Starlight', wait], ['Next comet', Math.max(0, Math.ceil(api.comet())) + 's']].map(([a, c]) => `<div><dt>${a}</dt><dd>${c}</dd></div>`).join(''), dl = box.querySelector('dl'); if (dl.innerHTML !== h) dl.innerHTML = h; }
   }};
 }

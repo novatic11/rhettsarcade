@@ -1,4 +1,5 @@
 // Stellar Forge 2 — rules and saved state. No rendering in here, so balance runs work in Node.
+import {createWatcher} from './rhythm.js';
 import {WORLDS, WORLD, SYSTEMS, GATES, sysWorlds, STATION, stationPrice, TOOLS, MILES, RELICS, RELIC, RARITY, SHELVES, RELIC_MAX, GENTLE, INTRO, TROPHIES} from './data.js';
 import {NODES, NODE, ARMS, ARM_SIZE} from './galaxy-data.js';
 import {TIERS, TOOL_TIERS, PROJECTS, PAIRS, INVENTIONS} from './extra.js';
@@ -139,12 +140,11 @@ export function xp(n) {
 export const xpNeed = (l = S.level) => Math.round(150 + 90 * (l - 1) ** 1.5);
 
 // ───────── tapping
-// Autoclickers: from 30 taps in one second, each tap pays 0.01% until the pace drops. Auto-taps from upgrades never count.
-export const FAST = {cps: 30, pay: .0001}; const beats = []; let fastUntil = 0;
-export const tooFast = now => now < fastUntil;
-function pace(now) { while (beats.length && beats[0] <= now - 1000) beats.shift(); beats.push(now); if (beats.length >= FAST.cps) fastUntil = now + 600; return tooFast(now) ? FAST.pay : 1; }
+// Autoclickers: taps in a machine-perfect rhythm pay 0.01% until the rhythm breaks. Auto-taps from upgrades never count.
+export const BOT_PAY = .0001; const watcher = createWatcher();
+export const rhythmState = now => watcher.state(now);
 export function tap(auto = false, now = null) {
-  const pay = auto || now === null ? 1 : pace(now);
+  const pay = auto || now === null || !watcher.tap(now) ? 1 : BOT_PAY;
   if (!auto) { combo = R.clock - comboAt < 2 ? combo + 1 : 0; comboAt = R.clock; }
   const crit = TEST.crit || Math.random() < R.crit, giant = g('swing') && ++swing % 40 === 0, echo = Math.random() < .15 * g('echo') + relicSum('echo'), power = tapPower() * (crit ? R.critp : 1) * (giant ? 50 : 1) * (echo ? 2 : 1) * pay;
   earn(sysOf(), power, S.cur);
@@ -157,7 +157,7 @@ export function tap(auto = false, now = null) {
     }
   }
   bump('tap');
-  return {power, crit, giant, echo, fast: pay < 1};
+  return {power, crit, giant, echo, bot: pay < 1};
 }
 
 // ───────── machines
