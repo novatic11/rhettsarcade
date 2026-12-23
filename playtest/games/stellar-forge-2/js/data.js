@@ -8,11 +8,12 @@
 import {MORE_MACHINES, MORE_TOOLS} from './extra.js';
 
 export const SYSTEMS = {
-  ignis: {name: 'Ignis', cur: 'Stardust', icon: 'dust', color: '#ffb14a', blurb: 'Your home star. Rebirth here to grow stronger forever.'},
-  vigil: {name: 'Vigil', cur: 'Twinlight', icon: 'twin', color: '#ff8f5e', blurb: 'Three quiet worlds under two suns. Untouched by rebirth.'},
-  ton: {name: 'Gargantuo', cur: 'Voidglass', icon: 'glass', color: '#ffb98a', blurb: 'Five worlds on the edge of a giant black hole. Untouched by rebirth.'},
+  ignis: {name: 'Ignis', cur: 'Stardust', icon: 'dust', color: '#ffb14a', blurb: 'Your home star. Every galaxy begins here.'},
+  vigil: {name: 'Vigil', cur: 'Twinlight', icon: 'twin', color: '#ff8f5e', blurb: 'Three quiet worlds under two suns.'},
+  ton: {name: 'Gargantuo', cur: 'Voidglass', icon: 'glass', color: '#ffb98a', blurb: 'Five worlds on the edge of a giant black hole.'},
 };
-export const GATES = {vigil: {rebirths: 2, earned: 1e10}, ton: {rebirths: 4, earned: 1e14}};
+// Upgrades in the Galaxy tree that open the distant systems.
+export const GATES = {vigil: 'roads', ton: 'rift'};
 
 // pal: [liquid, shore, low, mid, high, peak, glow]
 const skin = (name, cost, ...pal) => ({name, cost, pal});
@@ -241,35 +242,14 @@ export const RELICS = [
   {id: 'blueprint', r: 'epic', name: 'Lost Blueprint', k: 'cost', v: .025, m: 'b .9 .7 .04 @0,.6,0 r-20,0,8 B; c .05 .05 .8 7 @.42,.68,0 r0,0,8 W; c .05 .05 .8 7 @-.42,.54,0 r0,0,8 W; t .16 .015 @0,.62,.04 r-20,0,0 W!; b .5 .02 .02 @0,.42,.12 r0,0,8 W!'},
   {id: 'heart', r: 'legend', name: 'Heart of Ignis', k: 'out', v: .6, m: 's .3 @.18,.8,0 O!; s .3 @-.18,.8,0 O!; k .43 .66 7 @0,.4,0 r180,0,0 O!; t .56 .04 @0,.64,0 r75,0,0 G; k .08 .3 4 @.1,1.2,0 Y!; k .06 .2 4 @-.12,1.16,0 Y!'},
   {id: 'finger', r: 'legend', name: 'The First Hammer', k: 'click', v: 1, m: 'c .07 .08 1 7 @0,.5,0 r0,0,18 G; b .84 .44 .44 @-.17,1.06,0 r0,0,18 W; b .1 .5 .5 @.24,1.2,0 r0,0,18 Y!; b .1 .5 .5 @-.58,.93,0 r0,0,18 Y!; o .14 @-.17,1.06,.24 B!; t .7 .02 @-.1,.9,0 r80,0,0 Y!'},
-  {id: 'eye', r: 'legend', name: 'Gargantuo’s Eye', k: 'spark', v: .15, m: 's .32 @0,.65,0 K; t .46 .07 @0,.65,0 r78,0,0 O!; t .36 .04 @0,.65,0 Y!; t .6 .025 @0,.65,0 r78,0,0 W!; b .12 .3 .3 @0,.12,0 D'},
+  {id: 'eye', r: 'legend', name: 'Gargantuo’s Eye', k: 'star', v: .15, m: 's .32 @0,.65,0 K; t .46 .07 @0,.65,0 r78,0,0 O!; t .36 .04 @0,.65,0 Y!; t .6 .025 @0,.65,0 r78,0,0 W!; b .12 .3 .3 @0,.12,0 D'},
   {id: 'clover', r: 'legend', name: 'Nebula Clover', k: 'gold', v: .2, m: 's .2 @.2,.94,0 ^4 E!; s .1 @0,.94,0 Y!; c .03 .05 .8 5 @0,.45,0 E; c .3 .2 .3 7 @0,.14,0 N; s .05 @.4,1.2,0 ^3 Y!'},
 ];
 export const RELIC = Object.fromEntries(RELICS.map(r => [r.id, r]));
 export const EFFECT = {
   out: ['all output', 1], click: ['tap power', 1], comet: ['comet rewards', 1], off: ['offline earnings', 1], cost: ['cheaper machines', 1], heat: ['faster heat', 1],
-  crit: ['critical chance', 1], critp: ['critical power', 1], freq: ['more comets', 1], xp: ['forge XP', 1], over: ['longer overdrive', 1], spark: ['sparks from rebirth', 1], gold: ['golden asteroid luck', 1],
+  crit: ['critical chance', 1], critp: ['critical power', 1], freq: ['more comets', 1], xp: ['forge XP', 1], over: ['longer overdrive', 1], star: ['Starlight', 1], gold: ['golden asteroid luck', 1],
 };
-
-// Permanent perks, laid out as a hammer-shaped constellation. x and y are 0…100.
-export const PERKS = [
-  {id: 'eternal', name: 'Eternal Flame', text: n => `All output ×${2 ** n}`, cost: [1, 12, 120, 1500], x: 50, y: 92, need: null},
-  {id: 'warm', name: 'Warm Start', text: n => `Begin each run with ${[0, 10, 25, 50][n]} of your first three machines`, cost: [2, 15, 90], x: 50, y: 78, need: 'eternal'},
-  {id: 'hands', name: 'Heavy Hands', text: n => `Tap power ×${+(1.5 ** n).toFixed(2)}`, cost: [2, 10, 60, 400], x: 50, y: 64, need: 'warm'},
-  {id: 'auto', name: 'Tireless Hammer', text: n => `Taps by itself ${[0, 1, 2, 4, 6][n]}× a second`, cost: [4, 20, 80, 500], x: 50, y: 50, need: 'hands'},
-  {id: 'crit', name: 'Sharp Eye', text: n => `+${n * 4}% critical chance`, cost: [5, 30, 150], x: 34, y: 42, need: 'auto'},
-  {id: 'critp', name: 'Shatterpoint', text: n => `Criticals hit ${n * 50}% harder`, cost: [15, 75, 400], x: 19, y: 48, need: 'crit'},
-  {id: 'over', name: 'Hot Metal', text: n => `Overdrive lasts ${n * 3}s longer`, cost: [6, 30, 160], x: 30, y: 26, need: 'crit'},
-  {id: 'flare', name: 'White Heat', text: n => `Overdrive makes taps ×${5 + n * 2.5}`, cost: [25, 125, 800], x: 13, y: 28, need: 'over'},
-  {id: 'mile', name: 'Master Builder', text: n => `Milestones multiply by ×${(2 + n * .1).toFixed(1)}`, cost: [20, 100, 600], x: 50, y: 32, need: 'auto'},
-  {id: 'survey', name: 'Star Charts', text: n => `Worlds are discovered ${n * 25}% sooner`, cost: [3, 25], x: 66, y: 42, need: 'auto'},
-  {id: 'deals', name: 'Bulk Contracts', text: n => `Machines cost ${n * 4}% less`, cost: [8, 40, 200], x: 81, y: 48, need: 'survey'},
-  {id: 'comet', name: 'Comet Caller', text: n => `Comets arrive ${n * 30}% more often`, cost: [4, 20, 100], x: 70, y: 26, need: 'survey'},
-  {id: 'gold', name: 'Gold Fever', text: n => `Golden asteroids are ${n * 50}% more likely`, cost: [15, 80, 450], x: 87, y: 28, need: 'comet'},
-  {id: 'sleep', name: 'Long Night', text: n => `Offline: ${50 + n * 25}% output for up to ${8 + n * 8}h`, cost: [3, 30], x: 66, y: 72, need: 'hands'},
-  {id: 'twin', name: 'Twin Dawn', text: n => `Vigil makes ×${3 ** n}`, cost: [30, 300], x: 40, y: 13, need: 'mile', gate: 'vigil'},
-  {id: 'horizon', name: 'Event Horizon', text: n => `Gargantuo makes ×${3 ** n}`, cost: [150, 1500], x: 60, y: 13, need: 'mile', gate: 'ton'},
-];
-export const PERK = Object.fromEntries(PERKS.map(p => [p.id, p]));
 
 export const STAGES = [['Ember star', '#ffb13d', '#ff5a1f'], ['White-gold star', '#fff0b8', '#ffb13d'], ['White star', '#ffffff', '#a8d4ff'], ['Blue-white star', '#d8f0ff', '#6ab4ff'], ['Azure star', '#8ad8ff', '#2f7cff'], ['Blue inferno', '#5cc4ff', '#1f4dff'], ['Black hole', '#8ad8ff', '#2f7cff']];
 
@@ -281,7 +261,6 @@ export const INTRO = [
   {t: 'crystal', n: 1, text: 'Crack a crystal', hint: 'Tap the glowing crystal 3 times.'},
   {t: 'own', world: 'home', i: 0, n: 10, text: 'Own 10 Scout Drones', hint: '10 of anything doubles its output.'},
   {t: 'up', n: 1, text: 'Buy an upgrade', hint: 'Upgrades double a machine or tool.'},
-  {t: 'over', n: 1, text: 'Reach Overdrive', hint: 'Keep tapping to fill the heat ring.'},
 ];
 
 const fmtN = n => { const U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx'], e = Math.max(0, Math.floor(Math.log10(n) / 3 + 1e-9)); return n < 1000 ? n : +(n / 1000 ** e).toFixed(1) + U[e]; };
@@ -299,9 +278,10 @@ export const TROPHIES = [
   ...ladder('ups', '', n => n === 1 ? 'Buy an upgrade' : `Buy ${n} upgrades`, [[1, 'Room for Improvement'], [25, 'Tinkerer'], [100, 'Chief Engineer'], [300, 'Patent Office'], [600, 'Nothing Left to Improve']]),
   ...ladder('worlds', '', n => `Discover ${n} worlds`, [[2, 'New Horizons'], [5, 'Grand Tour'], [8, 'Under Twin Suns'], [13, 'Every World There Is']]),
   ...ladder('stations', '', n => n === 1 ? 'Build a station' : `Own ${n} stations at once`, [[1, 'A Home Above Home'], [5, 'Five-World Fleet'], [10, 'Perfect Constellation']]),
-  ...ladder('rebirths', '', n => n === 1 ? 'Rebirth once' : `Rebirth ${n} times`, [[1, 'From the Ashes'], [2, 'A Distant Glimmer'], [4, 'A Rift in the Sky'], [6, 'Ignis Eternal'], [15, 'Eternal Return']]),
+  ...ladder('galaxies', '', n => n === 1 ? 'Begin a new galaxy' : `Begin ${n} new galaxies`, [[1, 'Let There Be Light'], [3, 'Stargazer'], [10, 'Galactic Citizen'], [25, 'Eternal Return']]),
+  ...ladder('nodes', '', n => `Light ${n} stars in your galaxy`, [[5, 'First Constellation'], [20, 'Milky Way'], [45, 'Cartographer of Light'], [71, 'Every Star in the Sky']]),
+  ...ladder('arms', '', n => n === 1 ? 'Finish an arm of your galaxy' : `Finish ${n} arms`, [[1, 'Spiral'], [6, 'Grand Design']]),
   ...ladder('relics', '', n => `Find ${n} different relics`, [[3, 'Curious'], [12, 'Curator'], [24, 'The Whole Museum']]),
   ...ladder('level', '', n => `Reach forge level ${n}`, [[5, 'Apprentice'], [20, 'Journeyman'], [50, 'Forge Master']]),
   ...ladder('looks', '', n => `Own ${n} planet looks`, [[1, 'Fashionable'], [12, 'Interior Designer'], [40, 'Art Director']]),
-  ...ladder('fed', '', n => `Feed Ignis ${n} Stardust`, [[1e6, 'An Offering to the Void'], [1e12, 'Feast of Worlds'], [1e16, 'The Void, Satisfied']]),
 ];

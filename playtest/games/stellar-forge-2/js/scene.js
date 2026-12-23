@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.js';
 import {WORLD, SYSTEMS, STAGES, sysWorlds} from './data.js';
 import {model, paint, shared} from './models.js';
+import {createGalaxy} from './galaxy.js';
 import {buildPlanet, atmosphere, stationRecipe, surfaceAt} from './planets.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), rand = (a = 1, b = 0) => b + Math.random() * (a - b), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t * t * (3 - 2 * t);
@@ -9,7 +10,7 @@ const tmp = V(), tmp2 = V(), M = new T.Matrix4(), Q = new T.Quaternion(), S3 = V
 const NOISE = `float hash(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fb(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.02+7.; a*=.5; } return s; }`;
-const SKY = {ignis: ['#0b1040', '#3a2a8c', '#e0568a', '#1c7fc0'], vigil: ['#2a0f38', '#8a2f5c', '#ff8a4c', '#5a2a80'], ton: ['#060818', '#1c2450', '#8a4a3a', '#123a50']};
+const SKY = {ignis: ['#0b1040', '#3a2a8c', '#e0568a', '#1c7fc0'], vigil: ['#2a0f38', '#8a2f5c', '#ff8a4c', '#5a2a80'], ton: ['#060818', '#1c2450', '#8a4a3a', '#123a50'], galaxy: ['#0a0a26', '#2c1c78', '#8a2ca0', '#125888']};
 const SUN = {ignis: V(-.55, .42, .72).normalize(), vigil: V(-.62, .34, .7).normalize(), ton: V(-.45, .55, .7).normalize()};
 const LIGHT = {ignis: ['#fff0d8', 3.0, '#8fb4ff', '#5a3a8a', 1.25], vigil: ['#ffd8a8', 3.1, '#ffb0a0', '#5a3a90', 1.15], ton: ['#ffe0c0', 2.7, '#88b0e8', '#3a3460', 1.25]};
 
@@ -155,6 +156,10 @@ export function createStage(canvas, on) {
   }
   function mapPick(x, y) { let best = null, bd = 1e9; for (const it of [...mapItems.map(m => ({kind: 'world', id: m.w.id, o: m.holder, r: 46})), ...gates.map(g => ({kind: 'gate', id: g.id, o: g.obj, r: 54})), {kind: 'star', id: st.mapSys, o: mapStar, r: st.mapSys === 'ton' ? 100 : 64}]) { it.o.getWorldPosition(tmp2); const s = project(tmp2, mapCam), d = Math.hypot(s.x - x, s.y - y); if (d < it.r && d < bd) { bd = d; best = it; } } return best; }
 
+  // ───────── the Galaxy, built the first time you open it
+  let gal = null, galLow = null;
+  function showGalaxy(stateFn, birth) { if (!gal || galLow !== st.low) { gal = createGalaxy({halo, low: st.low}); galLow = st.low; gal.scene.background = sky('galaxy'); const far = twinkles(300); gal.scene.add(far); gal.cam.aspect = st.w / st.h; } st.mode = 'gal'; st.drag = null; dropCrystal(); layout(st.panel, st.lift); gal.enter(stateFn, birth); }
+
   // ───────── finishing pass: bloom, warp streaks, heat haze, grading
   let composer, bloom, final;
   function pipeline() {
@@ -170,23 +175,23 @@ export function createStage(canvas, on) {
   const pass = new T.RenderPass(world, cam);
   function resize() {
     st.w = innerWidth; st.h = innerHeight; const area = st.w * st.h, ratio = Math.min(devicePixelRatio || 1, st.low ? 1 : 2, Math.sqrt((st.low ? 1.1e6 : 4.2e6) / area)); renderer.setPixelRatio(ratio); renderer.setSize(st.w, st.h, false); composer.setPixelRatio(ratio); composer.setSize(st.w, st.h); bloom?.setSize(st.w * ratio / 2, st.h * ratio / 2);
-    for (const c of [cam, mapCam]) c.aspect = st.w / st.h; shared.px.value = st.h * ratio * 1.6; layout(st.panel);
+    for (const c of [cam, mapCam, ...(gal ? [gal.cam] : [])]) c.aspect = st.w / st.h; shared.px.value = st.h * ratio * 1.6; layout(st.panel);
   }
-  function layout(panel, lift = 0) { st.panel = panel; st.lift = lift; for (const c of [cam, mapCam]) c.setViewOffset(st.w, st.h, panel / 2, lift, st.w, st.h); final.uniforms.ctr.value.set((st.w - panel) / 2 / st.w, .5 + lift / st.h); final.uniforms.asp.value = st.w / st.h; mapFit(); }
+  function layout(panel, lift = 0) { st.panel = panel; st.lift = lift; for (const c of [cam, mapCam, ...(gal ? [gal.cam] : [])]) c.setViewOffset(st.w, st.h, panel / 2, lift, st.w, st.h); final.uniforms.ctr.value.set((st.w - panel) / 2 / st.w, .5 + lift / st.h); final.uniforms.asp.value = st.w / st.h; mapFit(); gal?.fit(st.w, st.h, st.galSide || 0); }
   let mapDist = 16; const mapFit = () => { const need = 10.6, a = (st.w - st.panel) / st.h, t = Math.tan(18 * Math.PI / 180); mapDist = clamp(Math.max(need / (t * a), ORBIT[st.mapSys || 'ignis'].at(-1) * 3.05), 15, 44); st.fit = clamp(1.62 / (Math.tan(16 * Math.PI / 180) * Math.min(1, a)), 5.6, 14); st.zoomTo = clamp(st.zoomTo, st.fit * .72, st.fit * 1.5); };
 
   // ───────── input
   const pointer = {x: 0, y: 0, id: null};
   canvas.addEventListener('pointerdown', e => {
-    if (e.button || st.lock) return; const x = e.clientX, y = e.clientY; pointer.id = e.pointerId; st.drag = {x, y, sx: x, sy: y, moved: 0};
-    if (st.mode === 'map') return;
+    if (st.lock || e.button && st.mode !== 'gal') return; const x = e.clientX, y = e.clientY; pointer.id = e.pointerId; st.drag = {x, y, sx: x, sy: y, moved: 0, turn: e.button > 0 || e.shiftKey};
+    if (st.mode !== 'world') return;
     for (const f of flyers) { const s = project(f.m.position, cam); if (Math.hypot(s.x - x, s.y - y) < 58) { const p = f.m.position.clone(), n = V(0, 0, 1), gold = f.type === 'gold'; burst(p, n, gold ? ['#ffd23d', '#fff0a8', '#ff9a2f'] : ['#8ae4ff', '#ffffff', '#c8a8ff'], gold ? 40 : 20, 2.4); spray(p, n, gold ? '#ffc83d' : '#8ae4ff', gold ? 70 : 34, 3.6, .08); ring(p, n, gold ? '#ffd23d' : '#8ae4ff', gold ? 1.5 : .9, .6); ring(p, n, '#ffffff', .6, .4); shake(gold ? .7 : .35); dropFlyer(f); st.drag = null; on.flyer(f.type, s.x, s.y); return; } }
-    if (crystal) { crystal.m.getWorldPosition(tmp2); const front = tmp2.z > .1, s = project(tmp2.multiplyScalar(1.05), cam); if (front && Math.hypot(s.x - x, s.y - y) < 48) { crystal.hits++; crystal.bump = 1; crystal.life = 30; const p = crystal.m.getWorldPosition(V()), n = p.clone().normalize(), done = crystal.hits >= 3; burst(p, n, ['#c8fbff', '#7cf0ff', '#ffffff'], done ? 30 : 7, done ? 2.6 : 1.5); spray(p, n, '#9af4ff', done ? 50 : 14, done ? 3.4 : 2, .07); ring(p, n, '#9af4ff', done ? 1 : .35, .5); shake(done ? .45 : .12); on.crystal(crystal.hits, s.x, s.y); if (done) dropCrystal(); st.drag = null; return; } }
+    if (crystal) { crystal.m.getWorldPosition(tmp2); const front = tmp2.z > .1, s = project(tmp2.multiplyScalar(1.05), cam); if (front && Math.hypot(s.x - x, s.y - y) < 48) { crystal.hits++; crystal.bump = 1; crystal.life = 30; const p = crystal.m.getWorldPosition(V()), n = p.clone().normalize(), done = crystal.hits >= (st.oneTap ? 1 : 3); burst(p, n, ['#c8fbff', '#7cf0ff', '#ffffff'], done ? 30 : 7, done ? 2.6 : 1.5); spray(p, n, '#9af4ff', done ? 50 : 14, done ? 3.4 : 2, .07); ring(p, n, '#9af4ff', done ? 1 : .35, .5); shake(done ? .45 : .12); on.crystal(done ? 3 : crystal.hits, s.x, s.y); if (done) dropCrystal(); st.drag = null; return; } }
     const p = hitPlanet(x, y); if (p) { st.drag.planet = true; on.tap(p, x, y); }
   });
-  addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; const d = st.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy); if (st.mode === 'world' && d.moved > 7) { st.vel.x = dx * .32; st.vel.y = dy * .32; st.focus = null; } if (st.mode === 'map') { st.mapYaw = (st.mapYaw || 0) + dx * .004; st.mapTilt = clamp((st.mapTilt ?? .52) + dy * .003, .25, 1.25); } });
-  addEventListener('pointerup', e => { const d = st.drag; st.drag = null; if (d && st.mode === 'map' && d.moved < 8) { const hit = mapPick(e.clientX, e.clientY); if (hit) on.pick(hit); } }); addEventListener('pointercancel', () => { st.drag = null; });
-  canvas.addEventListener('wheel', e => { if (st.mode === 'world') st.zoomTo = clamp(st.zoomTo * (1 + Math.sign(e.deltaY) * .08), st.fit * .72, st.fit * 1.5); }, {passive: true});
+  addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.over = e.target === canvas; const d = st.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy); if (st.mode === 'world' && d.moved > 7) { st.vel.x = dx * .32; st.vel.y = dy * .32; st.focus = null; } if (st.mode === 'gal' && gal && d.moved > 5) d.turn ? gal.orbit(dx, dy) : gal.pan(dx, dy, st.w, st.h); if (st.mode === 'map') { st.mapYaw = (st.mapYaw || 0) + dx * .004; st.mapTilt = clamp((st.mapTilt ?? .52) + dy * .003, .25, 1.25); } });
+  addEventListener('pointerup', e => { const d = st.drag; st.drag = null; if (d && st.mode === 'map' && d.moved < 8) { const hit = mapPick(e.clientX, e.clientY); if (hit) on.pick(hit); } if (d && st.mode === 'gal' && !d.turn && d.moved < 8 && e.target === canvas) on.star?.(gal.pick(e.clientX, e.clientY, st.w, st.h)); }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointercancel', () => { st.drag = null; });
+  canvas.addEventListener('wheel', e => { if (st.mode === 'gal' && !st.lock) gal.zoom(Math.sign(e.deltaY), e.clientX, e.clientY, st.w, st.h); if (st.mode === 'world') st.zoomTo = clamp(st.zoomTo * (1 + Math.sign(e.deltaY) * .08), st.fit * .72, st.fit * 1.5); }, {passive: true});
 
   // ───────── frame
   const spinQ = new T.Quaternion(), white = {v: 0};
@@ -203,7 +208,7 @@ export function createStage(canvas, on) {
       heat.intensity = st.over * (7 + Math.sin(t * 14) * 2); shared.rim.value.set(LIGHT[st.sys][2]).lerp(C.set('#ff7a2c').multiplyScalar(1.5), st.over);
       if (st.over > .3 && !st.low || st.over > .5 && Math.random() < .4) for (let i = 0; i < 3; i++) { const a2 = rand(6.28); spark(V(Math.cos(a2) * 1.15, Math.sin(a2) * 1.15, rand(.5, -.3)), V(Math.cos(a2) * .5, .9 + rand(.8), 0), Math.random() < .5 ? '#ff8a2c' : '#ffd04c', rand(1.2, .5), .06, .6); }
       for (const b of backs) { if (b.twin) { const o = t * .07; b.twin[0].position.set(-12.4 + Math.cos(o) * 1.6, 6.4 + Math.sin(o) * .5, -26); b.twin[1].position.set(-12.4 - Math.cos(o) * 3.3, 6.4 - Math.sin(o) * 1.2, -26 + Math.sin(o) * 3); } else b.quaternion.copy(cam.quaternion); }
-      for (const f of flyers.slice()) { f.t += dt / f.d; if (f.t > 1) { dropFlyer(f); continue; } const p = f.m.position.lerpVectors(f.a, f.b, f.t); p.y += Math.sin(f.t * Math.PI) * f.bend; const s = f.s * (1 + (f.type === 'gold' ? .1 * Math.sin(t * 9) : 0)); f.m.scale.setScalar(s * st.zoom / 6.3); f.m.rotation.set(t * 1.3, t * 1.7, 0); f.glow.position.copy(p); f.glow.scale.setScalar(s * (6 + Math.sin(t * 6))); const col = f.type === 'gold' ? '#ffc040' : f.type === 'comet' ? '#7cd8ff' : '#ff9a5c'; for (let i = 0; i < 2; i++) spark(p, tmp.set((f.a.x - f.b.x) * .06 + rand(.2, -.2), rand(.2, -.2), 0), col, rand(1.1, .4), f.type === 'rock' ? .06 : .12, .8); }
+      for (const f of flyers.slice()) { f.t += dt / f.d; if (f.t > 1) { const type = f.type; dropFlyer(f); on.missed?.(type); continue; } const p = f.m.position.lerpVectors(f.a, f.b, f.t); p.y += Math.sin(f.t * Math.PI) * f.bend; const s = f.s * (1 + (f.type === 'gold' ? .1 * Math.sin(t * 9) : 0)); f.m.scale.setScalar(s * st.zoom / 6.3); f.m.rotation.set(t * 1.3, t * 1.7, 0); f.glow.position.copy(p); f.glow.scale.setScalar(s * (6 + Math.sin(t * 6))); const col = f.type === 'gold' ? '#ffc040' : f.type === 'comet' ? '#7cd8ff' : '#ff9a5c'; for (let i = 0; i < 2; i++) spark(p, tmp.set((f.a.x - f.b.x) * .06 + rand(.2, -.2), rand(.2, -.2), 0), col, rand(1.1, .4), f.type === 'rock' ? .06 : .12, .8); }
       if (crystal) { const c = crystal; c.t += dt; c.life -= dt; c.bump = Math.max(0, c.bump - dt * 4); if (c.life < 0) dropCrystal(); else { const s = .3 * Math.min(1, c.t * 3) * (1 + c.bump * .4 * Math.sin(c.bump * 9)) * (1 + .06 * Math.sin(t * 5)) * Math.min(1, c.life); c.m.scale.setScalar(s); if (Math.random() < .25) { c.m.getWorldPosition(tmp2); if (tmp2.z > 0) spark(tmp2.multiplyScalar(1.1), tmp.set(rand(.3, -.3), .5, .2), '#a8f8ff', .9, .06, 1); } } }
     } else if (st.mode === 'map') {
       st.mapIn = Math.min(1, (st.mapIn || 0) + dt / 1.2); const a = 1 - (1 - st.mapIn) ** 3, yaw = (st.mapYaw || 0) + t * .01, tilt = st.mapTilt ?? .62, d = mapDist * (.35 + .65 * a) * (1 - collapse * .3); mapCam.position.set(Math.sin(yaw) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(yaw) * Math.cos(tilt) * d); const sh = st.shake * st.shake * .25; mapCam.position.x += Math.sin(t * 60) * sh; mapCam.position.y += Math.cos(t * 51) * sh; mapCam.lookAt(0, 0, 0);
@@ -212,6 +217,7 @@ export function createStage(canvas, on) {
       mapStar.scale.setScalar((1 + c * c * 1.6) * (c > .75 ? 1 + Math.sin(t * 70) * .05 : 1)); mapStar.traverse(o => { if (o.face) o.quaternion.copy(mapCam.quaternion); }); if (mapStar.twin) { const o = t * .25; mapStar.twin[0].position.set(Math.cos(o) * .75, 0, Math.sin(o) * .75); mapStar.twin[1].position.set(-Math.cos(o) * 1.5, 0, -Math.sin(o) * 1.5); }
       for (const g of gates) { g.obj.visible = c < .1; g.obj.scale.setScalar((hov?.id === g.id ? 1.25 : 1) * (g.obj.twinkle ? 1 + .22 * Math.sin(t * 2.3) : 1)); }
     }
+    else if (st.mode === 'gal') { gal.update(dt, t); if (!st.drag) { const h = pointer.over && !st.lock ? gal.pick(pointer.x, pointer.y, st.w, st.h) : null; if (h !== gal.v.hover) { gal.v.hover = h; on.hoverStar?.(h); } canvas.style.cursor = h ? 'pointer' : 'grab'; } else canvas.style.cursor = 'grabbing'; }
     // effects
     const target = st.hud; let live = 0;
     for (let i = 0; i < NC; i++) { const c = chunks[i]; if (!c.life) continue; live++; c.t += dt; if (c.t < c.hold || c.life === 2) { c.v.multiplyScalar(Math.exp(-dt * 2.4)); c.v.y -= dt * 1.2; c.p.addScaledVector(c.v, dt); if (c.life === 2 && c.t > 1) { c.life = 0; } } else { if (!c.from) c.from = c.p.clone(); const u = Math.min(1, (c.t - c.hold) / .42), k = u * u; c.p.lerpVectors(c.from, target, k); c.p.x += Math.sin(u * 3.14) * .12 * ((i % 7) / 3 - 1); if (u >= 1) { c.life = 0; on.arrive?.(); } }
@@ -219,9 +225,10 @@ export function createStage(canvas, on) {
     for (let i = 0; i < NS; i++) { const s = sv[i]; if (s.life <= 0) { sc[i * 4 + 3] = 0; ss[i] = 0; continue; } s.life -= dt; const k = Math.exp(-dt * s.drag); s.v.multiplyScalar(k); s.v.y -= s.grav * dt; sp[i * 3] += s.v.x * dt; sp[i * 3 + 1] += s.v.y * dt; sp[i * 3 + 2] += s.v.z * dt; const f = Math.max(0, s.life / s.max); sc.set([s.c.r, s.c.g, s.c.b, f * 1.3], i * 4); ss[i] = s.size * (.35 + .65 * f) * .62; } for (const k in sg.attributes) sg.attributes[k].needsUpdate = true;
     for (const r of rings) if (r.m.visible) { r.t += dt; const u = r.t / r.d; if (u >= 1) r.m.visible = false; else { r.m.scale.setScalar(r.size * (.1 + .9 * (1 - (1 - u) ** 3))); r.m.material.opacity = (1 - u) ** 1.5 * .9; } }
     for (const k of tools) if (k.m.visible) { k.t += dt; const u = k.t / .3; if (u >= 1) { k.m.visible = false; continue; } const hit = Math.min(1, u / .22), out = clamp((u - .3) / .7), s = .3 * k.big * (1 - out * out); k.m.position.copy(k.p).addScaledVector(k.n, .06 + (1 - hit) * .3 + out * .35); k.m.position.x += k.side * .1; k.m.rotation.set(-.2, k.side * -.5, k.side * (1.0 - hit * 1.75 + out * .7)); k.m.scale.setScalar(Math.max(.001, s)); }
+    if (st.mode !== 'map' && st.mode !== 'gal' && canvas.style.cursor) canvas.style.cursor = '';
     // black holes refresh their picture only while they're on screen
     for (const k in holes) { const h = holes[k], seen = st.mode === 'map' ? st.mapSys === k : st.sys === k; if (seen && (h.live++ % (st.low ? 20 : 3) === 0)) { renderer.setRenderTarget(h.rt); renderer.render(h.s, h.c); renderer.setRenderTarget(null); } }
-    pass.scene = st.mode === 'map' ? map : world; pass.camera = st.mode === 'map' ? mapCam : cam; const u = final.uniforms; u.warp.value = st.warp; u.tunnel.value = st.tunnel; u.heat.value = st.mode === 'world' ? st.over : 0; u.flash.value = clamp(white.v); if (bloom) bloom.strength = .55 - st.over * .12; composer.render(dt);
+    pass.scene = st.mode === 'map' ? map : st.mode === 'gal' ? gal.scene : world; pass.camera = st.mode === 'map' ? mapCam : st.mode === 'gal' ? gal.cam : cam; fx.visible = st.mode === 'world'; const u = final.uniforms; u.warp.value = st.warp; u.tunnel.value = st.tunnel; u.heat.value = st.mode === 'world' ? st.over : 0; u.flash.value = clamp(white.v); if (bloom) bloom.strength = st.mode === 'gal' ? .5 : .55 - st.over * .12; composer.render(dt);
   }
 
   const tween = (d, fn) => new Promise(done => { const s = performance.now(); const go = () => { const u = Math.min(1, (performance.now() - s) / 1000 / d); fn(u); if (u < 1) (document.hidden ? setTimeout : requestAnimationFrame)(go, 16); else done(); }; go(); });
@@ -232,7 +239,7 @@ export function createStage(canvas, on) {
   function setLow(low) { if (st.low === low && composer) return; st.low = low; sun.castShadow = !low; renderer.shadowMap.enabled = !low; pipeline(); resize(); }
   function setHud(x, y) { tmp.set(x / st.w * 2 - 1, 1 - y / st.h * 2, .5).unproject(cam).sub(cam.position).normalize(); st.hud.copy(cam.position).addScaledVector(tmp, st.zoom - 1.6); }
   const quat = new T.Quaternion();
-  return {st, frame, resize, layout, setLow, setHud, showWorld, setStation, showMap, warp, supernova, strike, shake, machineBought, addFlyer, addCrystal, hasCrystal: () => !!crystal, flash: v => { white.v = Math.max(white.v, v); }, setCount: (...a) => st.planet?.setCount(...a),
+  return {st, frame, showGalaxy, get gal() { return gal; }, resize, layout, setLow, setHud, showWorld, setStation, showMap, warp, supernova, strike, shake, machineBought, addFlyer, addCrystal, hasCrystal: () => !!crystal, flash: v => { white.v = Math.max(white.v, v); }, setCount: (...a) => st.planet?.setCount(...a),
     burstAt(x, y, colors, n = 20, speed = 2.4) { ray(x, y, cam); const p = R.origin.clone().addScaledVector(R.dir, st.zoom - 1.4); burst(p, V(0, 0, 1), colors, n, speed, false); spray(p, V(0, 0, 1), colors[0], n, speed * 1.4, .07); },
     autoPoint: () => { const p = V(rand(.6, -.6), rand(.5, -.4), 1).normalize().multiplyScalar(1.05); return {p, ...project(p, cam)}; }, planetScreen: () => { const a = project(V(), cam), b = project(tmp2.set(0, 1, 0), cam); return {x: a.x, y: a.y, r: Math.abs(b.y - a.y)}; },
     mapLabels: () => [...mapItems.map(m => { m.holder.getWorldPosition(tmp2); tmp2.y -= m.s * 1.5; return {id: m.w.id, open: m.open, ...project(tmp2, mapCam)}; }), ...gates.map(g => { g.obj.getWorldPosition(tmp2); tmp2.y -= .85; return {gate: g.id, ...project(tmp2, mapCam)}; })],
