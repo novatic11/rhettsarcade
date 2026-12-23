@@ -140,11 +140,11 @@ export function xp(n) {
 export const xpNeed = (l = S.level) => Math.round(150 + 90 * (l - 1) ** 1.5);
 
 // ───────── tapping
-// Autoclickers: taps in a machine-perfect rhythm pay 0.01% until the rhythm breaks. Auto-taps from upgrades never count.
+// Autoclickers: taps that rhythm.js recognises as a machine's pay 0.01% until they stop looking like one. Auto-taps from upgrades never count.
 export const BOT_PAY = .0001; const watcher = createWatcher();
-export const rhythmState = now => watcher.state(now);
-export function tap(auto = false, now = null) {
-  const pay = auto || now === null || !watcher.tap(now) ? 1 : BOT_PAY;
+export const rhythmState = now => watcher.state(now), release = (now, key) => watcher.release(now, key);
+export function tap(auto = false, now = null, key = 0) {
+  const pay = auto || now === null || !watcher.tap(now, key) ? 1 : BOT_PAY;
   if (!auto) { combo = R.clock - comboAt < 2 ? combo + 1 : 0; comboAt = R.clock; }
   const crit = TEST.crit || Math.random() < R.crit, giant = g('swing') && ++swing % 40 === 0, echo = Math.random() < .15 * g('echo') + relicSum('echo'), power = tapPower() * (crit ? R.critp : 1) * (giant ? 50 : 1) * (echo ? 2 : 1) * pay;
   earn(sysOf(), power, S.cur);

@@ -3,6 +3,7 @@ import * as T from '../vendor/three.js';
 import {WORLD, SYSTEMS, STAGES, sysWorlds} from './data.js';
 import {model, paint, shared} from './models.js';
 import {createGalaxy} from './galaxy.js';
+import {createHoles} from './blackhole.js';
 import {createTools} from './toolfx.js';
 import {buildPlanet, atmosphere, stationRecipe, surfaceAt} from './planets.js';
 
@@ -50,17 +51,9 @@ export function createStage(canvas, on) {
       fragmentShader: `varying vec3 p; varying vec3 n; varying vec3 v; uniform float t; uniform vec3 a,b; ${NOISE} void main(){ vec3 q = normalize(p)*2.6; float w = fb(q+vec3(0.,t*.1,t*.06)); float k = fb(q*1.7+w*3.-t*.08); k = floor(k*7.)/7.*.6+k*.4; float r = pow(1.-max(dot(n,v),0.),2.); vec3 c = mix(b,a,smoothstep(.28,.62,k)); c += vec3(1.)*smoothstep(.62,.8,k)*.7; gl_FragColor = vec4(c*1.25+a*r*1.3,1.); }`})));
     const h1 = halo(b, size * 7, .85), h2 = halo(a, size * 3.7, .8); g.add(h1, h2); g.tint = (x, y) => { u.a.value.set(x); u.b.value.set(y); h1.material.color.set(y); h2.material.color.set(x); }; g.halos = [h1, h2]; return g;
   }
-  const holes = {};
-  // Light really bends here: each pixel's ray is pulled toward the hole as it travels.
-  function hole(key, a, b) {
-    if (holes[key]) return holes[key].tex; const size = st.low ? 320 : 640, rt = new T.WebGLRenderTarget(size, size, {type: T.HalfFloatType}), s = new T.Scene(), c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), u = {t: shared.time, a: {value: new T.Color(a)}, b: {value: new T.Color(b)}};
-    s.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({uniforms: u, depthTest: false, vertexShader: 'varying vec2 u; void main(){ u = uv*2.-1.; gl_Position = vec4(position.xy,0.,1.); }',
-      fragmentShader: `varying vec2 u; uniform float t; uniform vec3 a,b; ${NOISE}
-      void main(){ vec2 k = u; k = mat2(.978,-.208,.208,.978)*k; float inc = .17; vec3 ro = vec3(0.,sin(inc),cos(inc))*20.; vec3 f = normalize(-ro), r = vec3(1.,0.,0.), up = cross(r,f); vec3 v = normalize(f+(r*k.x+up*k.y)*.52), p = ro; float h2 = dot(cross(p,v),cross(p,v)); vec3 col = vec3(0.); float al = 0., ph = 0.;
-      for(int i=0;i<130;i++){ float R = length(p); if(R<1.){ al = 1.; ph = 1.; break; } if(R>24.) break; float dt = clamp(R*.1,.05,1.1); v += -1.5*h2*p/pow(R,5.)*dt; vec3 n = p+v*dt; if(p.y*n.y<0.){ vec3 c = mix(p,n,p.y/(p.y-n.y)); float d = length(c); if(d>2.4&&d<9.){ float ang = atan(c.z,c.x); float sp = t*1.6/pow(d,1.2); float w = vn(vec3(cos(ang+sp)*d*1.1,sin(ang+sp)*d*1.1,d*2.5)); float bands = .55+.45*sin(d*7.+w*4.); float dens = smoothstep(2.4,3.,d)*smoothstep(9.,4.6,d)*(.35+.65*bands)*(.55+.7*w); float dop = 1.+.62*(-c.x/d); vec3 e = mix(a+.35,b,smoothstep(2.6,7.5,d))*dens*dop*1.9; col += e*(1.-al); al += dens*.8*(1.-al); } } p = n; }
-      gl_FragColor = vec4(col, al)*smoothstep(1.,.86,length(u)); }`}))); holes[key] = {rt, s, c, tex: rt.texture, live: 0}; return rt.texture;
-  }
-  const holeMesh = (key, a, b, size) => { const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({map: hole(key, a, b), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor})); m.hole = key; m.face = true; return m; };
+  const holes = createHoles(renderer, NOISE, shared.time), HOLE = {ton: ['#ffe0b0', '#ff7a3c'], ignis: ['#9ae0ff', '#2f6cff']}; let backHole = null, mapHole = null;
+  const farHole = (sys, width, x, y, z) => { backHole = holes.make(...HOLE[sys], width, V(-x, -y, 6.3 - z), st.low); backHole.position.set(x, y, z); backdrop.add(backHole); };
+  const midHole = (sys, width) => { mapHole = holes.make(...HOLE[sys], width, V(0, Math.sin(.62), Math.cos(.62)), st.low); mapStar.add(mapHole); };
 
   // ───────── impact effects
   const fx = new T.Group(); world.add(fx);
@@ -94,10 +87,10 @@ export function createStage(canvas, on) {
   // ───────── backdrop objects per system
   const backdrop = new T.Group(); world.add(backdrop); let homeStar = null, backs = [];
   function dress(sys) {
-    backdrop.clear(); backs = []; homeStar = null; world.background = sky(sys); world.backgroundIntensity = 1; const d = SUN[sys]; shared.sun.value.copy(d); sun.position.copy(d).multiplyScalar(5); const L = LIGHT[sys]; sun.color.set(L[0]); sun.intensity = L[1]; hemi.color.set(L[2]); hemi.groundColor.set(L[3]); hemi.intensity = L[4]; shared.rim.value.set(L[2]);
-    if (sys === 'ignis') { if (st.stage >= 6) { const h = holeMesh('ignis', '#9ae0ff', '#2f6cff', 15); h.position.set(-13, 7, -26); backdrop.add(h); backs.push(h); } else { homeStar = star(STAGES[st.stage][1], STAGES[st.stage][2], 1.5); homeStar.position.set(-13, 6.6, -26); backdrop.add(homeStar); } }
+    backdrop.clear(); backs = []; homeStar = backHole = null; world.background = sky(sys); world.backgroundIntensity = 1; const d = SUN[sys]; shared.sun.value.copy(d); sun.position.copy(d).multiplyScalar(5); const L = LIGHT[sys]; sun.color.set(L[0]); sun.intensity = L[1]; hemi.color.set(L[2]); hemi.groundColor.set(L[3]); hemi.intensity = L[4]; shared.rim.value.set(L[2]);
+    if (sys === 'ignis') { if (st.stage >= 6) farHole('ignis', 15, -13, 7, -26); else { homeStar = star(STAGES[st.stage][1], STAGES[st.stage][2], 1.5); homeStar.position.set(-13, 6.6, -26); backdrop.add(homeStar); } }
     if (sys === 'vigil') { const a = star('#ffe08a', '#ff9a2f', 1.7), b = star('#ff9a6a', '#e0402c', 1.05); backdrop.add(a, b); backs.push({twin: [a, b]}); }
-    if (sys === 'ton') { const h = holeMesh('ton', '#ffe0b0', '#ff7a3c', 25); h.position.set(-9, 5.6, -27); backdrop.add(h); backs.push(h); }
+    if (sys === 'ton') farHole('ton', 25, -9, 5.6, -27);
   }
 
   // ───────── the planet view
@@ -145,21 +138,21 @@ export function createStage(canvas, on) {
   const ORBIT = {ignis: [2.7, 3.75, 4.8, 5.85, 6.9], vigil: [3.9, 5.4, 6.9], ton: [4.5, 5.4, 6.3, 7.2, 8.1]};
   function swirl(a, b) { const g = new T.Group(); g.add(new T.Mesh(new T.SphereGeometry(.55, 32, 24), new T.ShaderMaterial({uniforms: {t: shared.time, a: {value: new T.Color(a)}, b: {value: new T.Color(b)}}, vertexShader: 'varying vec3 n; varying vec3 v; void main(){ n = normalize(normalMatrix*normal); vec4 m = modelViewMatrix*vec4(position,1.); v = normalize(-m.xyz); gl_Position = projectionMatrix*m; }', fragmentShader: 'varying vec3 n; varying vec3 v; uniform float t; uniform vec3 a,b; void main(){ float d = 1.-max(dot(n,v),0.); float an = atan(n.y,n.x); float s = sin(an*3.+d*13.-t*2.4); vec3 c = mix(b*.25,a,smoothstep(-.2,.9,s)*(.3+d)); c += a*pow(d,3.)*2.2+vec3(1.)*smoothstep(.25,0.,d)*.5; gl_FragColor = vec4(c,1.); }'})), halo(a, 3.4, .55)); return g; }
   function showMap(sys, info) { // info: {open(id), look(id), vigil, ton, stage}
-    mapItems.forEach(x => x.planet?.dispose()); mapG.clear(); mapItems = []; gates = []; collapse = 0; st.mode = 'map'; st.mapSys = sys; map.background = sky(sys); mapStar = new T.Group(); mapG.add(mapStar); mapSun.color.set(LIGHT[sys][0]); mapSun.intensity = 60;
-    if (sys === 'ignis') { if (info.stage >= 6) mapStar.add(holeMesh('ignis', '#9ae0ff', '#2f6cff', 5.6)); else mapStar.add(star(STAGES[info.stage][1], STAGES[info.stage][2], .82 + info.stage * .08)); }
+    mapItems.forEach(x => x.planet?.dispose()); mapG.clear(); mapItems = []; gates = []; collapse = 0; st.mode = 'map'; st.mapSys = sys; map.background = sky(sys); mapStar = new T.Group(); mapHole = null; mapG.add(mapStar); mapSun.color.set(LIGHT[sys][0]); mapSun.intensity = 60;
+    if (sys === 'ignis') { if (info.stage >= 6) midHole('ignis', 5.6); else mapStar.add(star(STAGES[info.stage][1], STAGES[info.stage][2], .82 + info.stage * .08)); }
     if (sys === 'vigil') { const a = star('#ffe08a', '#ff9a2f', .95), b = star('#ff9a6a', '#e0402c', .62); mapStar.add(a, b); mapStar.twin = [a, b]; }
-    if (sys === 'ton') mapStar.add(holeMesh('ton', '#ffe0b0', '#ff7a3c', 11));
+    if (sys === 'ton') midHole('ton', 11);
     sysWorlds(sys).forEach((w, i) => {
       const r = ORBIT[sys][i], open = info.open(w.id), pts = Array.from({length: 121}, (_, k) => V(Math.cos(k / 120 * 6.2832) * r, 0, Math.sin(k / 120 * 6.2832) * r)), line = new T.Line(new T.BufferGeometry().setFromPoints(pts), open ? new T.LineBasicMaterial({color: w.C, transparent: true, opacity: .42}) : new T.LineDashedMaterial({color: '#aab4e0', transparent: true, opacity: .2, dashSize: .16, gapSize: .16})); line.computeLineDistances(); mapG.add(line);
       const holder = new T.Group(); mapG.add(holder); let planet = null; if (open) { planet = buildPlanet(w.id, info.look(w.id), {detail: st.low ? 9 : 13, mini: true}); holder.add(planet.group); } else holder.add(new T.Mesh(new T.IcosahedronGeometry(1, 3), new T.MeshStandardMaterial({color: '#2a2c4c', roughness: .6, flatShading: true})), atmosphere('#5a68b8', 1.18, .7)); const s = [.46, .44, .45, .48, .5][i] * (sys === 'ignis' ? 1 : 1.12); holder.scale.setScalar(s);
       mapItems.push({w, r, holder, planet, line, open, s, a: i * 2.15 + .6, speed: .16 / (1 + i * .45), hover: 0, pop: info.fresh === w.id ? 0 : 1});
     });
-    const gate = (id, obj, x, y, z) => { obj.position.set(x, y, z); mapG.add(obj); gates.push({id, obj}); };
+    const gate = (id, obj, x, y, z) => { obj.position.set(x, y, z); obj.traverse(o => { if (o.material) { o.material.depthTest = false; o.renderOrder = 5; } }); mapG.add(obj); gates.push({id, obj}); };
     if (sys === 'ignis') { if (info.vigil) { const g = new T.Group(); g.add(halo('#ffb35c', 3.6, .9), halo('#ffffff', 1.1, 1), new T.Mesh(new T.OctahedronGeometry(.17), new T.MeshBasicMaterial({color: '#fff4d0'}))); g.twinkle = true; gate('vigil', g, 9.4, 2.7, -7.5); } if (info.ton) gate('ton', swirl('#a88aff', '#3c1c8a'), -9.6, 2.1, -6.5); }
     else gate('ignis', sys === 'vigil' ? (() => { const g = new T.Group(); g.add(halo(STAGES[info.stage][2], 3.4, .9), halo('#ffffff', 1, 1)); g.twinkle = true; return g; })() : swirl('#7cc8ff', '#1c3c9a'), -10, 2.4, -7);
     st.mapIn = 0; dropCrystal();
   }
-  function mapPick(x, y) { let best = null, bd = 1e9; for (const it of [...mapItems.map(m => ({kind: 'world', id: m.w.id, o: m.holder, r: 46})), ...gates.map(g => ({kind: 'gate', id: g.id, o: g.obj, r: 54})), {kind: 'star', id: st.mapSys, o: mapStar, r: st.mapSys === 'ton' ? 100 : 64}]) { it.o.getWorldPosition(tmp2); const s = project(tmp2, mapCam), d = Math.hypot(s.x - x, s.y - y); if (d < it.r && d < bd) { bd = d; best = it; } } return best; }
+  function mapPick(x, y) { let best = null, bd = 1e9; for (const it of [...mapItems.map(m => ({kind: 'world', id: m.w.id, o: m.holder, seen: m.seen, r: 46})), ...gates.map(g => ({kind: 'gate', id: g.id, o: g.obj, r: 54})), {kind: 'star', id: st.mapSys, o: mapStar, r: st.mapSys === 'ton' ? 100 : 64}]) { it.o.getWorldPosition(tmp2); if (it.seen) tmp2.copy(it.seen); const s = project(tmp2, mapCam), d = Math.hypot(s.x - x, s.y - y); if (d < it.r && d < bd) { bd = d; best = it; } } return best; }
 
   // ───────── the Galaxy, built the first time you open it
   let gal = null, galLow = null;
@@ -179,7 +172,7 @@ export function createStage(canvas, on) {
   }
   const pass = new T.RenderPass(world, cam);
   function resize() {
-    st.w = innerWidth; st.h = innerHeight; const area = st.w * st.h, ratio = Math.min(devicePixelRatio || 1, st.low ? 1 : 2, Math.sqrt((st.low ? 1.1e6 : 4.2e6) / area)); renderer.setPixelRatio(ratio); renderer.setSize(st.w, st.h, false); composer.setPixelRatio(ratio); composer.setSize(st.w, st.h); bloom?.setSize(st.w * ratio / 2, st.h * ratio / 2);
+    st.w = innerWidth; st.h = innerHeight; const area = st.w * st.h, ratio = Math.min(devicePixelRatio || 1, st.low ? 1 : 2, Math.sqrt((st.low ? 1.1e6 : 4.2e6) / area)); renderer.setPixelRatio(ratio); renderer.setSize(st.w, st.h, false); composer.setPixelRatio(ratio); composer.setSize(st.w, st.h); bloom?.setSize(st.w * ratio / 2, st.h * ratio / 2); holes.resize(st.w * ratio * (st.low ? .6 : 1), st.h * ratio * (st.low ? .6 : 1));
     for (const c of [cam, mapCam, ...(gal ? [gal.cam] : [])]) c.aspect = st.w / st.h; shared.px.value = st.h * ratio * 1.6; layout(st.panel);
   }
   function layout(panel, lift = 0) { st.panel = panel; st.lift = lift; for (const c of [cam, mapCam, ...(gal ? [gal.cam] : [])]) c.setViewOffset(st.w, st.h, panel / 2, lift, st.w, st.h); final.uniforms.ctr.value.set((st.w - panel) / 2 / st.w, .5 + lift / st.h); final.uniforms.asp.value = st.w / st.h; mapFit(); gal?.fit(st.w, st.h, st.galSide || 0); }
@@ -192,10 +185,10 @@ export function createStage(canvas, on) {
     if (st.mode !== 'world') return;
     for (const f of flyers) { const s = project(f.m.position, cam); if (Math.hypot(s.x - x, s.y - y) < 58) { const p = f.m.position.clone(), n = V(0, 0, 1), gold = f.type === 'gold'; burst(p, n, gold ? ['#ffd23d', '#fff0a8', '#ff9a2f'] : ['#8ae4ff', '#ffffff', '#c8a8ff'], gold ? 40 : 20, 2.4); spray(p, n, gold ? '#ffc83d' : '#8ae4ff', gold ? 70 : 34, 3.6, .08); ring(p, n, gold ? '#ffd23d' : '#8ae4ff', gold ? 1.5 : .9, .6); ring(p, n, '#ffffff', .6, .4); shake(gold ? .7 : .35); dropFlyer(f); st.drag = null; on.flyer(f.type, s.x, s.y); return; } }
     if (crystal) { crystal.m.getWorldPosition(tmp2); const front = tmp2.z > .1, s = project(tmp2.multiplyScalar(1.05), cam); if (front && Math.hypot(s.x - x, s.y - y) < 48) { crystal.hits++; crystal.bump = 1; crystal.life = 30; const p = crystal.m.getWorldPosition(V()), n = p.clone().normalize(), done = crystal.hits >= (st.oneTap ? 1 : 3); burst(p, n, ['#c8fbff', '#7cf0ff', '#ffffff'], done ? 30 : 7, done ? 2.6 : 1.5); spray(p, n, '#9af4ff', done ? 50 : 14, done ? 3.4 : 2, .07); ring(p, n, '#9af4ff', done ? 1 : .35, .5); shake(done ? .45 : .12); on.crystal(done ? 3 : crystal.hits, s.x, s.y); if (done) dropCrystal(); st.drag = null; return; } }
-    const p = hitPlanet(x, y); if (p) { st.drag.planet = true; on.tap(p, x, y, e.timeStamp); }
+    const p = hitPlanet(x, y); if (p) { st.drag.planet = true; on.tap(p, x, y, e.timeStamp, e.pointerId); }
   });
   addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.over = e.target === canvas; const d = st.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy); if (st.mode === 'world' && d.moved > 7) { st.vel.x = dx * .32; st.vel.y = dy * .32; st.focus = null; } if (st.mode === 'gal' && gal && d.moved > 5) d.turn ? gal.orbit(dx, dy) : gal.pan(dx, dy, st.w, st.h); if (st.mode === 'map') { st.mapYaw = (st.mapYaw || 0) + dx * .004; st.mapTilt = clamp((st.mapTilt ?? .52) + dy * .003, .25, 1.25); } });
-  addEventListener('pointerup', e => { const d = st.drag; st.drag = null; if (d && st.mode === 'map' && d.moved < 8) { const hit = mapPick(e.clientX, e.clientY); if (hit) on.pick(hit); } if (d && st.mode === 'gal' && !d.turn && d.moved < 8 && e.target === canvas) on.star?.(gal.pick(e.clientX, e.clientY, st.w, st.h)); }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointercancel', () => { st.drag = null; });
+  addEventListener('pointerup', e => { on.release?.(e.timeStamp, e.pointerId); const d = st.drag; st.drag = null; if (d && st.mode === 'map' && d.moved < 8) { const hit = mapPick(e.clientX, e.clientY); if (hit) on.pick(hit); } if (d && st.mode === 'gal' && !d.turn && d.moved < 8 && e.target === canvas) on.star?.(gal.pick(e.clientX, e.clientY, st.w, st.h)); }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointercancel', () => { st.drag = null; });
   canvas.addEventListener('wheel', e => { if (st.mode === 'gal' && !st.lock) gal.zoom(Math.sign(e.deltaY), e.clientX, e.clientY, st.w, st.h); if (st.mode === 'world') st.zoomTo = clamp(st.zoomTo * (1 + Math.sign(e.deltaY) * .08), st.fit * .72, st.fit * 1.5); }, {passive: true});
 
   // ───────── frame
@@ -212,14 +205,14 @@ export function createStage(canvas, on) {
       st.zoom += (st.zoomTo - st.zoom) * Math.min(1, dt * 6); st.kick.multiplyScalar(Math.exp(-dt * 9)); const z = st.zoom + (1 - a) * 16, sh = st.shake * st.shake * .09, px = (pointer.x / st.w - .5) * .16, py = (pointer.y / st.h - .5) * .12; cam.position.set(px + st.kick.x + Math.sin(t * 61) * sh, -py + st.kick.y + Math.cos(t * 53) * sh, z); cam.lookAt(px * .3, -py * .3, 0); cam.rotation.z += Math.sin(t * 47) * sh * .3;
       heat.intensity = st.over * (7 + Math.sin(t * 14) * 2); shared.rim.value.set(LIGHT[st.sys][2]).lerp(C.set('#ff7a2c').multiplyScalar(1.5), st.over);
       if (st.over > .3 && !st.low || st.over > .5 && Math.random() < .4) for (let i = 0; i < 3; i++) { const a2 = rand(6.28); spark(V(Math.cos(a2) * 1.15, Math.sin(a2) * 1.15, rand(.5, -.3)), V(Math.cos(a2) * .5, .9 + rand(.8), 0), Math.random() < .5 ? '#ff8a2c' : '#ffd04c', rand(1.2, .5), .06, .6); }
-      for (const b of backs) { if (b.twin) { const o = t * .07; b.twin[0].position.set(-12.4 + Math.cos(o) * 1.6, 6.4 + Math.sin(o) * .5, -26); b.twin[1].position.set(-12.4 - Math.cos(o) * 3.3, 6.4 - Math.sin(o) * 1.2, -26 + Math.sin(o) * 3); } else b.quaternion.copy(cam.quaternion); }
+      for (const b of backs) { if (b.twin) { const o = t * .07; b.twin[0].position.set(-12.4 + Math.cos(o) * 1.6, 6.4 + Math.sin(o) * .5, -26); b.twin[1].position.set(-12.4 - Math.cos(o) * 3.3, 6.4 - Math.sin(o) * 1.2, -26 + Math.sin(o) * 3); } }
       for (const f of flyers.slice()) { f.t += dt / f.d; if (f.t > 1) { const type = f.type; dropFlyer(f); on.missed?.(type); continue; } const p = f.m.position.lerpVectors(f.a, f.b, f.t); p.y += Math.sin(f.t * Math.PI) * f.bend; const s = f.s * (1 + (f.type === 'gold' ? .1 * Math.sin(t * 9) : 0)); f.m.scale.setScalar(s * st.zoom / 6.3); f.m.rotation.set(t * 1.3, t * 1.7, 0); f.glow.position.copy(p); f.glow.scale.setScalar(s * (6 + Math.sin(t * 6))); const col = f.type === 'gold' ? '#ffc040' : f.type === 'comet' ? '#7cd8ff' : '#ff9a5c'; for (let i = 0; i < 2; i++) spark(p, tmp.set((f.a.x - f.b.x) * .06 + rand(.2, -.2), rand(.2, -.2), 0), col, rand(1.1, .4), f.type === 'rock' ? .06 : .12, .8); }
       if (crystal) { const c = crystal; c.t += dt; c.life -= dt; c.bump = Math.max(0, c.bump - dt * 4); if (c.life < 0) dropCrystal(); else { const s = .3 * Math.min(1, c.t * 3) * (1 + c.bump * .4 * Math.sin(c.bump * 9)) * (1 + .06 * Math.sin(t * 5)) * Math.min(1, c.life); c.m.scale.setScalar(s); if (Math.random() < .25) { c.m.getWorldPosition(tmp2); if (tmp2.z > 0) spark(tmp2.multiplyScalar(1.1), tmp.set(rand(.3, -.3), .5, .2), '#a8f8ff', .9, .06, 1); } } }
     } else if (st.mode === 'map') {
       st.mapIn = Math.min(1, (st.mapIn || 0) + dt / 1.2); const a = 1 - (1 - st.mapIn) ** 3, yaw = (st.mapYaw || 0) + t * .01, tilt = st.mapTilt ?? .62, d = mapDist * (.35 + .65 * a) * (1 - collapse * .3); mapCam.position.set(Math.sin(yaw) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(yaw) * Math.cos(tilt) * d); const sh = st.shake * st.shake * .25; mapCam.position.x += Math.sin(t * 60) * sh; mapCam.position.y += Math.cos(t * 51) * sh; mapCam.lookAt(0, 0, 0);
       const c = collapse, hov = mapPick(pointer.x, pointer.y); canvas.style.cursor = hov ? 'pointer' : 'grab';
-      for (const m of mapItems) { m.a += dt * m.speed; const r = m.r * (1 - ease(c)) , an = m.a + c * c * 9; m.hover += ((hov?.id === m.w.id ? 1 : 0) - m.hover) * Math.min(1, dt * 10); m.pop = Math.min(1, m.pop + dt * .9); m.holder.position.set(Math.cos(an) * r, 0, Math.sin(an) * r); m.holder.scale.setScalar(Math.max(.001, m.s * (1 + m.hover * .25) * (1 - c * .8) * (m.pop < 1 ? 1 + Math.exp(-m.pop * 5) * Math.sin(m.pop * 20) * .6 - (1 - m.pop) ** 6 : 1))); m.holder.rotation.y += dt * .2; m.planet?.update(dt, t); m.line.material.opacity = (m.open ? .42 + m.hover * .4 : .2) * (1 - c); }
-      mapStar.scale.setScalar((1 + c * c * 1.6) * (c > .75 ? 1 + Math.sin(t * 70) * .05 : 1)); mapStar.traverse(o => { if (o.face) o.quaternion.copy(mapCam.quaternion); }); if (mapStar.twin) { const o = t * .25; mapStar.twin[0].position.set(Math.cos(o) * .75, 0, Math.sin(o) * .75); mapStar.twin[1].position.set(-Math.cos(o) * 1.5, 0, -Math.sin(o) * 1.5); }
+      for (const m of mapItems) { m.a += dt * m.speed; const r = m.r * (1 - ease(c)) , an = m.a + c * c * 9; m.hover += ((hov?.id === m.w.id ? 1 : 0) - m.hover) * Math.min(1, dt * 10); m.pop = Math.min(1, m.pop + dt * .9); m.holder.position.set(Math.cos(an) * r, 0, Math.sin(an) * r); m.holder.scale.setScalar(Math.max(.001, m.s * (1 + m.hover * .25) * (1 - c * .8) * (m.pop < 1 ? 1 + Math.exp(-m.pop * 5) * Math.sin(m.pop * 20) * .6 - (1 - m.pop) ** 6 : 1))); m.holder.rotation.y += dt * .2; m.planet?.update(dt, t); if (mapHole) holes.appear(mapHole, mapCam, m.holder.position, m.seen ||= V()); m.line.material.opacity = (m.open ? .42 + m.hover * .4 : .2) * (1 - c); }
+      mapStar.scale.setScalar((1 + c * c * 1.6) * (c > .75 ? 1 + Math.sin(t * 70) * .05 : 1)); if (mapStar.twin) { const o = t * .25; mapStar.twin[0].position.set(Math.cos(o) * .75, 0, Math.sin(o) * .75); mapStar.twin[1].position.set(-Math.cos(o) * 1.5, 0, -Math.sin(o) * 1.5); }
       for (const g of gates) { g.obj.visible = c < .1; g.obj.scale.setScalar((hov?.id === g.id ? 1.25 : 1) * (g.obj.twinkle ? 1 + .22 * Math.sin(t * 2.3) : 1)); }
     }
     else if (st.mode === 'gal') { gal.update(dt, t); if (!st.drag) { const h = pointer.over && !st.lock ? gal.pick(pointer.x, pointer.y, st.w, st.h) : null; if (h !== gal.v.hover) { gal.v.hover = h; on.hoverStar?.(h); } canvas.style.cursor = h ? 'pointer' : 'grab'; } else canvas.style.cursor = 'grabbing'; }
@@ -231,9 +224,12 @@ export function createStage(canvas, on) {
     for (let i = 0; i < NS; i++) { const s = sv[i]; if (s.life <= 0) { sc[i * 4 + 3] = 0; ss[i] = 0; continue; } s.life -= dt; const k = Math.exp(-dt * s.drag); s.v.multiplyScalar(k); s.v.y -= s.grav * dt; sp[i * 3] += s.v.x * dt; sp[i * 3 + 1] += s.v.y * dt; sp[i * 3 + 2] += s.v.z * dt; const f = Math.max(0, s.life / s.max); sc.set([s.c.r, s.c.g, s.c.b, f * 1.3], i * 4); ss[i] = s.size * (.35 + .65 * f) * .62; } for (const k in sg.attributes) sg.attributes[k].needsUpdate = true;
     for (const r of rings) if (r.m.visible) { r.t += dt; const u = r.t / r.d; if (u >= 1) r.m.visible = false; else { r.m.scale.setScalar(r.size * (.1 + .9 * (1 - (1 - u) ** 3))); r.m.material.opacity = (1 - u) ** 1.5 * .9; } }
     if (st.mode !== 'map' && st.mode !== 'gal' && canvas.style.cursor) canvas.style.cursor = '';
-    // black holes refresh their picture only while they're on screen
-    for (const k in holes) { const h = holes[k], seen = st.mode === 'map' ? st.mapSys === k : st.sys === k; if (seen && (h.live++ % (st.low ? 20 : 3) === 0)) { renderer.setRenderTarget(h.rt); renderer.render(h.s, h.c); renderer.setRenderTarget(null); } }
-    pass.scene = st.mode === 'map' ? map : st.mode === 'gal' ? gal.scene : world; pass.camera = st.mode === 'map' ? mapCam : st.mode === 'gal' ? gal.cam : cam; fx.visible = st.mode === 'world'; const u = final.uniforms; u.warp.value = st.warp; u.tunnel.value = st.tunnel; u.heat.value = st.mode === 'world' ? st.over : 0; u.flash.value = clamp(white.v); if (bloom) bloom.strength = st.mode === 'gal' ? .5 : .55 - st.over * .12; composer.render(dt);
+    // a black hole needs to see what is behind it before the real picture is drawn
+    if (st.mode === 'map' && mapHole) {
+      const far = []; for (const m of mapItems) { m.holder.visible = true; if (holes.past(mapHole, mapCam, m.holder.position, m.s * 1.5)) far.push(m.holder); }
+      holes.look(mapHole, map, mapCam, gates.map(g => g.obj), mapG, farB); far.forEach(o => { o.visible = false; }); // these show only through the bent light
+    } if (st.mode === 'world' && backHole) holes.look(backHole, world, cam, [fx, sun, heat, ...(st.planet ? [st.planet.group] : []), ...(station ? [station] : [])]);
+    pass.scene = st.mode === 'map' ? map : st.mode === 'gal' ? gal.scene : world; pass.camera = st.mode === 'map' ? mapCam : st.mode === 'gal' ? gal.cam : cam; fx.visible = st.mode === 'world'; const u = final.uniforms; u.warp.value = st.warp; u.tunnel.value = st.tunnel; u.heat.value = st.mode === 'world' ? st.over : 0; u.flash.value = clamp(white.v); if (bloom) bloom.strength = st.mode === 'gal' ? .5 : .55 - st.over * .12; if (bloom && st.mode === 'map' && mapHole) bloom.strength = .3; composer.render(dt);
   }
 
   const tween = (d, fn) => new Promise(done => { const s = performance.now(); const go = () => { const u = Math.min(1, (performance.now() - s) / 1000 / d); fn(u); if (u < 1) (document.hidden ? setTimeout : requestAnimationFrame)(go, 16); else done(); }; go(); });
@@ -241,12 +237,12 @@ export function createStage(canvas, on) {
     if (st.lock) return; st.lock = true; final.uniforms.tint.value.set(tint); await tween(long ? .7 : .34, u => { st.warp = u * u * 1.1; if (long) st.tunnel = ease(clamp(u * 1.6 - .6)); }); if (long) await tween(1.1, () => {}); swap(); st.arrive = 0; await tween(long ? .8 : .5, u => { st.warp = (1 - u) ** 2 * 1.1; st.tunnel = long ? 1 - ease(clamp(u * 1.5)) : 0; }); st.warp = st.tunnel = 0; st.lock = false;
   }
   async function supernova(swap) { st.lock = true; await tween(3.1, u => { collapse = u; st.shake = u * 1.1; st.warp = u ** 6 * .5; }); white.v = 1.7; swap(); st.warp = 1; await tween(1.2, u => { st.warp = (1 - u) ** 2; }); st.warp = 0; st.lock = false; }
-  function setLow(low) { if (st.low === low && composer) return; st.low = low; sun.castShadow = !low; renderer.shadowMap.enabled = !low; pipeline(); resize(); }
+  function setLow(low) { if (st.low === low && composer) return; st.low = low; for (const h of [backHole, mapHole]) if (h) holes.quality(h, low); sun.castShadow = !low; renderer.shadowMap.enabled = !low; pipeline(); resize(); }
   function setHud(x, y) { tmp.set(x / st.w * 2 - 1, 1 - y / st.h * 2, .5).unproject(cam).sub(cam.position).normalize(); st.hud.copy(cam.position).addScaledVector(tmp, st.zoom - 1.6); }
   const quat = new T.Quaternion();
   return {st, frame, tools, showGalaxy, get gal() { return gal; }, resize, layout, setLow, setHud, showWorld, setStation, showMap, warp, supernova, strike, shake, machineBought, addFlyer, addCrystal, hasCrystal: () => !!crystal, flash: v => { white.v = Math.max(white.v, v); }, setCount: (...a) => st.planet?.setCount(...a),
     burstAt(x, y, colors, n = 20, speed = 2.4) { ray(x, y, cam); const p = R.origin.clone().addScaledVector(R.dir, st.zoom - 1.4); burst(p, V(0, 0, 1), colors, n, speed, false); spray(p, V(0, 0, 1), colors[0], n, speed * 1.4, .07); },
     autoPoint: () => { const p = V(rand(.6, -.6), rand(.5, -.4), 1).normalize().multiplyScalar(1.05); return {p, ...project(p, cam)}; }, planetScreen: () => { const a = project(V(), cam), b = project(tmp2.set(0, 1, 0), cam); return {x: a.x, y: a.y, r: Math.abs(b.y - a.y)}; },
-    mapLabels: () => [...mapItems.map(m => { m.holder.getWorldPosition(tmp2); tmp2.y -= m.s * 1.5; return {id: m.w.id, open: m.open, ...project(tmp2, mapCam)}; }), ...gates.map(g => { g.obj.getWorldPosition(tmp2); tmp2.y -= .85; return {gate: g.id, ...project(tmp2, mapCam)}; })],
+    mapLabels: () => [...mapItems.map(m => { m.holder.getWorldPosition(tmp2); if (m.seen) tmp2.copy(m.seen); tmp2.y -= m.s * 1.5; return {id: m.w.id, open: m.open, ...project(tmp2, mapCam)}; }), ...gates.map(g => { g.obj.getWorldPosition(tmp2); tmp2.y -= .85; return {gate: g.id, ...project(tmp2, mapCam)}; })],
     get flyers() { return flyers.length; }, debug: {get white() { return white.v; }, get bloom() { return bloom; }, flyers, get crystal() { return crystal; }, project, cam, quat, renderer}};
 }

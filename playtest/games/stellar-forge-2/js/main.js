@@ -51,9 +51,10 @@ const mid = n => { const b = n.getBoundingClientRect(); return {x: b.left + b.wi
 
 let bump = 0, shown = 0; cb.arrive = () => { bump = Math.min(1.5, bump + .3); sfx.coin(); }; cb.landed = () => sfx.land();
 const bestTool = () => { const T = G.wallet().tools; for (let i = TOOLS.length - 1; i >= 0; i--) if (T[TOOLS[i].id] && !TOOLS[i].share && !TOOLS[i].mult) return TOOLS[i].id; return 'hammer'; };
+cb.release = (at, key) => G.release(at, key); addEventListener('keyup', e => { if (e.key === ' ') G.release(e.timeStamp, 'space'); });
 cb.tick = () => sfx.auto();
-cb.tap = (p, x, y, at = performance.now()) => {
-  const over = G.isOver(), {power, crit, giant, echo, bot} = G.tap(false, at), T = G.wallet().tools, tool = giant ? 'swing' : bestTool(), help = crit && !giant ? BOOSTERS.filter(id => T[id]) : [];
+cb.tap = (p, x, y, at = performance.now(), key = 0) => {
+  const over = G.isOver(), {power, crit, giant, echo, bot} = G.tap(false, at, key), T = G.wallet().tools, tool = giant ? 'swing' : bestTool(), help = crit && !giant ? BOOSTERS.filter(id => T[id]) : [];
   stage.strike(p, {crit: crit || giant, over, tool, helper: help[Math.floor(Math.random() * help.length)], hit: () => { sfx.tap(crit, over); sfx.tool(tool); if (giant) { sfx.land(); pop(x, y - 70, 'Hundred tons!', 'big', 1200); } pop(x + (Math.random() - .5) * 30, y - 26, bot && power < 1 ? 'Autoclicker' : '+' + fmt(power), bot ? 'fast' : crit || giant ? 'crit' : over ? 'hot' : '', crit && !bot ? 1200 : 850); }});
   if (echo) setTimeout(() => { if (stage.st.mode === 'world') stage.strike(p, {over, tool, ghost: true, hit: () => { sfx.auto(); pop(x + 40, y - 10, 'Echo', '', 600); }}); }, 120);
 };
@@ -309,7 +310,7 @@ function announceWorld() {
 function welcome(o) { const b = open(`<h2>Welcome back</h2><p>Your machines kept going for ${fmtTime(o.secs)}${o.capped ? ', the longest they can run alone' : ''}.</p><div style="margin-top:14px">${Object.entries(o.got).map(([s, n]) => `<div class="stat"><span>${SYSTEMS[s].cur}</span><b data-n="${n}">0</b></div>`).join('')}</div><div class="row end"><button class="cta gold">Collect</button></div>`, 440), t0 = performance.now(), run = () => { const k = clamp((performance.now() - t0) / 1100); b.querySelectorAll('b').forEach(x => text(x, '+' + fmt(+x.dataset.n * (1 - (1 - k) ** 3)))); if (k < 1 && b.isConnected) requestAnimationFrame(run); }; run(); b.querySelector('.cta').onclick = e => { wake(); sfx.offline(); coins({x: e.clientX || innerWidth / 2, y: e.clientY || innerHeight / 2}, {...mid($('#cur')), wallet: 1}, 14); close(); }; }
 
 // ───────── keyboard
-addEventListener('keydown', e => { if (e.target.matches?.('textarea,input')) { if (e.key === 'Escape') close(); return; } if (e.key === 'Escape') { if (closer) close(); else if (inGalaxy()) { if (gx?.pick) cb.star(null); else if (!stage.st.lock) travel(S.cur); } else if (stage.st.mode === 'map') travel(S.cur); return; } if (closer || e.ctrlKey || e.metaKey || stage.st.lock) return; const k = e.key.toLowerCase(); if (inGalaxy()) { if (k === 'g') travel(S.cur); if (k === 'enter' && gx?.pick && !e.target.closest?.('button')) lightStar(gx.pick); return; } if (k === 'g') { leaveMap(); openGalaxy(); return; } if (k === 'm') { stage.st.mode === 'map' ? travel(S.cur) : openMap(); return; } if (stage.st.mode === 'map') return; if (k === ' ' ) { e.preventDefault(); if (e.repeat) return; wake(); const a = stage.autoPoint(); cb.tap(a.p, a.x, a.y, e.timeStamp); } if (k === 'c') relicBox(); if ('12345'.includes(k)) openTab(TABS[+k - 1][0]); });
+addEventListener('keydown', e => { if (e.target.matches?.('textarea,input')) { if (e.key === 'Escape') close(); return; } if (e.key === 'Escape') { if (closer) close(); else if (inGalaxy()) { if (gx?.pick) cb.star(null); else if (!stage.st.lock) travel(S.cur); } else if (stage.st.mode === 'map') travel(S.cur); return; } if (closer || e.ctrlKey || e.metaKey || stage.st.lock) return; const k = e.key.toLowerCase(); if (inGalaxy()) { if (k === 'g') travel(S.cur); if (k === 'enter' && gx?.pick && !e.target.closest?.('button')) lightStar(gx.pick); return; } if (k === 'g') { leaveMap(); openGalaxy(); return; } if (k === 'm') { stage.st.mode === 'map' ? travel(S.cur) : openMap(); return; } if (stage.st.mode === 'map') return; if (k === ' ' ) { e.preventDefault(); if (e.repeat) return; wake(); const a = stage.autoPoint(); cb.tap(a.p, a.x, a.y, e.timeStamp, 'space'); } if (k === 'c') relicBox(); if ('12345'.includes(k)) openTab(TABS[+k - 1][0]); });
 $('#dock').addEventListener('keydown', e => { if (e.key === ' ') e.stopPropagation(); }); addEventListener('pointerdown', wake, true);
 
 // ───────── the F2 test panel
@@ -318,7 +319,7 @@ const admin = createAdmin({
   // The real game is written one last time; from here on persist() does nothing.
   begin() { if (testing) return; persist(); testing = true; const b = el('<button id="testing">Test mode, nothing is saved</button>', document.body); b.onclick = () => { if (!admin.open()) admin.toggle(); }; },
   fly: t => stage.st.mode === 'world' && (stage.addFlyer(t), sfx.appear(t === 'gold'), true), crystal: () => stage.st.mode === 'world' && (stage.addCrystal(), true),
-  click: at => { if (stage.st.mode !== 'world' || stage.st.lock || closer) return; const a = stage.autoPoint(); cb.tap(a.p, a.x, a.y, at); },
+  click: (at, hold) => { if (stage.st.mode !== 'world' || stage.st.lock || closer) return; const a = stage.autoPoint(); cb.tap(a.p, a.x, a.y, at, 'test'); G.release(at + hold, 'test'); },
   quiet: () => { pendingWorlds.length = queue.length = toasts.length = 0; newWorlds.clear(); },
   redraw(all) { stage.st.stage = G.starStage(); if (inGalaxy()) { gx.pick = stage.gal.v.pick = null; gx.sure = false; stage.gal.refresh(); drawGalaxy(); } else if (stage.st.mode === 'map') { if (all) drawMap(mapSys === 'ignis' || S.gates[mapSys] ? mapSys : 'ignis'); } else if (all) enterWorld(); else buildShop(); drawGoals(); drawDock(); refresh(true); },
 });

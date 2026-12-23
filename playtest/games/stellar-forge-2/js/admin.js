@@ -104,7 +104,7 @@ export function createAdmin(api) {
   return {st, toggle, draw, open: () => !!box, frame(gap) {
     if (gap > 0) fps += (1 / gap - fps) * .05; if (st.free) for (const k of Object.values(S().sys)) k.res = 1e60;
     // Each click carries the moment it was due, so slow frames don't disturb the rhythm being tested.
-    if (st.auto) { const now = performance.now(); if (!clicks || now - clicks > 1000) clicks = now; while (clicks <= now) { api.click(clicks); clicks += 1000 / st.auto * (st.human ? .8 + Math.random() * .4 : 1); } }
+    if (st.auto) { const now = performance.now(); if (!clicks || now - clicks > 1000) clicks = now; while (clicks <= now) { api.click(clicks, st.human ? 45 + Math.random() * 40 : 1); clicks += 1000 / st.auto * (st.human ? .8 + Math.random() * .4 : 1); } }
     if (box && (live -= gap) < 0) { live = .25; const wait = G.starGain() ? '+' + fmt(G.starGain()) : G.R.rate.ignis ? (x => x > 3.6e6 ? 'Far off' : fmtTime(x))(Math.max(0, G.starNext() - S().sys.ignis.run) / G.R.rate.ignis) : 'Never';
       const h = [['Frames', Math.round(fps) + '/s'], ['Income', fmt(G.R.rate[here().sys]) + '/s'], ['Tap power', fmt(G.tapPower())], ['Crit', Math.min(100, Math.round((G.TEST.crit ? 1 : G.R.crit) * 100)) + '%'], ['Everything', '×' + fmt(G.R.all)], ['Clicking', {human: 'Human', checking: 'Checking', machine: 'Machine'}[G.rhythmState(performance.now())]], ['Starlight', wait], ['Next comet', Math.max(0, Math.ceil(api.comet())) + 's']].map(([a, c]) => `<div><dt>${a}</dt><dd>${c}</dd></div>`).join(''), dl = box.querySelector('dl'); if (dl.innerHTML !== h) dl.innerHTML = h; }
   }};
