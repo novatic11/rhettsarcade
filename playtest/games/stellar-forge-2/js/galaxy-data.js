@@ -1,4 +1,4 @@
-// The Galaxy: a permanent upgrade tree shaped like a spiral galaxy. Six arms of ten, six bridges between
+// The Galaxy: a permanent upgrade tree shaped like a spiral galaxy. Seven arms of ten, seven bridges between
 // neighbouring arms, three aspects over the core (one shines at a time), and one star that never runs out.
 export const ARMS = [
   {id: 'hammer', name: 'The Hammer', about: 'Taps and Overdrive', C: '#ff6f4a', A: '#ffd0a0'},
@@ -7,6 +7,7 @@ export const ARMS = [
   {id: 'ember', name: 'The Ember', about: 'Ignis and its Starlight', C: '#ffb52e', A: '#fff0a8'},
   {id: 'comet', name: 'The Comet', about: 'Comets and crystals', C: '#c46bff', A: '#ffc0f0'},
   {id: 'clock', name: 'The Clock', about: 'Time and habits', C: '#4fe0e0', A: '#e0fff8'},
+  {id: 'vault', name: 'The Reliquary', about: 'Relics and loadouts', C: '#ff74c0', A: '#ffd8f0'},
 ];
 // Where the ten stars of an arm sit: distance from the core, sideways offset, and which of the arm's stars lead to it.
 const SPOT = [[4.3, 0, []], [6.5, -1.1, [0]], [6.6, 1.15, [0]], [8.9, -1.9, [1]], [9, 1.9, [2]], [11.5, -2.7, [3]], [11.6, 2.7, [4]], [11.2, 0, [3, 4]], [13.7, -.9, [5, 7]], [16.4, .35, [8, 6]]];
@@ -77,11 +78,23 @@ const LIST = {
     ['pockets', 'Deep Pockets', 15, 'Every new galaxy gives 5 relic capsules.', 'b .7 .6 .4 @0,.4,0 N; b .5 .3 .1 @0,.32,.24 O; b .72 .2 .42 @0,.68,0 O; c .06 .06 .06 6 @0,.5,.28 r90,0,0 G!; h .14 @.18,.8,0 R; h .14 @-.14,.8,.04 B!; t .18 .03 @0,.86,-.1 N'],
     ['keep1', 'Keepsake', 34, 'The first upgrade of every machine is always yours.', 'c .3 .3 .1 12 @0,.6,0 r90,0,0 G; c .24 .24 .12 12 @0,.6,0 r90,0,0 W; t .09 .025 @0,.98,0 G; c .02 .02 .5 4 @.18,1.1,0 r0,0,-50 G; s .06 @.06,.62,.07 R!; s .06 @-.06,.62,.07 R!; k .1 .14 5 @0,.52,.07 r180,0,0 R!'],
     ['master', 'Old Master', 60, 'Each forge level adds 5% to everything, instead of 2%.', 's .24 @0,.9,0 N; h .26 @0,.94,0 W; k .2 .44 6 @0,.62,.12 r180,0,0 W; c .2 .34 .5 7 @0,.25,0 D; c .03 .03 1.1 5 @.42,.55,.1 N; o .1 @.42,1.14,.1 B!'],
-    ['heirloom', 'Heirlooms', 160, 'Relics are 60% stronger.', 'c .34 .2 .34 8 @0,.5,0 B; c .16 .16 .1 8 @0,.72,0 B; c .24 .16 .1 8 @0,.82,0 G; c .2 .26 .1 8 @0,.05,0 G; t .35 .03 @0,.58,0 r90,0,0 G; c .12 .16 .24 8 @0,.2,0 B; o .1 @0,.5,.3 I!; c .02 .02 .4 4 @.06,1.04,0 r0,0,-14 E; s .1 @.12,1.24,0 I!'],
+    ['heirloom', 'Heirlooms', 160, 'Relics in your loadout are 60% stronger.', 'c .34 .2 .34 8 @0,.5,0 B; c .16 .16 .1 8 @0,.72,0 B; c .24 .16 .1 8 @0,.82,0 G; c .2 .26 .1 8 @0,.05,0 G; t .35 .03 @0,.58,0 r90,0,0 G; c .12 .16 .24 8 @0,.2,0 B; o .1 @0,.5,.3 I!; c .02 .02 .4 4 @.06,1.04,0 r0,0,-14 E; s .1 @.12,1.24,0 I!'],
     ['keep3', 'Family Fortune', 260, 'The first three upgrades of every machine are always yours.', 'b .8 .4 .5 @0,.2,0 N; c .25 .25 .8 9 @0,.44,0 r0,0,90 N; b .1 .44 .52 @.26,.22,0 G; b .1 .44 .52 @-.26,.22,0 G; b .16 .18 .08 @0,.36,.27 G!; o .12 @.1,.78,0 R!; o .1 @-.14,.76,.06 B!; c .1 .1 .04 8 @.3,.74,.06 r30,0,0 Y!'],
     ['hall', 'Trophy Hall', 400, 'Each trophy adds 3% to everything, instead of 1%.', 'b 1.1 .2 .4 @0,.1,0 M; b .4 .3 .4 @0,.34,0 M; c .16 .06 .26 7 @0,.72,0 G!; c .04 .1 .14 6 @0,.54,0 G; c .12 .05 .2 7 @.38,.4,0 W; c .04 .08 .1 6 @.38,.25,0 W; c .12 .05 .2 7 @-.38,.4,0 O; c .04 .08 .1 6 @-.38,.25,0 O'],
     ['patience', 'Patience', 1700, 'Everything grows 2% for each minute spent in this galaxy, up to ×5.', 'c .4 .3 .4 8 @0,.2,0 O; c .36 .36 .04 8 @0,.4,0 N; c .06 .08 .5 5 @0,.64,0 r0,0,8 N; s .24 @-.06,1,0 x1.2,.7,1 E; s .18 @.22,.84,.06 x1.2,.7,1 E; s .16 @-.28,.76,-.04 x1.2,.7,1 E'],
     ['eternity', 'Eternity', 9000, 'Machines work in three timelines at once: ×3 output, and 50% more Starlight.', 't .24 .06 @.26,.7,0 G!; t .24 .06 @-.26,.7,0 B!; o .13 @0,.7,0 W!; k .24 .3 7 @0,.16,0 D; k .06 .24 4 @0,1.14,0 W!; s .05 @.26,.7,0 Y!; s .05 @-.26,.7,0 Y!'],
+  ],
+  vault: [
+    ['vault', 'The Reliquary', 3, 'Opens your relics. Crack capsules to find them, then put two in your loadout.', 'b 1 .12 .5 @0,.06,0 W; c .07 .08 .62 6 @.38,.43,.12 W; c .07 .08 .62 6 @-.38,.43,.12 W; b 1 .1 .5 @0,.79,0 W; k .62 .3 4 @0,.98,0 r0,45,0 x1,1,.5 C; o .17 @0,.42,.06 Y!; b .3 .14 .26 @0,.18,.06 G'],
+    ['slot3', 'Third Pedestal', 8, 'Your loadout holds one more relic.', 'c .3 .36 .12 8 @0,.06,0 M; c .2 .24 .46 8 @0,.34,0 W; c .32 .26 .1 8 @0,.62,0 G; o .2 @0,.94,0 C!; t .3 .02 @0,.94,0 r75,0,0 Y!'],
+    ['crates', 'Buried Crates', 14, 'Capsules can hold 10 new relics.', 'b .6 .46 .5 @-.1,.23,0 N; b .64 .08 .54 @-.1,.23,0 O; b .5 .4 .42 @.16,.66,0 r0,18,0 N; b .54 .07 .46 @.16,.66,0 r0,18,0 O; o .12 @.1,.98,.04 C!; s .08 @-.3,.54,.12 B!; k .3 .16 7 @.5,.06,.2 Y'],
+    ['polish', 'Loving Polish', 36, 'Relics in your loadout are 50% stronger.', 's .3 @.12,.56,0 A!; b .5 .1 .4 @-.12,.86,.1 r0,20,24 R; b .4 .08 .34 @-.3,.7,.16 r0,20,50 R; o .07 @.44,.86,.1 W!; o .05 @.34,1.06,0 W!; o .06 @.46,.34,.16 W!; c .3 .36 .12 8 @.1,.12,0 G'],
+    ['slot4', 'Fourth Pedestal', 60, 'Your loadout holds one more relic.', 'c .2 .24 .3 7 @-.26,.15,.1 W; c .2 .24 .52 7 @.24,.26,-.06 W; c .24 .2 .08 7 @-.26,.34,.1 G; c .24 .2 .08 7 @.24,.56,-.06 G; o .15 @-.26,.58,.1 C!; o .15 @.24,.82,-.06 B!; t .5 .02 @0,.62,0 r80,0,14 Y!'],
+    ['wing', 'The Forbidden Wing', 170, 'Capsules can hold 10 more relics, some with a price.', 'b .44 .9 .1 @.24,.5,0 D; b .44 .9 .1 @-.24,.5,.08 r0,34,0 D; b .06 1 .2 @.49,.52,0 M; b .06 1 .2 @-.49,.52,0 M; b 1.06 .1 .22 @0,1.06,0 M; s .05 @.08,.5,.08 G; b .26 .8 .04 @-.02,.48,-.04 P!; o .09 @0,1.06,.14 R!'],
+    ['resonance', 'Resonance', 260, 'Each relic in your loadout makes every other one 10% stronger.', 'c .03 .03 .5 5 @0,.26,0 M; b .4 .07 .1 @0,.52,0 M; b .07 .56 .1 @.17,.82,0 M; b .07 .56 .1 @-.17,.82,0 M; t .32 .02 @.34,.9,0 r0,60,0 C!; t .32 .02 @-.34,.9,0 r0,-60,0 C!; t .46 .015 @0,.9,0 r0,90,0 A!; s .08 @0,.02,0 G'],
+    ['slot5', 'Fifth Pedestal', 420, 'Your loadout holds one more relic.', 'b 1 .16 .5 @0,.08,.1 M; b .7 .16 .4 @0,.24,.04 W; b .4 .16 .3 @0,.4,0 G; o .16 @0,.68,0 C!; o .11 @.27,.46,.06 B!; o .11 @-.27,.46,.06 E!; o .09 @.44,.28,.14 Y!; o .09 @-.44,.28,.14 O!'],
+    ['alive', 'Living Relics', 1900, 'Relics in your loadout are twice as strong.', 's .28 @0,.6,0 C!; s .1 @.1,.68,.22 W; s .1 @-.1,.68,.22 W; s .045 @.11,.69,.31 K; s .045 @-.11,.69,.31 K; b .4 .04 .26 @.42,.72,-.04 r0,0,26 A!; b .4 .04 .26 @-.42,.72,-.04 r0,0,-26 A!; t .16 .025 @0,1.06,0 r84,0,0 Y!; c .07 .09 .18 5 @.12,.24,.04 G; c .07 .09 .18 5 @-.12,.24,.04 G'],
+    ['jewels', 'Crown Jewels', 9000, 'Two more loadout slots, and four Mythic relics can appear.', 'c .44 .38 .2 9 @0,.26,0 G; k .1 .42 4 @.38,.54,0 ^5 G; o .1 @.39,.82,0 ^5 C!; h .33 @0,.34,0 R; o .22 @0,.94,0 W!; o .08 @0,.28,.42 B!; t .42 .04 @0,.15,0 r90,0,0 W; t .6 .02 @0,.94,0 r70,0,20 Y!'],
   ],
 };
 // Bridges join one arm to the next, and need a star from both.
@@ -92,16 +105,17 @@ const BRIDGE = [
   ['burning', 'Burning Comets', 1000, 'Each thing you catch in this galaxy adds 1% to everything, up to ×4.', 's .24 @.24,.5,0 D; k .22 .8 6 @-.06,.8,0 r0,0,45 O!; k .13 .6 5 @.02,.72,.1 r0,0,45 Y!; s .07 @.32,.54,.2 R!; s .06 @.18,.38,.2 R!'],
   ['hours', 'Shooting Hours', 1100, 'Catching anything also gives 30 seconds of everything you make.', 'c .36 .36 .1 12 @.1,.6,0 r90,0,0 W; t .36 .05 @.1,.6,0 I; b .04 .26 .03 @.1,.7,.07 K; b .18 .04 .03 @.18,.6,.07 K; k .12 .6 4 @-.44,.84,0 r0,0,62 I!; k .08 .5 4 @-.4,.6,0 r0,0,80 A!'],
   ['ghost', 'Ghost Hands', 1200, 'Unseen hands tap 6 more times a second.', 'b .34 .4 .16 @0,.5,0 T!; b .07 .3 .14 @-.13,.82,0 T!; b .07 .34 .14 @-.04,.85,0 T!; b .07 .32 .14 @.05,.84,0 T!; b .07 .26 .14 @.14,.8,0 T!; b .1 .24 .14 @.24,.5,0 r0,0,-36 T!; k .17 .4 5 @0,.16,0 r180,0,0 A!'],
+  ['curator', 'Curator’s Eye', 1300, 'Every capsule holds two relics.', 't .32 .06 @.08,.8,0 G; s .28 @.08,.8,0 x1,1,.2 B!; c .05 .06 .6 6 @-.3,.32,0 r0,0,-40 N; o .11 @.16,.82,.12 C!; o .11 @-.02,.76,.12 Y!'],
 ];
 const ASPECT = [
   ['as_forge', 'Aspect of the Forge', 'Taps hit 5 times as hard while this aspect shines.', ARMS[0], 'b .5 .3 .3 @0,.86,0 M; c .05 .06 .6 6 @0,.45,0 N; t .5 .04 @0,.7,0 R!; k .08 .2 4 @.5,.7,0 r0,0,-90 ^4 R!'],
   ['as_engine', 'Aspect of the Engine', 'Machines work 2.5 times as hard while this aspect shines.', ARMS[1], 't .24 .1 @0,.7,0 M; b .12 .14 .14 @.34,.7,0 M; b .12 .14 .14 @-.34,.7,0 M; b .14 .12 .14 @0,1.04,0 M; b .14 .12 .14 @0,.36,0 M; t .5 .04 @0,.7,0 B!; s .1 @0,.7,0 B!'],
   ['as_sky', 'Aspect of the Sky', 'Comets come twice as often and pay 4 times as much while this aspect shines.', ARMS[4], 'o .24 @.08,.78,0 P!; k .1 .5 4 @-.16,.52,0 r0,0,136 I!; t .5 .04 @0,.7,0 P!; s .06 @.3,.96,.1 W!'],
 ];
-const TWIST = .14, at = (arm, r, side) => { const a = -Math.PI / 2 + arm / 6 * Math.PI * 2 + (r - 3.5) * TWIST + side / r; return {a, r}; };
+const TWIST = .14, at = (arm, r, side) => { const a = -Math.PI / 2 + arm / 7 * Math.PI * 2 + (r - 3.5) * TWIST + side / r; return {a, r}; };
 export const NODES = [{id: 'first', name: 'First Light', arm: -1, cost: 1, need: [], a: 0, r: 0, y: -.2, size: 1.35, C: '#fff0c0', A: '#ffffff', text: 'The first star of your galaxy. All output ×2.', m: 's .4 @0,.65,0 Y!; k .1 .5 4 @.56,.65,0 r0,0,-90 ^6 W!; k .1 .5 4 @0,1.26,0 W!; k .1 .5 4 @0,.04,0 r180,0,0 W!; t .56 .02 @0,.65,0 r75,0,20 O!'}];
 ARMS.forEach((arm, i) => LIST[arm.id].forEach(([id, name, cost, text, m], k) => { const [r, side, from] = SPOT[k]; NODES.push({id, name, arm: i, k, cost, text, m, C: arm.C, A: arm.A, ...at(i, r, side), y: Math.sin(k * 2.1 + i) * .35, size: k === 9 ? 1.45 : k === 0 ? 1.15 : 1, cap: k === 9, need: from.length ? from.map(n => LIST[arm.id][n][0]) : ['first']}); }));
-BRIDGE.forEach(([id, name, cost, text, m], i) => { const p = at(i + .5, 13.6, .3); NODES.push({id, name, arm: -2, cost, text, m, C: ARMS[i].C, A: ARMS[(i + 1) % 6].C, ...p, y: .5, size: 1.1, bridge: true, need: [LIST[ARMS[i].id][6][0], LIST[ARMS[(i + 1) % 6].id][5][0]]}); });
+BRIDGE.forEach(([id, name, cost, text, m], i) => { const p = at(i + .5, 13.6, .3); NODES.push({id, name, arm: -2, cost, text, m, C: ARMS[i].C, A: ARMS[(i + 1) % 7].C, ...p, y: .5, size: 1.1, bridge: true, need: [LIST[ARMS[i].id][6][0], LIST[ARMS[(i + 1) % 7].id][5][0]]}); });
 ASPECT.forEach(([id, name, text, arm, m], i) => NODES.push({id, name, arm: -3, cost: 10, text, m, C: arm.C, A: arm.A, a: -Math.PI / 3 + i * 2.0944, r: 2.75, y: .5, size: .72, aspect: true, need: ['first']}));
 NODES.push({id: 'endless', name: 'Endless Sky', arm: -4, cost: 6000, grow: 1.7, need: ['bang'], ...at(.5, 18.4, 0), y: .4, size: 1.6, C: '#ffffff', A: '#a8c8ff', text: 'All output ×1.6. This star can be lit again and again, forever.', m: 's .2 @0,.7,0 W!; t .3 .04 @0,.7,0 r90,0,0 R!; t .42 .04 @0,.7,0 r70,0,20 Y!; t .54 .04 @0,.7,0 r50,0,40 E!; t .66 .04 @0,.7,0 r30,0,60 B!; t .78 .04 @0,.7,0 r10,0,80 P!'});
 for (const n of NODES) { n.x = Math.cos(n.a) * n.r; n.z = Math.sin(n.a) * n.r; }

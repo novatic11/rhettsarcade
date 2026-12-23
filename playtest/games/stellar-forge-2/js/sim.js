@@ -1,5 +1,5 @@
 // Stellar Forge 2 — rules and saved state. No rendering in here, so balance runs work in Node.
-import {WORLDS, WORLD, SYSTEMS, GATES, sysWorlds, STATION, stationPrice, TOOLS, MILES, RELICS, RELIC, RARITY, INTRO, TROPHIES} from './data.js';
+import {WORLDS, WORLD, SYSTEMS, GATES, sysWorlds, STATION, stationPrice, TOOLS, MILES, RELICS, RELIC, RARITY, SHELVES, RELIC_MAX, GENTLE, INTRO, TROPHIES} from './data.js';
 import {NODES, NODE, ARMS, ARM_SIZE} from './galaxy-data.js';
 import {TIERS, TOOL_TIERS, PROJECTS, PAIRS, INVENTIONS} from './extra.js';
 
@@ -17,7 +17,7 @@ const freshWorld = () => ({m: Array(8).fill(0), u: Array(8).fill(0), wp: 0, pr: 
 const freshSys = () => ({res: 0, run: 0, tools: {}, tu: {}, inv: []});
 export function fresh() {
   return {v: 1, cur: 'home', sys: {ignis: freshSys(), vigil: freshSys(), ton: freshSys()}, worlds: Object.fromEntries(WORLDS.map(w => [w.id, freshWorld()])),
-    unlocked: ['home'], gates: {vigil: false, ton: false}, gal: {n: 0, stars: 0, life: 0, spent: 0, own: {}, aspect: null, time: 0, caught: 0, drip: 0, off: {}}, relics: {}, caps: 0, pity: 0, xp: 0, level: 1,
+    unlocked: ['home'], gates: {vigil: false, ton: false}, gal: {n: 0, stars: 0, life: 0, spent: 0, own: {}, aspect: null, time: 0, caught: 0, drip: 0, off: {}}, relics: {}, loads: [[], [], []], load: 0, caps: 0, pity: 0, xp: 0, level: 1,
     goals: [], intro: 0, goalsDone: 0, trophies: [], buy: '1', heat: 0,
     stats: {taps: 0, crits: 0, overs: 0, comets: 0, golds: 0, crystals: 0, miles: 0, best: 0, bought: 0, ups: 0, time: 0},
     set: {sfx: .7, music: .4, shake: true, quality: 'auto', numbers: true}, t: Date.now()};
@@ -28,7 +28,32 @@ export const R = {click: 1, rate: {ignis: 0, vigil: 0, ton: 0}, machine: {}, wor
 // ───────── small helpers
 const num = (n, d = 0, max = 1e300) => Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : d;
 export const g = id => S.gal.own[id] || 0;
-export const relicSum = k => RELICS.reduce((a, r) => r.k === k ? a + (S.relics[r.id] || 0) * r.v : a, 0) * (g('heirloom') ? 1.6 : 1);
+// Only the relics in the loadout count. Bonuses of one kind add up; different kinds multiply each other.
+export const slots = () => g('vault') ? 2 + g('slot3') + g('slot4') + g('slot5') + 2 * g('jewels') : 0;
+export const loadout = () => S.loads[S.load].slice(0, slots());
+export const shelfOpen = p => g(SHELVES[p].star) > 0;
+const lift = r => Math.max(1, S.relics[r.id] || 1);
+function relicPower() { const on = loadout(), c = on.includes('choir') ? RELIC.choir.v * (1 + .1 * (lift(RELIC.choir) - 1)) : 0; return (g('heirloom') ? 1.6 : 1) * (g('polish') ? 1.5 : 1) * (g('alive') ? 2 : 1) * (g('resonance') ? 1 + .1 * Math.max(0, on.length - 1) : 1) * (1 + c); }
+// What a relic gives at its current level with everything that strengthens it.
+export function relicValue(r, level = lift(r), power = relicPower()) {
+  if (r.k === 'mirror' || r.k === 'choir') return r.v * (1 + .1 * (level - 1));
+  return r.v * (1 + .3 * (level - 1)) * (GENTLE.has(r.k) ? Math.sqrt(power) : power);
+}
+let REL = {}, CUT = {}, combo = 0, comboAt = -99, swing = 0;
+function readRelics() {
+  REL = {}; CUT = {}; const on = loadout(), power = relicPower();
+  on.forEach((id, i) => { let r = RELIC[id], v = relicValue(r, undefined, power); if (r.k === 'mirror') { const l = RELIC[on[i - 1]]; if (!l || l.k === 'choir') return; v *= relicValue(l, undefined, power); r = {k: l.k}; } REL[r.k] = (REL[r.k] || 0) + v; if (r.cut) CUT[r.cut] = (CUT[r.cut] || 1) * .5; });
+}
+export const relicSum = k => REL[k] || 0;
+export function equip(id, at = -1) { // at: a slot to fill or replace; -1 for the first free one
+  const L = S.loads[S.load], n = slots(); if (!S.relics[id] || !n || L.includes(id) && at < 0) return false;
+  const was = L.indexOf(id); if (at < 0) { if (L.length >= n) return false; L.push(id); }
+  else if (was >= 0) { if (at < L.length) [L[was], L[at]] = [L[at], L[was]]; else { L.splice(was, 1); L.push(id); } }
+  else if (at < L.length) L[at] = id; else if (L.length < n) L.push(id); else return false;
+  recalc(); return true;
+}
+export function unequip(id) { const L = S.loads[S.load], i = L.indexOf(id); if (i < 0) return false; L.splice(i, 1); recalc(); return true; }
+export function pickLoad(i) { S.load = i; recalc(); }
 const aspect = id => S.gal.aspect === id && g(id);
 export const sysOf = (id = S.cur) => WORLD[id].sys;
 export const wallet = (sys = sysOf()) => S.sys[sys];
@@ -41,21 +66,23 @@ export const starMult = (n = S.gal.stars) => 1 + n * starRate();
 export const levelRate = () => g('master') ? .05 : .02;
 export const trophyRate = () => g('hall') ? .03 : .01;
 export const lookRate = () => g('museum') ? .06 : .02;
-export const mileMult = () => 2 + .1 * g('grand');
+export const mileMult = () => 2 + .1 * g('grand') + relicSum('mile');
 export const worldAt = w => w.at / (g('skies') ? 5 : 1);
 const buff = k => (R.buffs[k]?.until || 0) > R.clock;
 export const buffLeft = k => Math.max(0, (R.buffs[k]?.until || 0) - R.clock);
 export function giveBuff(k, secs) { const until = Math.max(R.clock, R.buffs[k]?.until || 0) + secs; R.buffs[k] = {until, len: Math.max(secs, until - R.clock)}; recalc(); emit('buff', k); }
 
 // Everything that depends on purchases, recomputed after each change.
+export const idling = () => R.clock - comboAt > 10, tapping = () => R.clock - comboAt < 2;
 export function recalc() {
+  readRelics();
   const owned = Object.values(S.worlds).reduce((a, w) => a + w.own.length, 0);
   const G = S.gal, tot = Object.values(S.worlds).reduce((a, w) => a + w.m.reduce((x, y) => x + y, 0), 0), open = S.unlocked.length;
   const armsDone = ARMS.filter((_, i) => armCount(i) >= ARM_SIZE).length, digits = x => Math.log10(1 + x);
-  const all = starMult() * (1 + levelRate() * (S.level - 1)) * (1 + trophyRate() * S.trophies.length) * (1 + relicSum('out')) * (1 + lookRate() * owned) * (buff('rush') ? rushMult() : 1) * (buff('eclipse') ? 25 : 1)
+  const all = TEST.gain * starMult() * (1 + levelRate() * (S.level - 1)) * (1 + trophyRate() * S.trophies.length) * (1 + relicSum('out')) * (idling() ? 1 + relicSum('idle') : 1) * (tapping() ? 1 + relicSum('busy') : 1) * (G.time < 900 ? 1 + relicSum('young') : 1) * (1 + relicSum('old') * Math.min(1, G.time / 1800)) * (1 + relicSum('world') * open) * (1 + relicSum('lone') * (slots() - loadout().length)) * (1 + relicSum('trophy') * S.trophies.length) * (1 + lookRate() * owned) * (buff('rush') ? rushMult() : 1) * (buff('eclipse') ? 25 : 1)
     * (g('first') ? 2 : 1) * (g('flame') ? 3 : 1) * (g('phoenix') ? 5 : 1) * 2 ** armsDone * 1.6 ** g('endless') * (g('kindle') && G.time < 600 ? 5 : 1) * (g('past') ? 1 + .2 * G.n : 1) * (g('welcome') ? 1 + .15 * open : 1) * (g('living') ? 1.2 ** open : 1)
     * (g('burning') ? 1 + Math.min(3, G.caught * .01) : 1) * (g('patience') ? 1 + Math.min(4, G.time / 60 * .02) : 1);
-  const machines = (g('eternity') ? 3 : 1) * (aspect('as_engine') ? 2.5 : 1) * (g('swarm') ? 1 + tot / 500 : 1) * (g('white') && buff('over') ? 3 : 1), milesX = mileMult(), stX = g('farfab') ? 2 : 1;
+  const machines = (1 + relicSum('mach')) * (CUT.mach || 1) * (g('eternity') ? 3 : 1) * (aspect('as_engine') ? 2.5 : 1) * (g('swarm') ? 1 + tot / 500 : 1) * (g('white') && buff('over') ? 3 : 1), milesX = mileMult(), stX = g('farfab') ? 2 : 1;
   const hands = (aspect('as_forge') ? 5 : 1) * (g('wrists') ? Math.min(20, 1 + S.stats.taps / 2000) : 1); R.grow = g('crane') ? 1.14 : 1.15;
   R.all = all; R.crit = .03 + .1 * g('nerve') + relicSum('crit'); R.critp = 5 * (g('nerve') ? 2 : 1) * (1 + relicSum('critp'));
   R.comet = 1 + relicSum('comet'); R.rateAll = 0;
@@ -63,9 +90,10 @@ export function recalc() {
   for (const w of WORLDS) if (w.cross && isOpen(w.id)) cross *= w.cross;
   R.cross = cross; R.inv = {}; R.clickSys = {}; R.costSys = {}; R.toolSys = {}; R.cometSys = {};
   for (const sys of Object.keys(SYSTEMS)) {
-    const hard = HARD[sys]; let out = all * hard, click = all * hard, cost = 1 - relicSum('cost'), tool = 1, comet = 1, total = 0;
+    const hard = HARD[sys]; let out = all * hard, click = all * hard, cost = 1, tool = 1 / (1 + relicSum('tool')), comet = 1, total = 0;
     if (sys === 'ignis') { out *= cross; click *= cross; }
     if (sys === 'ignis' && g('winds')) { const x = 1 + .12 * (digits(S.sys.vigil.run) + digits(S.sys.ton.run)); out *= x; click *= x; }
+    if (sys !== 'ignis') { out *= 1 + relicSum('far'); click *= 1 + relicSum('far'); }
     if (sys === 'vigil' && g('twinh') || sys === 'ton' && g('deep')) { out *= 10; click *= 10; }
     const V = {tap: 1, out: 0, crit: 0, critp: 0, over: 0, heat: 0, comet: 0, crystal: 0, cost: 0, gold: 0, share: 0}; let push = 1;
     for (const x of INVENTIONS) if (S.sys[sys].inv.includes(x.id)) { if (x.k === 'tap') V.tap *= 1 + x.v; else if (x.k === 'out') push *= 1 + x.v; else V[x.k] += x.v; }
@@ -82,18 +110,19 @@ export function recalc() {
         R.machine[w.id + i] = each; sum += each * s.m[i];
       });
       R.world[w.id] = sum; total += sum;
-      R.cost[w.id] = Math.max(.3, cost) * (g('bulk') ? .85 : 1) * (1 - (s.st?.fab || 0) * .03 * stX);
+      R.cost[w.id] = Math.max(.3, cost) / (1 + relicSum('cost')) * (g('bulk') ? .85 : 1) * (1 - (s.st?.fab || 0) * .03 * stX);
     }
     R.rate[sys] = total;
     const T = S.sys[sys].tools; let add = 1, mult = 1, share = 0;
     for (const t of TOOLS) { const n = T[t.id] || 0; if (t.add) add += t.add * n * 2 ** (S.sys[sys].tu[t.id] || 0); if (t.mult) mult *= t.mult ** n; if (t.share) share += t.share * n; }
-    R.clickSys[sys] = add * mult * click * (1 + up) * (1 + relicSum('click')) * V.tap * hands + (share + V.share + .04 * g('livehammer')) * total;
+    R.clickSys[sys] = add * mult * click * (1 + up) * (1 + relicSum('click')) * (CUT.click || 1) * V.tap * hands + (share + V.share + .04 * g('livehammer')) * total;
     R.toolSys[sys] = tool; R.cometSys[sys] = comet;
   }
   const V = R.inv[sysOf()]; R.crit += V.crit; R.critp *= 1 + V.critp; R.click = R.clickSys[sysOf()];
 }
+// Switches for the F2 test panel. They live outside the save.
+export const TEST = {crit: false, gain: 1};
 export const overMult = () => g('white') ? 10 : 5, rushMult = () => g('fever') ? 12 : 3, hammerMult = () => g('fever') ? 30 : 6;
-let combo = 0, comboAt = -9, swing = 0;
 export const rhythm = () => g('rhythm') && R.clock - comboAt < 2 ? 1 + Math.min(3, combo * .02) : 1;
 export const tapPower = () => R.click * (buff('over') ? overMult() : 1) * (buff('hammer') ? hammerMult() : 1) * rhythm();
 export const isOver = () => buff('over');
@@ -105,19 +134,19 @@ function earn(sys, n, world) {
 }
 export function xp(n) {
   S.xp += n * (1 + relicSum('xp'));
-  while (S.xp >= xpNeed()) { S.xp -= xpNeed(); S.level++; S.caps++; recalc(); emit('level', S.level); }
+  while (S.xp >= xpNeed()) { S.xp -= xpNeed(); S.level++; giveCaps(1); recalc(); emit('level', S.level); }
 }
 export const xpNeed = (l = S.level) => Math.round(150 + 90 * (l - 1) ** 1.5);
 
 // ───────── tapping
-// Autoclickers: from 30 taps in one second, each tap pays 1% until the pace drops. Auto-taps from upgrades never count.
-export const FAST = {cps: 30, pay: .01}; const beats = []; let fastUntil = 0;
+// Autoclickers: from 30 taps in one second, each tap pays 0.01% until the pace drops. Auto-taps from upgrades never count.
+export const FAST = {cps: 30, pay: .0001}; const beats = []; let fastUntil = 0;
 export const tooFast = now => now < fastUntil;
 function pace(now) { while (beats.length && beats[0] <= now - 1000) beats.shift(); beats.push(now); if (beats.length >= FAST.cps) fastUntil = now + 600; return tooFast(now) ? FAST.pay : 1; }
 export function tap(auto = false, now = null) {
   const pay = auto || now === null ? 1 : pace(now);
   if (!auto) { combo = R.clock - comboAt < 2 ? combo + 1 : 0; comboAt = R.clock; }
-  const crit = Math.random() < R.crit, giant = g('swing') && ++swing % 40 === 0, echo = g('echo') && Math.random() < .15, power = tapPower() * (crit ? R.critp : 1) * (giant ? 50 : 1) * (echo ? 2 : 1) * pay;
+  const crit = TEST.crit || Math.random() < R.crit, giant = g('swing') && ++swing % 40 === 0, echo = Math.random() < .15 * g('echo') + relicSum('echo'), power = tapPower() * (crit ? R.critp : 1) * (giant ? 50 : 1) * (echo ? 2 : 1) * pay;
   earn(sysOf(), power, S.cur);
   S.stats.taps++; if (crit) { S.stats.crits++; bump('crit'); }
   if (!auto) {
@@ -165,8 +194,8 @@ export function buyTool(t) {
 
 // ───────── one-time upgrades
 export function upgrades(sys = sysOf()) {
-  const k = S.sys[sys], ready = [], next = []; let owned = 0, total = 0;
-  const put = (ok, u, near) => { if (ok) ready.push(u); else if (near !== undefined) next.push({...u, near}); };
+  const k = S.sys[sys], ready = [], next = [], deal = 1 + relicSum('up'); let owned = 0, total = 0;
+  const put = (ok, u, near) => { u.cost /= deal; if (ok) ready.push(u); else if (near !== undefined) next.push({...u, near}); };
   for (const w of sysWorlds(sys)) {
     const s = S.worlds[w.id], open = isOpen(w.id), off = R.cost[w.id], sum = s.m.reduce((a, b) => a + b, 0);
     total += w.machines.length * TIERS.length + PROJECTS.length + PAIRS.length;
@@ -221,32 +250,34 @@ export function cometReward(type) {
   return type === 'gold' ? base * 3 : type === 'comet' ? base : base * .7;
 }
 export const everything = secs => { let n = 0; for (const sys of Object.keys(SYSTEMS)) if (R.rate[sys]) { earn(sys, R.rate[sys] * secs); if (sys === sysOf()) n = R.rate[sys] * secs; } return n; };
+export const goldLong = () => (g('shine') ? 2 : 1) * (1 + relicSum('long'));
 export function catchFlyer(type) {
   let n = cometReward(type); const sys = sysOf(), bonus = [];
   S.stats.comets++; S.gal.caught++; bump('comet'); xp(type === 'gold' ? 25 : 10);
   if (type === 'gold') {
-    S.stats.golds++; const r = Math.random(), pool = ['rush', 'hammer', 'capsule', ...(g('shower') ? ['shower'] : []), ...(g('eclipse') ? ['eclipse'] : [])], long = g('shine') ? 2 : 1;
+    S.stats.golds++; const r = Math.random(), pool = ['rush', 'hammer', 'capsule', ...(g('shower') ? ['shower'] : []), ...(g('eclipse') ? ['eclipse'] : [])], long = goldLong();
     if (g('falling')) bonus.push(...pool); else bonus.push(r < .1 ? 'capsule' : pool.filter(x => x !== 'capsule')[Math.floor((r - .1) / .9 * (pool.length - 1))]);
-    if (bonus.includes('rush')) giveBuff('rush', 15 * long); if (bonus.includes('hammer')) giveBuff('hammer', 10 * long); if (bonus.includes('eclipse')) giveBuff('eclipse', 12 * long); if (bonus.includes('capsule')) S.caps++;
+    if (bonus.includes('rush')) giveBuff('rush', 15 * long); if (bonus.includes('hammer')) giveBuff('hammer', 10 * long); if (bonus.includes('eclipse')) giveBuff('eclipse', 12 * long); if (bonus.includes('capsule')) giveCaps(1);
   }
   earn(sys, n, S.cur); if (g('hours')) n += everything(30); if (g('burning')) recalc(); return {n, bonus};
 }
-export function crackCrystal() { const n = Math.max(8, (R.click * 6 + R.rate[sysOf()] * 5) * (1 + R.inv[sysOf()].crystal)) * (g('garden') ? 6 : 1); earn(sysOf(), n, S.cur); S.stats.crystals++; bump('crystal'); xp(12); return n; }
+export function crackCrystal() { const n = Math.max(8, (R.click * 6 + R.rate[sysOf()] * 5) * (1 + R.inv[sysOf()].crystal)) * (g('garden') ? 6 : 1) * (1 + relicSum('crystal')); earn(sysOf(), n, S.cur); S.stats.crystals++; bump('crystal'); xp(12); return n; }
 export const goldChance = () => .07 * (1 + 2 * g('gilded') + relicSum('gold') + R.inv[sysOf()].gold);
 export const flyerGap = () => (70 + Math.random() * 50) / (1 + g('wish') + relicSum('freq')) / (aspect('as_sky') ? 2 : 1);
 export const crystalGap = () => 65 + Math.random() * 45;
 
 // ───────── capsules and relics
+export function giveCaps(n) { for (let i = 0; i < n; i++) S.caps += Math.random() < relicSum('egg') ? 2 : 1; }
+// Capsules pile up from the start, but only the Reliquary can open them.
 export function openCapsule() {
-  if (S.caps < 1) return null; S.caps--;
-  const luck = S.pity >= 9; let pool = Object.entries(RARITY); if (luck) pool = pool.filter(([k]) => k === 'epic' || k === 'legend');
-  let r = Math.random() * pool.reduce((a, [, v]) => a + v.w, 0), tier = pool[0][0];
-  for (const [k, v] of pool) { if (r < v.w) { tier = k; break; } r -= v.w; }
-  S.pity = tier === 'epic' || tier === 'legend' ? 0 : S.pity + 1;
-  let picks = RELICS.filter(x => x.r === tier && (S.relics[x.id] || 0) < 10); if (!picks.length) picks = RELICS.filter(x => (S.relics[x.id] || 0) < 10);
-  if (!picks.length) { const n = R.rate.ignis * 1800; earn('ignis', n); return {dust: n}; }
-  const relic = picks[Math.floor(Math.random() * picks.length)]; S.relics[relic.id] = (S.relics[relic.id] || 0) + 1; recalc(); xp(5);
-  return {relic, level: S.relics[relic.id], isNew: S.relics[relic.id] === 1};
+  if (S.caps < 1 || !g('vault')) return null; S.caps--; const got = [drawRelic()]; if (g('curator')) got.push(drawRelic()); recalc(); xp(5); return got;
+}
+function drawRelic() {
+  const can = RELICS.filter(x => shelfOpen(x.p) && (S.relics[x.id] || 0) < RELIC_MAX); if (!can.length) { const n = R.rate.ignis * 1800; earn('ignis', n); return {dust: n}; }
+  let pool = Object.entries(RARITY).filter(([k]) => can.some(x => x.r === k)); const good = pool.filter(([k]) => k !== 'common' && k !== 'rare'); if (S.pity >= 9 && good.length) pool = good;
+  let r = Math.random() * pool.reduce((a, [, v]) => a + v.w, 0), tier = pool[0][0]; for (const [k, v] of pool) { if (r < v.w) { tier = k; break; } r -= v.w; }
+  S.pity = tier === 'common' || tier === 'rare' ? S.pity + 1 : 0;
+  const picks = can.filter(x => x.r === tier), relic = picks[Math.floor(Math.random() * picks.length)], level = S.relics[relic.id] = (S.relics[relic.id] || 0) + 1; return {relic, level, isNew: level === 1, worn: level === 1 && equip(relic.id)};
 }
 
 // ───────── goals
@@ -273,12 +304,12 @@ function makeGoal() {
 export const plural = s => /(sh|ch|s|x)$/.test(s) ? s + 'es' : /[^aeiou]y$/.test(s) ? s.slice(0, -1) + 'ies' : s + 's';
 export const goalProgress = g => g.t === 'own' ? S.worlds[g.world].m[g.i] : g.t === 'tool' ? S.sys.ignis.tools[g.id] || 0 : g.t === 'earn' ? S.sys.ignis.run : g.p;
 export const goalDone = g => goalProgress(g) >= g.n;
-export const goalReward = g => Math.max(g.flat || 10, R.rate[sysOf()] * (g.secs || 8) + R.click * 5);
+export const goalReward = g => Math.max(g.flat || 10, (R.rate[sysOf()] * (g.secs || 8) + R.click * 5) * (1 + relicSum('goal')));
 function bump(t, n = 1) { for (const g of S.goals) if (g.t === t && g.p < g.n) g.p = Math.min(g.n, g.p + n); }
 export function fillGoals() { while (S.goals.length < 2) { S.goals.push(makeGoal()); } }
 export function claimGoal(i) {
   const g = S.goals[i]; if (!g || !goalDone(g)) return null;
-  const n = goalReward(g); earn(sysOf(), n); S.goalsDone++; const capsule = S.goalsDone % 10 === 0; if (capsule) S.caps++;
+  const n = goalReward(g); earn(sysOf(), n); S.goalsDone++; const capsule = S.goalsDone % 10 === 0; if (capsule) giveCaps(1);
   S.goals.splice(i, 1); xp(g.xp); fillGoals(); return {n, capsule};
 }
 
@@ -319,24 +350,25 @@ export function newGalaxy() {
   const G = S.gal, old = S.sys; G.stars += gain; G.life += old.ignis.run; G.n++; G.time = G.caught = G.drip = 0; S.heat = 0; R.buffs = {}; combo = swing = 0;
   S.sys = {ignis: freshSys(), vigil: freshSys(), ton: freshSys()}; if (g('phoenix')) for (const k in old) S.sys[k].inv = old[k].inv;
   for (const w of WORLDS) { const {look, own, earned, st} = S.worlds[w.id]; S.worlds[w.id] = {...freshWorld(), look, own, earned, st: g('rooted') ? st : null}; }
-  S.unlocked = []; S.cur = 'home'; syncGates(); openWorld(WORLD.home); toolmemory(); if (g('pockets')) S.caps += 5;
+  S.unlocked = []; S.cur = 'home'; syncGates(); openWorld(WORLD.home); toolmemory(); if (g('pockets')) giveCaps(5);
   S.goals = S.goals.filter(x => x.t !== 'own' && x.t !== 'earn' && x.t !== 'tool'); fillGoals(); recalc(); xp(200); return gain;
 }
 
 // ───────── time
-let slow = 0, hadOver = false, turn = 0;
+let slow = 0, hadOver = false, turn = 0, lastMood = 0;
 export function tick(dt) {
   R.clock += dt; S.stats.time += dt; let ended = false;
   for (const k in R.buffs) if (R.buffs[k].until <= R.clock) { delete R.buffs[k]; ended = true; emit('buffEnd', k); }
   if (ended) recalc(); if (ended && g('bang') && hadOver && !buff('over')) emit('bang', everything(180)); hadOver = buff('over'); const before = S.gal.time; S.gal.time += dt; if (g('kindle') && before < 600 && S.gal.time >= 600) recalc();
   for (const w of WORLDS) if (R.world[w.id]) earn(w.sys, R.world[w.id] * dt, w.id);
+  const mood = idling() ? 2 : tapping() ? 1 : 0; if (mood !== lastMood) { lastMood = mood; if (relicSum('idle') || relicSum('busy')) recalc(); }
   if (!isOver() && !g('coals')) S.heat = Math.max(0, S.heat - dt * .035);
   if ((slow += dt) > .5) { slow = 0; checkUnlocks(); checkTrophies(); habits(); }
 }
 // The tree's helpers: goals that claim themselves, a factory that builds itself, an inventor that never stops.
 function habits() {
   if (g('tidy')) for (let i = S.goals.length - 1; i >= 0; i--) if (goalDone(S.goals[i])) { const r = claimGoal(i); emit('claimed', r); }
-  if (g('patience') || g('winds') || g('wrists')) { if (++turn % 10 === 0) recalc(); }
+  if (g('patience') || g('winds') || g('wrists') || relicSum('old') || relicSum('young')) { if (++turn % 10 === 0) recalc(); }
   if (g('drip')) { G_drip(); }
   for (const sys of Object.keys(SYSTEMS)) {
     const k = S.sys[sys]; if (!k.res) continue;
@@ -376,15 +408,19 @@ export function load(raw) {
   }
   for (const k of ['caps', 'pity', 'goalsDone']) f[k] = int(d[k]);
   f.xp = num(d.xp); f.level = Math.max(1, int(d.level, 1e5)); f.heat = num(d.heat, 0, .99); f.intro = int(d.intro, INTRO.length);
-  const q0 = d.gal || {}; for (const n of NODES) { const c = int(q0.own?.[n.id], n.grow ? 500 : 1); if (c && n.need.every(id => f.gal.own[id])) f.gal.own[n.id] = c; }
+  const q0 = d.gal || {}; for (const n of NODES) { const c = int(q0.own?.[n.id], n.grow ? 500 : 1); if (c && (n.bridge ? n.need.some(id => f.gal.own[id]) : n.need.every(id => f.gal.own[id]))) f.gal.own[n.id] = c; }
   for (const k of ['n', 'stars', 'caught']) f.gal[k] = int(q0[k], 1e15); f.gal.life = num(q0.life); f.gal.time = num(q0.time); f.gal.drip = num(q0.drip, 0, 1); f.gal.aspect = NODE[q0.aspect]?.aspect && f.gal.own[q0.aspect] ? q0.aspect : null; f.gal.off = {builder: q0.off?.builder === true, inventor: q0.off?.inventor === true};
   // Saves from before the Galaxy: rebirths and sparks become Starlight, and opened systems stay open.
   if (!d.gal && d.rebirths > 0) { f.gal.stars = Math.min(400, 5 + int(d.rebirths) * 3 + Math.floor(Math.sqrt(int(d.sparks)))); f.gal.n = 1; f.gal.life = num(d.stats?.best, 1e10); const give = ['first', ...(d.gates?.vigil === true ? ['skies', 'roads'] : []), ...(d.gates?.ton === true ? ['rift'] : [])]; for (const id of give) f.gal.own[id] = 1; f.gal.stars += give.reduce((a, id) => a + NODE[id].cost, 0); }
+  // Relics used to work without a loadout: anyone who had some and a lit galaxy gets the Reliquary for free.
+  const had = Object.keys(RELIC).filter(id => int(d.relics?.[id]) > 0); if (!Array.isArray(d.loads) && had.length && f.gal.own.first && !f.gal.own.vault) { f.gal.own.vault = 1; f.gal.stars += NODE.vault.cost; }
   f.gal.spent = NODES.reduce((a, n) => { for (let i = 0; i < (f.gal.own[n.id] || 0); i++) a += Math.round(n.cost * (n.grow || 1) ** i); return a; }, 0); f.gal.stars = Math.max(f.gal.stars, f.gal.spent);
   f.gates = {vigil: !!f.gal.own.roads, ton: !!f.gal.own.rift};
   f.unlocked = ['home', ...WORLDS.filter(w => w.id !== 'home' && Array.isArray(d.unlocked) && d.unlocked.includes(w.id) && (w.sys === 'ignis' || f.gates[w.sys])).map(w => w.id)];
   f.cur = f.unlocked.includes(d.cur) ? d.cur : 'home';
-  for (const r of RELICS) { const n = int(d.relics?.[r.id], 10); if (n) f.relics[r.id] = n; }
+  for (const r of RELICS) { const n = int(d.relics?.[r.id], RELIC_MAX); if (n) f.relics[r.id] = n; }
+  f.load = int(d.load, 2); if (Array.isArray(d.loads)) f.loads = [0, 1, 2].map(i => [...new Set(Array.isArray(d.loads[i]) ? d.loads[i] : [])].filter(id => typeof id === 'string' && f.relics[id]).slice(0, 7));
+  else { const T = Object.keys(RARITY); f.loads[0] = Object.keys(f.relics).sort((a, b) => T.indexOf(RELIC[b].r) - T.indexOf(RELIC[a].r) || f.relics[b] - f.relics[a]).slice(0, 2); }
   for (const k in f.stats) f.stats[k] = num(d.stats?.[k]);
   f.trophies = TROPHIES.filter(t => Array.isArray(d.trophies) && d.trophies.includes(t.id)).map(t => t.id);
   f.buy = ['1', '10', 'next', 'max'].includes(d.buy) ? d.buy : '1';

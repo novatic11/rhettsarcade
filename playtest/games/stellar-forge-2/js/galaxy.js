@@ -5,7 +5,7 @@ import {NODES, NODE, ARMS} from './galaxy-data.js';
 import {model, paint, shared} from './models.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), TAU = Math.PI * 2, rand = (a = 1, b = 0) => b + Math.random() * (a - b), bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-const TWIST = .14, armAngle = (arm, r) => -Math.PI / 2 + arm / 6 * TAU + (r - 3.5) * TWIST, C = new T.Color(), OFF = 1e6;
+const TWIST = .14, armAngle = (arm, r) => -Math.PI / 2 + arm / ARMS.length * TAU + (r - 3.5) * TWIST, C = new T.Color(), OFF = 1e6;
 
 export function createGalaxy({halo, low}) {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, .1, 300), v = {x: 0, z: 0, d: 40, yaw: 0, tilt: .98, tx: 0, tz: 0, td: 40, tyaw: 0, ttilt: .98, far: 40, hover: null, pick: null, birth: 1, birthLen: 1, shake: 0};
@@ -20,7 +20,7 @@ export function createGalaxy({halo, low}) {
     for (let i = 0; i < n; i++) {
       const k = Math.random(); let r, a, y, c = C;
       if (k < (gas ? .1 : .17)) { r = Math.abs(bell()) * 3.4; a = rand(TAU); y = bell() * 1.5 * Math.exp(-r * .5); c.copy(warm); }
-      else if (k < (gas ? .94 : .85)) { const arm = Math.floor(rand(6)); r = 1.4 + 19.6 * Math.random() ** .82; const off = bell() * (gas ? 1.1 : 1.75) * (.45 + r * .06); a = armAngle(arm, r) + off / r; y = bell() * (gas ? .3 : .55); c.set(ARMS[arm].C).lerp(cold, gas ? .12 : rand(.62, .08)); if (!gas && Math.random() < .1) c.copy(warm); }
+      else if (k < (gas ? .94 : .85)) { const arm = Math.floor(rand(ARMS.length)); r = 1.4 + 19.6 * Math.random() ** .82; const off = bell() * (gas ? 1.1 : 1.75) * (.45 + r * .06); a = armAngle(arm, r) + off / r; y = bell() * (gas ? .3 : .55); c.set(ARMS[arm].C).lerp(cold, gas ? .12 : rand(.62, .08)); if (!gas && Math.random() < .1) c.copy(warm); }
       else { r = 2 + 21 * Math.sqrt(Math.random()); a = rand(TAU); y = bell() * .8; c.copy(cold); }
       if (gas) y -= .5; pos.set([r, a, y], i * 3); tint.set([c.r, c.g, c.b], i * 3); seed[i] = Math.random(); const [m, d] = near(Math.cos(a) * r, Math.sin(a) * r); own.push(m); dist.push(d); lit[i] = OFF;
     }

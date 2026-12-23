@@ -217,39 +217,7 @@ for (const t of TOOLS) if (t.add) { const n = t.add * (t.c / 40) ** -.12, k = 10
 
 export const MILES = [10, 25, 50, 75, 100, 150, 200, 250, 300, 350, 400, 450, 500];
 
-export const RARITY = {common: {name: 'Common', color: '#7d9ab8', w: 62}, rare: {name: 'Rare', color: '#2f9bff', w: 27}, epic: {name: 'Epic', color: '#b04cff', w: 9}, legend: {name: 'Legendary', color: '#ffa414', w: 2}};
-// v: bonus per copy (up to 10 copies)
-export const RELICS = [
-  {id: 'bolt', r: 'common', name: 'Lucky Bolt', k: 'out', v: .04, m: 'c .34 .34 .24 6 @0,.9,0 G; c .16 .16 .8 8 @0,.45,0 M; t .16 .03 @0,.3,0 r90,0,0 D; t .16 .03 @0,.5,0 r90,0,0 D'},
-  {id: 'mitten', r: 'common', name: 'Miner’s Mitten', k: 'click', v: .06, m: 'b .5 .5 .3 @0,.7,0 R; b .5 .24 .3 @0,1.02,0 x.9,1,.9 R; b .18 .34 .24 @.34,.7,0 r0,0,-30 R; b .6 .2 .4 @0,.36,0 W'},
-  {id: 'jar', r: 'common', name: 'Comet in a Jar', k: 'comet', v: .1, m: 'c .34 .34 .8 9 @0,.5,0 x1,1,1 B; c .28 .28 .14 9 @0,.97,0 N; s .2 @0,.55,.24 Y!; k .1 .3 5 @-.14,.7,.24 r0,0,45 O!'},
-  {id: 'mug', r: 'common', name: 'Night Shift Mug', k: 'off', v: .08, m: 'c .32 .28 .64 9 @0,.4,0 T; t .2 .06 @.38,.4,0 T; c .26 .26 .04 9 @0,.72,0 N; s .08 @0,.95,0 W; s .06 @.08,1.1,0 W'},
-  {id: 'coupon', r: 'common', name: 'Ancient Coupon', k: 'cost', v: .01, m: 'b .9 .5 .05 @0,.6,0 r0,0,12 Y; b .6 .08 .07 @0,.68,0 r0,0,12 R; b .4 .06 .07 @0,.52,0 r0,0,12 R; s .06 @.44,.7,0 W; s .06 @-.44,.5,0 W'},
-  {id: 'spring', r: 'common', name: 'Bouncy Spring', k: 'heat', v: .04, m: 't .26 .05 @0,.2,0 r80,0,0 M; t .26 .05 @0,.4,0 r80,0,0 M; t .26 .05 @0,.6,0 r80,0,0 M; t .26 .05 @0,.8,0 r80,0,0 M; c .3 .3 .08 9 @0,.96,0 R; c .3 .3 .08 9 @0,.06,0 R'},
-  {id: 'duck', r: 'common', name: 'Zero-G Duck', k: 'out', v: .04, m: 's .34 @0,.4,0 x1.2,.8,1 Y; s .22 @.22,.8,0 Y; k .1 .2 5 @.48,.78,0 r0,0,-90 O; s .04 @.34,.88,.16 K; s .04 @.34,.88,-.16 K; k .14 .3 4 @-.42,.5,0 r0,0,40 Y'},
-  {id: 'goggles', r: 'common', name: 'Forge Goggles', k: 'crit', v: .005, m: 't .2 .07 @.24,.6,0 N; t .2 .07 @-.24,.6,0 N; c .17 .17 .06 10 @.24,.6,0 r90,0,0 O!; c .17 .17 .06 10 @-.24,.6,0 r90,0,0 O!; b .14 .08 .08 @0,.6,0 G'},
-  {id: 'cat', r: 'rare', name: 'Station Cat', k: 'out', v: .1, m: 'c .2 .3 .5 7 @0,.3,0 K; s .24 @0,.76,0 K; k .08 .18 4 @.13,1,0 K; k .08 .18 4 @-.13,1,0 K; s .045 @.09,.8,.2 E!; s .045 @-.09,.8,.2 E!; c .04 .04 .5 5 @.3,.4,-.1 r0,0,-30 K; t .2 .03 @0,.58,0 r90,0,0 R'},
-  {id: 'anvil', r: 'rare', name: 'Pocket Anvil', k: 'click', v: .14, m: 'b .5 .18 .4 @0,.1,0 D; b .26 .3 .26 @0,.32,0 D; b .7 .24 .36 @0,.58,0 M; k .15 .4 6 @.5,.6,0 r0,0,-90 M; o .1 @0,.85,0 O!'},
-  {id: 'compass', r: 'rare', name: 'Star Compass', k: 'freq', v: .05, m: 'c .46 .46 .1 12 @0,.6,0 r70,0,0 G; c .38 .38 .12 12 @0,.61,0 r70,0,0 W; o .3 @0,.64,.06 r70,0,0 x.3,.3,1 R; t .1 .03 @0,1.08,-.16 G'},
-  {id: 'hourglass', r: 'rare', name: 'Lazy Hourglass', k: 'off', v: .2, m: 'c .36 .36 .08 8 @0,.06,0 N; c .36 .36 .08 8 @0,1.1,0 N; k .3 .5 8 @0,.34,0 A; k .3 .5 8 @0,.84,0 r180,0,0 A; k .2 .24 8 @0,.24,0 Y!; c .03 .03 1 5 @.32,.58,0 ^3 G'},
-  {id: 'crown', r: 'rare', name: 'Paper Crown', k: 'xp', v: .08, m: 'c .42 .38 .3 9 @0,.5,0 Y; k .12 .34 4 @.38,.8,0 ^6 Y; s .06 @.4,1,0 ^6 R; b .1 .1 .1 @0,.5,.4 B!'},
-  {id: 'fuse', r: 'rare', name: 'Long Fuse', k: 'over', v: .08, m: 's .36 @0,.45,0 K; c .12 .12 .12 7 @0,.82,0 M; c .03 .03 .3 5 @.08,.98,0 r0,0,-30 N; s .09 @.18,1.14,0 O!; s .06 @.26,1.22,0 Y!'},
-  {id: 'dice', r: 'rare', name: 'Loaded Die', k: 'crit', v: .01, m: 'b .6 .6 .6 @0,.6,0 r20,35,12 W; s .07 @.12,.72,.36 R; s .07 @.3,.5,.26 R; s .07 @0,.94,.06 R; s .07 @-.24,.6,.34 R'},
-  {id: 'dragon', r: 'epic', name: 'Baby Star Dragon', k: 'out', v: .25, m: 's .3 @0,.4,0 x1,1,1.2 P; s .2 @0,.78,.24 P; k .06 .2 4 @.1,1,.2 G; k .06 .2 4 @-.1,1,.2 G; b .4 .03 .3 @.34,.66,-.1 r0,0,30 I; b .4 .03 .3 @-.34,.66,-.1 r0,0,-30 I; k .1 .5 5 @0,.3,-.46 r-70,0,0 P; s .04 @.09,.84,.4 Y!; s .04 @-.09,.84,.4 Y!; s .22 @0,.34,.16 W'},
-  {id: 'fist', r: 'epic', name: 'Comet Knuckle', k: 'click', v: .35, m: 'b .5 .4 .4 @0,.7,0 G; b .12 .2 .44 @-.18,.94,.06 O; b .12 .2 .44 @-.03,.96,.06 O; b .12 .2 .44 @.12,.95,.06 O; c .2 .26 .3 7 @0,.36,0 D; k .2 .7 5 @0,.74,-.5 r-90,0,0 B!'},
-  {id: 'sickle', r: 'epic', name: 'Critical Mass', k: 'critp', v: .3, m: 'o .3 @0,.65,0 R!; t .44 .04 @0,.65,0 r60,0,0 K; t .44 .04 @0,.65,0 r120,0,0 K; t .5 .03 @0,.65,0 G; s .07 @.5,.65,0 Y!'},
-  {id: 'whale', r: 'epic', name: 'Sky Whale Song', k: 'freq', v: .12, m: 's .4 @0,.6,0 x1.5,.8,1 B; s .34 @.06,.48,0 x1.5,.7,1 W; b .3 .04 .7 @-.76,.74,0 r0,0,-24 B; b .24 .04 .3 @.1,.4,.44 r30,0,0 B; b .24 .04 .3 @.1,.4,-.44 r-30,0,0 B; s .04 @.48,.62,.28 K; s .08 @.1,1.06,0 A!'},
-  {id: 'blueprint', r: 'epic', name: 'Lost Blueprint', k: 'cost', v: .025, m: 'b .9 .7 .04 @0,.6,0 r-20,0,8 B; c .05 .05 .8 7 @.42,.68,0 r0,0,8 W; c .05 .05 .8 7 @-.42,.54,0 r0,0,8 W; t .16 .015 @0,.62,.04 r-20,0,0 W!; b .5 .02 .02 @0,.42,.12 r0,0,8 W!'},
-  {id: 'heart', r: 'legend', name: 'Heart of Ignis', k: 'out', v: .6, m: 's .3 @.18,.8,0 O!; s .3 @-.18,.8,0 O!; k .43 .66 7 @0,.4,0 r180,0,0 O!; t .56 .04 @0,.64,0 r75,0,0 G; k .08 .3 4 @.1,1.2,0 Y!; k .06 .2 4 @-.12,1.16,0 Y!'},
-  {id: 'finger', r: 'legend', name: 'The First Hammer', k: 'click', v: 1, m: 'c .07 .08 1 7 @0,.5,0 r0,0,18 G; b .84 .44 .44 @-.17,1.06,0 r0,0,18 W; b .1 .5 .5 @.24,1.2,0 r0,0,18 Y!; b .1 .5 .5 @-.58,.93,0 r0,0,18 Y!; o .14 @-.17,1.06,.24 B!; t .7 .02 @-.1,.9,0 r80,0,0 Y!'},
-  {id: 'eye', r: 'legend', name: 'Gargantuo’s Eye', k: 'star', v: .15, m: 's .32 @0,.65,0 K; t .46 .07 @0,.65,0 r78,0,0 O!; t .36 .04 @0,.65,0 Y!; t .6 .025 @0,.65,0 r78,0,0 W!; b .12 .3 .3 @0,.12,0 D'},
-  {id: 'clover', r: 'legend', name: 'Nebula Clover', k: 'gold', v: .2, m: 's .2 @.2,.94,0 ^4 E!; s .1 @0,.94,0 Y!; c .03 .05 .8 5 @0,.45,0 E; c .3 .2 .3 7 @0,.14,0 N; s .05 @.4,1.2,0 ^3 Y!'},
-];
-export const RELIC = Object.fromEntries(RELICS.map(r => [r.id, r]));
-export const EFFECT = {
-  out: ['all output', 1], click: ['tap power', 1], comet: ['comet rewards', 1], off: ['offline earnings', 1], cost: ['cheaper machines', 1], heat: ['faster heat', 1],
-  crit: ['critical chance', 1], critp: ['critical power', 1], freq: ['more comets', 1], xp: ['forge XP', 1], over: ['longer overdrive', 1], star: ['Starlight', 1], gold: ['golden asteroid luck', 1],
-};
+export {RELICS, RELIC, RARITY, EFFECT, SHELVES, RELIC_MAX, GENTLE} from './relics.js';
 
 export const STAGES = [['Ember star', '#ffb13d', '#ff5a1f'], ['White-gold star', '#fff0b8', '#ffb13d'], ['White star', '#ffffff', '#a8d4ff'], ['Blue-white star', '#d8f0ff', '#6ab4ff'], ['Azure star', '#8ad8ff', '#2f7cff'], ['Blue inferno', '#5cc4ff', '#1f4dff'], ['Black hole', '#8ad8ff', '#2f7cff']];
 
@@ -279,9 +247,9 @@ export const TROPHIES = [
   ...ladder('worlds', '', n => `Discover ${n} worlds`, [[2, 'New Horizons'], [5, 'Grand Tour'], [8, 'Under Twin Suns'], [13, 'Every World There Is']]),
   ...ladder('stations', '', n => n === 1 ? 'Build a station' : `Own ${n} stations at once`, [[1, 'A Home Above Home'], [5, 'Five-World Fleet'], [10, 'Perfect Constellation']]),
   ...ladder('galaxies', '', n => n === 1 ? 'Begin a new galaxy' : `Begin ${n} new galaxies`, [[1, 'Let There Be Light'], [3, 'Stargazer'], [10, 'Galactic Citizen'], [25, 'Eternal Return']]),
-  ...ladder('nodes', '', n => `Light ${n} stars in your galaxy`, [[5, 'First Constellation'], [20, 'Milky Way'], [45, 'Cartographer of Light'], [71, 'Every Star in the Sky']]),
-  ...ladder('arms', '', n => n === 1 ? 'Finish an arm of your galaxy' : `Finish ${n} arms`, [[1, 'Spiral'], [6, 'Grand Design']]),
-  ...ladder('relics', '', n => `Find ${n} different relics`, [[3, 'Curious'], [12, 'Curator'], [24, 'The Whole Museum']]),
+  ...ladder('nodes', '', n => `Light ${n} stars in your galaxy`, [[5, 'First Constellation'], [20, 'Milky Way'], [45, 'Cartographer of Light'], [71, 'Nearly All of Them'], [82, 'Every Star in the Sky']]),
+  ...ladder('arms', '', n => n === 1 ? 'Finish an arm of your galaxy' : `Finish ${n} arms`, [[1, 'Spiral'], [6, 'Six Arms'], [7, 'Grand Design']]),
+  ...ladder('relics', '', n => `Find ${n} different relics`, [[3, 'Curious'], [12, 'Curator'], [24, 'Half the Museum'], [48, 'The Whole Museum']]),
   ...ladder('level', '', n => `Reach forge level ${n}`, [[5, 'Apprentice'], [20, 'Journeyman'], [50, 'Forge Master']]),
   ...ladder('looks', '', n => `Own ${n} planet looks`, [[1, 'Fashionable'], [12, 'Interior Designer'], [40, 'Art Director']]),
 ];
