@@ -1,3 +1,6 @@
 # Keep synced game builds byte-for-byte identical on Windows.
 dist/games/** -text
 public/games/** -text
+# The sealed Arcade Studio players must match a fresh build exactly, so Windows must not change their line endings.
+public/studio/player.js text eol=lf
+public/studio/player3d.js text eol=lf
