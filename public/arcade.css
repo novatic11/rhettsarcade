@@ -570,6 +570,8 @@ a.card-art::after{content:'';position:absolute;left:50%;top:50%;width:58px;heigh
 .request-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .request-bottom span{font:13px var(--font-mono);color:var(--text-faint)}
 #request-message{min-height:22px;margin-top:10px}
+.request-dialog .request-studio-hint{margin:8px 0 0;font-size:13px;line-height:1.5;color:color-mix(in srgb,var(--danger) 50%,#f22)}
+.request-studio-hint a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .request-dialog small{display:block;max-width:680px;margin-top:6px;font-size:12px;line-height:1.6;color:var(--text-faint)}
 .request-dialog .request-receipt,.request-receipt{padding:10px 12px;border:1px solid color-mix(in srgb,var(--success) 45%,var(--line));border-radius:var(--radius-sm);background:var(--success-soft);color:var(--success);font:13px/1.5 var(--font-mono);overflow-wrap:anywhere}
 .request-feedback-back{margin:0 0 12px}
