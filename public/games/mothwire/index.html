@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Mothwire</title>
+<style>*{margin:0;touch-action:none;user-select:none}body{background:#061922;display:grid;height:100vh;place-items:center}canvas{width:min(100vw,50.65vh);height:min(197.43vw,100vh)}</style></head><body>
+<canvas width="780" height="1540"></canvas><script>
+(()=>{
+const a=document.querySelector('canvas'),c=a.getContext('2d'),ink='#071923',iv='#fff2cb',gold='#ffc464',jade='#72fdd9',coral='#ff846e',lilac='#dbadff',tau=2*Math.PI,{sin,cos,random:r,hypot}=Math
+c.scale(2,2)
+function box(x,y,w,h,f,rad=0){c.beginPath();c.fillStyle=f;if(rad&&c.roundRect)c.roundRect(x,y,w,h,rad);else c.rect(x,y,w,h);c.fill()}
+function oval(x,y,w,h,f,angle=0){c.beginPath();c.fillStyle=f;c.ellipse(x,y,w,h,angle,0,tau);c.fill()}
+function dot(x,y,k,f){oval(x,y,k,k,f)}
+function ring(x,y,k,f,w=1){c.beginPath();c.arc(x,y,k,0,tau);c.strokeStyle=f;c.lineWidth=w;c.stroke()}
+function path(f,w,...p){c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);if(w){c.lineWidth=w;c.strokeStyle=f;c.stroke()}else{c.closePath();c.fillStyle=f;c.fill()}}
+function label(s,x,y,n,f=iv,serif=false){c.fillStyle=f;c.textAlign='center';c.textBaseline='middle';c.font='bold '+n+'px '+(serif?'Georgia,serif':'sans-serif');c.fillText(s,x,y)}
+function glow(x,y,k,f){let g=c.createRadialGradient(x,y,0,x,y,k);g.addColorStop(0,f);g.addColorStop(1,f.slice(0,7)+'00');box(x-k,y-k,k*2,k*2,g)}
+function diamond(x,y,d,f){path(f,0,x,y-d,x+d*.74,y,x,y+d,x-d*.74,y)}
+const center={x:195,y:389},tip={x:195,y:151},names=['First light','The quickening','Spiral flight','Shells','Twin hatch','Whiteout','The swarm','The silk queen'],rules=['One tap closes the triangle','Gold darts fly faster','Violet moths curve as they fly','Blue shells take two hits','Pink moths split in two','Moths blink in and out of sight','Catch groups to build guards','Catch the queen six times'],counts=[6,9,11,10,10,12,16,10]
+let prior='pause',t=0,mode='play',aim=null,pointer=null,S,pins,bugs,fx,echo,cd,spawn,left,elapsed,slow,hit,first,notice,life,options,record=0,checkpoint,lock=0,level=0
+const perks=[
+ ['Long thread','Widen all three edges by 8 px.','wide'],
+ ['Cocoon','Gain two guards immediately.','armor'],
+ ['Quick stitch','Recharge the wire 22% faster.','fast'],
+ ['Moon dust','Each catch slows the swarm longer.','freeze'],
+ ['Hive mind','Build guards with one fewer catch.','cheap'],
+ ['Second wind','Heal two lantern hearts.','heal'],
+ ['Thorn silk','A double catch hits the nearest extra moth.','thorn'],
+ ['Still water','Moths move 12% slower.','chill']]
+function reset(){S={wave:0,hp:5,guard:0,charge:0,kills:0,wide:0,fast:0,freeze:0,cheap:0,thorn:0,chill:0};start()}
+function store(){try{localStorage['mothwire-v1']=JSON.stringify({checkpoint,record})}catch{}}
+function make(x,y,type,angle=0){return{x,y,type,angle,hp:type===5?6:type===3?2:1,phase:r()*tau,age:0,blink:0}}
+function start(){
+ checkpoint={...S};store();mode='play';pins=[{x:48,y:351},{x:342,y:351}];bugs=[];fx=[];echo=[];aim=pointer=null;cd=elapsed=slow=hit=life=0;first=!S.wave;spawn=1.1;left=counts[S.wave]
+ if(first){bugs.push(make(166,253,0),make(239,296,0));left-=2}
+ if(S.wave===7)bugs.push(make(195,177,5))
+}
+try{let d=JSON.parse(localStorage['mothwire-v1']);record=d.record;S=d.checkpoint;start();if(S.wave)mode='pause'}catch{reset()}
+function add(){
+ let w=S.wave,types=[[0],[0,0,1],[2,0,1,2],[3,0,3,1],[4,2,0,4],[2,0,1,3],[0,1,2,3,4],[0,2,1,0]][w]
+ let z=r()*tau,x=195+173*cos(z),y=389+251*sin(z)
+ bugs.push(make(x,y,types[left%types.length],z));left--
+}
+function inside(b,p){
+ if(hypot(p[2].x-b.x,p[2].y-b.y)<29)return false
+ if(Math.abs((p[1].x-p[0].x)*(p[2].y-p[0].y)-(p[1].y-p[0].y)*(p[2].x-p[0].x))<1700)return false
+ let sign=0,dist=999
+ for(let j=0;j<3;j++){
+ let a=p[j],d=p[(j+1)%3],x=d.x-a.x,y=d.y-a.y,u=b.x-a.x,v=b.y-a.y
+ sign+=Math.sign(x*v-y*u)
+ let k=Math.max(0,Math.min(1,(x*u+y*v)/(x*x+y*y||1)))
+ dist=Math.min(dist,hypot(u-x*k,v-y*k))
+ }
+ return Math.abs(sign)===3||dist<=9+S.wide*8+(b.type===5?10:0)
+}
+function burst(x,y,f,n){for(let i=0;i<n;i++){let z=r()*tau,v=30+r()*130;fx.push({x,y,v:v*cos(z),u:v*sin(z),f,l:.25+r()*.5})}}
+function say(s){notice=s;life=1.15}
+function strike(b){
+ burst(b.x,b.y,b.hp>1?gold:jade,15)
+ if(--b.hp>0){
+ b.blink=.3
+ if(b.type===5){b.angle+=2.4;b.x=195+145*cos(b.angle);b.y=389+209*sin(b.angle);b.age=0}
+ else{b.type=0;b.x+=(b.x-195)*.1;b.y+=(b.y-389)*.1}
+ return}
+ bugs.splice(bugs.indexOf(b),1);S.kills++;record=Math.max(record,S.kills)
+ if(b.type===4){for(let i of [-1,1])bugs.push(make(Math.max(20,Math.min(370,b.x+36*i)),Math.max(122,Math.min(642,b.y-32*i)),2))}
+ if(++S.charge>=5-S.cheap){S.charge=0;S.guard=Math.min(4,S.guard+1);say('Guard hatched')}
+}
+function cast(p){
+ let tri=[...pins,p],caught=bugs.filter(b=>inside(b,tri))
+ echo.push({tri,l:.48,good:caught.length})
+ if(S.thorn&&caught.length>=2){
+ let extra=bugs.filter(b=>!caught.includes(b)).sort((a,b)=>hypot(a.x-195,a.y-389)-hypot(b.x-195,b.y-389))[0]
+ if(extra)caught.push(extra)
+ }
+ caught.forEach(strike)
+ if(caught.length){slow=.13+.19*S.freeze;if(caught.length>1)say(caught.length+' caught together')}
+ if(!caught.length&&bugs.some(b=>hypot(p.x-b.x,p.y-b.y)<29))say('Place the pin past the moth')
+ pins=[pins[1],p];first=false;cd=.48*Math.pow(.78,S.fast)
+}
+function endWave(){
+ aim=pointer=null;lock=t+.45;store()
+ if(S.wave===7){mode='win';return}
+ mode='choose';options=perks.filter(p=>{let k=p[2];return k==='armor'?S.guard<3:k==='heal'?S.hp<5:k==='thorn'?!S.thorn:S[k]<2}).sort(()=>r()-.5).slice(0,3)
+}
+function pick(i){let k=options[i][2]
+ if(k==='armor')S.guard=Math.min(4,S.guard+2)
+ else if(k==='heal')S.hp=Math.min(5,S.hp+2)
+ else S[k]++
+ S.wave++;start()
+}
+function step(dt){
+ for(let p of fx){p.x+=dt*p.v;p.y+=dt*p.u;p.l-=dt}
+ fx=fx.filter(p=>p.l>0);echo=echo.filter(p=>(p.l-=dt)>0)
+ cd-=dt;slow-=dt;hit-=dt;life-=dt
+ if(first)return
+ dt*=slow>0?.24:aim?.47:1
+ elapsed+=dt;spawn-=dt
+ if(left&&spawn<=0){add();spawn=(1.29-.085*S.wave)*(.75+r()*.46)}
+ for(let b of [...bugs]){
+ b.age+=dt;b.blink-=dt
+ let dx=195-b.x,dy=389-b.y,D=hypot(dx,dy)||1
+ let speed=(31+S.wave*3.4)*Math.pow(.88,S.chill)*[1,1.62,.84,.8,.72,.65][b.type]
+ let curve=b.type===2?1.1:b.type===5?.54:.17*sin(elapsed*3+b.phase)
+ b.x+=dt*speed*(dx-curve*dy)/D;b.y+=dt*speed*(dy+curve*dx)/D
+ b.x=Math.max(16,Math.min(374,b.x));b.y=Math.max(119,Math.min(643,b.y))
+ if(D<26){
+ burst(195,389,S.guard?jade:coral,25);hit=.26
+ if(S.guard)S.guard--;else S.hp--
+ if(b.type===5){b.x=195;b.y=158;b.age=0}else bugs.splice(bugs.indexOf(b),1)
+ if(S.hp<=0){mode='lost';store();aim=pointer=null;lock=t+.45;return}
+ }}
+ if(!left&&!bugs.length)endWave()
+}
+function moth(x,y,k,f,angle,phase,type=0){
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(k,k)
+ glow(0,0,30,f+'44')
+ for(let j of [-1,1]){
+ c.save();c.scale(j*(.86+.14*cos(t*13+phase)),1)
+ path(ink,0,0,0,10,-11,21,-13,17,2,10,5,14,13,6,12)
+ path(f,0,1,0,10,-9,19,-11,15,1,8,4,12,11,5,10)
+ path(iv,0,3,0,16,-9,11,-2)
+ dot(12,-3,2.4,ink);dot(8,7,1.4,iv)
+ path(f,1.2,0,6,4,12,7,14)
+ c.restore()
+ }
+ oval(0,1,3.4,9,ink);diamond(0,1,5,iv)
+ if(type===3){ring(0,0,22,'#b1edff',2);ring(0,0,25,'#8fc4ed66')}
+ c.restore()
+}
+function lantern(x,y,k){
+ c.save();c.translate(x,y);c.scale(k,k)
+ glow(0,0,110,'#ffae323c');glow(0,0,55,'#ffb239a0')
+ ring(0,-27,6,gold,2);path(ink,0,-19,-14,0,-28,19,-14,13,19,0,29,-13,19)
+ path(gold,0,-14,-16,0,-25,14,-16);path(gold,0,-14,18,0,26,14,18)
+ path('#ff922c',0,-12,-13,12,-13,9,15,-9,15)
+ diamond(0,1,14,iv);glow(0,1,24,'#fff08bd9')
+ for(let j of [-1,1]){path(gold,2,15*j,-14,11*j,17);path(ink,1.6,9*j,-13,7*j,15)}
+ box(-18,-17,36,3,iv);box(-14,15,28,3,gold);diamond(0,31,4,gold)
+ c.restore()
+}
+function bg(){
+ let g=c.createLinearGradient(0,100,0,662);g.addColorStop(0,'#0b2131');g.addColorStop(.47,'#164645');g.addColorStop(1,'#0a1a2d');box(0,0,390,770,ink);box(0,99,390,565,g)
+ for(let i=0;i<150;i++){let x=i*157%390,y=110+i*i*37%550;dot(x+sin(t+i)*2,y+cos(t*.5+i)*4,.9+.54*sin(t+i),i%4?'#89c5b566':'#ffcc7caa')}
+ for(let j of [0,390])for(let i=0;i<22;i++){
+ let d=j?-1:1,y=107+i*27,X=11+sin(i*7)*9
+ path('#071d26',2,j,y+33,j+d*X,y+9,j+d*(X-4),y-9)
+ oval(j+d*X,y,5,15,i%2?'#17403f':'#102f37',.66*d)
+ oval(j+d*(X+6),y+14,11,4,'#21504c',-.6*d)
+ }
+ for(let i=0;i<3;i++)ring(195,389,62+i*62,'#8de4bf15')
+}
+function triangle(p,col,alpha,dash=false){
+ c.save();c.globalAlpha=alpha
+ let v=p.flatMap(o=>[o.x,o.y]);path(col+'25',0,...v)
+ if(dash)c.setLineDash([5,6]);path(col,2,...v,p[0].x,p[0].y);c.restore()
+}
+function board(){
+ bg()
+ label('M O T H W I R E',195,29,17,iv,true)
+ label('NIGHT '+(S.wave+1)+' / 8',59,62,12,jade)
+ for(let i=0;i<5;i++)diamond(29+i*15,82,7,i<S.hp?gold:'#3d5054')
+ label(names[S.wave],189,68,17,iv,true)
+ label(S.kills,299,64,20);label('CAUGHT',299,84,9,jade)
+ box(337,40,42,46,'#19414b',13);for(let j of [351,361])box(j,55,4,16,iv,2)
+ box(0,99,390,3,'#264852');box(0,99,390*(1-left/counts[S.wave]),3,jade)
+ let p=aim||(first?tip:null)
+ if(p)triangle([...pins,p],jade,.83,!aim)
+ for(let e of echo)triangle(e.tri,e.good?gold:jade,e.l*2)
+ lantern(195,389,1)
+ if(hit>0)ring(195,389,35+(1-hit/.26)*45,coral,2)
+ for(let i=0;i<S.guard;i++){let z=t*1.6+tau*i/S.guard;moth(195+46*cos(z),389+46*sin(z),.54,jade,z-1.57,i)}
+ for(let b of bugs){
+ let high=p&&inside(b,[...pins,p])
+ c.globalAlpha=S.wave===5&&!high?.55+.45*cos(t*3+b.phase):1
+ moth(b.x,b.y,b.type===5?1.8:1,high&&aim?jade:[coral,gold,lilac,'#6ac8ff','#ff8dc1','#ff617b'][b.type],Math.atan2(b.x-195,389-b.y),b.phase,b.type)
+ if(high)ring(b.x,b.y,b.type===5?37:22,jade,1.4)
+ if(b.type===5)for(let i=0;i<b.hp;i++)diamond(b.x+(i-(b.hp-1)/2)*9,b.y-34,4,gold)
+ c.globalAlpha=1
+ }
+ for(let f of fx)diamond(f.x,f.y,Math.max(0,f.l*6),f.f)
+ let [u,v]=pins;path(ink,5,u.x,u.y,v.x,v.y);path(jade,2,u.x,u.y,v.x,v.y)
+ for(let [i,p] of pins.entries()){dot(p.x,p.y,14,ink);ring(p.x,p.y,13,i?jade:iv,2);label(i+1,p.x,p.y+1,14,i?jade:iv)}
+ if(aim)ring(p.x,p.y,29,coral,1.4);if(p){ring(p.x,p.y,17+3*sin(t*5),gold,2);diamond(p.x,p.y,9,gold);if(!aim)label('TAP HERE',195,188,13,gold)}
+ if(first&&!aim){label('Catch both moths',195,507,26,iv,true);label('Tap to close the triangle.',195,543,16,jade);label('Your last two pins stay for the next catch.',195,572,14,iv)}
+ box(0,663,390,4,'#264852');box(0,663,390*Math.max(0,1-cd/(.48*Math.pow(.78,S.fast))),4,cd>0?gold:jade)
+ label(life>0?notice:aim?'Catch outside the red circle':S.wave===0?'Hold to aim past the moths':rules[S.wave],195,692,16,life>0?gold:iv)
+ let need=5-S.cheap
+ for(let i=0;i<need;i++)diamond(50+i*15,730,7,i<S.charge?jade:'#34505a')
+ label('Guard '+S.guard+'/4',176,730,14,jade)
+ label('Best  '+record,311,730,14,iv)
+}
+function button(y,title,desc=''){
+ box(39,y-34,312,67,'#204b50',16);label(title,195,y-(desc?10:0),20,jade,true);if(desc)label(desc,195,y+15,13,iv)
+}
+function panel(){
+ box(0,0,390,770,'#03111bed')
+ moth(195,151,2.6,mode==='lost'?coral:gold,0,1)
+ label(({choose:'Night '+(S.wave+1)+' clear',pause:'Paused',lost:'Light out',win:'Dawn breaks',reset:'Start over?'})[mode],195,239,36,iv,true)
+ if(mode==='choose'){
+ label('Pick a gift for the remaining nights.',195,288,16)
+ options.forEach(([n,d],i)=>button(363+88*i,n,d))
+ label('NEXT  /  '+names[S.wave+1].toUpperCase(),195,620,13,gold);label(rules[S.wave+1],195,649,15)
+ }else{
+ label(mode==='win'?'The queen is gone. The lantern still burns.':mode==='reset'?'This replaces your saved night.':'Night '+(S.wave+1)+'   •   '+S.kills+' moths caught',195,292,16)
+ button(379,mode==='win'?'New run':mode==='lost'?'Retry this night':mode==='reset'?'Cancel':'Resume')
+ if(mode!=='win')button(466,mode==='reset'?'Restart from night 1':'New run')
+ label('Hold to aim. Release to close the triangle.',195,566,15)
+ label('Aim beyond moths. Pin 1 falls away.',195,597,15)
+ label('Every '+(5-S.cheap)+' catches hatch a guard.',195,628,15,jade)
+ label('Each guard blocks one hit.',195,656,15,jade)
+ }}
+function rest(){aim=pointer=null;if(mode==='play')mode='pause'}
+function back(){if(mode==='play'){rest();return false}if(mode==='reset'){mode=prior;return false}return true}
+function point(e){let b=a.getBoundingClientRect();return{x:Math.max(10,Math.min(380,(e.clientX-b.left)*390/b.width)),y:(e.clientY-b.top)*770/b.height}}
+function clamp(p){return{x:p.x,y:Math.max(119,Math.min(647,p.y))}}
+a.onpointerdown=e=>{
+ if(!e.isPrimary||t<lock)return
+ let p=point(e),y=p.y
+ if(mode==='choose'){options.forEach((o,i)=>{if(Math.abs(y-363-88*i)<36)pick(i)});return}
+ if(mode!=='play'){
+ if(Math.abs(y-379)<38){if(mode==='win')reset();else if(mode==='lost'){S={...checkpoint};start()}else mode=mode==='reset'?prior:'play'}
+ else if(Math.abs(y-466)<38&&mode!=='win'){if(mode==='reset')reset();else {prior=mode;mode='reset'}}
+ return}
+ if(y<100&&p.x>320){rest();return}
+ if(y<99||y>675)return
+ pointer=e.pointerId;a.setPointerCapture(pointer);aim=clamp(p)
+}
+a.onpointermove=e=>{if(pointer===e.pointerId)aim=clamp(point(e))}
+a.onpointerup=e=>{if(pointer===e.pointerId&&mode==='play'){let p=clamp(point(e));aim=pointer=null;if(cd<=0)cast(p);else say('Wire recharging')}}
+a.onpointercancel=()=>aim=pointer=null
+document.onvisibilitychange=()=>{if(document.hidden)rest()}
+let last=performance.now()
+function frame(now){let dt=Math.min(.06,(now-last)/1000);last=now;t+=dt;if(mode==='play')step(dt);board();if(mode!=='play')panel();requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+window.addEventListener('pagehide',rest);
+})();
+</script>
+</body></html>

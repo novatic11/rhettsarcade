@@ -38,6 +38,11 @@ export const SAVE_GROUPS=[
   {id:'stardust-foundry',title:'Stardust Foundry',keys:['stardust-foundry-v1']},
   {id:'squircle-siege',title:'Squircle Siege',keys:['squircle-siege-v1']},
   {id:'frontier',title:'Frontier',keys:['frontier-save-v1']},
+  {id:'ghost-shift',title:'Ghost Shift',keys:['ghost-shift-v1']},
+  {id:'riftlash',title:'Riftlash',keys:['riftlash-v1']},
+  {id:'last-tide',title:'Last Tide',keys:['last-tide-v1']},
+  {id:'puff-pile',title:'Puff Pile',keys:['puff-pile-v1']},
+  {id:'mothwire',title:'Mothwire',keys:['mothwire-v1']},
   {id:'library',title:'Arcade favorites',keys:['rhetts-arcade','rhetts-arcade-stats-v1','rhetts-arcade-quests-v1','rhetts-arcade-weekly-v1']}
 ];
 const MAX_BYTES=8*1024*1024,MAX_CODE=12*1024*1024,MAX_ENTRIES=2048;

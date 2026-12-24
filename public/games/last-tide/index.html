@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Last Tide</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#071c2b;color:#fff3ce;font:16px/1.38 system-ui,sans-serif}
+main{max-width:520px;margin:auto;background:#0b3041;min-height:100vh;padding-bottom:20px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:20px 17px 12px;background:#092535}b,small{font-weight:800;letter-spacing:1.4px;font-size:11px;color:#74e8d2}h1,h2,p{margin:0}h1{font:italic 900 32px Georgia,serif;letter-spacing:-1px}h2{font:700 28px Georgia,serif;margin:7px 0 10px}
+p{color:#d3ece6;margin:9px 0 16px}strong{color:#ffcb76}
+button{border:0;border-radius:9px;padding:13px 14px;font:bold 15px system-ui;color:#fff5d3;background:#205065;box-shadow:0 3px #061f2b;min-height:44px}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45}
+.go{background:#ffc369;color:#172e37;flex:1}.alt{background:#74e8d2;color:#112f3a}
+#sea{position:relative;background:#125369}canvas{display:block;width:100%;image-rendering:pixelated}
+.pin{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;padding:5px 10px;min-height:34px;border:1px solid #539397;background:#072535f5}
+.pin:active{transform:translate(-50%,-46%)}.done{color:#82ffca;border-color:#82ffca}
+section{padding:18px}footer{padding:0 17px 10px}aside{background:#072737;border-left:3px solid #ffba62;padding:11px 13px;margin:14px 0;color:#ffe4ad;font-size:14px}
+.grid{display:grid;gap:5px;margin:20px auto;max-width:345px}
+.grid button{min-height:0;padding:0;aspect-ratio:1;font-size:24px;border-radius:8px}
+.on{background:#ffbc57;color:#0b3144}.wet{background:#0b4158}.wall{background:#48636a;color:#a9baae}.boat{background:#83ffe0;color:#102940}
+.big{font-size:26px}center{padding:12px 0} .bar{background:#062332;padding:10px 16px;color:#bfe9e2;font-size:14px}
+.wide{width:100%;margin:6px 0}.card{background:#123e50;border-radius:12px;padding:14px;margin:12px 0}
+</style></head><body>
+<main id="app"></main>
+<script>
+const $=id=>document.getElementById(id),app=$('app'),gold='#ffbf63',mint='#7ff1cc',ink='#092737'
+const sites=[
+['Radio hill',26,23,2,'Mara and Kit are broadcasting from a car battery. Light all nine panels to get the relay back online. Tapping a panel flips it and its direct neighbors.','Saves 1 hour each at the clinic and school.','Mara patches every stranded family into a single channel.'],
+['Dry dock',73,28,3,'The tug is trapped behind three cargo stacks. Move the whole stack from pier A to C, one crate at a time. Start with the smallest crate. A heavier crate can never sit on a lighter one.','Engineers cut 1 hour each from the dam and lighthouse.','The tug pulls free. Three mechanics climb aboard with their tools.'],
+['School',29,44,6,'Six kids are waiting on the roof. Guide the launch to the flag. Arrows push you one extra square. Rocks block your route.','Rescue six children.','The children vote to name your boat the Lunchbox.'],
+['Clinic',75,49,4,'The stretcher lift can carry 100 kg. Pair up the four patients so everyone gets across in just two trips. Tap two weights to send them.','Four patients and a working medical kit.','The last patient insists on steering. You give him the spare wheel.'],
+['Orchard',23,64,3,'The nursery needs exactly 4 L in the large tank to start its misting system. Fill, empty or pour between a 5 L tank and a 3 L tank.','Save the growers and their seed stock.','Three growers load the last dry seeds into a biscuit tin.'],
+['Archive',69,71,2,'The vault has a three-digit lock. Digits 1–5 never repeat. Try a code. Green counts exact matches and amber counts right digits in the wrong spot.','Recover the town maps and rescue both archivists.','The archivists unroll a map of the original riverbed.'],
+['Dam',34,86,2,'The spillway is jammed. Balance the pressure at exactly 23 using three valves. Tap a valve to open or close it.','Save the dam crew and keep the town above water.','The flood pours into the quarry. The town stops sinking.'],
+['Lighthouse',78,93,2,'The rescue ferry needs a light. Tap mirrors to rotate them. Send the beam from the left into the star.','Guide the ferry home in the fog.','Two keepers come down the stairs as the ferry answers with three flashes.']
+]
+let save={done:[],end:false,log:'The seawall broke at dawn. Twenty-four people are stranded. Tap an island to plan your rescue.',code:[1,2,3,4,5].sort(()=>Math.random()-.5).slice(0,3).join('')},viewName='map',id,state,msg='',hint='',won=false
+try{save=JSON.parse(localStorage['last-tide-v1'])||save}catch{}
+const has=i=>save.done.includes(i),cost=i=>2-Number(([2,3].includes(i)&&has(0))||([6,7].includes(i)&&has(1))),people=()=>save.done.reduce((a,i)=>a+sites[i][3],0),hours=()=>12-save.done.reduce((a,i,j)=>a+2-Number(([2,3].includes(i)&&save.done.slice(0,j).includes(0))||([6,7].includes(i)&&save.done.slice(0,j).includes(1))),0)
+function store(){try{localStorage['last-tide-v1']=JSON.stringify(save)}catch{}}
+function btn(label,fn,cl=''){return '<button class="'+cl+'" onclick="'+fn+'">'+label+'</button>'}
+function header(){return '<header><div><b>GREYWATER ISLES</b><h1>Last Tide</h1></div><div><strong>'+hours()+'h left</strong><br>'+people()+' / 24 safe</div></header>'}
+function map(){
+ viewName='map';scrollTo(0,0)
+ app.innerHTML=header()+'<div class="bar">'+save.log+'</div><div id="sea"><canvas id="art" width="240" height="294"></canvas>'+sites.map(([name,x,y],i)=>'<button class="pin '+(has(i)?'done':'')+'" style="left:'+x+'%;top:'+y+'%" onclick="visit('+i+')">'+(has(i)?'✓ ':'')+name+(has(i)?'':' <strong>'+cost(i)+'h</strong>')+'</button>').join('')+'</div><section class="row">'+btn('Crew log','logbook()')+btn('Board ferry →','depart()','go')+'</section>'
+ paint()
+}
+function paint(){
+ let a=$('art');if(!a)return
+ let c=a.getContext('2d')
+ function r(x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)}
+ function ellipse(x,y,w,h,f){for(let j=-h;j<=h;j++){let k=Math.round(w*Math.sqrt(1-j*j/h/h));r(x-k,y+j,k*2+1,1,f)}}
+ function tree(x,y){r(x-1,y-13,2,13,ink);for(let i=0;i<3;i++)for(let j=0;j<6;j++){r(x-j,y-19+i*4+j,j+1,1,'#24705d');r(x,y-19+i*4+j,j+1,1,'#10424a')}}
+ let t=Date.now()/700
+ let g=c.createLinearGradient(0,0,0,294);g.addColorStop(0,'#207a87');g.addColorStop(1,'#0a3a56');r(0,0,240,294,g)
+ for(let j=0;j<510;j++)r((j*127%241)+Math.sin(j+t)*2,j*j*13%293,2+j%6,1,j%4?'#a6fff51c':'#061f4033')
+ for(let i=0;i<7;i++){let p=sites[i],q=sites[i+1];for(let j=0;j<18;j++)r((p[1]+(q[1]-p[1])*j/18)*2.4,(p[2]+(q[2]-p[2])*j/18)*2.94-15,2,1,'#b9f7cd88')}
+ sites.forEach(([name,x,y],i)=>{
+ x=Math.round(x*2.4);y=Math.round(y*2.94)-19
+ ellipse(x,y+4,41,13,'#288e92');ellipse(x,y+3,37,12,'#72c9b6');ellipse(x,y+1,35,12,ink);ellipse(x,y-2,34,11,'#9b7250');ellipse(x,y-4,34,10,'#edbf78');ellipse(x,y-6,31,9,has(i)?'#98d681':'#72986c')
+ for(let j=0;j<3;j++)tree(x-23+j*6,y-4-(j%2)*4)
+ r(x+19,y-1,5,13,'#ae6945');for(let j=0;j<5;j++)r(x+18,y+j*3,7,1,'#f3bb78')
+ let f=has(i)?mint:'#f35c43'
+ if(i===7||i===0){
+ r(x-4,y-30,10,27,'#fff1bf');r(x+3,y-30,4,27,'#c48464');r(x-4,y-19,11,6,f);r(x-6,y-33,15,4,ink);r(x-3,y-39,9,6,has(i)?gold:'#468798');r(x-5,y-41,13,3,f)
+ if(i===0){r(x+1,y-49,1,10,ink);r(x,y-49,3,3,Math.sin(t*4)>0?gold:f)}
+ if(has(i))r(x+7,y-37,32,2,'#ffe38caa')
+ }else{
+ r(x-8,y-16,26,14,'#f9d499');r(x+11,y-16,7,14,'#b37652')
+ for(let j=0;j<8;j++)r(x-4-j,y-23+j,18+j*2,1,f)
+ for(let j=0;j<3;j++)r(x-5+j*8,y-12,4,6,has(i)?gold:ink)
+ if(i===3){r(x,y-22,3,9,'white');r(x-3,y-19,9,3,'white')}
+ if(i===1||i===6)for(let j=0;j<3;j++){r(x-9+j*10,y-7,9,10,ink);r(x-8+j*10,y-7,8,8,i===6?'#8daeb3':'#c47848')}
+ if(i===4)for(let j=0;j<3;j++){ellipse(x-8+j*12,y-5,6,6,'#31674d');r(x-10+j*12,y-7,3,3,gold)}
+ if(i===5){r(x+10,y-30,6,14,ink);r(x+11,y-29,4,4,gold)}
+ }
+ r(x+23,y-26,1,22,ink);r(x+24,y-26,9,6,f)
+ })
+ let X=118+Math.round(4*Math.sin(t)),Y=143+Math.round(2*Math.cos(t))
+ r(X-8,Y,19,4,ink);r(X-5,Y-6,9,6,'#fff0bc');r(X-3,Y-9,3,4,hot());r(X-6,Y+4,14,2,gold)
+ function hot(){return '#ff5349'}
+}
+setInterval(paint,135)
+function page(title,html){app.innerHTML=header()+'<section><h2>'+title+'</h2>'+html+'</section>';scrollTo(0,0)}
+function logbook(){viewName='log';page('Crew log','<p>Tap any island to scout it for free. Time passes only when you finish a rescue. Your completed rescues save automatically.</p>'+sites.map(([n,,,k,,reward,line],i)=>'<div class="card"><b>'+n.toUpperCase()+' · '+k+' PEOPLE</b><br>'+(has(i)?line:reward)+'</div>').join('')+btn('Map','map()','wide'))}
+function visit(i){
+ id=i;viewName='visit'
+ let [n,,,k,brief,reward,line]=sites[i]
+ page(n,'<b>'+k+' PEOPLE  /  '+(has(i)?'RESCUED':cost(i)+' HOURS'.replace('HOURS',cost(i)==1?'HOUR':'HOURS'))+'</b><p>'+(has(i)?line:brief)+'</p><aside>'+reward+'</aside><div class="row">'+btn('Map','map()')+(has(i)?'':hours()<cost(i)?'Too little time':btn('Go ashore →','start()','go'))+'</div>')
+}
+function start(){
+ state=[[0, 1, 0, 1, 1, 0, 1, 1, 1],[[3,2,1],[],[]],24,[],[0,0],{guess:'',history:[]},[],[1,1,0,0]][id]
+ msg=hint='';won=false;viewName='play';render()
+}
+const tips=['Flip the top left, center, middle right and bottom right panels once each.','Move the smallest crate to C first. Clear the big crate by building a stack on B.','Go up twice, then right onto the current. Look for an opening near the top right.','The lightest patient should ride with the heaviest.','Fill 5, pour into 3, empty 3, then transfer the leftover 2. Fill 5 again and top up 3.','Try 123, 124 and 125. Compare the total matches to find which digits belong. There is no guess limit.','Use the largest valve. The other two should add up to 11.','Turn the first mirror to aim upward, then go right, down and right again.']
+function grid(n,cells){return '<div class="grid" style="grid-template-columns:repeat('+n+',1fr)">'+cells.join('')+'</div>'}
+const maze=['..#..F','.#..#.','..>...','.#.#.#','S..#..'].join(''),weights=[38,53,62,47],valves=[3,5,6,9,12],mirrors=[16,6,8,18]
+function light(){
+ let pos=15,dir=1,path=[]
+ for(let j=0;j<30;j++){
+ path.push(pos);if(pos===19)break
+ let m=mirrors.indexOf(pos);if(m>=0)dir=(Math.abs(dir)===1?5:1)*Math.sign(dir)*(state[m]?1:-1)
+ if(dir===1&&pos%5===4||dir===-1&&pos%5===0)break
+ pos+=dir;if(pos<0||pos>=25)break
+ }return path
+}
+function render(){
+ let s=state,h=''
+ const key=(v,i,k='')=>btn(v,'act('+i+')',k)
+ switch(id){
+ case 0:h=grid(3,s.map((v,i)=>key(v?'☀':'○',i,v?'on':'')));break
+ case 1:h='<center>'+(s.pick==null?'Choose a pier to lift from':'Choose where to put the crate')+'</center><div class="row">'+s.map((p,i)=>'<button style="flex:1;height:160px;padding:6px" class="'+(s.pick===i?'on':'')+'" onclick="act('+i+')"><div style="height:100px;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start">'+p.map(v=>'<div style="background:'+['',mint,gold,'#eb8054'][v]+';width:'+v*32+'%;border:1px solid #173748;color:#102538">'+v+'</div>').join('')+'</div>'+'ABC'[i]+'</button>').join('')+'</div>';break
+ case 2:h=grid(6,[...maze].map((v,i)=>key(s===i?'▲':v==='#'?'◆':v==='F'?'⚑':v==='>'?'→':'·',i,s===i?'boat':v==='#'?'wall':v==='F'?'on':'wet')))+'<center>Tap an adjacent water tile.</center>';break
+ case 3:h=grid(2,weights.map((v,i)=>key(s.includes(i)?s.length>=2?'✓':v+' kg':v+' kg',i,s.includes(i)?'on':'')));break
+ case 4:h='<div class="row">'+s.map((v,i)=>'<div class="card" style="flex:1;text-align:center;background:linear-gradient(to top,#167a92 '+(100*v/(i?3:5))+'%,#143d52 0)"><h2>'+v+' / '+(i?3:5)+' L</h2>'+key('Fill',i,'wide')+key('Empty',i+2,'wide')+key(i?'← Pour':'Pour →',i+4,'wide alt')+'</div>').join('')+'</div>';break
+ case 5:h='<center class="big">'+s.guess.padEnd(3,'_').split('').join(' ')+'</center>'+grid(5,[1,2,3,4,5].map(v=>key(v,v,s.guess.includes(v)?'on':'')))+key('Delete',0)+' <b>GREEN = EXACT</b> <strong>AMBER = NEAR</strong>'+s.history.slice().reverse().map(([v,e,m])=>'<div class="card row">'+v+' <b>'+e+' EXACT</b><strong>'+m+' NEAR</strong></div>').join('');break
+ case 6:h='<center class="big">'+s.reduce((a,i)=>a+valves[i],0)+' / 23</center>'+grid(3,valves.map((v,i)=>key('+'+v,i,s.includes(i)?'on':'')));break
+ case 7:let path=light();h=grid(5,Array.from({length:25},(_,i)=>{let m=mirrors.indexOf(i);return key(m>=0?(s[m]?'╲':'╱'):i===15?'→':i===19?'★':path.includes(i)?'•':'',m,path.includes(i)?'on':m>=0?'boat':'wet')}));break
+ }
+ app.innerHTML=header()+'<section><div class="row">'+btn('‹ Map','map()')+btn('Hint','hint=tips[id];render()')+btn('Reset','start()')+'</div><h2>'+sites[id][0]+'</h2><p>'+sites[id][4]+'</p>'+(hint?'<aside>'+hint+'</aside>':'')+(msg?'<b>'+msg+'</b>':'')+h+'</section>'
+}
+function act(i){
+ let s=state;msg=''
+ switch(id){
+ case 0:s.forEach((v,j)=>{if(Math.abs(i%3-j%3)+Math.abs(Math.floor(i/3)-Math.floor(j/3))<=1)s[j]^=1});won=s.every(Boolean);break
+ case 1:if(s.pick==null){if(s[i].length)s.pick=i}else{let p=s[s.pick];if(!s[i].length||p[p.length-1]<s[i][s[i].length-1])s[i].push(p.pop());else if(s.pick!==i)msg='Too heavy';s.pick=null}won=s[2].length===3;break
+ case 2:if(Math.abs(i%6-s%6)+Math.abs(Math.floor(i/6)-Math.floor(s/6))===1&&maze[i]!=='#')state=i+(maze[i]==='>'?1:0);won=state===5;break
+ case 3:if(s.includes(i)){if(s.length===1)s.pop();break}s.push(i);if(s.length%2===0){let v=weights[i]+weights[s[s.length-2]];if(v!==100){msg=v>100?'Over capacity. Try a different pair.':'Too light. The second pair would be too heavy.';s.splice(-2)}else msg='First pair safe'}won=s.length===4;break
+ case 4:let j=i%2;if(i<2)s[j]=j?3:5;else if(i<4)s[j]=0;else{let n=Math.min(s[j],(j?5:3)-s[1-j]);s[j]-=n;s[1-j]+=n}won=s[0]===4;break
+ case 5:if(!i)s.guess=s.guess.slice(0,-1);else if(!s.guess.includes(i))s.guess+=i;if(s.guess.length===3){let v=s.guess,e=[...v].filter((d,j)=>save.code[j]===d).length;s.history.push([v,e,[...v].filter(d=>save.code.includes(d)).length-e]);s.guess='';won=e===3}break
+ case 6:if(s.includes(i))s.splice(s.indexOf(i),1);else if(s.length<3)s.push(i);else msg='Close a valve first';won=s.length===3&&s.reduce((a,j)=>a+valves[j],0)===23;break
+ case 7:if(i>=0)s[i]^=1;won=light().includes(19);break
+ }
+ if(won){save.done.push(id);save.log=sites[id][6];store();visit(id)}else render()
+}
+function depart(){viewName='depart';page('Cast off?','<p>'+people()+' people are aboard. '+(24-people())+' are still ashore. Once you leave, the storm will cut off the islands.</p><aside>'+(has(7)?'The beacon is lit.':'Fog will delay the crossing.')+' '+(has(6)?'The town is protected.':'The flood will take the town.')+'</aside><div class="row">'+btn('Stay','map()')+btn('Leave now','finish()','go')+'</div>')}
+function finish(){
+ save.end=true;store();viewName='end'
+ page(people()===24?'All hands home':people()===0?'An empty ferry':has(6)?'The town stands':'A new shore','<b>EPILOGUE  /  '+people()+' OF 24 RESCUED</b><p>'+(has(7)?'The lighthouse guides you through the storm before midnight.':'You anchor offshore in the fog until dawn.')+' '+(has(6)?'Behind you, the dam holds.':'By morning only the rooftops break the surface.')+'</p><p>'+(has(4)?'The growers plant the first crop on the hill. ':'Food has to come from the mainland. ')+(has(5)?'The old maps show where it’s safe to build.':'Without the maps, the council closes the lowlands.')+'</p><p>'+(has(2)?'Six children paint “Lunchbox” on the hull.':'An unanswered call from the school stays on the radio log.')+'</p>'+btn('Review crew log','review()','wide')+btn('Start another timeline','restart()','wide go'))
+}
+function review(){logbook();viewName='review';app.lastElementChild.lastElementChild.onclick=finish;app.lastElementChild.lastElementChild.innerText='Epilogue'}
+function restart(){viewName='restart';page('Replace this timeline?','<p>This starts a fresh campaign.</p>'+btn('Cancel','finish()')+' '+btn('New campaign','resetSave()','go'))}
+function resetSave(){try{localStorage.removeItem('last-tide-v1')}catch{}location.reload()}
+function back(){if(viewName==='map'||viewName==='end')return true;if(save.end)finish();else if(viewName==='play')visit(id);else map();return false}
+if(save.end)finish();else map()
+</script>
+</body></html>

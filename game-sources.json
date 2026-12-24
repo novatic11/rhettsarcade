@@ -281,5 +281,40 @@
     "mode": "bundled",
     "source": "public/games/rustbound-2-colonies",
     "originalSource": "Playtest build playtest/games/rustbound-2-colonies"
+  },
+  {
+    "id": "ghost-shift",
+    "title": "Ghost Shift",
+    "mode": "bundled",
+    "source": "public/games/ghost-shift",
+    "collection": "junkyard"
+  },
+  {
+    "id": "riftlash",
+    "title": "Riftlash",
+    "mode": "bundled",
+    "source": "public/games/riftlash",
+    "collection": "junkyard"
+  },
+  {
+    "id": "last-tide",
+    "title": "Last Tide",
+    "mode": "bundled",
+    "source": "public/games/last-tide",
+    "collection": "junkyard"
+  },
+  {
+    "id": "puff-pile",
+    "title": "Puff Pile",
+    "mode": "bundled",
+    "source": "public/games/puff-pile",
+    "collection": "junkyard"
+  },
+  {
+    "id": "mothwire",
+    "title": "Mothwire",
+    "mode": "bundled",
+    "source": "public/games/mothwire",
+    "collection": "junkyard"
   }
 ]

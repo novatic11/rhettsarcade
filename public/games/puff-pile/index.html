@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no"><title>Puff Pile</title>
+<style>*{margin:0;touch-action:none;user-select:none}body{background:#a5e7ef;height:100vh;display:grid;place-items:center}canvas{width:min(100vw,51.3158vh);height:min(100vh,194.872vw)}</style></head><body>
+<canvas width="780" height="1520"></canvas><script>
+(()=>{
+const a=document.querySelector('canvas'),c=a.getContext('2d'),ink='#302543',ivory='#fffbea',R=[16,21,27,34,42,52,63,76,91],F=['#ff838b','#ffb449','#ffe976','#9cdc69','#59dacf','#79baff','#c2a1ff','#ff93dd','#ffcd48'],N=['Bean','Tang','Pip','Mochi','Bloop','Frost','Plum','Nova','King Puff'],rand=Math.random,clamp=(v,l,h)=>Math.min(h,Math.max(l,v))
+c.scale(2,2)
+function rect(x,y,w,h,f,r=0){c.fillStyle=f;c.beginPath();if(r&&c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill()}
+function oval(x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
+function ball(x,y,r,f){oval(x,y,r,r,f)}
+function line(x,y,X,Y,w,f){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=f;c.lineWidth=w;c.stroke()}
+function poly(f,...p){c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fillStyle=f;c.fill()}
+function txt(s,x,y,n,f=ink){c.textAlign='center';c.textBaseline='middle';c.fillStyle=f;c.font='900 '+n+'px sans-serif';c.fillText(s,x,y)}
+function btn(x,y,w,h,label,col=ivory){rect(x,y+3,w,h,ink,17);rect(x,y,w,h,col,17);if(label)txt(label,x+w/2,y+h/2,16)}
+let t=0,mode='play',fx=[],notes=[],aim=195,finger=null,delay=0,alarm=0,chain=0,combo=0,shake=0,age=0,toast='',life=0,best=0,topTier=2,s,previous,from,saveIn=0
+function puff(x,y,r,k,rot=0,stretch=1){
+ c.save();c.translate(x,y);c.rotate(rot);c.scale(r/32*stretch,r/32/stretch)
+ let f=F[k]
+ if(k===3||k===6){for(let i of [-1,1]){poly(ink,i*28,-11,i*24,-34,i*2,-24);poly(f,i*25,-12,i*22,-29,i*5,-23)}}
+ if(k===4||k===7)for(let i of [-1,1]){oval(i*29,0,7,13,ink);oval(i*29,0,5,10,f)}
+ ball(0,0,32,ink);ball(0,0,29.5,f);c.beginPath();c.arc(0,0,26,0.39,2.72);c.lineWidth=6;c.strokeStyle='#9a34452e';c.stroke()
+ oval(-12,-19,7,3,'#ffffff85')
+ if(k===0){line(0,-28,1,-36,3,ink);oval(6,-35,7,4,'#5baf66')}
+ if(k===1){for(let i of [-1,1]){ball(i*20,-22,9,ink);ball(i*20,-22,6,f)}}
+ if(k===2){for(let i=-1;i<2;i++)oval(i*6,-29,4,7,'#ff9836')}
+ if(k===5)for(let i of [-1,1]){oval(i*12,-28,7,13,ink);oval(i*12,-28,5,11,f);oval(i*12,-29,2,7,ivory)}
+ if(k===7||k===8){poly(ink,-17,-24,-20,-41,-8,-35,0,-47,8,-35,20,-41,17,-24);poly(k===8?'#ff7656':'#ffda54',-15,-26,-17,-37,-7,-32,0,-43,7,-32,17,-37,15,-26);ball(0,-32,3,ivory)}
+ for(let i of [-1,1]){
+ oval(i*18,7,5,3,'#f0416566')
+ if(k===4||k===8){line(i*15,-1,i*11,-5,3,ink);line(i*11,-5,i*7,-1,3,ink)}
+ else{oval(i*11,0,3.6,Math.sin(t*2.5+k)>.996?1:5,ink);ball(i*11-1,-2,1.15,ivory)}
+ if(k===6){line(i*18,3,i*27,0,1.5,ink);line(i*18,5,i*27,7,1.5,ink)}
+ }
+ if(k===2)oval(0,7,6,3,'#f07a25')
+ else if(k===1||k===5)oval(0,7,3,4,ink)
+ else{c.beginPath();c.arc(0,4,5,.12,3.02);c.strokeStyle=ink;c.lineWidth=2.5;c.stroke()}
+ c.restore()
+}
+function blob(x,k,y=643-R[k]){return {x,y,k,v:0,u:0,rot:0,anim:0,age:0}}
+function fresh(){
+ s={b:[blob(195,0),blob(231,1),blob(278,2),blob(81,1),blob(117,0)],now:0,next:1,score:0,power:0,moves:0,swap:true}
+ previous=null;mode='play';delay=alarm=combo=shake=life=0;aim=195;fx=[];notes=[];save()
+}
+function save(){try{localStorage['puff-pile-v1']=JSON.stringify({s,best,topTier,mode:mode==='book'?from:mode,previous})}catch{}}
+try{let d=JSON.parse(localStorage['puff-pile-v1']);s=d.s;best=d.best;topTier=d.topTier;previous=d.previous;mode=d.mode||'play';if(!s.b)fresh()}catch{fresh()}
+function say(str){toast=str;life=1.55}
+function launch(){
+ if(delay>0)return
+ previous=JSON.stringify(s)
+ let k=s.now,b=blob(clamp(aim,25+R[k],365-R[k]),k,151)
+ b.u=130;s.b.push(b);s.moves++;s.now=s.next;s.next=Math.floor(rand()*(s.moves<5?3:4));delay=.39;s.swap=true;save()
+}
+function merge(A,B){
+ let k=A.k+1,X=(A.x+B.x)/2,Y=(A.y+B.y)/2
+ s.b.splice(s.b.indexOf(A),1);s.b.splice(s.b.indexOf(B),1)
+ chain=combo>0?chain+1:1;combo=.9
+ let points=(2**k)*5*chain
+ s.score+=points;best=Math.max(best,s.score);s.power=Math.min(10,s.power+Math.min(3,chain))
+ if(k<9){
+ let b=blob(X,k,Math.min(Y,643-R[k]));b.anim=.17;b.u=-45;b.v=(A.v+B.v)*.18;s.b.push(b)
+ if(k>topTier){topTier=k;say('Discovered '+N[k]+'!')}
+ }else{mode='win';save()}
+ shake=Math.min(6,chain*1.4)
+ notes=[];notes.push({x:clamp(X,68,322),y:Y-18,l:1,v:(chain>1?chain+'×  ':'')+'+'+points})
+ for(let i=0;i<18;i++)fx.push({x:X,y:Y,v:rand()*390-195,u:-rand()*370,f:i%2?ivory:F[k%9],l:.35+rand()*.4})
+}
+function step(dt){
+ delay-=dt;life-=dt;combo-=dt;shake=Math.max(0,shake-dt*20)
+ fx=fx.filter(p=>{p.x+=p.v*dt;p.y+=p.u*dt;p.u+=830*dt;return (p.l-=dt)>0})
+ notes=notes.filter(p=>{p.y-=87*dt;return(p.l-=dt)>0})
+ let arr=s.b
+ for(let p of arr){p.age+=dt;p.anim=Math.max(0,p.anim-dt);p.u+=1350*dt;p.x+=p.v*dt;p.y+=p.u*dt;p.v*=.995;p.rot=clamp(p.rot+p.v*dt/R[p.k]*.4,-.44,.44)*.995}
+ for(let z=0;z<5;z++){
+ for(let i=0;i<arr.length;i++){
+ let p=arr[i],r=R[p.k]
+ for(let j=i+1;j<arr.length;j++){
+ let q=arr[j],h=R[q.k],dx=q.x-p.x,dy=q.y-p.y,L=r+h
+ let reach=p.anim>0||q.anim>0?13:.6;if(Math.abs(dx)>L+reach||Math.abs(dy)>L+reach)continue
+ let d=Math.hypot(dx,dy)||.001
+ if(p.k===q.k&&d<L+reach){merge(p,q);return}
+ if(d>=L)continue
+ let nx=dx/d,ny=dy/d,m=h*h/(r*r+h*h),over=L-d
+ p.x-=nx*over*m;p.y-=ny*over*m;q.x+=nx*over*(1-m);q.y+=ny*over*(1-m)
+ let speed=(q.v-p.v)*nx+(q.u-p.u)*ny
+ if(speed<0){let impulse=speed*(speed< -120?1.22:1);p.v+=nx*impulse*m;p.u+=ny*impulse*m;q.v-=nx*impulse*(1-m);q.u-=ny*impulse*(1-m)}
+ }
+ if(p.y<90){p.y=90;p.u=Math.max(p.u,0)}if(p.y>=643-r){p.y=643-r;p.u=p.u>85?-p.u*.25:Math.min(0,p.u);p.v*=.93}
+ if(p.x<25+r){p.x=25+r;p.v=Math.abs(p.v)*.45}
+ if(p.x>365-r){p.x=365-r;p.v=-Math.abs(p.v)*.45}
+ }}
+ alarm=arr.some(p=>p.y-R[p.k]<211&&p.age>.95)?alarm+dt:Math.max(0,alarm-dt*4)
+ if(alarm>2.5){mode='lost';save()}
+}
+function undo(){if(!previous)return;s=JSON.parse(previous);previous=null;alarm=delay=combo=life=0;fx=[];notes=[];mode='play';save()}
+function blast(){
+ if(s.power<10){say('Merge to charge a shake');return}
+ s.power=0;shake=8;alarm=0
+ for(let p of s.b){p.u=-230-rand()*190;p.v=rand()*540-270}
+ save()
+}
+function background(){
+ let g=c.createLinearGradient(0,0,0,760);g.addColorStop(0,'#96def8');g.addColorStop(.65,'#fff3cb');g.addColorStop(1,'#f6c78a');rect(0,0,390,760,g)
+ for(let i=0;i<6;i++){let x=((i*173+t*5)%540)-75,y=105+i*84;for(let j=-1;j<=1;j++)ball(x+j*32,y+Math.abs(j)*10,35-Math.abs(j)*11,'#ffffff80')}
+ for(let i=-1;i<7;i++)oval(61*i,660+28*Math.sin(i),100,94,'#99d9a6')
+}
+function draw(){
+ background()
+ txt('SCORE',62,33,12);txt(s.score,62,59,27)
+ txt('BEST',178,33,12);txt(best,178,59,24)
+ txt('NEXT',278,29,11);puff(278,59,18,s.next)
+ btn(328,22,44,45,'Ⅱ')
+ c.save();c.translate((rand()-.5)*shake,0)
+ rect(17,190,356,462,ink,20);rect(21,194,348,453,'#ffe3b4',17);rect(25,197,340,446,'#fffae8',14)
+ rect(17,188,356,16,'#fffae8',5)
+ for(let x=30;x<360;x+=17)rect(x,210,10,3,alarm?'#fc3857':'#f29a86',2)
+ if(alarm>0)rect(25,214,340,429,'#ff39391a')
+ if(mode==='play'&&delay<=0){
+ let r=R[s.now],X=clamp(aim,25+r,365-r),bottom=643-r
+ for(let p of s.b){let d=r+R[p.k];if(Math.abs(X-p.x)<d)bottom=Math.min(bottom,p.y-Math.sqrt(d*d-(X-p.x)**2))}
+ for(let y=156+r;y<bottom;y+=12)ball(X,y,2,'#62517866')
+ if(bottom>190){c.globalAlpha=.24;puff(X,bottom,r,s.now);c.globalAlpha=1}
+ puff(X,149+Math.sin(t*4)*2,r,s.now)
+ }
+ if(!s.moves&&mode==='play'&&finger===null){rect(48,270,294,69,'#fffae8');txt('Drag to aim',195,291,22);txt('Release to merge matching puffs',195,320,15);txt('↓',195,547,30)}
+ for(let p of s.b)puff(p.x,p.y,R[p.k],p.k,p.rot,1+p.anim*Math.sin(p.anim*24))
+ for(let p of fx)ball(p.x,p.y,4*p.l+1,p.f)
+ for(let p of notes){c.globalAlpha=Math.min(1,p.l*4);rect(p.x-60,p.y-16,120,32,ink,12);txt(p.v,p.x,p.y,20,ivory);c.globalAlpha=1}
+ c.restore()
+ if(life>0||alarm>.15){rect(60,85,270,35,ink,16);txt(alarm>.15?'Overflow in '+Math.ceil(2.5-alarm):toast,195,102,16,ivory)}
+ btn(18,668,97,55,s.swap?'Swap':'Used',s.swap?ivory:'#d6d1c6')
+ btn(125,668,139,55,'',s.power===10?'#ffdd53':ivory);txt(s.power===10?'Shake!':'Shake',195,686,16)
+ for(let i=0;i<10;i++)rect(140+i*11,702,9,8,i<s.power?'#f37c43':'#d9ced1',3)
+ btn(274,668,98,55,'Book '+(topTier+1)+'/9')
+ if(mode!=='play'){
+ rect(0,0,390,760,'#251e3da8');rect(22,126,346,502,ivory,28)
+ if(mode==='book'){
+ txt('Puff book',195,168,29);txt('Merge two kings to win',195,202,16)
+ for(let i=0;i<9;i++){let X=90+(i%3)*105,Y=263+Math.floor(i/3)*107
+ if(i<=topTier)puff(X,Y,29,i);else{ball(X,Y,28,'#e6dede');txt('?',X,Y,24)}
+ txt(i<=topTier?N[i]:'Locked',X,Y+45,14)}
+ btn(64,557,262,45,'Back','#91e5bf')
+ }else{
+ puff(195,224,56,mode==='win'?8:s.now)
+ txt(({pause:'Paused',win:'Crown fusion!',lost:'Pile full',reset:'Start over?'})[mode],195,326,32)
+ txt(mode==='reset'?'This clears your current pile.':'Score  '+s.score+'    •    Best  '+best,195,369,17)
+ btn(58,407,274,52,mode==='pause'?'Resume':mode==='reset'?'Keep playing':'Play again','#8de7bd')
+ if(previous&&mode!=='reset')btn(58,476,274,50,'Undo last drop','#ffd277')
+ if(mode==='pause'||mode==='reset')btn(58,545,274,50,mode==='reset'?'Clear pile':'New game','#ffb9a7')
+ else btn(58,545,274,50,'Puff book','#b2ddff')
+ }}
+}
+function rest(){finger=null;if(mode==='play')mode='pause';save()}
+function back(){if(mode==='book')mode=from;else if(mode==='reset')mode='pause';else if(mode==='play')rest();else return true;return false}
+function point(e){let b=a.getBoundingClientRect();return [(e.clientX-b.left)*390/b.width,(e.clientY-b.top)*760/b.height]}
+a.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ let [x,y]=point(e)
+ if(mode==='book'){if(y>540)mode=from;return}
+ if(mode!=='play'){
+ if(y>403&&y<465){if(mode==='pause'||mode==='reset')mode='play';else fresh()}
+ else if(y>470&&y<532&&mode!=='reset')undo()
+ else if(y>537&&y<606){if(mode==='pause')mode='reset';else if(mode==='reset')fresh();else{from=mode;mode='book'}}
+ return}
+ if(y<87){if(x>308)rest();return}
+ if(y>657){if(x<121){if(s.swap){[s.now,s.next]=[s.next,s.now];s.swap=false;save()}else say('One swap per drop')}else if(x<270)blast();else{from=mode;mode='book'}return}
+ if(delay<=0){finger=e.pointerId;a.setPointerCapture(finger);aim=x}
+}
+a.onpointermove=e=>{if(e.pointerId===finger)aim=point(e)[0]}
+a.onpointercancel=()=>finger=null
+a.onpointerup=e=>{if(e.pointerId===finger&&mode==='play'){aim=point(e)[0];finger=null;launch()}}
+document.onvisibilitychange=()=>{if(document.hidden)rest()}
+let last=performance.now(),acc=0
+function frame(now){let dt=Math.min(.08,(now-last)/1000);last=now;t+=dt
+ if(mode==='play'){acc+=dt;while(acc>=1/100&&mode==='play'){step(.01);acc-=.01}if(t>saveIn){save();saveIn=t+1.5}}
+ draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+window.addEventListener('pagehide',rest);
+window.addEventListener('pagehide',save);
+})();
+</script>
+</body></html>
