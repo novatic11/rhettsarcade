@@ -146,5 +146,25 @@
   "rustbound-2-colonies": {
     "src": "previews/rustbound-2-colonies.webp",
     "alt": "Rustbound 2: a white, teal and red rocket stands beside its launch tower on the curved orange surface of Cinder."
+  },
+  "ghost-shift": {
+    "src": "previews/ghost-shift.webp",
+    "alt": "Ghost Shift gameplay: the Midnight Hotel title screen beside two shifts with ghosts riding a six-floor elevator."
+  },
+  "riftlash": {
+    "src": "previews/riftlash.webp",
+    "alt": "Riftlash gameplay: a shielded masked runner swings from a glowing ring above lava, with gems ahead."
+  },
+  "last-tide": {
+    "src": "previews/last-tide.webp",
+    "alt": "Last Tide gameplay: the Greywater island map beside the Dry dock crate puzzle and the Lighthouse mirror puzzle."
+  },
+  "puff-pile": {
+    "src": "previews/puff-pile.webp",
+    "alt": "Puff Pile gameplay: colorful puffs merging in the box, a tall pile, and the Puff book with two creatures still locked."
+  },
+  "mothwire": {
+    "src": "previews/mothwire.webp",
+    "alt": "Mothwire gameplay: glowing triangles closing around moths beside a guarded lantern, and a choice of three gifts after night 1."
   }
 }

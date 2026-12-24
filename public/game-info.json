@@ -433,5 +433,65 @@
       "W wires buildings, G moves and X removes. V opens Rockets, R opens Research and M opens the map.",
       "Press Space to pause or Esc for the menu."
     ]
+  },
+  "ghost-shift": {
+    "session": "1–5 min",
+    "features": [
+      "Deliver as many ghosts as you can in a one-minute shift, three seats at a time.",
+      "Drop off two or three guests together for much bigger tips.",
+      "Learn the lift in untimed practice."
+    ],
+    "controls": [
+      "Click / tap a floor to send the lift there.",
+      "Tap another floor while the lift is moving to choose the next stop."
+    ]
+  },
+  "riftlash": {
+    "session": "1–5 min",
+    "features": [
+      "Swing across an endless cavern that speeds up as the walls collapse behind you.",
+      "Collect three gems for a shield that saves you from one hit.",
+      "See the canyon change color as you go farther."
+    ],
+    "controls": [
+      "Hold the mouse button or your finger down to hook the next ring.",
+      "Let go as you swing up to fly forward."
+    ]
+  },
+  "last-tide": {
+    "session": "10–20 min",
+    "features": [
+      "Solve eight different rescue puzzles, from a crate stack to a lighthouse beam.",
+      "Choose the order: Radio hill and the Dry dock make later rescues faster.",
+      "Read an ending shaped by who and what you saved."
+    ],
+    "controls": [
+      "Click / tap an island to scout it for free. Time passes only when you finish a rescue.",
+      "Click / tap puzzle pieces. Hint and Reset are always available."
+    ]
+  },
+  "puff-pile": {
+    "session": "5–15 min",
+    "features": [
+      "Merge matching puffs to discover all nine creatures in the Puff book.",
+      "Chain merges for bigger scores and to charge a shake.",
+      "Undo your last drop if it goes wrong."
+    ],
+    "controls": [
+      "Drag to aim, then release to drop.",
+      "Swap: trade the current puff for the next one, once per drop. Shake: jumble the pile when charged."
+    ]
+  },
+  "mothwire": {
+    "session": "5–15 min",
+    "features": [
+      "Survive eight nights with new kinds of moths, ending with the Silk Queen.",
+      "Pick one of three gifts after each night.",
+      "Every few catches hatch a guard that blocks a hit on the lantern."
+    ],
+    "controls": [
+      "Hold to aim, then release to close the triangle with your last two pins.",
+      "Aim past the moths: a pin placed on top of one won’t catch it."
+    ]
   }
 }
