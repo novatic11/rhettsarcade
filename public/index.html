@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="themes-shop.css">
   <link rel="stylesheet" href="casino.css">
   <link rel="stylesheet" href="cards.css">
+  <link rel="stylesheet" href="social.css">
   <script src="themes.js"></script>
   <script src="app.js" defer></script><script src="secret-games.js" defer></script><script src="junkyard.js" defer></script>
   <script src="polish.js" defer></script><script type="module" src="admin-gate.js"></script><script type="module" src="admin-applications.js"></script><script type="module" src="hub.js"></script><script type="module" src="requests.js"></script><script type="module" src="teasers.js"></script><script type="module" src="trailers.js"></script><script type="module" src="roadmap.js"></script><script type="module" src="playtest.js"></script><script type="module" src="studio/hub.js"></script><script type="module" src="save-manager.js"></script>
@@ -60,9 +61,15 @@
         <a href="?view=cards" data-hub-nav="cards"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="11" height="15" rx="2" transform="rotate(-8 9.5 13)"/><path d="M12.5 4.2 18.8 5a2 2 0 0 1 1.7 2.2l-1.4 11.2a2 2 0 0 1-2.2 1.7l-1.6-.2"/></svg> Trading Cards</a>
         <a href="?view=casino" data-hub-nav="casino" class="casino-nav"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/></svg> <span class="casino-nav-label">Casino</span></a>
       </nav>
+      <p class="sidebar-label">Social</p>
+      <nav aria-label="Social" class="hub-nav social-nav">
+        <a href="?view=profile" data-hub-nav="profile" class="profile-nav"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg> Profile <span class="profile-new" aria-label="new">NEW</span></a>
+        <a href="?view=friends" data-hub-nav="friends"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.700"/><path d="M2.800 20c.7-3.800 3.300-5.800 6.700-5.800s6 2 6.700 5.800M18.500 7.500v6M15.500 10.500h6"/></svg> Friends <span id="friend-requests" class="request-notification-count" hidden></span></a>
+        <a href="?view=chats" data-hub-nav="chats"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11H11l-4.500 4v-4H4z"/><path d="M8 9.500h8M8 12.700h5"/></svg> Chats <span id="chat-unread" class="request-notification-count" hidden></span></a>
+        <a href="?view=multiplayer" data-hub-nav="multiplayer"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 7.500h9a4.500 4.500 0 0 1 4.400 5.400l-.7 3.400a2.300 2.300 0 0 1-4 1l-1.800-2.100H9.600l-1.800 2.100a2.300 2.300 0 0 1-4-1l-.7-3.400a4.500 4.500 0 0 1 4.400-5.400z"/><path d="M8.500 10v3M7 11.500h3M15.500 11.500h.01"/></svg> Multiplayer</a>
+      </nav>
       <p class="sidebar-label">You</p>
       <nav aria-label="You" class="hub-nav you-nav">
-        <a href="?view=profile" data-hub-nav="profile" class="profile-nav"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg> Profile <span class="profile-new" aria-label="new">NEW</span></a>
         <a href="?view=stats" data-hub-nav="stats"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16"/><rect x="5.5" y="11" width="3.2" height="6.5" rx="1"/><rect x="10.4" y="6.5" width="3.2" height="11" rx="1"/><rect x="15.3" y="3.5" width="3.2" height="14" rx="1"/></svg> Your stats</a>
         <a class="sidebar-saves" href="#saves"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11.5L20 7.5V20H5z"/><path d="M8 4v5h7.5V4M8 20v-6h9v6"/></svg> Your saves</a>
         <a href="?view=settings" data-hub-nav="settings"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg> Settings</a>
