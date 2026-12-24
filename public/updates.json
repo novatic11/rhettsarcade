@@ -1,1033 +1,1049 @@
 [
-  {
-    "id": "rustbound-2-colonies-launch",
-    "gameId": "rustbound-2-colonies",
-    "date": "2026-12-22T23:51:58.787Z",
-    "title": "Rustbound 2 is here",
-    "summary": "The 3D sequel to Rustbound leaves Playtest and joins the main library, right after the original.",
-    "changes": [
-      "Build drills, refineries, fabricators and labs on the curved surface of Cinder, and wire them into working chains.",
-      "Pay for a rocket launch and pick a signal to fly to. Every world has its own signal, and farther worlds cost more and take longer to reach.",
-      "Spectate any rocket from countdown to landing with Cinematic, Chase and Free cameras.",
-      "Found colonies on ten worlds and keep them supplied with repeat launches.",
-      "Later on, put space stations in orbit, farm antimatter and link worlds with wormhole gates.",
-      "Follow 21 objectives, and earn Tokens from ten new achievements.",
-      "Your Playtest save carries over."
-    ]
-  },
-  {
-    "id": "arcade-studio-upgrade-percents",
-    "gameId": null,
-    "date": "2026-12-20T06:55:38.240Z",
-    "title": "Arcade Studio: upgrade amounts are real percents",
-    "summary": "In shop upgrades, an amount of 1 now means 1%.",
-    "changes": [
-      "Damage, speed, jump height and attack speed upgrades now use percents, so 1 is 1% and 25 is 25%.",
-      "The box is called Amount % whenever the number is a percent.",
-      "Upgrades that count things, like health, lives and extra jumps, still add whole numbers.",
-      "If a game sells speed, jump, damage or attack speed upgrades, check the amounts. Small numbers are now much gentler than before."
-    ]
-  },
-  {
-    "id": "arcade-studio-ink-comic",
-    "gameId": null,
-    "date": "2026-12-20T04:38:17.837Z",
-    "title": "Arcade Studio: Ink comic, zombies and all-new art",
-    "summary": "A sixth art style, 95 premade enemies for Tower Defense, and every picture redrawn by hand for the arcade.",
-    "changes": [
-      "Ink comic is a new art style with thick black lines, bold colors and comic dots. It has its own heroes, bosses, towers, worlds and more.",
-      "Every Pixel art and Cartoon picture is now an original drawing made for the arcade. Your games keep working and pick up the new look by themselves.",
-      "Tower Defense has Premade enemies: 31 zombies, plus goblins, skeletons, dragons, beasts and raiders. Open Enemies to add them in one click.",
-      "Each premade enemy comes with its own stats. Some fly, heal, wear armor or split into more enemies.",
-      "New starting point: Zombie night, ten waves that end with the Zombie king."
-    ]
-  },
-  {
-    "id": "arcade-studio-sandbox",
-    "gameId": null,
-    "date": "2026-12-20T00:19:44.931Z",
-    "title": "Arcade Studio: Sandbox, a new 3D game type",
-    "summary": "Build 3D worlds to drive through, fight in, fly over or flatten. Play in first or third person.",
-    "changes": [
-      "Sandbox is a seventh kind of game, next to the others in Create. It is 3D and has more than 340 low poly models to build with.",
-      "Start from 18 ready-made worlds, including an open city, a city smasher, a giant monster, zombies, street racing, islands and a moon base. Or begin with empty land.",
-      "Buildings break apart and collapse, explosions leave craters, and disasters like meteors, tornadoes and earthquakes can hit.",
-      "Drive cars, bikes, tanks, boats, helicopters and planes, with traffic, people and police in your city.",
-      "Paint roads, shape hills, or drag a box to build a whole neighbourhood at once.",
-      "Add missions, shops and events, pick from 23 weapons, and turn your player into a superhero or a giant."
-    ]
-  },
-  {
-    "id": "arcade-studio-towers",
-    "gameId": null,
-    "date": "2026-12-19T22:49:02.572Z",
-    "title": "Arcade Studio: 128 towers and two new art styles",
-    "summary": "Fill your tower defense game with premade towers, and make any game out of paper or crayon.",
-    "changes": [
-      "Choose from 128 premade towers in 16 sets, from Tech and Castle to Dinosaurs, Food and Ninja. Add one or a whole set.",
-      "Every premade tower has two upgrade paths with four upgrades each, and a new look at the end of each path.",
-      "Each tower now follows one path. Buying an upgrade on one path closes the other for that tower. This goes for games you already made too.",
-      "Paper craft and Crayon are two new art styles with their own heroes, ships, enemies, ground and backgrounds.",
-      "The art library has grown from about 900 pictures to more than 3,400."
-    ]
-  },
-  {
-    "id": "arcade-studio",
-    "gameId": null,
-    "date": "2026-12-19T19:10:55.636Z",
-    "title": "Arcade Studio",
-    "summary": "Make your own 2D games without writing any code, and play the ones other players make.",
-    "changes": [
-      "Create has six kinds of game to start from: Platformer, Endless Runner, Bullet Hell, Tower Defense, Tycoon and Puzzle.",
-      "Paint levels, place characters, set up shops and rules, and test your game as you go. There are over 900 pictures, plus music and sounds.",
-      "Publish when you’re ready, and roll back to an older version any time.",
-      "Community games is where everyone’s games live. Like, favorite, comment on and remix them.",
-      "Community games don’t earn or spend arcade Tokens."
-    ]
-  },
-  {
-    "id": "backrooms-for-science-2-0",
-    "gameId": "backrooms-for-science",
-    "date": "2026-12-17T03:27:46.794Z",
-    "title": "Backrooms: For Science 2.0",
-    "summary": "The biggest update yet leaves Playtest, headlined by Rock Bottom, a roguelike night-shift mode.",
-    "changes": [
-      "Rock Bottom, on the title screen: survive nights against a growing roster of 43 new entities and the original 41.",
-      "Choose from 18 researchers, each with its own perk and drawback, and unlock more as you play.",
-      "Four shops, doors that pay more the worse they are, a custom night with all 84 entities, five difficulties, and a logbook.",
-      "Real props on every expedition level, and new hand-made models for many entities.",
-      "Now plays on phones: drag to look, double-tap a side for its door, swipe for cameras and the mask.",
-      "Your old save is safe. The first time you open 2.0, it asks whether to bring your progress in or start fresh."
-    ]
-  },
-  {
-    "id": "the-undercroft-2-launch",
-    "gameId": "the-undercroft-2",
-    "date": "2026-12-16T21:39:20.224Z",
-    "title": "The Undercroft II is here",
-    "summary": "The stained-glass sequel to The Undercroft leaves Playtest with five new wardens and more varied runs.",
-    "changes": [
-      "Five new wardens: the Gravedigger, the Siren Abbess, the Carillon, the Moth Queen and the Forge Abbot. Each act picks one of two wardens for its biome.",
-      "Choose one of eight omens at the start of a run, each with a gift and a price.",
-      "Fights can now bring reinforcements, a champion with a gilded chest, or a golden quarry that escapes if you are too slow.",
-      "Three new room modifiers, two new strangers, and a wandering event after some fights."
-    ]
-  },
-  {
-    "id": "guanlong-rush-launch",
-    "gameId": "guanlong-rush",
-    "date": "2026-12-14T04:21:05.369Z",
-    "title": "Guanlong Rush is here",
-    "summary": "Run through the Sunken Jungle, Frost Pass and Cinder Rift as a crested Guanlong.",
-    "changes": [
-      "Line up with launch pads to fly through sky gates. Collect complete amber trails for a growing bonus.",
-      "Charge your dash with 12 amber and break through stone idols. Each smashed obstacle earns 3 amber.",
-      "Unlock 18 skins and keep your Playtest collection on the same device."
-    ]
-  },
-  {
-    "id": "trading-cards",
-    "gameId": null,
-    "date": "2026-12-13T19:42:00.231Z",
-    "title": "Trading Cards",
-    "summary": "A new Rewards tab: spend Gems on packs of six cards starring characters from across the arcade.",
-    "changes": [
-      "Seven packs: Square Off 2, Backrooms, Rustbound, Arcade, Ducks vs. Dogs, Archives and Undercroft, with nearly 500 cards between them. The Arcade Pack mixes in every main game that doesn’t have a pack of its own.",
-      "The Backrooms Pack stars Rock Bottom’s researchers, the best-known entities and famous levels like the Lobby, the Poolrooms and Run For Your Life!",
-      "Every card has its own pull rate, from Common up to Secret. Vortrox is far rarer than a regular square.",
-      "Any card can turn up Holo, Gold, Full Art or Shiny, and they can stack. Guarantee one of them per pack for a much higher price.",
-      "Gems refill over five hours, and you start with a full wallet. Sell cards for Gems at a fair rate, or for Tokens at a poor one.",
-      "The Shop now has a 750-Token reroll that gives you a new shelf of your own until midnight.",
-      "Visiting without an account? A quick popup helps you make a password or sign in."
-    ]
-  },
-  {
-    "id": "shop-tripled",
-    "gameId": null,
-    "date": "2026-12-13T18:15:57.263Z",
-    "title": "Three times the Shop",
-    "summary": "The Shop now has 300 themes and 1,500 profile pictures, and every picture is an original of its own.",
-    "changes": [
-      "200 new original themes, from Tide Pool and Night Market to Felt Board, Rose Window and Bioluminescent Bay.",
-      "Over 1,300 new profile pictures: creatures, robots, planets, starships, crests, masks, potions and gems, each one of a kind.",
-      "No more look-alikes: 327 pictures that were the same subject in another style are retired. If you owned one, you now own the version that stayed, and your profile picture switched over by itself.",
-      "Two new picture styles, Flat vector and Papercut."
-    ]
-  },
-  {
-    "id": "cargo-swing-refresh",
-    "gameId": "cargo-swing",
-    "date": "2026-12-10T22:36:21.505Z",
-    "title": "Cargo Swing: a fresh coat of paint",
-    "summary": "Same delicate balancing act, with a brand-new look and sound.",
-    "changes": [
-      "Five ports with their own sky: a morning pier, a bright breakwater, neon Night Freight, a rainy sunset quay and a stormy Last Boat Home.",
-      "Bold shipping containers, a yellow gantry crane, a proper cargo ship, a lighthouse, gulls and rolling waves.",
-      "Perfect drops: land a crate dead centre for a chime, sparkles and a PERFECT pop-up. Chain them for a streak.",
-      "Score pop-ups, a lean gauge, screen shake on heavy landings and a NOW ENTERING banner at each new port.",
-      "New sounds: metal clanks, splashes, a ship’s horn at every port, gulls and a brighter harbor tune."
-    ]
-  },
-  {
-    "id": "game-achievements",
-    "gameId": null,
-    "date": "2026-12-10T22:36:20.505Z",
-    "title": "Achievements for every game",
-    "summary": "Every game now has its own achievements, from first steps to true endings. Tap the trophy next to a game’s heart to see them.",
-    "changes": [
-      "Over 150 new achievements across all 33 games, like Get the True Ending in Backrooms: For Science or Survive All Seven Nights in Odd Hours.",
-      "Each one shows exactly how many Tokens and XP it pays. Small ones pay a little; the biggest pay hundreds of Tokens.",
-      "Daily and weekly quests now follow your account: finish one on any device and it counts everywhere."
-    ]
-  },
-  {
-    "id": "backrooms-partygoer-model",
-    "gameId": "backrooms-for-science",
-    "date": "2026-12-10T04:59:33.184Z",
-    "title": "Backrooms: For Science: the Partygoer, hand-made",
-    "summary": "The Partygoer is the first entity rebuilt as a detailed model, sculpted by hand in Blender.",
-    "changes": [
-      "Leathery yellow skin, an amber chitin plate on its chest, and its =) carved into the face, still bleeding.",
-      "Long eel-like arms that end in round lamprey mouths ringed with hooked teeth.",
-      "Real legs, knees and bare feet with toes, so it walks like something that used to be a person.",
-      "Its red balloon hangs on a string tied around its wrist and swings with the arm.",
-      "More entities will get the same treatment, one at a time."
-    ]
-  },
-  {
-    "id": "casino-five-more",
-    "gameId": null,
-    "date": "2026-12-04T02:44:17.830Z",
-    "title": "Five new Casino games",
-    "summary": "The Casino now has twelve games: Roulette, Horse Race, Rocket, Treasure Chests and Skee-Ball join the floor.",
-    "changes": [
-      "Roulette: bet on red, black, odd, even or the green zero, then watch the ball drop.",
-      "Horse Race: back one of five horses and cheer them to the finish line.",
-      "Rocket: set your cash-out and launch. Get out before it blows!",
-      "Treasure Chests: pick one of three chests on the sea floor. One of them might hold a crown jewel worth a free theme.",
-      "Skee-Ball: roll for the 100 hole, and keep an eye out for the secret hole with a free profile picture inside."
-    ]
-  },
-  {
-    "id": "casino-opens",
-    "gameId": null,
-    "date": "2026-12-03T03:27:00.166Z",
-    "title": "The Casino is open",
-    "summary": "A new Casino tab under the Shop: seven games of chance where you can spend Tokens for a shot at winning more, plus rare free themes and profile pictures.",
-    "changes": [
-      "Seven games: Lucky Reels slots, the Prize Wheel, Plinko, Coin Flip, Lucky Dice, Scratch Cards and a Claw Machine.",
-      "Rare prizes you can only get by luck: three crowns on the reels or three golden tickets win a free theme, the wheel’s gold wedge gives 3 free profile pictures, and a coin on its edge or the claw’s golden capsule gives a free profile picture.",
-      "Casino plays don’t count toward Tokens earned on your Profile."
-    ]
-  },
-  {
-    "id": "daily-shop-six-themes",
-    "gameId": null,
-    "date": "2026-12-03T01:59:12.702Z",
-    "title": "A daily Shop and six new themes",
-    "summary": "The Shop now restocks every day with three themes and ten profile pictures, and there are six new themes to find.",
-    "changes": [
-      "Daily Shop: three themes and ten profile pictures are on sale each day. It restocks at midnight Central Time, the same for everyone.",
-      "Nothing stays on the shelf two days in a row, so if you see something you like, grab it.",
-      "Six new themes: Terminal, Aqua, Vaporwave, Notebook, Blueprint and Newspaper.",
-      "Profile pictures are no longer split into categories. Everything you own stays in Settings and on your Profile."
-    ]
-  },
-  {
-    "id": "new-quests-five-a-day",
-    "gameId": null,
-    "date": "2026-12-03T01:49:33.050Z",
-    "title": "All-new quests, five a day",
-    "summary": "Every daily and weekly quest has been replaced with new goals, and you now get five daily quests instead of three.",
-    "changes": [
-      "Five daily quests every day, each in a different game. Finish all five for the daily bonus.",
-      "No more “play for 5 minutes” quests. New quests ask you to clear new levels, earn stars and medals, unlock skins and ducks, research technologies and more.",
-      "Weekly quests now include personal records, like beating your best score or diving deeper than ever, plus arcade-wide goals such as trying games you’ve never played."
-    ]
-  },
-  {
-    "id": "weekly-quests-and-35-pfps",
-    "gameId": null,
-    "date": "2026-12-02T00:44:38.989Z",
-    "title": "Weekly quests and 35 new profile pictures",
-    "summary": "Two harder weekly quests with big rewards, plus 35 new profile pictures in the Shop.",
-    "changes": [
-      "Weekly quests: two bigger challenges every week, worth +300 XP and +150 Tokens each. New ones arrive every Monday at midnight Central Time.",
-      "Art Styles: 25 new profile pictures, each in its own style, from pixel art and stained glass to claymation, film noir and a tarot card.",
-      "Arcade Heroes: 10 profile pictures from Square Off 2, Rustbound and Backrooms: For Science.",
-      "The Shop groups profile pictures into Originals, Art Styles and Arcade Heroes, with an Owned filter.",
-      "The sidebar is more compact, so every tab fits on a laptop screen without scrolling."
-    ]
-  },
-  {
-    "id": "profiles-and-shop",
-    "gameId": null,
-    "date": "2026-12-02T00:24:12.246Z",
-    "title": "Profiles, levels and the Shop",
-    "summary": "Link your save password to get a profile with a username, levels, XP and Tokens.",
-    "changes": [
-      "The new Profile tab links your save password (or helps you make one) and lets you claim a unique username.",
-      "Achievements and daily quests now earn XP and Tokens. Every level takes a little more XP than the last.",
-      "Your profile shows your level, XP, Tokens, achievements, quests, play time and more.",
-      "Spend Tokens in the new Shop on six themes (Liminal, Windows 95, Game Boy, Wii Menu, GeoCities and Skeuomorphism) and five profile pictures.",
-      "The online count now shows who is online and what they are playing."
-    ]
-  },
-  {
-    "id": "backrooms-shops-redrawn",
-    "gameId": "backrooms-for-science",
-    "date": "2026-11-27T21:47:23.251Z",
-    "title": "Backrooms: For Science: Endless shops redrawn",
-    "summary": "Every Endless shopkeeper got the same care as the Partypooper.",
-    "changes": [
-      "All 14 new Endless shopkeepers are redrawn with full shading and detail, and their hands now rest on the counter like the Partypooper's.",
-      "Each shop has a proper backroom behind it: Base Alpha's supply wall, Trader's Keep's rate board, Moley's curtained stage, the Cygnus Archive's shelves, the Hub's doors and more.",
-      "Keepers blink, talk, sway and glow. Lamps swing, neon flickers, tea steams, the Catmaster's ears drip and the Memory Merchant turns slowly.",
-      "Every shop has its own counter and speech-bubble style, and the keepers have about twice as many things to say."
-    ]
-  },
-  {
-    "id": "backrooms-fairness-pass",
-    "gameId": "backrooms-for-science",
-    "date": "2026-11-25T03:08:23.945Z",
-    "title": "Backrooms: For Science: fairer entities",
-    "summary": "A fairness pass over every entity, after testing hundreds of entity combinations.",
-    "changes": [
-      "Dullers, Camo Crawlers and the Child of the Walls no longer appear in spots you can't see from the desk.",
-      "Threats that need your hands never overlap the Night Stalker or the Neighborhood Watch. Switching things off is now safe while the Night Stalker watches.",
-      "Being paralyzed or hypnotized no longer lets timed threats finish you off. They wait until you can move again.",
-      "Hound and Stalkers never charge a door the Mimic is disguising or that has shorted out, and nothing steps into a shorted doorway.",
-      "The Shocker Ghoul no longer shorts a door you had to shut on something else, and its thanks can no longer lower your power.",
-      "The Windows only kill if you rest the light on the glass, not if the beam sweeps past or lights the desk.",
-      "Wranglers can still be lured away once they reach a door. Tagalongs wait while the Windows drag your view. Bulb-Bug eggs build slower with the monitor down."
-    ]
-  },
-  {
-    "id": "backrooms-vent-warning",
-    "gameId": "backrooms-for-science",
-    "date": "2026-11-25T02:32:48.214Z",
-    "title": "Backrooms: For Science: earlier vent warning",
-    "summary": "The stale-air warning shows up sooner, and the vent button is easier to hit.",
-    "changes": [
-      "The \"air going stale\" warning now appears 10 seconds earlier, giving you about 17 seconds to refresh the vents.",
-      "The REFRESH VENTS button on the monitor is bigger."
-    ]
-  },
-  {
-    "id": "backrooms-endless-shops",
-    "gameId": "backrooms-for-science",
-    "date": "2026-11-25T02:17:41.241Z",
-    "title": "Backrooms: For Science: Endless shops",
-    "summary": "Endless mode now sends you to one of four shops after every night, picked from fifteen keepers out of Backrooms lore.",
-    "changes": [
-      "After each Endless night, four shops open and you choose one. There are 15 in all, each with its own keeper, wares and music.",
-      "The keepers come from the Backrooms wikis: M.E.G. Base Alpha, the B.N.T.G., Moley's bar, Blanche's tea room, the Catmaster, the Wheelfolk, the Mail Carrier, the Blub Cats, the Memory Merchant and more.",
-      "The Partypooper now sells only the basics. His other wares moved to the new shops, along with tonight-only drinks and teas, mail-order items that arrive at 5:00 AM, and risky memory trades.",
-      "Some shops offer a challenge for the night, like a heat wave or sticky doors. Survive it for cash, a free upgrade or an item.",
-      "M.E.G. pays bounties: add one extra specimen to tonight's shift for a cash reward.",
-      "Two new achievements, and the Discount Card now works in every Endless shop."
-    ]
-  },
-  {
-    "id": "backrooms-ui-redesign",
-    "gameId": "backrooms-for-science",
-    "date": "2026-11-25T00:28:22.636Z",
-    "title": "Backrooms: For Science: redesigned menus",
-    "summary": "Every menu and screen has a new look, built around M.E.G. paperwork and 1995 hardware.",
-    "changes": [
-      "The title computer now runs a proper DOS-style terminal, with a menu bar, a selection bar and a key strip.",
-      "Death, shift-end, pause, credits and epilogue screens read like typed M.E.G. reports.",
-      "The sound warning is now a paper memo, and achievements pop in as commendation slips.",
-      "Cleaner HUD, custom night, loadout, achievements, gallery, gamemode and shop panels, with less glow and fewer boxes."
-    ]
-  },
-  {
-    "id": "square-off-2-square-unlock-fix",
-    "gameId": "square-off-2",
-    "date": "2026-11-24T20:05:21.939Z",
-    "title": "Square Off 2: secret unlock fix",
-    "summary": "Progress from the original Square Off now unlocks its secret right away.",
-    "changes": [
-      "Square Off 2 now checks your original Square Off progress every time you open its menus, so you no longer have to start a run first.",
-      "The locked secret card now shows your best round in the original Square Off."
-    ]
-  },
-  {
-    "id": "square-off-so2-link",
-    "gameId": "square-off",
-    "date": "2026-11-24T20:05:20.939Z",
-    "title": "Square Off: a link to the sequel",
-    "summary": "The start and game-over screens now point to a secret waiting in Square Off 2.",
-    "changes": [
-      "Beat Round 5 to unlock a secret character in Square Off 2. The start screen shows when you have it."
-    ]
-  },
-  {
-    "id": "square-off-2-menu-challenge-fixes",
-    "gameId": "square-off-2",
-    "date": "2026-11-24T19:56:11.917Z",
-    "title": "Square Off 2: new menu and challenge fixes",
-    "summary": "A cleaner main menu, a visual character picker for Challenges, and Upside Down now really is.",
-    "changes": [
-      "The main menu is now a tidy grid: Standard Run, Endless, Challenges and Practice, with Tutorial, Guide, Unlocks and Settings in one row.",
-      "Challenges now show every character you own as a portrait. Click one to pick it.",
-      "Fixed Upside Down: gravity is now actually reversed. Every other challenge was rechecked."
-    ]
-  },
-  {
-    "id": "slide-between-intelligent-robot",
-    "gameId": "slide-between",
-    "date": "2026-11-24T19:49:40.143Z",
-    "title": "Slide Between: Intelligent robot",
-    "summary": "A new robot difficulty that races by your rules and takes the shortcuts too.",
-    "changes": [
-      "New Intelligent difficulty next to Hard.",
-      "This robot gets no extra speed. It tucks, takes the inside line, jumps, steers in the air and uses launch pads, just like you.",
-      "It plans every jump before it leaves the slide, so it hardly ever misses a shortcut. Expect it to finish well ahead of Hard.",
-      "The results screen shows how many shortcuts the robot took."
-    ]
-  },
-  {
-    "id": "square-off-2-challenges-secrets",
-    "gameId": "square-off-2",
-    "date": "2026-11-24T19:38:39.782Z",
-    "title": "Square Off 2: Challenges and secrets",
-    "summary": "Twenty short Challenge runs, a few hidden ones, and a new Secret Characters tab.",
-    "changes": [
-      "New Challenges button on the main menu: 20 short runs of 3-5 rounds, each with its own twist (Black Ice, Mirror World, The Floor Is Lava, Boss Rush and more).",
-      "New Secret Characters tab in character select. Secret characters reveal nothing about themselves until you unlock them.",
-      "Opening the Secret Characters tab for the first time reveals secret challenges at the top of the Challenges page.",
-      "Veterans of the original Square Off may find an old friend waiting.",
-      "The optional run challenges in character select are now called Modifiers."
-    ]
-  },
-  {
-    "id": "backrooms-vents-looks",
-    "gameId": "backrooms-for-science",
-    "date": "2026-11-24T18:58:10.059Z",
-    "title": "Backrooms: fresh air and boss fashion",
-    "summary": "Keep the vents running, pick a bigger Endless crew, and dress up your Boss Builder mannequin.",
-    "changes": [
-      "New REFRESH VENTS button on the monitor. Let the air run out and you pass out, and the vents clog faster every night. Boss fights skip it. The night-1 tutorial now covers it.",
-      "Endless runs start with 3 specimens on Easy, 4 on Normal and 5 on Hard.",
-      "6 AM now goes straight to the end screen.",
-      "Boss Builder has a new LOOK tab: height, build, head, arm and leg size, ten faces, hats, tops, bottoms and colours. Share codes include the look."
-    ]
-  },
-  {
-    "id": "arcade-tycoon-remake",
-    "gameId": "arcade-tycoon",
-    "date": "2026-11-20T18:00:00.000Z",
-    "title": "Arcade Tycoon 2.0",
-    "summary": "A complete remake with six venues, 17 attractions and much smarter visitors.",
-    "changes": [
-      "Visitors now have tastes, budgets and needs: hunger, thirst, restrooms and rest.",
-      "New attractions, service buildings and decor, plus staff, improvements, campaigns, random events and daily reports.",
-      "Your lifetime earnings and venue carry over; your old floor is refunded as cash."
-    ]
-  },
-  {
-    "id": "pocket-heist-remake",
-    "gameId": "pocket-heist",
-    "date": "2026-11-20T18:00:00.000Z",
-    "title": "Pocket Heist: a new crew",
-    "summary": "Rebuilt from the ground up with ten chapters of new security and a safehouse shop.",
-    "changes": [
-      "100 procedurally built jobs, then endless heists. Your cleared-job count carries over.",
-      "Cameras, lasers, keycards, vaults, dark rooms, lockers, guard dogs, creaky floors and terminals.",
-      "Spend your take on smoke bombs, noisemakers, EMPs and stealth gear."
-    ]
-  },
-  {
-    "id": "ricochet-club-remake",
-    "gameId": "ricochet-club",
-    "date": "2026-11-20T18:00:00.000Z",
-    "title": "Ricochet Club: eight new clubs",
-    "summary": "80 new tables with bumpers, glass, portals, switches, sand, gravity wells and pockets.",
-    "changes": [
-      "Every table is generated from a real, replayable solution.",
-      "Par-based three-star ratings and a shot preview.",
-      "Endless tables continue after the final club."
-    ]
-  },
-  {
-    "id": "parcel-panic-remake",
-    "gameId": "parcel-panic",
-    "date": "2026-11-20T18:00:00.000Z",
-    "title": "Parcel Panic: routes and daily deliveries",
-    "summary": "Three modes, new crate types and tools.",
-    "changes": [
-      "60 delivery routes with goals: priority boxes, taped crates and dispatch quotas.",
-      "A Daily route everyone shares, plus endless Classic.",
-      "Box cutter, forklift and new-order tools earned through streaks and bonus stamps."
-    ]
-  },
-  {
-    "id": "odd-hours-remake",
-    "gameId": "odd-hours",
-    "date": "2026-11-20T18:00:00.000Z",
-    "title": "Odd Hours: the full collection",
-    "summary": "Eight cameras, seven nights and endless Overtime.",
-    "changes": [
-      "Seven anomaly categories to report, from moved objects to things that watch you.",
-      "Archive photos are now limited, and reports take time to file.",
-      "Subtler changes on later nights."
-    ]
-  },
-  {
-    "id": "backrooms-for-science-release",
-    "gameId": "backrooms-for-science",
-    "date": "2026-11-20T16:45:21.593Z",
-    "title": "Backrooms: For Science is out",
-    "summary": "Backrooms: For Science moves from Playtest into the main library.",
-    "changes": [
-      "Now playable from the main arcade as the third game."
-    ]
-  },
-  {
-    "id": "neon-slip-modular-boss",
-    "gameId": "neon-slip",
-    "date": "2026-11-08T18:48:35.733464Z",
-    "title": "Neon Slip: The Warden arrives",
-    "summary": "A modular boss with randomized attacks can intercept your run.",
-    "changes": [
-      "A fresh 25% boss roll at every 1,000 score. A successful roll waits for the current obstacle wave to clear.",
-      "Four destructible modules are chosen from eight weapons: scatter cannons, railguns, rockets, mortars, saw racks, arc gates, helix cannons, and drone bays. Destroy every module to expose the core.",
-      "Get a temporary Twin Pulse, Burst Driver, or Ion Lance, automatic firing, three combat hull points, and a full Dash charge. Rockets and drones can be shot down.",
-      "Earn +60 score per module and +400 for the core. The gun disarms after victory and your normal route resumes."
-    ]
-  },
-  {
-    "id": "neon-slip-flight-polish",
-    "gameId": "neon-slip",
-    "date": "2026-11-08T18:37:53.345226Z",
-    "title": "Neon Slip: a smoother flight",
-    "summary": "A fresh flight console, flowing trails, and sharper feedback throughout every run.",
-    "changes": [
-      "New neon menu and compact HUD, a layered starfield, ship banking, connected engine trails, and redesigned pickups.",
-      "Dash shockwaves, phase-break bursts, shield rings, multiplier popups, immediate close-call feedback, and new flight sound effects.",
-      "Consistent simulation timing across refresh rates, immediate keyboard reversals, bounded visual effects, and support for reduced motion and the Chromebook profile."
-    ]
-  },
-  {
-    "id": "neon-slip-ten-hazards",
-    "gameId": "neon-slip",
-    "date": "2026-11-08T18:28:52.471839Z",
-    "title": "Neon Slip: five new hazards",
-    "summary": "Ten distinct encounters now shuffle into each run.",
-    "changes": [
-      "Added crushing jaws, proximity mines with warning flashes, diagonal comet rain, live electric rails, and bouncing wrecking balls.",
-      "New encounters share the existing shield, dash, spark, and close-call systems. Classic keeps its original obstacles."
-    ]
-  },
-  {
-    "id": "teasers-tab-release",
-    "gameId": null,
-    "date": "2026-11-05T23:09:15.834Z",
-    "title": "A sneak peek at what’s next",
-    "summary": "The News tab is a public feed from Rhett.",
-    "changes": [
-      "Rhett can publish descriptions and up to three snapshots per post using the owner account. Everyone can read the feed.",
-      "Snapshots are resized before upload, drafts survive reloads, and published posts are stored online across browsers."
-    ]
-  },
-  {
-    "id": "square-off-2-longer-music-loops",
-    "gameId": "square-off-2",
-    "date": "2026-11-05T03:31:53.602Z",
-    "title": "Square Off 2: more of the music",
-    "summary": "Updated music loops retain more of each track.",
-    "changes": [
-      "Revised loop points for Standard, Endless and Training; Endless keeps its opening build and a longer main loop.",
-      "Updated quiet-gap handling near the beginning of a loop."
-    ]
-  },
-  {
-    "id": "square-off-2-release",
-    "gameId": "square-off-2",
-    "date": "2026-11-05T00:25:07.884Z",
-    "title": "Square Off 2 enters the Arcade",
-    "summary": "The playable sequel is now beside Square Off in the main collection.",
-    "changes": [
-      "Play the ten-round Standard Run, Endless, Practice Workshop and Tutorial with twelve playable squares.",
-      "Moved out of the Admin Tab, preserving its cover and personal quote. Its separate progress now joins Arcade password saves."
-    ]
-  },
-  {
-    "id": "your-stats-redesign",
-    "gameId": null,
-    "date": "2026-11-04T04:05:00.405Z",
-    "title": "A new home for your progress",
-    "summary": "Your Stats has been rebuilt with a clear overview, 76 achievements and a searchable game-record collection.",
-    "changes": [
-      "Separate Overview, Achievements and Game records sections keep playtime, recent games and milestones easy to find.",
-      "Expanded from 17 to 76 achievements, with progress bars, game filters, search and unlocked milestones that stay with your save password.",
-      "Added genre playtime, your next milestones, collection exploration, last-played dates, and more information from saved game records. Existing playtime and achievements are preserved."
-    ]
-  },
-  {
-    "id": "ducks-vs-dogs-2-release",
-    "gameId": "ducks-vs-dogs-2",
-    "date": "2026-11-01T20:41:34.606Z",
-    "title": "Ducks vs. Dogs 2 joins the flock",
-    "summary": "The cartoony 3D sequel is now right beside the original in the library.",
-    "changes": [
-      "Collect 34 ducks, unlock five shops, and defend six worlds with a loadout that grows from five to eight duck types.",
-      "Includes Quack Power, challenge levels and unlockable Endless Pond and Boss Rumble modes. Progress uses its own save and is included in arcade password saves."
-    ]
-  },
-  {
-    "id": "meridian-space-program-water-rings-flight",
-    "gameId": "meridian-space-program",
-    "date": "2026-10-30T22:53:39.480Z",
-    "title": "Waves, rings and smoother flights",
-    "summary": "Meridian gains animated seas, methane lakes, detailed rings and flight improvements.",
-    "changes": [
-      "Added moving water, floating capsules and swimming astronauts, with polar methane lakes on Titan and Lantern.",
-      "Updated planetary rings, ring shadows and close-up particles, plus cloud and terrain transitions.",
-      "Improved exhaust and flight trajectory displays, removed the EVA jetpack fuel limit, and added crash reports and graphics-reset recovery."
-    ]
-  },
-  {
-    "id": "meridian-space-program-clouds-names",
-    "gameId": "meridian-space-program",
-    "date": "2026-10-30T21:41:15.543Z",
-    "title": "New clouds and interstellar names",
-    "summary": "Meridian Space Program has new clouds across more worlds and fresh names for interstellar planets.",
-    "changes": [
-      "Added distinct cloud layers, colors and winds for rocky worlds and gas giants, lit by each world's local star.",
-      "Updated interstellar planet names and matching mission text while preserving existing saves and mission progress."
-    ]
-  },
-  {
-    "id": "meridian-space-program-release",
-    "gameId": "meridian-space-program",
-    "date": "2026-10-30T12:55:18.202Z",
-    "title": "Meridian Space Program is ready for launch",
-    "summary": "Build rockets, earn science and explore. Now playable from the second row of the library.",
-    "changes": [
-      "The existing Meridian card now opens the full game, including its blueprint editor, research, missions and space exploration.",
-      "Program progress and quicksaves are included in password saves. The original artwork and Rhett’s quote are preserved."
-    ]
-  },
-  {
-    "id": "slide-between-attached-lights",
-    "gameId": "slide-between",
-    "date": "2026-10-30T00:20:27.415Z",
-    "title": "Lights back on solid ground",
-    "summary": "Slide lights now attach to the surface instead of floating above the removed rails.",
-    "changes": [
-      "Moved lamp bases just inside the slide edges and embedded them slightly in the surface.",
-      "Tilted each light with the local slide surface, including banked turns."
-    ]
-  },
-  {
-    "id": "slide-between-open-side-rails",
-    "gameId": "slide-between",
-    "date": "2026-10-29T20:56:50.448Z",
-    "title": "Open sides, launch pads restored",
-    "summary": "The yellow side railings are gone; the launch pads are back.",
-    "changes": [
-      "Removed continuous yellow side rails and the player wall effect, so you can steer or jump off either edge anywhere.",
-      "Restored gold launch strips, arches, landing markings and their original extra lift and directional boosts.",
-      "Jumping off ordinary sections remains available, and the green landing guide stays active in the air."
-    ]
-  },
-  {
-    "id": "slide-between-jump-anywhere",
-    "gameId": "slide-between",
-    "date": "2026-10-29T20:52:33.977Z",
-    "title": "Jump off anywhere",
-    "summary": "Slide Between no longer needs yellow launch pads.",
-    "changes": [
-      "Removed yellow launch strips, arches and location-specific jump boosts.",
-      "Jump or Space gives a full-strength leap anywhere on the slide, with steering in the air.",
-      "Updated the instructions and shortcut count; the green landing guide still appears while airborne."
-    ]
-  },
-  {
-    "id": "slide-between-existing-map-start",
-    "gameId": "slide-between",
-    "date": "2026-10-29T20:28:32.542Z",
-    "title": "A cleaner start in Slide Between",
-    "summary": "Start on a random map from the existing collection.",
-    "changes": [
-      "Excluded the basic first layout from play. Existing layouts and their best-time records are preserved.",
-      "Removed map labels and previews from the menu and results.",
-      "Unfinished rounds retain their current map when reopened."
-    ]
-  },
-  {
-    "id": "slide-between-round-map-rotation",
-    "gameId": "slide-between",
-    "date": "2026-10-29T20:10:11.932Z",
-    "title": "A new map after every round",
-    "summary": "Slide Between automatically rotates courses after every win or loss.",
-    "changes": [
-      "The next round always uses a different course, whether you win, lose to the robot, or fall.",
-      "Removed manual map selection. Restarting, returning to the menu, and refreshing unfinished rounds keep the current course."
-    ]
-  },
-  {
-    "id": "slide-between-sensitive-steering",
-    "gameId": "slide-between",
-    "date": "2026-10-29T20:06:19.029Z",
-    "title": "More sensitive touch steering",
-    "summary": "Much smaller swipes now give full steering in Slide Between.",
-    "changes": [
-      "Increased drag steering sensitivity by roughly four times and reduced the dead zone."
-    ]
-  },
-  {
-    "id": "slide-between-mobile-controls",
-    "gameId": "slide-between",
-    "date": "2026-10-29T20:03:23.792Z",
-    "title": "Slide Between goes mobile",
-    "summary": "Drag to steer and tap Jump to leap from launch pads.",
-    "changes": [
-      "Steer with one finger while tapping the large Jump button with another, on the slide or in the air.",
-      "Touch instructions, launch hints and a Pause button fit the mobile controls.",
-      "Slide Between now appears in the Mobile Friendly library tab."
-    ]
-  },
-  {
-    "id": "crazy-sort-unlock-50",
-    "gameId": "crazy-sort",
-    "date": "2026-10-29T19:59:43.651Z",
-    "title": "Unlock Crazy Sort difficulties sooner",
-    "summary": "New difficulty tiers now unlock at 50 points.",
-    "changes": [
-      "Score 50 on Normal to unlock Hard, 50 on Hard to unlock Chaos, and 50 on Chaos to unlock Hyperchaos.",
-      "Existing best scores count toward the lower requirements."
-    ]
-  },
-  {
-    "id": "slide-between-release",
-    "gameId": "slide-between",
-    "date": "2026-10-28T23:52:50.718Z",
-    "title": "Take the leap in Slide Between",
-    "summary": "A 3D robot race through floating doors joins the second row of the library.",
-    "changes": [
-      "Jump from launch pads and land farther down the slide to gain an advantage.",
-      "Choose robot difficulty and courses, with best winning times included in password saves."
-    ]
-  },
-  {
-    "id": "request-conversations",
-    "gameId": null,
-    "date": "2026-10-28T23:02:16.280Z",
-    "title": "Follow your requests",
-    "summary": "Requests now have a full page, replies from Rhett, and progress updates.",
-    "changes": [
-      "Send a request at the top of the Request page and find your previous requests underneath.",
-      "Rhett can reply and set requests to Unread, In Progress or Released from the Admin Tab.",
-      "Each reply or status change adds a notification to Request. Open the updated request to read it and clear those notifications."
-    ]
-  },
-  {
-    "id": "crazy-sort-release",
-    "gameId": "crazy-sort",
-    "date": "2026-10-28T01:59:40.407Z",
-    "title": "The Boomkins are loose",
-    "summary": "Crazy Sort joins the library with five difficulty levels and a cast of colorful cartoon bombs.",
-    "changes": [
-      "Drag each Boomkin into its matching pen before its fuse expires.",
-      "Unlock Hard, Chaos and Hyperchaos with higher scores. Best scores and unlocks travel with password saves."
-    ]
-  },
-  {
-    "id": "car-spleef-3d-release",
-    "gameId": "car-spleef-3d",
-    "date": "2026-10-27T22:38:01.336Z",
-    "title": "Car Spleef goes 3D",
-    "summary": "Car Spleef 3D joins the library beside the original.",
-    "changes": [
-      "Thirty floating arenas, three AI rivals, drifting and switchable cockpit / chase cameras.",
-      "Includes its own progress, password-save support and Rhett’s Choice quote."
-    ]
-  },
-  {
-    "id": "choice-three-new-quotes",
-    "date": "2026-10-27T22:34:36.534Z",
-    "title": "Three more games in Rhett’s Choice",
-    "summary": "Ricochet Club, Parcel Panic and Odd Hours join the daily rotation with Rhett’s quotes.",
-    "changes": [
-      "All three games now have their own quote in Rhett’s Choice."
-    ]
-  },
-  {
-    "id": "arcade-tycoon-stable-rendering",
-    "gameId": "arcade-tycoon",
-    "date": "2026-10-27T22:18:05.611Z",
-    "title": "A steadier arcade floor",
-    "summary": "Fixed a canvas resize bug that could flash the arcade floor blank.",
-    "changes": [
-      "Unchanged resize notifications no longer clear the floor canvas. Real size changes redraw immediately, before the browser displays the next frame.",
-      "Zoom measures the stable outer viewport so scrollbar changes cannot feed back into canvas sizing. Hidden game panels keep their last complete frame.",
-      "Existing saves, business progress, artwork and gameplay are preserved."
-    ]
-  },
-  {
-    "id": "ricochet-club-public-release",
-    "gameId": "ricochet-club",
-    "date": "2026-10-23T17:15:20.108Z",
-    "title": "Ricochet Club joins the collection",
-    "summary": "Now playable from the main arcade library.",
-    "changes": [
-      "A quiet club with no final table. Master twelve opening rooms, then bank through endless generated layouts with more obstacles, smaller targets and tighter shot budgets.",
-      "Existing progress and sound preferences carry over."
-    ]
-  },
-  {
-    "id": "parcel-panic-public-release",
-    "gameId": "parcel-panic",
-    "date": "2026-10-23T17:15:20.108Z",
-    "title": "Parcel Panic joins the collection",
-    "summary": "Now playable from the main arcade library.",
-    "changes": [
-      "A little delivery depot with a very satisfying job: fit parcels into the van, dispatch full rows and columns, and build a streak. No timer. Just a good fit.",
-      "Existing progress and sound preferences carry over."
-    ]
-  },
-  {
-    "id": "odd-hours-public-release",
-    "gameId": "odd-hours",
-    "date": "2026-10-23T17:15:20.108Z",
-    "title": "Odd Hours joins the collection",
-    "summary": "Now playable from the main arcade library.",
-    "changes": [
-      "Four cameras. Forty different anomalies. Watch a detailed museum through five increasingly strange night shifts, compare reference photos, and report what changes.",
-      "Existing progress and sound preferences carry over."
-    ]
-  },
-  {
-    "id": "rustbound-2-expedition-suit",
-    "gameId": "rustbound-2",
-    "date": "2026-10-20T17:35:30.037Z",
-    "title": "A suit made for the frontier",
-    "summary": "A rebuilt astronaut, from the curved visor to the molded boot soles.",
-    "changes": [
-      "Custom sculpted surfaces replace the astronaut’s block-shaped chest unit, backpack, boots and simple capsule limbs. The suit has tailored proportions, fabric folds and seams, a conformal life-support pack, corrugated hoses and articulated fingers.",
-      "A shaped helmet has a curved optical visor, recessed seals, a retaining rim, side latches and restrained camera-following head movement.",
-      "Reworked walking and running keep the stance sole near the ground while preserving the existing footstep cadence. The knees have floating shields; rover, jump and hand-held survey-tool poses blend smoothly.",
-      "Rigid detail is batched into 69 meshes; the suit uses original code-built geometry and a small local fabric texture. The new character is shared by Helios and the Real Solar System without changing saved progress."
-    ]
-  },
-  {
-    "id": "rustbound-2-solar-system-scope",
-    "gameId": "rustbound-2",
-    "date": "2026-10-20T01:15:16.389Z",
-    "title": "Real worlds from orbit",
-    "summary": "Solar System Scope maps bring the Real Solar System closer to life.",
-    "changes": [
-      "New locally bundled Solar System Scope textures for Mercury, Venus, Earth, the Moon, Mars, Jupiter, Saturn, Uranus, Neptune and four dwarf planets. The pack’s dwarf-planet reconstructions are credited as artistic imagery.",
-      "Earth has photographic cloud patterns and night-side city lights; Venus has a separate cloud map, and Saturn has mapped rings. Other moons retain their spacecraft mosaics and original gap fills.",
-      "Orbital imagery smoothly blends into the playable terrain as you approach. Irregular shapes, physical ground and existing colonies remain intact.",
-      "Chromebook, PC and High use 512, 1024 and 2048-pixel Scope maps respectively. Textures are shared through detail changes, released when replaced, and filtered across longitude seams."
-    ]
-  },
-  {
-    "id": "rustbound-2-solar-surface-refresh",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T23:46:15.042Z",
-    "title": "Every Solar world, refreshed",
-    "summary": "New textures and geological character from Mercury to Eris.",
-    "changes": [
-      "All 41 solid planets, dwarf planets and moons have dedicated surface maps and material finishes. Earth, the Moon and selected worlds use locally bundled NASA/JPL/USGS mosaics; the remaining bodies have original authored maps.",
-      "New physical impact basins, ice fractures, volcanic shields, dunes, canyon fields and equatorial ridges give each surface more character. Ground collision, building placement and landing use the same terrain.",
-      "Earth, Venus and Titan have separated, slowly moving cloud layers. Jupiter has lacy belts and white ovals, Saturn a polar hexagon, Uranus a pale cap, and Neptune dark storms and bright cirrus.",
-      "Close-up materials distinguish dusty regolith, rock, frost and ice. Distant microdetail fades to reduce shimmer; Chromebook uses smaller maps. Historical mosaic gaps blend into original terrain rather than blank patches.",
-      "Existing colonies, science, ships, separate expedition saves and tutorial access remain intact. Landed Solar ships settle onto the refreshed ground."
-    ]
-  },
-  {
-    "id": "rustbound-2-irregular-solar-worlds",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T23:25:23.120Z",
-    "title": "Worlds with their own silhouettes",
-    "summary": "The Real Solar System now has elongated, lumpy and flattened bodies.",
-    "changes": [
-      "Haumea has a stretched, flattened ice-dwarf shape. Phobos, Deimos, Hyperion, Proteus and Pluto’s small moons have distinct irregular silhouettes; Kerberos has two joined lobes.",
-      "Ceres, several icy moons and the gas/ice giants have gentle flattening. Giant rings keep their circular geometry.",
-      "Detailed and distant terrain use the same shape as walking, construction, altitude and landing collision. Existing landed saves settle onto the corrected surface without losing progress."
-    ]
-  },
-  {
-    "id": "rustbound-2-vehicle-assembly",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T23:25:23.120Z",
-    "title": "A whole new vehicle assembly building",
-    "summary": "Pick up, snap, move and stage your own rockets in a new 3D hangar.",
-    "changes": [
-      "Pick up complete branches, snap to stack nodes or surfaces, insert tanks into existing stacks, and use mirror or up to 8-way radial symmetry.",
-      "Move and rotate parts with 3D handles or exact values, change the craft root, undo/redo, search real model thumbnails and reuse saved subassemblies.",
-      "Stage engines and decouplers, adjust fuel loads, priority, crossfeed and thrust limits, and see the effect on mass, thrust and delta-v. These settings carry into actual flight.",
-      "All five ready-to-fly presets remain available. The editor has compact Chromebook controls and separate inspector, staging and engineering tabs."
-    ]
-  },
-  {
-    "id": "launcher-requests-and-admin-tab",
-    "date": "2026-10-19T23:25:23.120Z",
-    "title": "Send Rhett a request",
-    "summary": "A signed letter form and a private owner inbox.",
-    "changes": [
-      "Request sits below Settings. Sign your name above the letter and send with the Request button beneath it.",
-      "After a successful send, the server enforces a two-minute wait. A failed send keeps your draft.",
-      "Secret games is now called Admin Tab. Its Request inbox lets Rhett read letters and see unread counts after signing in with the site owner account."
-    ]
-  },
-  {
-    "id": "rustbound-2-explorer-assist",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T21:48:13.905Z",
-    "title": "Your first space adventure, without getting stranded",
-    "summary": "Explorer assist makes Rustbound 2 easier to learn and more forgiving.",
-    "changes": [
-      "Explorer assist is recommended and enabled by default. Turn it off in the main menu for the full flying challenge.",
-      "Landing checks are optional: let autopilot land, or try the checks knowing a missed approach will be caught. Rough impacts keep your fuel.",
-      "Help & rescue explains the game in plain language, starts the guided base projects or a first moon flight, and offers free repairs with at least 40% fuel and no cooldown.",
-      "Fuel and destination stay visible while orbital readouts and manual controls can be expanded. Accidental steering keys and camera drags no longer interrupt assisted flight.",
-      "The same beginner options work in Helios and the Real Solar System, with existing colonies, cargo and separate saves preserved."
-    ]
-  },
-  {
-    "id": "rustbound-2-free-autopilot",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T21:34:30.383Z",
-    "title": "Autopilot without the power requirement",
-    "summary": "Fly with an empty battery in both expeditions.",
-    "changes": [
-      "Autopilot no longer requires or consumes electricity for travel, orbit insertion, wormhole approaches, station docking or landing.",
-      "Guided flights continue through empty batteries and resume when a zero-charge flight save is loaded.",
-      "Ship science instruments and other electrical systems still use power. Journal guidance, lessons and warnings now explain the change."
-    ]
-  },
-  {
-    "id": "rustbound-2-admin-tools",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T21:22:37.916Z",
-    "title": "Type admin. Take control of your expedition.",
-    "summary": "A hidden tools panel for Helios and the Real Solar System.",
-    "changes": [
-      "Type admin while playing or in the main menu to open a panel that pauses the game. Escape closes it. Text fields keep normal typing.",
-      "Toggle infinite ship electricity, infinite fuel, and an invulnerable hull. Overrides work with custom craft and reset on the next launch.",
-      "Teleport your current ship to any solid world or a safe circular orbit, including gas and ice giants. Cargo, colonies and rover locations are preserved.",
-      "Repair and refill the ship, add 10,000 credits, or unlock the current expedition’s research. Helios and Solar saves remain separate."
-    ]
-  },
-  {
-    "id": "rustbound-2-real-solar-system",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T20:43:34.261Z",
-    "title": "A whole new expedition: the Real Solar System",
-    "summary": "Start on Earth and build from Mercury to Eris, with an independent save.",
-    "changes": [
-      "A new button on the right of the main menu opens Real Solar System mode; Return to Helios switches back.",
-      "Eight planets, all five recognized dwarf planets and 32 selected moons include the Galilean moons, Titan, Enceladus, Triton, Charon and Dysnomia.",
-      "The same factories, resources, research, shipyard and space stations work in this mode. Earth and the Moon have starter bases.",
-      "Distances, gravity and sizes are compressed for friendly journeys. All 41 solid worlds have their own surface styling and footsteps.",
-      "Solar and Helios expeditions save separately; both travel with your Arcade save password. In-game resets affect only the current expedition."
-    ]
-  },
-  {
-    "id": "rustbound-2-far-horizons",
-    "gameId": "rustbound-2",
-    "date": "2026-10-19T20:10:00Z",
-    "title": "Far Horizons: five systems worth the journey",
-    "summary": "A rebuilt outer frontier, new Brontes, and a richer night sky.",
-    "changes": [
-      "Forty new celestial bodies include ten gas and ice giants, moon families, tilted dwarf orbits, and the Drift–Mote pair.",
-      "Each outer system now has fourteen destinations and twelve landable worlds. The full game has 71 landable worlds.",
-      "Outer worlds have new terrain, mineral palettes, resource seams, survey sites, and distinct footsteps.",
-      "Brontes has animated cloud belts, a spiral storm, polar vortices, and fine rings.",
-      "A clustered starfield and galactic dust give each system a different sky.",
-      "Journal > Stars adds a destination atlas, moon hierarchy, survey hints, and landing progress. Existing colonies and wormhole routes are preserved."
-    ]
-  },
-  {
-    "id": "launcher-save-wiper",
-    "gameId": null,
-    "date": "2026-10-19T19:45:59Z",
-    "title": "A fresh start, one game at a time",
-    "summary": "Save Wiper is now available in Your saves.",
-    "changes": [
-      "Choose any main-library or Archives game and confirm before clearing its progress.",
-      "Linked password saves update with the reset, while other games and preferences are kept.",
-      "Favorites, tracked playtime, and arcade achievements stay with you."
-    ]
-  },
-  {
-    "id": "launcher-hub",
-    "gameId": null,
-    "date": "2026-10-19T19:19:37.396Z",
-    "title": "A new home for your arcade",
-    "summary": "A fresh look, with more ways to explore your games and follow your progress.",
-    "changes": [
-      "What’s New keeps update notes in one place.",
-      "Open Details on any game for a preview, controls, and session guide.",
-      "Your stats tracks time in games, launches, records, and arcade achievements.",
-      "Shared volume, reduced motion, and Chromebook options live in Settings.",
-      "Archives games can now join your favorites."
-    ]
-  },
-  {
-    "id": "pocket-endless",
-    "gameId": "pocket-heist",
-    "date": "2026-10-19T06:20:18.064Z",
-    "title": "There’s always another heist",
-    "summary": "The campaign now leads into endless randomized jobs, and every level is tougher.",
-    "changes": [
-      "Endless heists unlock after campaign level 100.",
-      "New attempts have tighter routes, more obstacles, and extra patrols.",
-      "Later jobs include more cameras and lasers.",
-      "Saved endless jobs and retries keep their layouts."
-    ]
-  },
-  {
-    "id": "cargo-release",
-    "gameId": "cargo-swing",
-    "date": "2026-10-19T06:10:04.382Z",
-    "title": "Cargo Swing is in the library",
-    "summary": "An endless balancing act on a moving ship.",
-    "changes": [
-      "Uneven cargo weight makes the hull tilt.",
-      "Crates can slide, fall overboard, or capsize the ship.",
-      "New harbor artwork, sound effects, and original music."
-    ]
-  },
-  {
-    "id": "pocket-release",
-    "gameId": "pocket-heist",
-    "date": "2026-10-19T06:10:04.818Z",
-    "title": "The Grand Collection opens",
-    "summary": "One hundred heists across ten chapters.",
-    "changes": [
-      "New chapters introduce keycards, cameras, lasers, panels, vaults, smoke, and hiding spots.",
-      "Earn up to three stars on each campaign job.",
-      "New museum artwork, sound effects, and music."
-    ]
-  },
-  {
-    "id": "deep-release",
-    "gameId": "deep-signal",
-    "date": "2026-10-19T04:40:43.314Z",
-    "title": "Deep Signal leaves the workshop",
-    "summary": "An endless dive through increasingly dangerous waters.",
-    "changes": [
-      "Recover every salvage pod to descend to the next sector.",
-      "Sonar briefly reveals distant salvage.",
-      "New underwater graphics, clearer instruments, sound, and music."
-    ]
-  },
-  {
-    "id": "car-maps",
-    "gameId": "car-spleef",
-    "date": "2026-10-18T01:49:11.108Z",
-    "title": "More places to leave tire marks",
-    "summary": "Twenty extra symmetrical maps join Car Spleef.",
-    "changes": [
-      "Thirty layouts now make up the map pool.",
-      "Bumper-car collisions and drifting still decide who stays on the tiles."
-    ]
-  }
+ {
+  "id": "square-off-modernized",
+  "gameId": "square-off",
+  "date": "2026-12-24T20:31:24.199Z",
+  "title": "Square Off gets a fresh coat of paint",
+  "summary": "The original Square Off has a title screen, four difficulties, twelve challenges and new weapons. It still plays the way you remember.",
+  "changes": [
+   "Pick Easy, Normal, Hard or Insane before a run. Normal is the original game, and Easy keeps its own record.",
+   "Try twelve short challenges, such as The Floor Is Lava, Lights Out and One and Done.",
+   "Five new weapons: Bubble blower, Yo-yo, Frost shot, Fireworks and Starfall, each with its own upgrades.",
+   "Eight more upgrades for you, plus two new boss attacks: Snipe shot and Bullet wall.",
+   "Sharper graphics, damage numbers, livelier squares and a Records page.",
+   "Fifteen new achievements that pay Tokens.",
+   "Your best round carries over."
+  ]
+ },
+ {
+  "id": "rustbound-2-colonies-launch",
+  "gameId": "rustbound-2-colonies",
+  "date": "2026-12-22T23:51:58.787Z",
+  "title": "Rustbound 2 is here",
+  "summary": "The 3D sequel to Rustbound leaves Playtest and joins the main library, right after the original.",
+  "changes": [
+   "Build drills, refineries, fabricators and labs on the curved surface of Cinder, and wire them into working chains.",
+   "Pay for a rocket launch and pick a signal to fly to. Every world has its own signal, and farther worlds cost more and take longer to reach.",
+   "Spectate any rocket from countdown to landing with Cinematic, Chase and Free cameras.",
+   "Found colonies on ten worlds and keep them supplied with repeat launches.",
+   "Later on, put space stations in orbit, farm antimatter and link worlds with wormhole gates.",
+   "Follow 21 objectives, and earn Tokens from ten new achievements.",
+   "Your Playtest save carries over."
+  ]
+ },
+ {
+  "id": "arcade-studio-upgrade-percents",
+  "gameId": null,
+  "date": "2026-12-20T06:55:38.240Z",
+  "title": "Arcade Studio: upgrade amounts are real percents",
+  "summary": "In shop upgrades, an amount of 1 now means 1%.",
+  "changes": [
+   "Damage, speed, jump height and attack speed upgrades now use percents, so 1 is 1% and 25 is 25%.",
+   "The box is called Amount % whenever the number is a percent.",
+   "Upgrades that count things, like health, lives and extra jumps, still add whole numbers.",
+   "If a game sells speed, jump, damage or attack speed upgrades, check the amounts. Small numbers are now much gentler than before."
+  ]
+ },
+ {
+  "id": "arcade-studio-ink-comic",
+  "gameId": null,
+  "date": "2026-12-20T04:38:17.837Z",
+  "title": "Arcade Studio: Ink comic, zombies and all-new art",
+  "summary": "A sixth art style, 95 premade enemies for Tower Defense, and every picture redrawn by hand for the arcade.",
+  "changes": [
+   "Ink comic is a new art style with thick black lines, bold colors and comic dots. It has its own heroes, bosses, towers, worlds and more.",
+   "Every Pixel art and Cartoon picture is now an original drawing made for the arcade. Your games keep working and pick up the new look by themselves.",
+   "Tower Defense has Premade enemies: 31 zombies, plus goblins, skeletons, dragons, beasts and raiders. Open Enemies to add them in one click.",
+   "Each premade enemy comes with its own stats. Some fly, heal, wear armor or split into more enemies.",
+   "New starting point: Zombie night, ten waves that end with the Zombie king."
+  ]
+ },
+ {
+  "id": "arcade-studio-sandbox",
+  "gameId": null,
+  "date": "2026-12-20T00:19:44.931Z",
+  "title": "Arcade Studio: Sandbox, a new 3D game type",
+  "summary": "Build 3D worlds to drive through, fight in, fly over or flatten. Play in first or third person.",
+  "changes": [
+   "Sandbox is a seventh kind of game, next to the others in Create. It is 3D and has more than 340 low poly models to build with.",
+   "Start from 18 ready-made worlds, including an open city, a city smasher, a giant monster, zombies, street racing, islands and a moon base. Or begin with empty land.",
+   "Buildings break apart and collapse, explosions leave craters, and disasters like meteors, tornadoes and earthquakes can hit.",
+   "Drive cars, bikes, tanks, boats, helicopters and planes, with traffic, people and police in your city.",
+   "Paint roads, shape hills, or drag a box to build a whole neighbourhood at once.",
+   "Add missions, shops and events, pick from 23 weapons, and turn your player into a superhero or a giant."
+  ]
+ },
+ {
+  "id": "arcade-studio-towers",
+  "gameId": null,
+  "date": "2026-12-19T22:49:02.572Z",
+  "title": "Arcade Studio: 128 towers and two new art styles",
+  "summary": "Fill your tower defense game with premade towers, and make any game out of paper or crayon.",
+  "changes": [
+   "Choose from 128 premade towers in 16 sets, from Tech and Castle to Dinosaurs, Food and Ninja. Add one or a whole set.",
+   "Every premade tower has two upgrade paths with four upgrades each, and a new look at the end of each path.",
+   "Each tower now follows one path. Buying an upgrade on one path closes the other for that tower. This goes for games you already made too.",
+   "Paper craft and Crayon are two new art styles with their own heroes, ships, enemies, ground and backgrounds.",
+   "The art library has grown from about 900 pictures to more than 3,400."
+  ]
+ },
+ {
+  "id": "arcade-studio",
+  "gameId": null,
+  "date": "2026-12-19T19:10:55.636Z",
+  "title": "Arcade Studio",
+  "summary": "Make your own 2D games without writing any code, and play the ones other players make.",
+  "changes": [
+   "Create has six kinds of game to start from: Platformer, Endless Runner, Bullet Hell, Tower Defense, Tycoon and Puzzle.",
+   "Paint levels, place characters, set up shops and rules, and test your game as you go. There are over 900 pictures, plus music and sounds.",
+   "Publish when you’re ready, and roll back to an older version any time.",
+   "Community games is where everyone’s games live. Like, favorite, comment on and remix them.",
+   "Community games don’t earn or spend arcade Tokens."
+  ]
+ },
+ {
+  "id": "backrooms-for-science-2-0",
+  "gameId": "backrooms-for-science",
+  "date": "2026-12-17T03:27:46.794Z",
+  "title": "Backrooms: For Science 2.0",
+  "summary": "The biggest update yet leaves Playtest, headlined by Rock Bottom, a roguelike night-shift mode.",
+  "changes": [
+   "Rock Bottom, on the title screen: survive nights against a growing roster of 43 new entities and the original 41.",
+   "Choose from 18 researchers, each with its own perk and drawback, and unlock more as you play.",
+   "Four shops, doors that pay more the worse they are, a custom night with all 84 entities, five difficulties, and a logbook.",
+   "Real props on every expedition level, and new hand-made models for many entities.",
+   "Now plays on phones: drag to look, double-tap a side for its door, swipe for cameras and the mask.",
+   "Your old save is safe. The first time you open 2.0, it asks whether to bring your progress in or start fresh."
+  ]
+ },
+ {
+  "id": "the-undercroft-2-launch",
+  "gameId": "the-undercroft-2",
+  "date": "2026-12-16T21:39:20.224Z",
+  "title": "The Undercroft II is here",
+  "summary": "The stained-glass sequel to The Undercroft leaves Playtest with five new wardens and more varied runs.",
+  "changes": [
+   "Five new wardens: the Gravedigger, the Siren Abbess, the Carillon, the Moth Queen and the Forge Abbot. Each act picks one of two wardens for its biome.",
+   "Choose one of eight omens at the start of a run, each with a gift and a price.",
+   "Fights can now bring reinforcements, a champion with a gilded chest, or a golden quarry that escapes if you are too slow.",
+   "Three new room modifiers, two new strangers, and a wandering event after some fights."
+  ]
+ },
+ {
+  "id": "guanlong-rush-launch",
+  "gameId": "guanlong-rush",
+  "date": "2026-12-14T04:21:05.369Z",
+  "title": "Guanlong Rush is here",
+  "summary": "Run through the Sunken Jungle, Frost Pass and Cinder Rift as a crested Guanlong.",
+  "changes": [
+   "Line up with launch pads to fly through sky gates. Collect complete amber trails for a growing bonus.",
+   "Charge your dash with 12 amber and break through stone idols. Each smashed obstacle earns 3 amber.",
+   "Unlock 18 skins and keep your Playtest collection on the same device."
+  ]
+ },
+ {
+  "id": "trading-cards",
+  "gameId": null,
+  "date": "2026-12-13T19:42:00.231Z",
+  "title": "Trading Cards",
+  "summary": "A new Rewards tab: spend Gems on packs of six cards starring characters from across the arcade.",
+  "changes": [
+   "Seven packs: Square Off 2, Backrooms, Rustbound, Arcade, Ducks vs. Dogs, Archives and Undercroft, with nearly 500 cards between them. The Arcade Pack mixes in every main game that doesn’t have a pack of its own.",
+   "The Backrooms Pack stars Rock Bottom’s researchers, the best-known entities and famous levels like the Lobby, the Poolrooms and Run For Your Life!",
+   "Every card has its own pull rate, from Common up to Secret. Vortrox is far rarer than a regular square.",
+   "Any card can turn up Holo, Gold, Full Art or Shiny, and they can stack. Guarantee one of them per pack for a much higher price.",
+   "Gems refill over five hours, and you start with a full wallet. Sell cards for Gems at a fair rate, or for Tokens at a poor one.",
+   "The Shop now has a 750-Token reroll that gives you a new shelf of your own until midnight.",
+   "Visiting without an account? A quick popup helps you make a password or sign in."
+  ]
+ },
+ {
+  "id": "shop-tripled",
+  "gameId": null,
+  "date": "2026-12-13T18:15:57.263Z",
+  "title": "Three times the Shop",
+  "summary": "The Shop now has 300 themes and 1,500 profile pictures, and every picture is an original of its own.",
+  "changes": [
+   "200 new original themes, from Tide Pool and Night Market to Felt Board, Rose Window and Bioluminescent Bay.",
+   "Over 1,300 new profile pictures: creatures, robots, planets, starships, crests, masks, potions and gems, each one of a kind.",
+   "No more look-alikes: 327 pictures that were the same subject in another style are retired. If you owned one, you now own the version that stayed, and your profile picture switched over by itself.",
+   "Two new picture styles, Flat vector and Papercut."
+  ]
+ },
+ {
+  "id": "cargo-swing-refresh",
+  "gameId": "cargo-swing",
+  "date": "2026-12-10T22:36:21.505Z",
+  "title": "Cargo Swing: a fresh coat of paint",
+  "summary": "Same delicate balancing act, with a brand-new look and sound.",
+  "changes": [
+   "Five ports with their own sky: a morning pier, a bright breakwater, neon Night Freight, a rainy sunset quay and a stormy Last Boat Home.",
+   "Bold shipping containers, a yellow gantry crane, a proper cargo ship, a lighthouse, gulls and rolling waves.",
+   "Perfect drops: land a crate dead centre for a chime, sparkles and a PERFECT pop-up. Chain them for a streak.",
+   "Score pop-ups, a lean gauge, screen shake on heavy landings and a NOW ENTERING banner at each new port.",
+   "New sounds: metal clanks, splashes, a ship’s horn at every port, gulls and a brighter harbor tune."
+  ]
+ },
+ {
+  "id": "game-achievements",
+  "gameId": null,
+  "date": "2026-12-10T22:36:20.505Z",
+  "title": "Achievements for every game",
+  "summary": "Every game now has its own achievements, from first steps to true endings. Tap the trophy next to a game’s heart to see them.",
+  "changes": [
+   "Over 150 new achievements across all 33 games, like Get the True Ending in Backrooms: For Science or Survive All Seven Nights in Odd Hours.",
+   "Each one shows exactly how many Tokens and XP it pays. Small ones pay a little; the biggest pay hundreds of Tokens.",
+   "Daily and weekly quests now follow your account: finish one on any device and it counts everywhere."
+  ]
+ },
+ {
+  "id": "backrooms-partygoer-model",
+  "gameId": "backrooms-for-science",
+  "date": "2026-12-10T04:59:33.184Z",
+  "title": "Backrooms: For Science: the Partygoer, hand-made",
+  "summary": "The Partygoer is the first entity rebuilt as a detailed model, sculpted by hand in Blender.",
+  "changes": [
+   "Leathery yellow skin, an amber chitin plate on its chest, and its =) carved into the face, still bleeding.",
+   "Long eel-like arms that end in round lamprey mouths ringed with hooked teeth.",
+   "Real legs, knees and bare feet with toes, so it walks like something that used to be a person.",
+   "Its red balloon hangs on a string tied around its wrist and swings with the arm.",
+   "More entities will get the same treatment, one at a time."
+  ]
+ },
+ {
+  "id": "casino-five-more",
+  "gameId": null,
+  "date": "2026-12-04T02:44:17.830Z",
+  "title": "Five new Casino games",
+  "summary": "The Casino now has twelve games: Roulette, Horse Race, Rocket, Treasure Chests and Skee-Ball join the floor.",
+  "changes": [
+   "Roulette: bet on red, black, odd, even or the green zero, then watch the ball drop.",
+   "Horse Race: back one of five horses and cheer them to the finish line.",
+   "Rocket: set your cash-out and launch. Get out before it blows!",
+   "Treasure Chests: pick one of three chests on the sea floor. One of them might hold a crown jewel worth a free theme.",
+   "Skee-Ball: roll for the 100 hole, and keep an eye out for the secret hole with a free profile picture inside."
+  ]
+ },
+ {
+  "id": "casino-opens",
+  "gameId": null,
+  "date": "2026-12-03T03:27:00.166Z",
+  "title": "The Casino is open",
+  "summary": "A new Casino tab under the Shop: seven games of chance where you can spend Tokens for a shot at winning more, plus rare free themes and profile pictures.",
+  "changes": [
+   "Seven games: Lucky Reels slots, the Prize Wheel, Plinko, Coin Flip, Lucky Dice, Scratch Cards and a Claw Machine.",
+   "Rare prizes you can only get by luck: three crowns on the reels or three golden tickets win a free theme, the wheel’s gold wedge gives 3 free profile pictures, and a coin on its edge or the claw’s golden capsule gives a free profile picture.",
+   "Casino plays don’t count toward Tokens earned on your Profile."
+  ]
+ },
+ {
+  "id": "daily-shop-six-themes",
+  "gameId": null,
+  "date": "2026-12-03T01:59:12.702Z",
+  "title": "A daily Shop and six new themes",
+  "summary": "The Shop now restocks every day with three themes and ten profile pictures, and there are six new themes to find.",
+  "changes": [
+   "Daily Shop: three themes and ten profile pictures are on sale each day. It restocks at midnight Central Time, the same for everyone.",
+   "Nothing stays on the shelf two days in a row, so if you see something you like, grab it.",
+   "Six new themes: Terminal, Aqua, Vaporwave, Notebook, Blueprint and Newspaper.",
+   "Profile pictures are no longer split into categories. Everything you own stays in Settings and on your Profile."
+  ]
+ },
+ {
+  "id": "new-quests-five-a-day",
+  "gameId": null,
+  "date": "2026-12-03T01:49:33.050Z",
+  "title": "All-new quests, five a day",
+  "summary": "Every daily and weekly quest has been replaced with new goals, and you now get five daily quests instead of three.",
+  "changes": [
+   "Five daily quests every day, each in a different game. Finish all five for the daily bonus.",
+   "No more “play for 5 minutes” quests. New quests ask you to clear new levels, earn stars and medals, unlock skins and ducks, research technologies and more.",
+   "Weekly quests now include personal records, like beating your best score or diving deeper than ever, plus arcade-wide goals such as trying games you’ve never played."
+  ]
+ },
+ {
+  "id": "weekly-quests-and-35-pfps",
+  "gameId": null,
+  "date": "2026-12-02T00:44:38.989Z",
+  "title": "Weekly quests and 35 new profile pictures",
+  "summary": "Two harder weekly quests with big rewards, plus 35 new profile pictures in the Shop.",
+  "changes": [
+   "Weekly quests: two bigger challenges every week, worth +300 XP and +150 Tokens each. New ones arrive every Monday at midnight Central Time.",
+   "Art Styles: 25 new profile pictures, each in its own style, from pixel art and stained glass to claymation, film noir and a tarot card.",
+   "Arcade Heroes: 10 profile pictures from Square Off 2, Rustbound and Backrooms: For Science.",
+   "The Shop groups profile pictures into Originals, Art Styles and Arcade Heroes, with an Owned filter.",
+   "The sidebar is more compact, so every tab fits on a laptop screen without scrolling."
+  ]
+ },
+ {
+  "id": "profiles-and-shop",
+  "gameId": null,
+  "date": "2026-12-02T00:24:12.246Z",
+  "title": "Profiles, levels and the Shop",
+  "summary": "Link your save password to get a profile with a username, levels, XP and Tokens.",
+  "changes": [
+   "The new Profile tab links your save password (or helps you make one) and lets you claim a unique username.",
+   "Achievements and daily quests now earn XP and Tokens. Every level takes a little more XP than the last.",
+   "Your profile shows your level, XP, Tokens, achievements, quests, play time and more.",
+   "Spend Tokens in the new Shop on six themes (Liminal, Windows 95, Game Boy, Wii Menu, GeoCities and Skeuomorphism) and five profile pictures.",
+   "The online count now shows who is online and what they are playing."
+  ]
+ },
+ {
+  "id": "backrooms-shops-redrawn",
+  "gameId": "backrooms-for-science",
+  "date": "2026-11-27T21:47:23.251Z",
+  "title": "Backrooms: For Science: Endless shops redrawn",
+  "summary": "Every Endless shopkeeper got the same care as the Partypooper.",
+  "changes": [
+   "All 14 new Endless shopkeepers are redrawn with full shading and detail, and their hands now rest on the counter like the Partypooper's.",
+   "Each shop has a proper backroom behind it: Base Alpha's supply wall, Trader's Keep's rate board, Moley's curtained stage, the Cygnus Archive's shelves, the Hub's doors and more.",
+   "Keepers blink, talk, sway and glow. Lamps swing, neon flickers, tea steams, the Catmaster's ears drip and the Memory Merchant turns slowly.",
+   "Every shop has its own counter and speech-bubble style, and the keepers have about twice as many things to say."
+  ]
+ },
+ {
+  "id": "backrooms-fairness-pass",
+  "gameId": "backrooms-for-science",
+  "date": "2026-11-25T03:08:23.945Z",
+  "title": "Backrooms: For Science: fairer entities",
+  "summary": "A fairness pass over every entity, after testing hundreds of entity combinations.",
+  "changes": [
+   "Dullers, Camo Crawlers and the Child of the Walls no longer appear in spots you can't see from the desk.",
+   "Threats that need your hands never overlap the Night Stalker or the Neighborhood Watch. Switching things off is now safe while the Night Stalker watches.",
+   "Being paralyzed or hypnotized no longer lets timed threats finish you off. They wait until you can move again.",
+   "Hound and Stalkers never charge a door the Mimic is disguising or that has shorted out, and nothing steps into a shorted doorway.",
+   "The Shocker Ghoul no longer shorts a door you had to shut on something else, and its thanks can no longer lower your power.",
+   "The Windows only kill if you rest the light on the glass, not if the beam sweeps past or lights the desk.",
+   "Wranglers can still be lured away once they reach a door. Tagalongs wait while the Windows drag your view. Bulb-Bug eggs build slower with the monitor down."
+  ]
+ },
+ {
+  "id": "backrooms-vent-warning",
+  "gameId": "backrooms-for-science",
+  "date": "2026-11-25T02:32:48.214Z",
+  "title": "Backrooms: For Science: earlier vent warning",
+  "summary": "The stale-air warning shows up sooner, and the vent button is easier to hit.",
+  "changes": [
+   "The \"air going stale\" warning now appears 10 seconds earlier, giving you about 17 seconds to refresh the vents.",
+   "The REFRESH VENTS button on the monitor is bigger."
+  ]
+ },
+ {
+  "id": "backrooms-endless-shops",
+  "gameId": "backrooms-for-science",
+  "date": "2026-11-25T02:17:41.241Z",
+  "title": "Backrooms: For Science: Endless shops",
+  "summary": "Endless mode now sends you to one of four shops after every night, picked from fifteen keepers out of Backrooms lore.",
+  "changes": [
+   "After each Endless night, four shops open and you choose one. There are 15 in all, each with its own keeper, wares and music.",
+   "The keepers come from the Backrooms wikis: M.E.G. Base Alpha, the B.N.T.G., Moley's bar, Blanche's tea room, the Catmaster, the Wheelfolk, the Mail Carrier, the Blub Cats, the Memory Merchant and more.",
+   "The Partypooper now sells only the basics. His other wares moved to the new shops, along with tonight-only drinks and teas, mail-order items that arrive at 5:00 AM, and risky memory trades.",
+   "Some shops offer a challenge for the night, like a heat wave or sticky doors. Survive it for cash, a free upgrade or an item.",
+   "M.E.G. pays bounties: add one extra specimen to tonight's shift for a cash reward.",
+   "Two new achievements, and the Discount Card now works in every Endless shop."
+  ]
+ },
+ {
+  "id": "backrooms-ui-redesign",
+  "gameId": "backrooms-for-science",
+  "date": "2026-11-25T00:28:22.636Z",
+  "title": "Backrooms: For Science: redesigned menus",
+  "summary": "Every menu and screen has a new look, built around M.E.G. paperwork and 1995 hardware.",
+  "changes": [
+   "The title computer now runs a proper DOS-style terminal, with a menu bar, a selection bar and a key strip.",
+   "Death, shift-end, pause, credits and epilogue screens read like typed M.E.G. reports.",
+   "The sound warning is now a paper memo, and achievements pop in as commendation slips.",
+   "Cleaner HUD, custom night, loadout, achievements, gallery, gamemode and shop panels, with less glow and fewer boxes."
+  ]
+ },
+ {
+  "id": "square-off-2-square-unlock-fix",
+  "gameId": "square-off-2",
+  "date": "2026-11-24T20:05:21.939Z",
+  "title": "Square Off 2: secret unlock fix",
+  "summary": "Progress from the original Square Off now unlocks its secret right away.",
+  "changes": [
+   "Square Off 2 now checks your original Square Off progress every time you open its menus, so you no longer have to start a run first.",
+   "The locked secret card now shows your best round in the original Square Off."
+  ]
+ },
+ {
+  "id": "square-off-so2-link",
+  "gameId": "square-off",
+  "date": "2026-11-24T20:05:20.939Z",
+  "title": "Square Off: a link to the sequel",
+  "summary": "The start and game-over screens now point to a secret waiting in Square Off 2.",
+  "changes": [
+   "Beat Round 5 to unlock a secret character in Square Off 2. The start screen shows when you have it."
+  ]
+ },
+ {
+  "id": "square-off-2-menu-challenge-fixes",
+  "gameId": "square-off-2",
+  "date": "2026-11-24T19:56:11.917Z",
+  "title": "Square Off 2: new menu and challenge fixes",
+  "summary": "A cleaner main menu, a visual character picker for Challenges, and Upside Down now really is.",
+  "changes": [
+   "The main menu is now a tidy grid: Standard Run, Endless, Challenges and Practice, with Tutorial, Guide, Unlocks and Settings in one row.",
+   "Challenges now show every character you own as a portrait. Click one to pick it.",
+   "Fixed Upside Down: gravity is now actually reversed. Every other challenge was rechecked."
+  ]
+ },
+ {
+  "id": "slide-between-intelligent-robot",
+  "gameId": "slide-between",
+  "date": "2026-11-24T19:49:40.143Z",
+  "title": "Slide Between: Intelligent robot",
+  "summary": "A new robot difficulty that races by your rules and takes the shortcuts too.",
+  "changes": [
+   "New Intelligent difficulty next to Hard.",
+   "This robot gets no extra speed. It tucks, takes the inside line, jumps, steers in the air and uses launch pads, just like you.",
+   "It plans every jump before it leaves the slide, so it hardly ever misses a shortcut. Expect it to finish well ahead of Hard.",
+   "The results screen shows how many shortcuts the robot took."
+  ]
+ },
+ {
+  "id": "square-off-2-challenges-secrets",
+  "gameId": "square-off-2",
+  "date": "2026-11-24T19:38:39.782Z",
+  "title": "Square Off 2: Challenges and secrets",
+  "summary": "Twenty short Challenge runs, a few hidden ones, and a new Secret Characters tab.",
+  "changes": [
+   "New Challenges button on the main menu: 20 short runs of 3-5 rounds, each with its own twist (Black Ice, Mirror World, The Floor Is Lava, Boss Rush and more).",
+   "New Secret Characters tab in character select. Secret characters reveal nothing about themselves until you unlock them.",
+   "Opening the Secret Characters tab for the first time reveals secret challenges at the top of the Challenges page.",
+   "Veterans of the original Square Off may find an old friend waiting.",
+   "The optional run challenges in character select are now called Modifiers."
+  ]
+ },
+ {
+  "id": "backrooms-vents-looks",
+  "gameId": "backrooms-for-science",
+  "date": "2026-11-24T18:58:10.059Z",
+  "title": "Backrooms: fresh air and boss fashion",
+  "summary": "Keep the vents running, pick a bigger Endless crew, and dress up your Boss Builder mannequin.",
+  "changes": [
+   "New REFRESH VENTS button on the monitor. Let the air run out and you pass out, and the vents clog faster every night. Boss fights skip it. The night-1 tutorial now covers it.",
+   "Endless runs start with 3 specimens on Easy, 4 on Normal and 5 on Hard.",
+   "6 AM now goes straight to the end screen.",
+   "Boss Builder has a new LOOK tab: height, build, head, arm and leg size, ten faces, hats, tops, bottoms and colours. Share codes include the look."
+  ]
+ },
+ {
+  "id": "arcade-tycoon-remake",
+  "gameId": "arcade-tycoon",
+  "date": "2026-11-20T18:00:00.000Z",
+  "title": "Arcade Tycoon 2.0",
+  "summary": "A complete remake with six venues, 17 attractions and much smarter visitors.",
+  "changes": [
+   "Visitors now have tastes, budgets and needs: hunger, thirst, restrooms and rest.",
+   "New attractions, service buildings and decor, plus staff, improvements, campaigns, random events and daily reports.",
+   "Your lifetime earnings and venue carry over; your old floor is refunded as cash."
+  ]
+ },
+ {
+  "id": "pocket-heist-remake",
+  "gameId": "pocket-heist",
+  "date": "2026-11-20T18:00:00.000Z",
+  "title": "Pocket Heist: a new crew",
+  "summary": "Rebuilt from the ground up with ten chapters of new security and a safehouse shop.",
+  "changes": [
+   "100 procedurally built jobs, then endless heists. Your cleared-job count carries over.",
+   "Cameras, lasers, keycards, vaults, dark rooms, lockers, guard dogs, creaky floors and terminals.",
+   "Spend your take on smoke bombs, noisemakers, EMPs and stealth gear."
+  ]
+ },
+ {
+  "id": "ricochet-club-remake",
+  "gameId": "ricochet-club",
+  "date": "2026-11-20T18:00:00.000Z",
+  "title": "Ricochet Club: eight new clubs",
+  "summary": "80 new tables with bumpers, glass, portals, switches, sand, gravity wells and pockets.",
+  "changes": [
+   "Every table is generated from a real, replayable solution.",
+   "Par-based three-star ratings and a shot preview.",
+   "Endless tables continue after the final club."
+  ]
+ },
+ {
+  "id": "parcel-panic-remake",
+  "gameId": "parcel-panic",
+  "date": "2026-11-20T18:00:00.000Z",
+  "title": "Parcel Panic: routes and daily deliveries",
+  "summary": "Three modes, new crate types and tools.",
+  "changes": [
+   "60 delivery routes with goals: priority boxes, taped crates and dispatch quotas.",
+   "A Daily route everyone shares, plus endless Classic.",
+   "Box cutter, forklift and new-order tools earned through streaks and bonus stamps."
+  ]
+ },
+ {
+  "id": "odd-hours-remake",
+  "gameId": "odd-hours",
+  "date": "2026-11-20T18:00:00.000Z",
+  "title": "Odd Hours: the full collection",
+  "summary": "Eight cameras, seven nights and endless Overtime.",
+  "changes": [
+   "Seven anomaly categories to report, from moved objects to things that watch you.",
+   "Archive photos are now limited, and reports take time to file.",
+   "Subtler changes on later nights."
+  ]
+ },
+ {
+  "id": "backrooms-for-science-release",
+  "gameId": "backrooms-for-science",
+  "date": "2026-11-20T16:45:21.593Z",
+  "title": "Backrooms: For Science is out",
+  "summary": "Backrooms: For Science moves from Playtest into the main library.",
+  "changes": [
+   "Now playable from the main arcade as the third game."
+  ]
+ },
+ {
+  "id": "neon-slip-modular-boss",
+  "gameId": "neon-slip",
+  "date": "2026-11-08T18:48:35.733464Z",
+  "title": "Neon Slip: The Warden arrives",
+  "summary": "A modular boss with randomized attacks can intercept your run.",
+  "changes": [
+   "A fresh 25% boss roll at every 1,000 score. A successful roll waits for the current obstacle wave to clear.",
+   "Four destructible modules are chosen from eight weapons: scatter cannons, railguns, rockets, mortars, saw racks, arc gates, helix cannons, and drone bays. Destroy every module to expose the core.",
+   "Get a temporary Twin Pulse, Burst Driver, or Ion Lance, automatic firing, three combat hull points, and a full Dash charge. Rockets and drones can be shot down.",
+   "Earn +60 score per module and +400 for the core. The gun disarms after victory and your normal route resumes."
+  ]
+ },
+ {
+  "id": "neon-slip-flight-polish",
+  "gameId": "neon-slip",
+  "date": "2026-11-08T18:37:53.345226Z",
+  "title": "Neon Slip: a smoother flight",
+  "summary": "A fresh flight console, flowing trails, and sharper feedback throughout every run.",
+  "changes": [
+   "New neon menu and compact HUD, a layered starfield, ship banking, connected engine trails, and redesigned pickups.",
+   "Dash shockwaves, phase-break bursts, shield rings, multiplier popups, immediate close-call feedback, and new flight sound effects.",
+   "Consistent simulation timing across refresh rates, immediate keyboard reversals, bounded visual effects, and support for reduced motion and the Chromebook profile."
+  ]
+ },
+ {
+  "id": "neon-slip-ten-hazards",
+  "gameId": "neon-slip",
+  "date": "2026-11-08T18:28:52.471839Z",
+  "title": "Neon Slip: five new hazards",
+  "summary": "Ten distinct encounters now shuffle into each run.",
+  "changes": [
+   "Added crushing jaws, proximity mines with warning flashes, diagonal comet rain, live electric rails, and bouncing wrecking balls.",
+   "New encounters share the existing shield, dash, spark, and close-call systems. Classic keeps its original obstacles."
+  ]
+ },
+ {
+  "id": "teasers-tab-release",
+  "gameId": null,
+  "date": "2026-11-05T23:09:15.834Z",
+  "title": "A sneak peek at what’s next",
+  "summary": "The News tab is a public feed from Rhett.",
+  "changes": [
+   "Rhett can publish descriptions and up to three snapshots per post using the owner account. Everyone can read the feed.",
+   "Snapshots are resized before upload, drafts survive reloads, and published posts are stored online across browsers."
+  ]
+ },
+ {
+  "id": "square-off-2-longer-music-loops",
+  "gameId": "square-off-2",
+  "date": "2026-11-05T03:31:53.602Z",
+  "title": "Square Off 2: more of the music",
+  "summary": "Updated music loops retain more of each track.",
+  "changes": [
+   "Revised loop points for Standard, Endless and Training; Endless keeps its opening build and a longer main loop.",
+   "Updated quiet-gap handling near the beginning of a loop."
+  ]
+ },
+ {
+  "id": "square-off-2-release",
+  "gameId": "square-off-2",
+  "date": "2026-11-05T00:25:07.884Z",
+  "title": "Square Off 2 enters the Arcade",
+  "summary": "The playable sequel is now beside Square Off in the main collection.",
+  "changes": [
+   "Play the ten-round Standard Run, Endless, Practice Workshop and Tutorial with twelve playable squares.",
+   "Moved out of the Admin Tab, preserving its cover and personal quote. Its separate progress now joins Arcade password saves."
+  ]
+ },
+ {
+  "id": "your-stats-redesign",
+  "gameId": null,
+  "date": "2026-11-04T04:05:00.405Z",
+  "title": "A new home for your progress",
+  "summary": "Your Stats has been rebuilt with a clear overview, 76 achievements and a searchable game-record collection.",
+  "changes": [
+   "Separate Overview, Achievements and Game records sections keep playtime, recent games and milestones easy to find.",
+   "Expanded from 17 to 76 achievements, with progress bars, game filters, search and unlocked milestones that stay with your save password.",
+   "Added genre playtime, your next milestones, collection exploration, last-played dates, and more information from saved game records. Existing playtime and achievements are preserved."
+  ]
+ },
+ {
+  "id": "ducks-vs-dogs-2-release",
+  "gameId": "ducks-vs-dogs-2",
+  "date": "2026-11-01T20:41:34.606Z",
+  "title": "Ducks vs. Dogs 2 joins the flock",
+  "summary": "The cartoony 3D sequel is now right beside the original in the library.",
+  "changes": [
+   "Collect 34 ducks, unlock five shops, and defend six worlds with a loadout that grows from five to eight duck types.",
+   "Includes Quack Power, challenge levels and unlockable Endless Pond and Boss Rumble modes. Progress uses its own save and is included in arcade password saves."
+  ]
+ },
+ {
+  "id": "meridian-space-program-water-rings-flight",
+  "gameId": "meridian-space-program",
+  "date": "2026-10-30T22:53:39.480Z",
+  "title": "Waves, rings and smoother flights",
+  "summary": "Meridian gains animated seas, methane lakes, detailed rings and flight improvements.",
+  "changes": [
+   "Added moving water, floating capsules and swimming astronauts, with polar methane lakes on Titan and Lantern.",
+   "Updated planetary rings, ring shadows and close-up particles, plus cloud and terrain transitions.",
+   "Improved exhaust and flight trajectory displays, removed the EVA jetpack fuel limit, and added crash reports and graphics-reset recovery."
+  ]
+ },
+ {
+  "id": "meridian-space-program-clouds-names",
+  "gameId": "meridian-space-program",
+  "date": "2026-10-30T21:41:15.543Z",
+  "title": "New clouds and interstellar names",
+  "summary": "Meridian Space Program has new clouds across more worlds and fresh names for interstellar planets.",
+  "changes": [
+   "Added distinct cloud layers, colors and winds for rocky worlds and gas giants, lit by each world's local star.",
+   "Updated interstellar planet names and matching mission text while preserving existing saves and mission progress."
+  ]
+ },
+ {
+  "id": "meridian-space-program-release",
+  "gameId": "meridian-space-program",
+  "date": "2026-10-30T12:55:18.202Z",
+  "title": "Meridian Space Program is ready for launch",
+  "summary": "Build rockets, earn science and explore. Now playable from the second row of the library.",
+  "changes": [
+   "The existing Meridian card now opens the full game, including its blueprint editor, research, missions and space exploration.",
+   "Program progress and quicksaves are included in password saves. The original artwork and Rhett’s quote are preserved."
+  ]
+ },
+ {
+  "id": "slide-between-attached-lights",
+  "gameId": "slide-between",
+  "date": "2026-10-30T00:20:27.415Z",
+  "title": "Lights back on solid ground",
+  "summary": "Slide lights now attach to the surface instead of floating above the removed rails.",
+  "changes": [
+   "Moved lamp bases just inside the slide edges and embedded them slightly in the surface.",
+   "Tilted each light with the local slide surface, including banked turns."
+  ]
+ },
+ {
+  "id": "slide-between-open-side-rails",
+  "gameId": "slide-between",
+  "date": "2026-10-29T20:56:50.448Z",
+  "title": "Open sides, launch pads restored",
+  "summary": "The yellow side railings are gone; the launch pads are back.",
+  "changes": [
+   "Removed continuous yellow side rails and the player wall effect, so you can steer or jump off either edge anywhere.",
+   "Restored gold launch strips, arches, landing markings and their original extra lift and directional boosts.",
+   "Jumping off ordinary sections remains available, and the green landing guide stays active in the air."
+  ]
+ },
+ {
+  "id": "slide-between-jump-anywhere",
+  "gameId": "slide-between",
+  "date": "2026-10-29T20:52:33.977Z",
+  "title": "Jump off anywhere",
+  "summary": "Slide Between no longer needs yellow launch pads.",
+  "changes": [
+   "Removed yellow launch strips, arches and location-specific jump boosts.",
+   "Jump or Space gives a full-strength leap anywhere on the slide, with steering in the air.",
+   "Updated the instructions and shortcut count; the green landing guide still appears while airborne."
+  ]
+ },
+ {
+  "id": "slide-between-existing-map-start",
+  "gameId": "slide-between",
+  "date": "2026-10-29T20:28:32.542Z",
+  "title": "A cleaner start in Slide Between",
+  "summary": "Start on a random map from the existing collection.",
+  "changes": [
+   "Excluded the basic first layout from play. Existing layouts and their best-time records are preserved.",
+   "Removed map labels and previews from the menu and results.",
+   "Unfinished rounds retain their current map when reopened."
+  ]
+ },
+ {
+  "id": "slide-between-round-map-rotation",
+  "gameId": "slide-between",
+  "date": "2026-10-29T20:10:11.932Z",
+  "title": "A new map after every round",
+  "summary": "Slide Between automatically rotates courses after every win or loss.",
+  "changes": [
+   "The next round always uses a different course, whether you win, lose to the robot, or fall.",
+   "Removed manual map selection. Restarting, returning to the menu, and refreshing unfinished rounds keep the current course."
+  ]
+ },
+ {
+  "id": "slide-between-sensitive-steering",
+  "gameId": "slide-between",
+  "date": "2026-10-29T20:06:19.029Z",
+  "title": "More sensitive touch steering",
+  "summary": "Much smaller swipes now give full steering in Slide Between.",
+  "changes": [
+   "Increased drag steering sensitivity by roughly four times and reduced the dead zone."
+  ]
+ },
+ {
+  "id": "slide-between-mobile-controls",
+  "gameId": "slide-between",
+  "date": "2026-10-29T20:03:23.792Z",
+  "title": "Slide Between goes mobile",
+  "summary": "Drag to steer and tap Jump to leap from launch pads.",
+  "changes": [
+   "Steer with one finger while tapping the large Jump button with another, on the slide or in the air.",
+   "Touch instructions, launch hints and a Pause button fit the mobile controls.",
+   "Slide Between now appears in the Mobile Friendly library tab."
+  ]
+ },
+ {
+  "id": "crazy-sort-unlock-50",
+  "gameId": "crazy-sort",
+  "date": "2026-10-29T19:59:43.651Z",
+  "title": "Unlock Crazy Sort difficulties sooner",
+  "summary": "New difficulty tiers now unlock at 50 points.",
+  "changes": [
+   "Score 50 on Normal to unlock Hard, 50 on Hard to unlock Chaos, and 50 on Chaos to unlock Hyperchaos.",
+   "Existing best scores count toward the lower requirements."
+  ]
+ },
+ {
+  "id": "slide-between-release",
+  "gameId": "slide-between",
+  "date": "2026-10-28T23:52:50.718Z",
+  "title": "Take the leap in Slide Between",
+  "summary": "A 3D robot race through floating doors joins the second row of the library.",
+  "changes": [
+   "Jump from launch pads and land farther down the slide to gain an advantage.",
+   "Choose robot difficulty and courses, with best winning times included in password saves."
+  ]
+ },
+ {
+  "id": "request-conversations",
+  "gameId": null,
+  "date": "2026-10-28T23:02:16.280Z",
+  "title": "Follow your requests",
+  "summary": "Requests now have a full page, replies from Rhett, and progress updates.",
+  "changes": [
+   "Send a request at the top of the Request page and find your previous requests underneath.",
+   "Rhett can reply and set requests to Unread, In Progress or Released from the Admin Tab.",
+   "Each reply or status change adds a notification to Request. Open the updated request to read it and clear those notifications."
+  ]
+ },
+ {
+  "id": "crazy-sort-release",
+  "gameId": "crazy-sort",
+  "date": "2026-10-28T01:59:40.407Z",
+  "title": "The Boomkins are loose",
+  "summary": "Crazy Sort joins the library with five difficulty levels and a cast of colorful cartoon bombs.",
+  "changes": [
+   "Drag each Boomkin into its matching pen before its fuse expires.",
+   "Unlock Hard, Chaos and Hyperchaos with higher scores. Best scores and unlocks travel with password saves."
+  ]
+ },
+ {
+  "id": "car-spleef-3d-release",
+  "gameId": "car-spleef-3d",
+  "date": "2026-10-27T22:38:01.336Z",
+  "title": "Car Spleef goes 3D",
+  "summary": "Car Spleef 3D joins the library beside the original.",
+  "changes": [
+   "Thirty floating arenas, three AI rivals, drifting and switchable cockpit / chase cameras.",
+   "Includes its own progress, password-save support and Rhett’s Choice quote."
+  ]
+ },
+ {
+  "id": "choice-three-new-quotes",
+  "date": "2026-10-27T22:34:36.534Z",
+  "title": "Three more games in Rhett’s Choice",
+  "summary": "Ricochet Club, Parcel Panic and Odd Hours join the daily rotation with Rhett’s quotes.",
+  "changes": [
+   "All three games now have their own quote in Rhett’s Choice."
+  ]
+ },
+ {
+  "id": "arcade-tycoon-stable-rendering",
+  "gameId": "arcade-tycoon",
+  "date": "2026-10-27T22:18:05.611Z",
+  "title": "A steadier arcade floor",
+  "summary": "Fixed a canvas resize bug that could flash the arcade floor blank.",
+  "changes": [
+   "Unchanged resize notifications no longer clear the floor canvas. Real size changes redraw immediately, before the browser displays the next frame.",
+   "Zoom measures the stable outer viewport so scrollbar changes cannot feed back into canvas sizing. Hidden game panels keep their last complete frame.",
+   "Existing saves, business progress, artwork and gameplay are preserved."
+  ]
+ },
+ {
+  "id": "ricochet-club-public-release",
+  "gameId": "ricochet-club",
+  "date": "2026-10-23T17:15:20.108Z",
+  "title": "Ricochet Club joins the collection",
+  "summary": "Now playable from the main arcade library.",
+  "changes": [
+   "A quiet club with no final table. Master twelve opening rooms, then bank through endless generated layouts with more obstacles, smaller targets and tighter shot budgets.",
+   "Existing progress and sound preferences carry over."
+  ]
+ },
+ {
+  "id": "parcel-panic-public-release",
+  "gameId": "parcel-panic",
+  "date": "2026-10-23T17:15:20.108Z",
+  "title": "Parcel Panic joins the collection",
+  "summary": "Now playable from the main arcade library.",
+  "changes": [
+   "A little delivery depot with a very satisfying job: fit parcels into the van, dispatch full rows and columns, and build a streak. No timer. Just a good fit.",
+   "Existing progress and sound preferences carry over."
+  ]
+ },
+ {
+  "id": "odd-hours-public-release",
+  "gameId": "odd-hours",
+  "date": "2026-10-23T17:15:20.108Z",
+  "title": "Odd Hours joins the collection",
+  "summary": "Now playable from the main arcade library.",
+  "changes": [
+   "Four cameras. Forty different anomalies. Watch a detailed museum through five increasingly strange night shifts, compare reference photos, and report what changes.",
+   "Existing progress and sound preferences carry over."
+  ]
+ },
+ {
+  "id": "rustbound-2-expedition-suit",
+  "gameId": "rustbound-2",
+  "date": "2026-10-20T17:35:30.037Z",
+  "title": "A suit made for the frontier",
+  "summary": "A rebuilt astronaut, from the curved visor to the molded boot soles.",
+  "changes": [
+   "Custom sculpted surfaces replace the astronaut’s block-shaped chest unit, backpack, boots and simple capsule limbs. The suit has tailored proportions, fabric folds and seams, a conformal life-support pack, corrugated hoses and articulated fingers.",
+   "A shaped helmet has a curved optical visor, recessed seals, a retaining rim, side latches and restrained camera-following head movement.",
+   "Reworked walking and running keep the stance sole near the ground while preserving the existing footstep cadence. The knees have floating shields; rover, jump and hand-held survey-tool poses blend smoothly.",
+   "Rigid detail is batched into 69 meshes; the suit uses original code-built geometry and a small local fabric texture. The new character is shared by Helios and the Real Solar System without changing saved progress."
+  ]
+ },
+ {
+  "id": "rustbound-2-solar-system-scope",
+  "gameId": "rustbound-2",
+  "date": "2026-10-20T01:15:16.389Z",
+  "title": "Real worlds from orbit",
+  "summary": "Solar System Scope maps bring the Real Solar System closer to life.",
+  "changes": [
+   "New locally bundled Solar System Scope textures for Mercury, Venus, Earth, the Moon, Mars, Jupiter, Saturn, Uranus, Neptune and four dwarf planets. The pack’s dwarf-planet reconstructions are credited as artistic imagery.",
+   "Earth has photographic cloud patterns and night-side city lights; Venus has a separate cloud map, and Saturn has mapped rings. Other moons retain their spacecraft mosaics and original gap fills.",
+   "Orbital imagery smoothly blends into the playable terrain as you approach. Irregular shapes, physical ground and existing colonies remain intact.",
+   "Chromebook, PC and High use 512, 1024 and 2048-pixel Scope maps respectively. Textures are shared through detail changes, released when replaced, and filtered across longitude seams."
+  ]
+ },
+ {
+  "id": "rustbound-2-solar-surface-refresh",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T23:46:15.042Z",
+  "title": "Every Solar world, refreshed",
+  "summary": "New textures and geological character from Mercury to Eris.",
+  "changes": [
+   "All 41 solid planets, dwarf planets and moons have dedicated surface maps and material finishes. Earth, the Moon and selected worlds use locally bundled NASA/JPL/USGS mosaics; the remaining bodies have original authored maps.",
+   "New physical impact basins, ice fractures, volcanic shields, dunes, canyon fields and equatorial ridges give each surface more character. Ground collision, building placement and landing use the same terrain.",
+   "Earth, Venus and Titan have separated, slowly moving cloud layers. Jupiter has lacy belts and white ovals, Saturn a polar hexagon, Uranus a pale cap, and Neptune dark storms and bright cirrus.",
+   "Close-up materials distinguish dusty regolith, rock, frost and ice. Distant microdetail fades to reduce shimmer; Chromebook uses smaller maps. Historical mosaic gaps blend into original terrain rather than blank patches.",
+   "Existing colonies, science, ships, separate expedition saves and tutorial access remain intact. Landed Solar ships settle onto the refreshed ground."
+  ]
+ },
+ {
+  "id": "rustbound-2-irregular-solar-worlds",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T23:25:23.120Z",
+  "title": "Worlds with their own silhouettes",
+  "summary": "The Real Solar System now has elongated, lumpy and flattened bodies.",
+  "changes": [
+   "Haumea has a stretched, flattened ice-dwarf shape. Phobos, Deimos, Hyperion, Proteus and Pluto’s small moons have distinct irregular silhouettes; Kerberos has two joined lobes.",
+   "Ceres, several icy moons and the gas/ice giants have gentle flattening. Giant rings keep their circular geometry.",
+   "Detailed and distant terrain use the same shape as walking, construction, altitude and landing collision. Existing landed saves settle onto the corrected surface without losing progress."
+  ]
+ },
+ {
+  "id": "rustbound-2-vehicle-assembly",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T23:25:23.120Z",
+  "title": "A whole new vehicle assembly building",
+  "summary": "Pick up, snap, move and stage your own rockets in a new 3D hangar.",
+  "changes": [
+   "Pick up complete branches, snap to stack nodes or surfaces, insert tanks into existing stacks, and use mirror or up to 8-way radial symmetry.",
+   "Move and rotate parts with 3D handles or exact values, change the craft root, undo/redo, search real model thumbnails and reuse saved subassemblies.",
+   "Stage engines and decouplers, adjust fuel loads, priority, crossfeed and thrust limits, and see the effect on mass, thrust and delta-v. These settings carry into actual flight.",
+   "All five ready-to-fly presets remain available. The editor has compact Chromebook controls and separate inspector, staging and engineering tabs."
+  ]
+ },
+ {
+  "id": "launcher-requests-and-admin-tab",
+  "date": "2026-10-19T23:25:23.120Z",
+  "title": "Send Rhett a request",
+  "summary": "A signed letter form and a private owner inbox.",
+  "changes": [
+   "Request sits below Settings. Sign your name above the letter and send with the Request button beneath it.",
+   "After a successful send, the server enforces a two-minute wait. A failed send keeps your draft.",
+   "Secret games is now called Admin Tab. Its Request inbox lets Rhett read letters and see unread counts after signing in with the site owner account."
+  ]
+ },
+ {
+  "id": "rustbound-2-explorer-assist",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T21:48:13.905Z",
+  "title": "Your first space adventure, without getting stranded",
+  "summary": "Explorer assist makes Rustbound 2 easier to learn and more forgiving.",
+  "changes": [
+   "Explorer assist is recommended and enabled by default. Turn it off in the main menu for the full flying challenge.",
+   "Landing checks are optional: let autopilot land, or try the checks knowing a missed approach will be caught. Rough impacts keep your fuel.",
+   "Help & rescue explains the game in plain language, starts the guided base projects or a first moon flight, and offers free repairs with at least 40% fuel and no cooldown.",
+   "Fuel and destination stay visible while orbital readouts and manual controls can be expanded. Accidental steering keys and camera drags no longer interrupt assisted flight.",
+   "The same beginner options work in Helios and the Real Solar System, with existing colonies, cargo and separate saves preserved."
+  ]
+ },
+ {
+  "id": "rustbound-2-free-autopilot",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T21:34:30.383Z",
+  "title": "Autopilot without the power requirement",
+  "summary": "Fly with an empty battery in both expeditions.",
+  "changes": [
+   "Autopilot no longer requires or consumes electricity for travel, orbit insertion, wormhole approaches, station docking or landing.",
+   "Guided flights continue through empty batteries and resume when a zero-charge flight save is loaded.",
+   "Ship science instruments and other electrical systems still use power. Journal guidance, lessons and warnings now explain the change."
+  ]
+ },
+ {
+  "id": "rustbound-2-admin-tools",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T21:22:37.916Z",
+  "title": "Type admin. Take control of your expedition.",
+  "summary": "A hidden tools panel for Helios and the Real Solar System.",
+  "changes": [
+   "Type admin while playing or in the main menu to open a panel that pauses the game. Escape closes it. Text fields keep normal typing.",
+   "Toggle infinite ship electricity, infinite fuel, and an invulnerable hull. Overrides work with custom craft and reset on the next launch.",
+   "Teleport your current ship to any solid world or a safe circular orbit, including gas and ice giants. Cargo, colonies and rover locations are preserved.",
+   "Repair and refill the ship, add 10,000 credits, or unlock the current expedition’s research. Helios and Solar saves remain separate."
+  ]
+ },
+ {
+  "id": "rustbound-2-real-solar-system",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T20:43:34.261Z",
+  "title": "A whole new expedition: the Real Solar System",
+  "summary": "Start on Earth and build from Mercury to Eris, with an independent save.",
+  "changes": [
+   "A new button on the right of the main menu opens Real Solar System mode; Return to Helios switches back.",
+   "Eight planets, all five recognized dwarf planets and 32 selected moons include the Galilean moons, Titan, Enceladus, Triton, Charon and Dysnomia.",
+   "The same factories, resources, research, shipyard and space stations work in this mode. Earth and the Moon have starter bases.",
+   "Distances, gravity and sizes are compressed for friendly journeys. All 41 solid worlds have their own surface styling and footsteps.",
+   "Solar and Helios expeditions save separately; both travel with your Arcade save password. In-game resets affect only the current expedition."
+  ]
+ },
+ {
+  "id": "rustbound-2-far-horizons",
+  "gameId": "rustbound-2",
+  "date": "2026-10-19T20:10:00Z",
+  "title": "Far Horizons: five systems worth the journey",
+  "summary": "A rebuilt outer frontier, new Brontes, and a richer night sky.",
+  "changes": [
+   "Forty new celestial bodies include ten gas and ice giants, moon families, tilted dwarf orbits, and the Drift–Mote pair.",
+   "Each outer system now has fourteen destinations and twelve landable worlds. The full game has 71 landable worlds.",
+   "Outer worlds have new terrain, mineral palettes, resource seams, survey sites, and distinct footsteps.",
+   "Brontes has animated cloud belts, a spiral storm, polar vortices, and fine rings.",
+   "A clustered starfield and galactic dust give each system a different sky.",
+   "Journal > Stars adds a destination atlas, moon hierarchy, survey hints, and landing progress. Existing colonies and wormhole routes are preserved."
+  ]
+ },
+ {
+  "id": "launcher-save-wiper",
+  "gameId": null,
+  "date": "2026-10-19T19:45:59Z",
+  "title": "A fresh start, one game at a time",
+  "summary": "Save Wiper is now available in Your saves.",
+  "changes": [
+   "Choose any main-library or Archives game and confirm before clearing its progress.",
+   "Linked password saves update with the reset, while other games and preferences are kept.",
+   "Favorites, tracked playtime, and arcade achievements stay with you."
+  ]
+ },
+ {
+  "id": "launcher-hub",
+  "gameId": null,
+  "date": "2026-10-19T19:19:37.396Z",
+  "title": "A new home for your arcade",
+  "summary": "A fresh look, with more ways to explore your games and follow your progress.",
+  "changes": [
+   "What’s New keeps update notes in one place.",
+   "Open Details on any game for a preview, controls, and session guide.",
+   "Your stats tracks time in games, launches, records, and arcade achievements.",
+   "Shared volume, reduced motion, and Chromebook options live in Settings.",
+   "Archives games can now join your favorites."
+  ]
+ },
+ {
+  "id": "pocket-endless",
+  "gameId": "pocket-heist",
+  "date": "2026-10-19T06:20:18.064Z",
+  "title": "There’s always another heist",
+  "summary": "The campaign now leads into endless randomized jobs, and every level is tougher.",
+  "changes": [
+   "Endless heists unlock after campaign level 100.",
+   "New attempts have tighter routes, more obstacles, and extra patrols.",
+   "Later jobs include more cameras and lasers.",
+   "Saved endless jobs and retries keep their layouts."
+  ]
+ },
+ {
+  "id": "cargo-release",
+  "gameId": "cargo-swing",
+  "date": "2026-10-19T06:10:04.382Z",
+  "title": "Cargo Swing is in the library",
+  "summary": "An endless balancing act on a moving ship.",
+  "changes": [
+   "Uneven cargo weight makes the hull tilt.",
+   "Crates can slide, fall overboard, or capsize the ship.",
+   "New harbor artwork, sound effects, and original music."
+  ]
+ },
+ {
+  "id": "pocket-release",
+  "gameId": "pocket-heist",
+  "date": "2026-10-19T06:10:04.818Z",
+  "title": "The Grand Collection opens",
+  "summary": "One hundred heists across ten chapters.",
+  "changes": [
+   "New chapters introduce keycards, cameras, lasers, panels, vaults, smoke, and hiding spots.",
+   "Earn up to three stars on each campaign job.",
+   "New museum artwork, sound effects, and music."
+  ]
+ },
+ {
+  "id": "deep-release",
+  "gameId": "deep-signal",
+  "date": "2026-10-19T04:40:43.314Z",
+  "title": "Deep Signal leaves the workshop",
+  "summary": "An endless dive through increasingly dangerous waters.",
+  "changes": [
+   "Recover every salvage pod to descend to the next sector.",
+   "Sonar briefly reveals distant salvage.",
+   "New underwater graphics, clearer instruments, sound, and music."
+  ]
+ },
+ {
+  "id": "car-maps",
+  "gameId": "car-spleef",
+  "date": "2026-10-18T01:49:11.108Z",
+  "title": "More places to leave tire marks",
+  "summary": "Twenty extra symmetrical maps join Car Spleef.",
+  "changes": [
+   "Thirty layouts now make up the map pool.",
+   "Bumper-car collisions and drifting still decide who stays on the tiles."
+  ]
+ }
 ]

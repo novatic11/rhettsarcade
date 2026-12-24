@@ -12,13 +12,13 @@
 <body>
 <main class="game-shell">
   <header class="masthead">
-    <a class="wordmark" href="#" aria-label="Square Off"><span class="brand-face"><i></i><i></i></span>SQUARE OFF<span class="edition">PROTOTYPE / 01</span></a>
+    <a class="wordmark" href="#" aria-label="Square Off"><span class="brand-face"><i></i><i></i></span>SQUARE OFF</a>
     <div class="header-actions"><span class="record" id="record">BEST ROUND —</span><button id="music" class="quiet-button" aria-label="Turn music off" aria-pressed="true">MUSIC ON</button><button id="sound" class="quiet-button" aria-label="Turn sound effects off" aria-pressed="true">SFX ON</button><button id="pause" class="quiet-button" aria-label="Pause game">PAUSE <span>Ⅱ</span></button></div>
   </header>
   <section class="play-surface" aria-label="Game arena">
     <div class="hud">
       <div class="player-readout"><span class="eyebrow">YOU</span><div class="health-row"><div class="health-track"><div id="player-health"></div></div><span id="player-hp">30 / 30</span></div></div>
-      <div class="boss-readout"><div class="boss-label"><span class="eyebrow">YOUR CREATION</span><span id="boss-hp">400 / 400</span></div><div class="boss-health-track"><div id="boss-health"></div></div></div>
+      <div class="boss-readout"><div class="boss-label"><span class="eyebrow">YOUR CREATION</span><span id="boss-hp">400 / 400</span></div><div class="boss-health-track"><i id="boss-ghost"></i><div id="boss-health"></div></div></div>
       <div class="round-readout"><span class="eyebrow">ROUND</span><strong id="round-number">01</strong></div>
     </div>
     <div class="arena-wrap" id="arena-wrap">

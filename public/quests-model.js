@@ -181,7 +181,7 @@ const achievementsUnlocked=storage=>Object.keys(obj(obj(readJSON(storage,STATS_K
 // Weekly quests: bigger goals and personal records. A game with no rows here only appears in daily quests.
 const WEEKLY_SPECIFIC={
  'square-off':[
-  ['record','Survive more boss rounds than ever before in Square Off',field('square-off-best'),1,'rounds']],
+  ['record','Survive more boss rounds than ever before in Square Off (Normal or harder)',field('square-off-best'),1,'rounds']],
  'square-off-2':[
   ['win','Win 3 standard runs in Square Off 2',field(SO2,'records','standardWins'),3,'wins'],
   ['bosses','Take down 20 bosses in Square Off 2',field(SO2,'records','bossesBeaten'),20,'bosses'],

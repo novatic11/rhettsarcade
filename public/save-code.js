@@ -22,7 +22,7 @@ export const SAVE_GROUPS=[
   {id:'midnight-kitchen',title:'Midnight Kitchen',keys:['midnight-kitchen-prototype-v1']},
   {id:'rustbound-2-colonies',title:'Rustbound 2',keys:['rustbound2-colonies-save-v1','rustbound2-colonies-settings']},
   {id:'the-undercroft-2',title:'The Undercroft II',keys:['undercroft2-save-v1','undercroft2-settings-v1','undercroft2-run-v1']},
-  {id:'square-off',title:'Square Off',keys:['square-off-best','square-off-sound','square-off-music','square-off-tutorial-v1']},
+  {id:'square-off',title:'Square Off',keys:['square-off-best','square-off-save-v1','square-off-sound','square-off-music','square-off-tutorial-v1']},
   {id:'guanlong-rush',title:'Guanlong Rush',keys:['guanlongBest','guanlongCloset']},
   {id:'neon-slip',title:'Neon Slip',keys:['neon-slip-best','neon-slip-classic-best','neon-slip-muted','neon-slip-medals','neon-slip-collection-v1']},
   {id:'rustbound',title:'Rustbound',keys:['rustbound-save-v1','rustbound-import-backup']},

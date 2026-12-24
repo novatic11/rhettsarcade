@@ -20,6 +20,7 @@ export function saveReader(storage){
 }
 
 const SO2='square-off-2-save-v1',DVD='ducks-vs-dogs-save-v1',DVD2='ducks-vs-dogs-2-save-v1',MSP='meridian_space_program_v1';
+const SO1='square-off-save-v1',so1=s=>s.obj(SO1),so1Best=(s,id)=>num(obj(so1(s).best)[id]),so1Feat=k=>s=>list(so1(s).feats).includes(k);
 const so2=s=>obj(s.obj(SO2).records),feat=k=>s=>list(so2(s).feats).includes(k);
 const br=(s,k)=>s.json('l0ns_'+k),brAch=k=>s=>!!obj(br(s,'ach'))[k];
 const forgeAch=id=>s=>list(s.forge().ac).includes(id);
@@ -75,9 +76,24 @@ export const GAME_ACHIEVEMENTS={
  ],
  'square-off':[
   ['first-boss','Square One','Beat your first boss round.',25,s=>[s.num('square-off-best'),1]],
-  ['five','Hold the Line','Survive five boss rounds in one run.',60,s=>[s.num('square-off-best'),5]],
-  ['ten','Boss Rush','Survive ten boss rounds in one run.',130,s=>[s.num('square-off-best'),10]],
-  ['fifteen','Your Own Worst Enemy','Survive fifteen boss rounds in one run.',240,s=>[s.num('square-off-best'),15]]
+  ['five','Hold the Line','Survive five boss rounds in one run on Normal or harder.',60,s=>[s.num('square-off-best'),5]],
+  ['ten','Boss Rush','Survive ten boss rounds in one run on Normal or harder.',130,s=>[s.num('square-off-best'),10]],
+  ['fifteen','Your Own Worst Enemy','Survive fifteen boss rounds in one run on Normal or harder.',240,s=>[s.num('square-off-best'),15]],
+  ['warm-up','Warm-Up Lap','Beat three bosses in one run on Easy.',15,s=>[so1Best(s,'easy'),3]],
+  ['hard-five','Hard Edges','Beat five bosses in one run on Hard.',100,s=>[so1Best(s,'hard'),5]],
+  ['hard-ten','Hard Boiled','Beat ten bosses in one run on Hard.',240,s=>[so1Best(s,'hard'),10]],
+  ['insane-one','Are You Sure?','Beat the first boss on Insane.',50,s=>[so1Best(s,'insane'),1]],
+  ['insane-five','Certified Insane','Beat five bosses in one run on Insane.',260,s=>[so1Best(s,'insane'),5]],
+  ['untouched','Not a Scratch','Beat a boss without being hit on Normal or harder.',50,so1Feat('flawless')],
+  ['close-call','Close Call','Beat boss 3 or later with 10 HP or less on Normal or harder.',50,so1Feat('clutch')],
+  ['quick-work','Quick Work','Beat boss 5 or later within 20 seconds on Normal or harder.',80,so1Feat('blitz')],
+  ['old-reliable','Old Reliable','Beat boss 5 with only your peashooter on Normal or harder.',110,so1Feat('purist')],
+  ['armory','Walking Armory','Beat a boss with six weapons on you.',80,so1Feat('arsenal')],
+  ['every-weapon','Try Everything','Win with all 26 weapons across your runs.',250,s=>[uniq(so1(s).weapons),26]],
+  ['fifty-bosses','Square Dealer','Beat 50 bosses in total.',100,s=>[num(so1(s).bosses),50]],
+  ['challenge','Square Peg','Clear your first challenge.',40,s=>[uniq(so1(s).challenges),1]],
+  ['challenge-six','Round Hole','Clear six different challenges.',130,s=>[uniq(so1(s).challenges),6]],
+  ['challenge-all','Every Angle','Clear all twelve challenges.',280,s=>[uniq(so1(s).challenges),12]]
  ],
  'square-off-2':[
   ['champion','Champion of the Square','Win a standard run.',150,s=>[num(so2(s).standardWins),1]],

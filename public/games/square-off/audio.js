@@ -141,6 +141,11 @@ export class AudioDirector {
       else if(e.weapon==='storm'){beep(720,.1,.05,1350);this.noiseHit('effects',t,.05,.04,2600,'highpass');}
       else if(e.weapon==='echo'){[0,.15,.25].forEach((offset,i)=>this.synth('effects',620-i*90,t+offset,.065,'triangle',.03,360));}
       else if(e.weapon==='drone')beep(1020,.045,.022,650,'square');
+      else if(e.weapon==='bubble')beep(420,.12,.04,880,'sine');
+      else if(e.weapon==='yoyo')beep(660,.05,.03,990);
+      else if(e.weapon==='frost'){beep(1500,.07,.025,900);this.noiseHit('effects',t,.05,.025,5000,'highpass');}
+      else if(e.weapon==='firework')beep(300,.3,.04,1100);
+      else if(e.weapon==='star')[0,.07,.14].forEach((offset,i)=>this.synth('effects',1320-i*180,t+offset,.1,'triangle',.028,800));
       else beep(570,.045,.028,180);
     }
     if(e.type==='boss_shoot'){
@@ -151,12 +156,17 @@ export class AudioDirector {
       else if(e.attack==='mines')beep(260,.15,.045,400);
       else if(e.attack==='spiral'||e.attack==='pulse')beep(430,.23,.055,180);
       else if(e.attack==='rain'){this.noiseHit('effects',t,.22,.08,3100,'highpass');beep(700,.13,.03,350);}
+      else if(e.attack==='snipe'){beep(900,.14,.07,120,'sawtooth');this.noiseHit('effects',t,.1,.1,2600,'highpass');}
+      else if(e.attack==='wall')beep(160,.35,.07,90,'sawtooth');
       else if(e.attack==='mortar')beep(100,.18,.09,50);
       else if(e.attack==='boomerang')this.noiseHit('effects',t,.17,.09,1600,'bandpass');
       else beep(210,.08,.07,90);
     }
     if(e.type==='warning'&&e.attack==='laser'){[0,.18,.36].forEach((offset,i)=>this.synth('effects',330+i*90,t+offset,.075,'sine',.05));}
     if(e.type==='warning'&&e.attack==='missile')beep(670,.09,.035,480);
+    if(e.type==='pop')beep(900,.05,.035,1500,'sine');
+    if(e.type==='firework'){this.noiseHit('effects',t,.22,.12,2200,'bandpass');beep(500,.16,.05,120);}
+    if(e.type==='shockwave'){this.noiseHit('effects',t,.25,.12,900,'lowpass');beep(300,.25,.08,60);}
     if(e.type==='boss_hit')beep(310,.026,.012,180);
     if(e.type==='player_hit'){this.noiseHit('effects',t,.18,.12,1200,'lowpass');beep(150,.22,.14,45,'sawtooth');}
     if(e.type==='shield_hit'){beep(940,.2,.075,240);beep(1250,.14,.04,600);}
