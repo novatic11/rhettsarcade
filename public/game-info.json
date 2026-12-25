@@ -366,10 +366,11 @@
     ]
   },
   "square-off-2": {
-    "session": "10-round Standard Run · Endless · Practice · Tutorial",
+    "session": "10-round Standard Run · Endless · Boss Rush · Daily Run · Multiplayer",
     "features": [
-      "Upgrade your square and the boss between rounds across five stages, with 36 playable characters.",
-      "Continue unfinished runs, chase Endless records, or experiment in the Practice Workshop."
+      "Upgrade your square and the boss between rounds across five stages, with 42 playable characters.",
+      "Continue unfinished runs, chase Endless records, or experiment in the Practice Workshop.",
+      "Invite a friend from the arcade to Co-Op, Versus or Be the Boss."
     ],
     "controls": [
       "A/D or arrows: move. Space/W/up: thrust. S/down: drop. Mouse: aim; weapons fire automatically.",

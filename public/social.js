@@ -236,7 +236,7 @@ function pickGame(to,job){
   if(!games.length)grid.append(el('p','social-empty','No games match.'));
  };
  search.addEventListener('input',draw);draw();
- body.append(el('p','','Pick a game. They’ll get an invite in your chat that opens it. Playing together in the same match is coming soon.'),search,status,grid);search.focus();
+ body.append(el('p','','Pick a game. They’ll get an invite in your chat that opens it. To play Square Off 2 together, invite them from its Multiplayer menu instead.'),search,status,grid);search.focus();
 }
 
 // ---------- Chats ----------

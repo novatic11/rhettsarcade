@@ -1,5 +1,24 @@
 [
  {
+  "id": "square-off-2-multiplayer",
+  "gameId": "square-off-2",
+  "date": "2026-12-25T01:17:01.203Z",
+  "title": "Square Off 2 goes multiplayer",
+  "summary": "Play with a friend in Co-Op, Versus or Be the Boss. There’s also a Boss Rush, a Daily Run, character mastery and a new-look boss.",
+  "changes": [
+   "Choose Multiplayer and invite a friend from the arcade. They get a Join match button in your chat.",
+   "Co-Op: beat ten tougher bosses together, and revive your partner when they go down.",
+   "Versus: you’re both Pip with 300 health, and the first to five points wins. The loser of each round gets an upgrade and hands the winner a small penalty.",
+   "Be the Boss: one of you plays Square with every character unlocked. The other controls the boss. Win the most of seven rounds.",
+   "Boss Rush: draft one build, then fight eight evil versions of your characters in a row.",
+   "Daily Run: everyone gets the same character, arena and upgrades, with a new run every day.",
+   "Character mastery: every character has three goals that unlock Remix colors, a new starting weapon and Gold colors.",
+   "The boss is now a bigger, badder version of you.",
+   "Eight new achievements for multiplayer.",
+   "The old Boss Rush challenge is now called Deep End."
+  ]
+ },
+ {
   "id": "social-friends-chats",
   "gameId": null,
   "date": "2026-12-25T00:04:53.072Z",

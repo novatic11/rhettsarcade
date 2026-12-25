@@ -20,7 +20,7 @@
     "title": "Square Off 2",
     "genre": "Action",
     "status": "released",
-    "description": "Upgrade yourself and the boss. Dash through ten rounds, unlock 36 characters, and take on Endless or the Practice Workshop.",
+    "description": "Upgrade yourself and the boss. Dash through ten rounds, unlock 42 characters, take on Boss Rush and the Daily Run, or invite a friend to Multiplayer.",
     "choiceQuote": "A sequel to Square Off, with more upgrades, fun, and chaos.",
     "cover": "covers/square-off-2.webp",
     "coverAlt": "A turquoise jetpack square blasts toward a giant coral mech boss through a burst of pink light and missiles.",
@@ -30,8 +30,8 @@
     "color": "#79d6ce",
     "accent": "#f39386",
     "releasedAt": "2026-11-05T00:25:07.884Z",
-    "buildSha256": "9f3a14c2b5875fb88adcf08d346e744a350b27db1abbbd41b4f4216d0b24a26a",
-    "updatedAt": "2026-11-24T20:05:21.939Z",
+    "buildSha256": "41e4d11512d3056951dd0c6caedda39f0f4f72a46d1e6d7b832f995330f1d77a",
+    "updatedAt": "2026-12-25T01:17:01.203Z",
     "number": "02"
   },
   {
