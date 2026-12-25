@@ -1,13 +1,15 @@
 // Path-traces the lighting for Backrooms: For Survival and writes light.webp, flicker.webp and probes.bin.
-// Run after changing js/map.js or the shading boxes in js/props.js:  node scripts/survival/bake.mjs [rays]
+// Run after changing js/map.js or the shading boxes in js/props.js:  node scripts/survival/bake.mjs [rays] [lab]
+// With "lab" it bakes the 1991 prologue (js/lab.js) into lab-light.webp, lab-flicker.webp and lab-probes.bin instead.
 import {Worker,isMainThread,workerData,parentPort} from 'node:worker_threads';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)),game=path.join(root,'playtest/games/backrooms-for-survival');
 const {buildMap,buildSurfaces,propBoxes,T,N,H,LINTEL,HALF,LM,LW,SIZE,rng}=await import(pathToFileURL(path.join(game,'js/map.js')));
-const m=buildMap(),{S,face,LH}=buildSurfaces(m),{g}=m;
-const ALB=[[.60,.47,.19],[.36,.28,.135],[.66,.60,.43],[.25,.2,.12]],LCOL=[1,.93,.70],LE=15; // wall, carpet, ceiling, prop
+const lab=process.argv[3]==='lab'||workerData?.lab,{buildLab,SUN,WIN}=await import(pathToFileURL(path.join(game,'js/lab.js'))),pre=lab?'lab-':'';
+const m=lab?buildLab():buildMap(),{S,face,LH}=buildSurfaces(m),{g}=m;
+const ALB=lab?[[.58,.62,.58],[.40,.43,.42],[.70,.70,.66],[.26,.28,.28]]:[[.60,.47,.19],[.36,.28,.135],[.66,.60,.43],[.25,.2,.12]],LCOL=lab?[.96,1,.93]:[1,.93,.70],DCOL=[.86,.96,1.1],SCOL=[1.12,1,.80],LE=15; // wall, carpet, ceiling, prop
 const LMAX=4,FMAX=4;
 // Job list: every texel as [atlas index, position, normal].
 const texels=[];
@@ -19,7 +21,7 @@ const probes=[];for(let y=0;y<2;y++)for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x+
 
 // ---- tracing ----
 const flag=new Int32Array(N*N).fill(-1),lists=[];
-for(const p of m.props)for(const o of propBoxes(p)){const[cx,,cz,hx,,hz]=o.b,X=p.x+o.c*cx+o.s*cz,Z=p.z-o.s*cx+o.c*cz,r=Math.hypot(hx,hz);
+for(const p of m.props)if(!p.off)for(const o of propBoxes(p)){const[cx,,cz,hx,,hz]=o.b,X=p.x+o.c*cx+o.s*cz,Z=p.z-o.s*cx+o.c*cz,r=Math.hypot(hx,hz);
  for(let z=Math.floor((Z-r)/T);z<=(Z+r)/T;z++)for(let x=Math.floor((X-r)/T);x<=(X+r)/T;x++){const k=z*N+x;if(flag[k]<0){flag[k]=lists.length;lists.push([]);}lists[flag[k]].push(o);}}
 let hT=0,hK=0,hI=0,hD=0; // distance, kind (0 none 1 wall 2 floor 3 ceiling 4 prop), tile, direction
 function boxHit(o,ox,oy,oz,dx,dy,dz,max){const{b,p,c,s}=o,X=ox-p.x,Z=oz-p.z,lx=c*X-s*Z-b[0],lz=s*X+c*Z-b[2],ly=oy-b[1],ex=c*dx-s*dz,ez=s*dx+c*dz;let a=1e-3,q=max;
@@ -46,13 +48,15 @@ const NRM=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
 const bins=[];for(let j=0;j<24;j++)for(let i=0;i<24;i++)bins.push(m.lights.filter(l=>l.id!==255&&Math.hypot(l.x-i*4-2,l.z-j*4-2)<17+(l.off?0:0)));
 let seed=1;const rnd=()=>{seed=Math.imul(seed^seed>>>15,1|seed);seed=seed+Math.imul(seed^seed>>>7,61|seed)^seed;seed=seed+0x6D2B79F5|0;return((seed^seed>>>14)>>>0)/4294967296;};
 // Light arriving straight from the panels: out[0] steady, out[1] flickering. cb gets each sample's direction (for probes).
-function direct(x,y,z,n,cb){let A=0,F=0;
- for(const l of bins[Math.min(23,z>>2)*24+Math.min(23,x>>2)]){const D=(l.x-x)**2+(l.z-z)**2;const q=D<16?4:D<64?3:2,area=4*Math.hypot(...l.u)*Math.hypot(...l.v),Le=LE*(l.gain||1);let sum=0;
+function direct(x,y,z,n,cb){let A=0,F=0,D=0,S_=0;
+ for(const l of bins[Math.min(23,z>>2)*24+Math.min(23,x>>2)]){const D2=(l.x-x)**2+(l.z-z)**2;const q=D2<16?4:D2<64?3:2,area=4*Math.hypot(...l.u)*Math.hypot(...l.v),Le=LE*(l.gain||1);let sum=0;
   for(let j=0;j<q;j++)for(let i=0;i<q;i++){const a=(i+rnd())/q*2-1,b=(j+rnd())/q*2-1;let dx=l.x+l.u[0]*a+l.v[0]*b-x,dy=l.y-.006+l.u[1]*a+l.v[1]*b-y,dz=l.z+l.u[2]*a+l.v[2]*b-z;const d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);dx/=d;dy/=d;dz/=d;
    const c=n?dx*n[0]+dy*n[1]+dz*n[2]:1,k=-(dx*l.n[0]+dy*l.n[1]+dz*l.n[2]);if(c<=0||k<=0)continue;if(trace(x,y,z,dx,dy,dz,d-.02))continue;
    const e=Le*c*k*area/(Math.max(d2,.02)*q*q)/Math.PI;sum+=e;cb?.(dx,dy,dz,e,l.id);}
-  if(l.id)F+=sum;else A+=sum;}
- return[A,F];}
+  if(l.day)D+=sum;else if(l.id)F+=sum;else A+=sum;}
+ // Sunlight: step towards the sun and see whether the way out goes through a pane of glass.
+ if(m.windows&&(!n||n[0]*SUN[0]+n[1]*SUN[1]+n[2]*SUN[2]>0)&&m.windows.some(w=>Math.hypot(w.x-x,w.z-z)<9)){const c=n?n[0]*SUN[0]+n[1]*SUN[1]+n[2]*SUN[2]:1;let k=0;for(let i=0;i<16;i++){const dx=SUN[0]+(rnd()-.5)*.03,dy=SUN[1]+(rnd()-.5)*.03,dz=SUN[2]+(rnd()-.5)*.03;if(!trace(x,y,z,dx,dy,dz,14)||hK!==1)continue;const X=x+dx*hT,Y=y+dy*hT,Z=z+dz*hT;for(const w of m.windows){const a=Math.abs(X-w.x);if(Math.abs(Z-w.z)<.1&&a<WIN.w/2&&Y>WIN.y0&&Y<WIN.y1&&Math.abs(a-.48)>.035&&Math.abs(Y-2.06)>.03){k++;break;}}}S_=k/16*c*1.7;if(k)cb?.(...SUN,S_/c,0);}
+ return[A,F,D,S_];}
 if(!isMainThread){
  const {shared,pshared,count}=workerData,cur=new Float32Array(shared[0]),nxt=new Float32Array(shared[1]),P=new Float32Array(pshared),dir=new Float32Array(shared[2]),ctr=new Int32Array(count);
  // Radiance leaving whatever the last trace hit.
@@ -71,17 +75,17 @@ if(!isMainThread){
      for(let i=0;i<rays;i++){const u=1-2*(i+rnd())/rays,f=i*2.399963+rnd(),r=Math.sqrt(1-u*u),dx=r*Math.cos(f),dz=r*Math.sin(f);if(!trace(x,y,z,dx,u,dz,60))continue;radiance(x,y,z,dx,u,dz);const w=4/rays;add(dx,u,dz,(out[0]*.3+out[1]*.6+out[2]*.1)*w,0);add(dx,u,dz,out[3]*w,4);}
      continue;}
     const[k,x,y,z,d]=texels[q],n=NRM[d];
-    if(job==='direct'){const[a,f]=direct(x,y,z,n),o=k*4;dir[k*2]=a;dir[k*2+1]=f;nxt[o]=a*LCOL[0];nxt[o+1]=a*LCOL[1];nxt[o+2]=a*LCOL[2];nxt[o+3]=f;continue;}
+    if(job==='direct'){const[a,f,d1,s1]=direct(x,y,z,n),o=k*4;for(let c=0;c<3;c++)nxt[o+c]=dir[o+c]=a*LCOL[c]+d1*DCOL[c]+s1*SCOL[c];nxt[o+3]=dir[o+3]=f;continue;}
     let R=0,G=0,B=0,F=0;const t1=n[1]?[1,0,0]:[-n[2],0,n[0]],t2=n[1]?[0,0,1]:[0,1,0],rot=rnd()*6.283,jr=rnd();
     for(let i=0;i<rays;i++){const u=(i+jr)/rays,r=Math.sqrt(u),f=i*2.399963+rot,c=Math.sqrt(1-u),a=r*Math.cos(f),b=r*Math.sin(f),dx=t1[0]*a+t2[0]*b+n[0]*c,dy=t1[1]*a+t2[1]*b+n[1]*c,dz=t1[2]*a+t2[2]*b+n[2]*c;
      if(trace(x,y,z,dx,dy,dz,60)){radiance(x,y,z,dx,dy,dz);R+=out[0];G+=out[1];B+=out[2];F+=out[3];}}
-    const o=k*4,A=dir[k*2];nxt[o]=A*LCOL[0]+R/rays;nxt[o+1]=A*LCOL[1]+G/rays;nxt[o+2]=A*LCOL[2]+B/rays;nxt[o+3]=dir[k*2+1]+F/rays;}}
+    const o=k*4;nxt[o]=dir[o]+R/rays;nxt[o+1]=dir[o+1]+G/rays;nxt[o+2]=dir[o+2]+B/rays;nxt[o+3]=dir[o+3]+F/rays;}}
   parentPort.postMessage(0);});
 }else{
  const {default:sharp}=await import('sharp'),fs=await import('node:fs');
- const rays=+process.argv[2]||384,n=LW*LH,shared=[new SharedArrayBuffer(n*16),new SharedArrayBuffer(n*16),new SharedArrayBuffer(n*8)],pshared=new SharedArrayBuffer(probes.length*32),count=new SharedArrayBuffer(4);
+ const rays=+process.argv[2]||384,n=LW*LH,shared=[new SharedArrayBuffer(n*16),new SharedArrayBuffer(n*16),new SharedArrayBuffer(n*16)],pshared=new SharedArrayBuffer(probes.length*32),count=new SharedArrayBuffer(4);
  console.log(texels.length,'texels',LW+'x'+LH,probes.length,'probes');
- const th=Array.from({length:Math.max(1,os.cpus().length-2)},()=>new Worker(fileURLToPath(import.meta.url),{workerData:{shared,pshared,count}}));
+ const th=Array.from({length:Math.max(1,os.cpus().length-2)},()=>new Worker(fileURLToPath(import.meta.url),{workerData:{shared,pshared,count,lab}}));
  const cur=new Float32Array(shared[0]),nxt=new Float32Array(shared[1]);
  const run=async(job,r)=>{const t=Date.now();new Int32Array(count)[0]=0;await Promise.all(th.map(w=>new Promise((ok,no)=>{w.once('message',ok);w.once('error',no);w.postMessage({job,rays:r});})));if(job!=='probe')cur.set(nxt);console.log(job,r,((Date.now()-t)/1000).toFixed(1)+'s');};
  await run('direct',0);for(const r of[48,48,64,96,rays])await run('gather',r);await run('probe',512);th.forEach(w=>w.terminate());
@@ -91,12 +95,12 @@ if(!isMainThread){
  const enc=(v,mx)=>Math.round(Math.sqrt(Math.min(1,Math.max(0,v)/mx))*255),L=Buffer.alloc(n*3),F=Buffer.alloc(n*3);
  for(let i=0;i<n;i++)for(let c=0;c<3;c++){L[i*3+c]=enc(cur[i*4+c],LMAX);F[i*3+c]=enc(cur[i*4+3],FMAX);}
  const raw={raw:{width:LW,height:LH,channels:3}};
- await sharp(L,raw).webp({quality:93,smartSubsample:true,effort:6}).toFile(path.join(game,'light.webp'));await sharp(F,raw).webp({quality:88,effort:6}).toFile(path.join(game,'flicker.webp'));
+ await sharp(L,raw).webp({quality:93,smartSubsample:true,effort:6}).toFile(path.join(game,pre+'light.webp'));await sharp(F,raw).webp({quality:88,effort:6}).toFile(path.join(game,pre+'flicker.webp'));
  const P=new Float32Array(pshared),out=Buffer.alloc(probes.length*8);
  for(let y=0;y<2;y++)for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){const i=(y*SIZE+z)*SIZE+x;let v=P.subarray(i*8,i*8+8);
   if(v[0]<0){const a=new Float32Array(8);let c=0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Z=z+j;if(X<0||Z<0||X>=SIZE||Z>=SIZE)continue;const w=P.subarray(((y*SIZE+Z)*SIZE+X)*8);if(w[0]<0)continue;for(let e=0;e<8;e++)a[e]+=w[e];c++;}if(c)for(let e=0;e<8;e++)a[e]/=c;v=a;}
   for(const o of[0,4]){out[i*8+o]=enc(v[o],LMAX);for(let e=1;e<4;e++)out[i*8+o+e]=Math.round(cl((v[o]>1e-5?v[o+e]/v[o]/2:0)*.5+.5,0,1)*255);}}
- fs.writeFileSync(path.join(game,'probes.bin'),out);
+ fs.writeFileSync(path.join(game,pre+'probes.bin'),out);
  let mx=0,av=0,c=0;for(const t of texels)if(t[4]===4){mx=Math.max(mx,cur[t[0]*4]);av+=cur[t[0]*4];c++;}console.log('floor mean',(av/c).toFixed(3),'max',mx.toFixed(2));
- for(const f of['light.webp','flicker.webp','probes.bin'])console.log(f,fs.statSync(path.join(game,f)).size);
+ for(const f of['light.webp','flicker.webp','probes.bin'])console.log(f,fs.statSync(path.join(game,pre+f)).size);
 }

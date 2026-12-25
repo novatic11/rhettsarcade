@@ -1,6 +1,6 @@
 // The Level 0 test map. Shared by the game and by scripts/survival/bake.mjs, so any change
 // here (or to OCC in props.js) needs a fresh bake: node scripts/survival/bake.mjs
-import {OCC,RADIUS} from './props.js';
+import {OCC,RADIUS,hits} from './props.js';
 export const T=.25,N=384,SIZE=96,H=2.8,LINTEL=2.2,HALF=1.05,CH=32,NC=N/CH; // tile, tiles, metres, heights, chunk
 export const LM=8,LW=1536; // lightmap texels per metre, atlas width
 export const EMPTY=0,SOLID=1,LINT=2,LOW=3;
@@ -133,7 +133,7 @@ export function buildNav(m){
  const M=192,ok=new Uint8Array(M*M);
  for(let z=1;z<M-1;z++)for(let x=1;x<M-1;x++){const X=x*.5+.25,Z=z*.5+.25;let f=1;
   for(let a=Math.floor((X-.42)/T);a<=(X+.42)/T&&f;a++)for(let b=Math.floor((Z-.42)/T);b<=(Z+.42)/T;b++){const c=m.at(a,b);if(c===1||c===3){f=0;break;}}ok[z*M+x]=f;}
- for(const p of m.props){const r=RADIUS[p.t];if(!r)continue;for(let z=Math.floor((p.z-r)*2);z<=(p.z+r)*2;z++)for(let x=Math.floor((p.x-r)*2);x<=(p.x+r)*2;x++)if(Math.hypot(x*.5+.25-p.x,z*.5+.25-p.z)<r+.4)ok[z*M+x]=0;}
+ for(const p of m.props)for(const[X,Z,r]of m.lab?hits(p):RADIUS[p.t]?[[p.x,p.z,RADIUS[p.t]]]:[])for(let z=Math.floor((Z-r)*2)-1;z<=(Z+r)*2+1;z++)for(let x=Math.floor((X-r)*2)-1;x<=(X+r)*2+1;x++)if(Math.hypot(x*.5+.25-X,z*.5+.25-Z)<r+(m.lab?.28:.4))ok[z*M+x]=0;
  // Nearest walkable cell on this side of any wall.
  const cell=(x,z)=>{const i=Math.floor(x*2),j=Math.floor(z*2);if(ok[j*M+i])return j*M+i;let best=-1,bd=1e9;for(let r=1;r<12;r++){for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){if(Math.max(Math.abs(a),Math.abs(b))!==r||i+a<0||j+b<0||i+a>=M||j+b>=M)continue;const k=(j+b)*M+i+a;if(!ok[k])continue;
    const X=(i+a)*.5+.25,Z=(j+b)*.5+.25,d=Math.hypot(X-x,Z-z);let wall=0;for(let t=1;t<=10&&!wall;t++)if(m.at(Math.floor((x+(X-x)*t/10)/T),Math.floor((z+(Z-z)*t/10)/T))===1)wall=50;if(d+wall<bd){bd=d+wall;best=k;}}if(bd<r*.5)return best;}return best;};
@@ -154,4 +154,5 @@ export function buildNav(m){
 export const BODY=.27;
 export function blocked(m,x,z,y=0){const c=(v,a,b)=>Math.max(a,Math.min(b,v)),R=BODY;
  for(let a=Math.floor((x-R)*4);a<=(x+R)*4;a++)for(let b=Math.floor((z-R)*4);b<=(z+R)*4;b++){const t=m.at(a,b);if(t===1||(t===3&&y<.95)){const p=c(x,a/4,(a+1)/4)-x,q=c(z,b/4,(b+1)/4)-z;if(p*p+q*q<R*R-1e-6)return true;}}
+ if(m.lab){for(const p of m.props)if(!p.off)for(const h of p.hits??=hits(p))if(Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;return false;}
  for(const p of m.props)if(RADIUS[p.t]&&Math.hypot(p.x-x,p.z-z)<R+RADIUS[p.t]*.8)return true;return false;}

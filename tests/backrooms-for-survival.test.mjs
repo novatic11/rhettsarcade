@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {buildMap,buildSurfaces,buildNav,buildZones,blocked,rng,LW,N,SIZE} from '../playtest/games/backrooms-for-survival/js/map.js';
 import {Game,PAIR_TIME,SPRINT} from '../playtest/games/backrooms-for-survival/js/game.js';
+import {buildLab} from '../playtest/games/backrooms-for-survival/js/lab.js';
+import {Prologue,JOBS} from '../playtest/games/backrooms-for-survival/js/prologue.js';
+import {Fall,LENGTH} from '../playtest/games/backrooms-for-survival/js/fall.js';
 import {buildProps} from '../playtest/games/backrooms-for-survival/js/props.js';
 const dir=new URL('../playtest/games/backrooms-for-survival/',import.meta.url),read=f=>fs.readFileSync(new URL(f,dir));
 const map=buildMap(),{S,LH}=buildSurfaces(map),nav=buildNav(map);
@@ -50,6 +53,23 @@ for(const seed of[1,2,3,4,5,6]){const r=play(seed);assert.ok(r.out,'run '+seed+'
 assert.equal(play(8,{speed:2.35}).out,null);
 {const g=new Game(map,nav,rng(3)),s=map.sites.find(q=>q.kind==='code'),a=map.sites.find(q=>q.kind==='pair'),p={x:50,z:57,vx:0,vz:0};g.pull(s);assert.ok(!s.off&&g.nerve<1);g.pull(a);assert.ok(a.t>0);for(let i=0;i<(PAIR_TIME+1)*30;i++)g.update(1/30,p,.4);assert.ok(!a.off&&a.t===0&&g.done===0);
  for(let i=0;i<40*30;i++)g.update(1/30,p,0);assert.ok(g.falls>=1,'darkness wears you down');}
+// The laboratory: its baked light matches, everything the jobs need can be walked to, and Lab 4 stays shut.
+{const lab=buildLab(),{S:ls,LH:lh}=buildSurfaces(lab),ln=buildNav(lab);assert.deepEqual(buildLab().g,lab.g);assert.ok(ls.every(s=>s.ax+s.w<=LW&&s.ay+s.h<=lh)&&lab.src.length<=15);
+for(const f of['lab-light.webp','lab-flicker.webp']){const b=read(f),i=b.indexOf('VP8 ');assert.equal(b.readUInt16LE(i+14)&0x3fff,LW,f);assert.equal(b.readUInt16LE(i+16)&0x3fff,lh,f+' is from an older map: run scripts/survival/bake.mjs 256 lab');}
+assert.equal(read('lab-probes.bin').length,SIZE*SIZE*2*8);for(const p of lab.props)assert.ok(models[p.t],'model '+p.t);
+assert.ok(!blocked(lab,...lab.spawn));const d=ln.field(...lab.spawn);assert.ok(d[ln.cell(44,47.4)]<200,'the taped doorway can be reached');for(const z of[45,43,39])assert.ok(!(d[ln.cell(44,z)]<200),'nobody gets past the tape');
+// Pushing at the tape from many angles and places never gets a player through.
+for(let x=42.6;x<45.4;x+=.05)assert.ok([46.1,46,45.9,45.8].some(z=>blocked(lab,x,z)),'gap in the tape at '+x.toFixed(2));
+// A bot does the jobs. Every time, the floor goes in the middle of one, and not always the same one.
+const kinds=new Set(),steps=new Set();for(let seed=1;seed<=40;seed++){const g=new Prologue(lab,ln,rng(seed)),p={x:lab.spawn[0],z:lab.spawn[1],vx:0,vz:0},dt=1/30,ev=[],pace=seed%2?2.35:SPRINT;let hold=0,n=0;
+ for(;n<30*600&&g.phase!=='drop';n++){p.vx=p.vz=0;if(g.phase==='explore'){const t=g.compass?g.target(p.x,p.z):null,to=t?t.at:[17.1,50.6],dist=g.dist(to,p.x,p.z);
+   if(dist>.35){hold=0;const w=g.way(to,p.x,p.z),dx=w[0]-p.x,dz=w[1]-p.z,l=Math.hypot(dx,dz)||1,v=Math.min(pace,l/dt);p.vx=dx/l*v;p.vz=dz/l*v;for(const[a,b]of[[p.vx*dt,0],[0,p.vz*dt]])if(!blocked(lab,p.x+a,p.z+b)){p.x+=a;p.z+=b;}}
+   else if(t?.k!=='mark'){const L=(o,x,y,z)=>[o.x+Math.cos(o.a)*x+Math.sin(o.a)*z,y,o.z-Math.sin(o.a)*x+Math.cos(o.a)*z],q=!t?[lab.compass.x,.8,lab.compass.z]:t.k==='valve'?L(lab.valves[t.i],0,1.14,.35):t.k==='tune'?L(lab.reson,0,1.2,.1):t.k==='shelf'?L(lab.shelf,0,1.1,.1):[lab.cases[t.i].x,.25,lab.cases[t.i].z],e=[p.x,1.66,p.z],k=q.map((v,i)=>v-e[i]),m=Math.hypot(...k),a=g.aim(e,k.map(v=>v/m));assert.ok(a,'nothing to use for '+(t?.k||'compass'));if(!a.hold||(hold+=dt)>=a.hold.t){hold=0;a.act();}}}
+  g.update(dt,p,1);ev.push(...g.drain().map(e=>e.k));}
+ assert.equal(g.phase,'drop','prologue '+seed+' ends in a fall');assert.ok(g.job>=1&&g.job<=3&&g.n>=1&&g.n<=2,'in the middle of a job');assert.ok(ev.filter(e=>e==='slip').length===1&&ev.includes('compass'));kinds.add(g.kind);steps.add(g.job+'.'+g.n);}
+assert.equal(kinds.size,3,'any job can be the one');assert.ok(steps.size>=5);console.log('prologue: 40 runs, fell during',[...kinds].join(', '));}
+// The fall always finishes, with sane numbers, and never leaves the shaft.
+for(const calm of[false,true])for(let seed=1;seed<=8;seed++){const f=new Fall(seed%3-1,.2,calm,seed);let n=0;while(!f.done&&n++<2000){f.step(1/60);assert.ok([...f.pos,f.yaw,f.pitch,f.roll,f.dark,f.glow].every(Number.isFinite)&&Math.abs(f.pos[0])<=7&&Math.abs(f.pos[2])<6);assert.ok(f.items.length<=400);for(const i of f.items)assert.ok(i.t==='light'||models[i.t],i.t);if(calm)assert.equal(f.roll,0);}assert.ok(f.t<LENGTH+.1&&f.pos[1]<-100&&f.glow===1);}
 const page=read('index.html').toString();for(const id of read('js/main.js').toString().matchAll(/\$\('#([\w]+)'\)/g))assert.ok(page.includes('id="'+id[1]+'"'),id[1]);
 const card=JSON.parse(fs.readFileSync(new URL('../playtest/catalog.json',import.meta.url),'utf8')).find(g=>g.id==='backrooms-for-survival');
 assert.ok(card);for(const u of[card.cover,card.url])assert.ok(fs.existsSync(new URL('../playtest/games/'+u.slice('/api/playtest/game/'.length),import.meta.url)),u);

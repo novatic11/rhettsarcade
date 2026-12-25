@@ -14,9 +14,12 @@ export class Game{
   this.cabs=m.props.filter(p=>p.t==='cabinet');for(const c of this.cabs){c.v=0;c.open=false;c.loot='';}
   this.fuseCab=this.cabs.filter(c=>at(c)<1e8).sort((a,b)=>Math.abs(at(a)-26)-Math.abs(at(b)-26))[0];this.fuseCab.loot='fuse';
   this.cabs.filter(c=>c!==this.fuseCab).forEach((c,i)=>c.loot=['battery','water','battery',''][i%4]);for(const w of m.water)w.off=false;
-  this.fields=new Map();this.check=[...m.spawn];
+  this.fields=new Map();this.check=[...m.spawn];this.lines=[];this.lineT=0;
  }
- say(text,hold=5){this.events.push({k:'say',text,hold});}
+ say(text,hold=5){this.lineT=hold+.3;this.events.push({k:'say',text,hold});}
+ // Things the character says one after another, each long enough to read.
+ talk(l){this.lines.push(...l);}
+ speak(dt){this.lineT-=dt;if(this.lineT<=0&&this.lines.length){const s=this.lines.shift();this.say(s,1.4+s.length*.052);}}
  ev(k,o={}){this.events.push({k,...o});}
  get left(){return 3-this.done;}
  // Which thing the hum meter listens to, and what to call it.
@@ -72,7 +75,7 @@ export class Game{
  }
  // p: {x,z,vx,vz,wantX,wantZ,torch}; light: brightness where the player stands, 0 to about 1.
  update(dt,p,light){
-  this.time+=dt;this.t+=dt;const was=this.lampOn();this.lampT+=dt;if(this.lampT>this.lampLen)this.lampT=0;const on=this.lampOn();const nearLamp=Math.hypot(p.x-this.map.lamp[0],p.z-this.map.lamp[1]);
+  this.time+=dt;this.t+=dt;if(this.phase==='explore')this.speak(dt);else this.lines=[];const was=this.lampOn();this.lampT+=dt;if(this.lampT>this.lampLen)this.lampT=0;const on=this.lampOn();const nearLamp=Math.hypot(p.x-this.map.lamp[0],p.z-this.map.lamp[1]);
   if(on&&!was)this.ev('lamp',{d:nearLamp});if(nearLamp<8.5&&this.phase==='explore'){if(this.lampT===0||this.lampWatch===undefined)this.lampWatch=this.lampT<.1?1:0;if(this.lampT+dt*1.5>this.lampLen&&this.lampWatch&&!this.codeSeen){this.codeSeen=true;const s=this.map.sites.find(q=>q.kind==='code');this.say(s.met?'Three bursts of flashes. That must be the code.':'The lamp flashes in three bursts, over and over. It is counting something.',5);}}else this.lampWatch=undefined;
   for(const s of this.map.sites){
    if(s.t>0){const a=Math.ceil(s.t);s.t-=dt;if(Math.ceil(s.t)!==a)this.ev('tick',{x:s.x,z:s.z,left:s.t});if(s.t<=0&&!s.off){s.t=0;this.ev('clunk');this.say('Too slow. The first switch sprang back.',3);}}
