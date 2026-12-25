@@ -8,7 +8,8 @@
     side: [[-1.06, 0.48], [1.06, 0.48]], eye: [[-0.66, -0.98]], ring: [[0, 0]], fins: [[-1.06, 0.82]], ram: [[1.04, 0.62]], crown: [[0.0, -1.1]],
     legs: [[0.5, 1.04]], coil: [[-1.08, -0.1]], dome: [[0.32, -1.1]], rail: [[1.06, -0.42]], wing: [[1.2, 0.0]], core: [[0, 0]]
   };
-  const BOSS_HULL = '#4a2233', BOSS_DARK = '#24101b';
+  // the boss is the player's own design, scaled up and gone bad: same square, face plate, eyes, core and jetpack
+  const LOOK = { body: '#e8344f', hurt: '#ff8e9b', dark: '#7a0f2b', off: P.blueDeep, plate: P.cream, jet: '#33121f', steel: '#5a2133' };
   const SPARE = [[-0.95, 0.95], [0.95, 0.95], [-0.3, -1.12], [0.85, -0.85], [-1.08, 0.2], [1.08, -0.15], [0, 1.1], [-0.9, -0.95]];
 
   class Boss {
@@ -329,49 +330,42 @@
         if (this.segments.length) { ctx.save(); ctx.setLineDash([6, 8]); ctx.lineWidth = 3; ctx.strokeStyle = P.blueMid; art.circ(ctx, 0, 0, this.segRad || S); ctx.stroke(); ctx.restore(); }
         ctx.scale(this.sx, this.sy);
         const fl = this.flip; // -1..1 horizontal facing (for mounts we use facing sign)
-        // back attachments
-        for (const id of this.attackIds) { const mt = this.mount[id]; if (!mt || mt.seg != null) continue; if (mt.slot === 'back' || mt.slot === 'ring') this.drawAttach(ctx, id, mt, t); }
-        // chassis under-parts
+        // jetpack or legacy chassis parts, then anything bolted to the back
         this.drawChassis(ctx, t);
-        // body
+        for (const id of this.attackIds) { const mt = this.mount[id]; if (!mt || mt.seg != null) continue; if (mt.slot === 'back' || mt.slot === 'ring') this.drawAttach(ctx, id, mt, t); }
         const hot = this.charging || (this.stompPhase && this.stompPhase !== 'recover');
-        // armored warmachine: dark hull, chamfered corners, horns, spikes and a pulsing red aura
-        const bodyCol = this.frozen > 0 ? '#bfe9ff' : (this.face.hurt > 0.1 ? '#8a3a52' : BOSS_HULL);
-        const chamf = (k, c) => art.poly(ctx, [-k + c, -k, k - c, -k, k, -k + c, k, k - c, k - c, k, -k + c, k, -k, k - c, -k, -k + c]);
-        if (this.alive && !art.light) { const pulse = this.raging ? 0.36 + 0.14 * Math.sin(t * 9) : 0.2 + 0.07 * Math.sin(t * 2.6); const g = ctx.createRadialGradient(0, 0, h * 0.5, 0, 0, h * 2); g.addColorStop(0, `rgba(255,47,99,${pulse})`); g.addColorStop(1, 'rgba(255,47,99,0)'); ctx.fillStyle = g; ctx.fillRect(-h * 2, -h * 2, h * 4, h * 4); }
-        for (const s of [-1, 1]) {
-          art.ink(ctx, () => art.poly(ctx, [s * h * 0.2, -h + 3, s * h * 0.55, -h - 34, s * h * 0.78, -h - 30, s * h * 0.62, -h + 3]), BOSS_DARK, 3.5);
-          ctx.fillStyle = P.enemy; ctx.beginPath(); ctx.moveTo(s * h * 0.55, -h - 34); ctx.lineTo(s * h * 0.78, -h - 30); ctx.lineTo(s * h * 0.66, -h - 20); ctx.closePath(); ctx.fill();
-          for (const yy of [-0.42, 0.1, 0.62]) art.ink(ctx, () => art.poly(ctx, [s * (h - 2), yy * h - 9, s * (h + 15), yy * h, s * (h - 2), yy * h + 9]), BOSS_DARK, 3);
-        }
-        art.ink(ctx, () => chamf(h, 18), bodyCol, 4.5, P.enemyDark);
-        ctx.save(); chamf(h, 18); ctx.clip();
-        ctx.beginPath(); ctx.moveTo(-h, h * 0.15); ctx.lineTo(h, -h * 0.4); ctx.lineTo(h, h); ctx.lineTo(-h, h); ctx.closePath(); art.shade(ctx, 0.5, '#12070d', 5, 1.8);
-        ctx.fillStyle = 'rgba(255,140,160,0.16)'; ctx.fillRect(-h + 12, -h + 6, S * 0.45, 4);
-        if (hot) { ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 30); ctx.fillStyle = art.stripes(ctx); ctx.fillRect(-h, h * 0.45, S, h * 0.55); ctx.globalAlpha = 1; }
+        // body: every measurement is the player's (36 px square) times u
+        const u = S / 36, hull = (g = 0) => art.rr(ctx, -h - g, -h - g, S + g * 2, S + g * 2, 7 * u + g);
+        if (this.alive && !art.light) { const pulse = this.raging ? 0.36 + 0.14 * Math.sin(t * 9) : 0.16 + 0.05 * Math.sin(t * 2.6); const g = ctx.createRadialGradient(0, 0, h * 0.5, 0, 0, h * 2); g.addColorStop(0, `rgba(255,47,99,${pulse})`); g.addColorStop(1, 'rgba(255,47,99,0)'); ctx.fillStyle = g; ctx.fillRect(-h * 2, -h * 2, h * 4, h * 4); }
+        art.ink(ctx, () => hull(), this.frozen > 0 ? '#bfe9ff' : this.face.hurt > 0.1 ? LOOK.hurt : LOOK.body, 5, LOOK.off);
+        ctx.save(); hull(); ctx.clip();
+        ctx.beginPath(); ctx.moveTo(-h, h * 0.25); ctx.lineTo(h, -h * 0.2); ctx.lineTo(h, h); ctx.lineTo(-h, h); ctx.closePath(); art.shade(ctx, 0.5, LOOK.dark, 5, 1.7);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-h + 4 * u, -h + 2.2 * u, S * 0.45, 1.8 * u);
+        // a repair patch welded over one corner
+        ctx.save(); ctx.translate(h * 0.72, h * 0.72); ctx.rotate(-0.16); art.inkRect(ctx, -h * 0.3, -h * 0.26, h * 0.8, h * 0.8, 3, LOOK.steel, 3); ctx.restore();
+        if (hot) { ctx.globalAlpha *= 0.55 + 0.3 * Math.sin(t * 30); ctx.fillStyle = art.stripes(ctx); ctx.fillRect(-h, h * 0.45, S, h * 0.55); }
         ctx.restore();
-        ctx.save(); chamf(h - 8, 13); ctx.lineWidth = 2; ctx.strokeStyle = this.raging ? P.enemy : 'rgba(255,47,99,0.55)'; ctx.stroke(); ctx.restore();
-        if (hot) { ctx.lineWidth = 5; ctx.strokeStyle = P.warn; chamf(h + 6, 22); ctx.stroke(); }
+        if (hot) { ctx.lineWidth = 5; ctx.strokeStyle = P.warn; hull(6); ctx.stroke(); }
         // armor panels / heavy bolts
         const armorLv = (this.bb.passives.armor || 0) + (this.chassisDef.ground ? 1 : 0);
-        if (armorLv) { for (let i = 0; i < armorLv; i++) { const yy = -h + 10 + i * 14; art.inkRect(ctx, -h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); art.inkRect(ctx, h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); } }
-        ctx.fillStyle = P.ink; const bolts = 4 + 2 * (this.bb.passives.heavy || 0);
-        for (let i = 0; i < bolts; i++) { const a = i / bolts * Math.PI * 2 + 0.4; art.circ(ctx, Math.cos(a) * (h - 7) * 1.0, Math.sin(a) * (h - 7) * 1.0, 2.4); ctx.fill(); }
-        // passive decorations
+        for (let i = 0; i < armorLv; i++) { const yy = -h + 10 + i * 14; art.inkRect(ctx, -h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); art.inkRect(ctx, h - 6, yy + h * 0.6, 12, h * 0.55, 3, P.blueLight, 2.5); }
+        ctx.fillStyle = P.ink; const rows = 1 + (this.bb.passives.heavy || 0);
+        for (const sd of [-1, 1]) for (let i = 0; i < rows; i++) { art.circ(ctx, sd * (h - 5 * u), h - 5 * u - i * 5 * u, 1.6 * u); ctx.fill(); }
+        // battle damage: old scars, plus a fresh crack every time a phase breaks
+        const crack = pts => { ctx.lineCap = ctx.lineJoin = 'round'; for (const [lw, col] of this.raging ? [[6, P.ink], [2.5, P.warn]] : [[3, P.ink]]) { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i] * h, pts[i + 1] * h); ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke(); } };
+        crack([-0.99, 0.3, -0.8, 0.38, -0.84, 0.52, -0.66, 0.6]);
+        if (this.phaseIdx > 0) crack([0.99, 0.12, 0.84, 0.24, 0.88, 0.36, 0.62, 0.42]);
+        if (this.phaseIdx > 1) { crack([-0.3, 0.99, -0.36, 0.86, -0.24, 0.8, -0.34, 0.66]); crack([-0.66, -0.99, -0.58, -0.88, -0.68, -0.8]); }
         this.drawPassives(ctx, t);
-        // face
         this.drawFace(ctx, t);
-        // exposed core hatch
-        if (this.exposed > 0 || (this.segments.length && this.exposed > 0)) {
-          const k = Math.min(1, this.exposed * 4);
-          art.inkRect(ctx, -h * 0.42, h * 0.18, h * 0.84, h * 0.62, 6, P.blueDeep, 3);
-          ctx.save(); ctx.globalAlpha = k; art.inkCirc(ctx, 0, h * 0.49, h * 0.22 * (1 + 0.08 * Math.sin(t * 14)), P.cream, 3); art.inkCirc(ctx, 0, h * 0.49, h * 0.1, P.teal, 2);
-          ctx.restore();
+        // the core: the player's glowing dot, kept behind shutters until it is exposed
+        const cy = h * 0.56, cr = h * 0.25;
+        if (this.exposed > 0) {
+          ctx.save(); ctx.globalAlpha *= Math.min(1, this.exposed * 4); art.inkCirc(ctx, 0, cy, cr * 1.2, P.blueDeep, 4); art.inkCirc(ctx, 0, cy, cr * 0.85 * (1 + 0.1 * Math.sin(t * 14)), P.teal, 3); art.inkCirc(ctx, 0, cy, cr * 0.42, P.white, 2); ctx.restore();
           ctx.save(); ctx.translate(0, -h - 34 + Math.sin(t * 9) * 4); art.burst(ctx, 0, 0, 22, 8, P.teal, t, 3); art.text(ctx, 'HIT!', 0, 1, 15, P.ink, 'center', 0); ctx.restore();
         } else {
-          art.inkRect(ctx, -h * 0.42, h * 0.18, h * 0.84, h * 0.62, 6, BOSS_DARK, 3);
-          ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 4); ctx.fillStyle = P.enemy; ctx.fillRect(-h * 0.34, h * 0.24, h * 0.68, h * 0.5); ctx.restore();
-          ctx.strokeStyle = P.ink; ctx.lineWidth = 3; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-h * 0.34, h * 0.18 + i * h * 0.155); ctx.lineTo(h * 0.34, h * 0.18 + i * h * 0.155); ctx.stroke(); }
+          art.inkCirc(ctx, 0, cy, cr, LOOK.jet, 3.5);
+          ctx.save(); art.circ(ctx, 0, cy, cr - 2); ctx.clip(); ctx.globalAlpha *= 0.55 + 0.3 * Math.sin(t * 4); ctx.fillStyle = P.enemy; for (let i = -1; i <= 1; i++) ctx.fillRect(-cr, cy + i * cr * 0.55 - 2, cr * 2, 4); ctx.restore();
         }
         // front attachments
         for (const id of this.attackIds) { const mt = this.mount[id]; if (!mt || mt.seg != null) continue; if (mt.slot !== 'back' && mt.slot !== 'ring') this.drawAttach(ctx, id, mt, t); }
@@ -437,12 +431,16 @@
       } else if (this.chassisDef.move) {
         this.drawNewChassis(ctx, t, h, ch, t2);
       } else {
-        // prototype thruster
-        for (const s of [-1, 1]) {
-          art.inkRect(ctx, s * h * 0.42 - h * 0.17, h - 6, h * 0.34, 16, 4, BOSS_DARK, 3);
-          const fl = 16 + Math.sin(t * 40 + s) * 6; ctx.fillStyle = P.enemy; ctx.beginPath(); ctx.moveTo(s * h * 0.42 - h * 0.12, h + 10); ctx.lineTo(s * h * 0.42, h + 10 + fl); ctx.lineTo(s * h * 0.42 + h * 0.12, h + 10); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke();
-          ctx.fillStyle = P.warn; ctx.beginPath(); ctx.moveTo(s * h * 0.42 - h * 0.05, h + 10); ctx.lineTo(s * h * 0.42, h + 10 + fl * 0.55); ctx.lineTo(s * h * 0.42 + h * 0.05, h + 10); ctx.fill();
+        // the player's jetpack, supersized, worn on the side facing away from the target
+        const u = this.size / 36, jx = -this.facing * (h + 2 * u), boost = this.charging || this.dashing || this.raging;
+        const fl = (boost ? 17 : 10) * u + Math.sin(t * 60) * 2.5 * u;
+        for (const ox of [-3.5, 3.5]) for (const [w, len, col] of [[3.2, fl, P.enemy], [2.2, fl * 0.68, P.warn], [1.1, fl * 0.36, P.white]]) {
+          ctx.beginPath(); ctx.moveTo(jx + (ox - w) * u, h); ctx.quadraticCurveTo(jx + ox * u, h + len * 1.6, jx + (ox + w) * u, h); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+          if (col === P.enemy) { ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.stroke(); }
         }
+        for (const ox of [-3.5, 3.5]) art.inkRect(ctx, jx + (ox - 2.8) * u, h - 7 * u, 5.6 * u, 8 * u, 4, P.blueMid, 3);
+        art.inkRect(ctx, jx - 7.5 * u, -h + 3 * u, 15 * u, this.size - 8 * u, 4 * u, LOOK.jet, 4);
+        ctx.save(); art.rr(ctx, jx - 7.5 * u, -h + 3 * u, 15 * u, this.size - 8 * u, 4 * u); ctx.clip(); ctx.fillStyle = LOOK.body; ctx.fillRect(jx - 8 * u, h * 0.34, 16 * u, 3 * u); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(jx - 5.5 * u, -h + 5 * u, 1.8 * u, 12 * u); ctx.restore();
       }
     }
     drawNewChassis(ctx, t, h, ch, t2) {
@@ -501,42 +499,47 @@
       if (p.regen) { art.inkRect(ctx, h - 18, -h + 8, 10, 22, 3, P.green, 2); }
       if (p.tempered) { ctx.fillStyle = P.gold; for (let i = 0; i < 5; i++) { art.circ(ctx, -h * 0.6 + i * h * 0.3, h * 0.95, 3.5); ctx.fill(); } }
       if (p.flares) art.inkRect(ctx, -h - 4, -h * 0.2, 8, 16, 2, P.warn, 2);
-      if (p.combo) { ctx.strokeStyle = P.teal; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-h + 8, -h * 0.1); ctx.lineTo(-h * 0.5, -h * 0.1); ctx.lineTo(-h * 0.5, h * 0.1); ctx.stroke(); }
+      if (p.combo) { ctx.strokeStyle = P.teal; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-h + 6, h * 0.22); ctx.lineTo(-h * 0.42, h * 0.22); ctx.lineTo(-h * 0.42, h * 0.42); ctx.stroke(); }
       if (p.selfrepair) { ctx.save(); ctx.translate(-h * 0.85, h * 0.85); ctx.rotate(Math.sin(t * 3) * 0.4); art.inkRect(ctx, -3, -14, 6, 14, 2, P.paperDeep, 2); ctx.restore(); }
-      if (p.vengeful) for (let i = 0; i < 4; i++) { const x = -h * 0.45 + i * h * 0.3; art.ink(ctx, () => art.poly(ctx, [x - 4, h * 0.18, x, h * 0.05, x + 4, h * 0.18]), P.enemy, 1.5); }
-      if (this.raging) { for (const s of [-1, 1]) art.ink(ctx, () => art.poly(ctx, [s * h * 0.55, -h, s * h * 0.8, -h - 22, s * h * 0.9, -h]), P.enemy, 2.5); }
+      if (p.vengeful) for (let i = 0; i < 8; i++) { ctx.save(); ctx.translate(0, h * 0.56); ctx.rotate(i / 8 * Math.PI * 2 + Math.PI / 8); art.ink(ctx, () => art.poly(ctx, [h * 0.22, -5, h * 0.38, 0, h * 0.22, 5]), P.enemy, 1.5); ctx.restore(); }
+      if (this.raging) for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const k = (t * 1.6 + i * 0.5 + (s > 0 ? 0.25 : 0)) % 1; ctx.save(); ctx.globalAlpha *= 0.8 * (1 - k); art.inkCirc(ctx, s * h * (0.62 + k * 0.2), -h - 6 - k * 30, 5 + k * 8, P.cream, 2); ctx.restore(); }
     }
     drawFace(ctx, t) {
-      const h = this.h, f = this.face, look = f.look;
+      const h = this.h, u = this.size / 36, f = this.face;
       const mood = this.stagger > 0 || this.frozen > 0 ? 'dizzy' : this.exposed > 0 ? 'worried' : (this.charging || this.angry > 0 || this.raging) ? 'angry' : this.director.active.length ? 'focus' : 'idle';
-      const ex = h * 0.36, ey = -h * 0.36, ew = h * 0.27, eh = h * 0.15;
-      const glowCol = mood === 'worried' ? P.warn : this.raging ? '#fff1f4' : P.enemy;
-      // visor slab with a heavy brow ridge
-      art.ink(ctx, () => art.poly(ctx, [-h * 0.84, -h * 0.66, h * 0.84, -h * 0.66, h * 0.76, -h * 0.08, -h * 0.76, -h * 0.08]), '#140a10', 3.5);
-      const lx = Math.cos(look) * ew * 0.25, ly = Math.sin(look) * eh * 0.3;
+      const top = -h + 5 * u, cy = top + this.size * 0.21, lx = Math.cos(f.look) * 2.2 * u, ly = Math.sin(f.look) * 1.8 * u;
+      // the player's face plate
+      const plate = () => art.rr(ctx, -h + 5 * u, top, this.size - 10 * u, this.size * 0.42, 5 * u);
+      art.ink(ctx, plate, LOOK.plate, 4);
+      ctx.save(); plate(); ctx.clip(); ctx.beginPath(); ctx.rect(-h, cy + 3 * u, this.size, h); art.shade(ctx, 0.35, LOOK.dark, 5, 1.4); ctx.restore();
       for (const s of [-1, 1]) {
-        const cx = s * ex, cy = ey;
-        if (mood === 'dizzy') { ctx.lineWidth = 2.5; ctx.strokeStyle = P.enemy; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i * 0.7 + t * 10 * s, r = 1 + i * 0.55; i ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + r, cy); } ctx.stroke(); continue; }
-        if (f.blink > 0) { ctx.lineWidth = 3; ctx.strokeStyle = P.enemyDark; ctx.beginPath(); ctx.moveTo(cx - ew, cy); ctx.lineTo(cx + ew, cy); ctx.stroke(); continue; }
-        // slanted, glowing eye slit (inner corner low = permanent scowl)
-        const tilt = mood === 'worried' ? -0.35 : mood === 'angry' ? 0.75 : 0.5, open = mood === 'worried' ? 1.35 : mood === 'angry' ? 0.75 : 1;
-        const eye = () => art.poly(ctx, [cx - ew, cy - eh * open + s * eh * tilt, cx + ew, cy - eh * open - s * eh * tilt, cx + ew * 0.8, cy + eh * open, cx - ew * 0.8, cy + eh * open]);
-        if (!art.light) { ctx.save(); ctx.shadowColor = P.enemy; ctx.shadowBlur = mood === 'angry' ? 22 : 14; eye(); ctx.fillStyle = glowCol; ctx.fill(); ctx.restore(); }
-        eye(); ctx.fillStyle = glowCol; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke();
-        ctx.fillStyle = '#fff6f8'; art.circ(ctx, cx + lx, cy + ly, Math.max(2, eh * 0.45 * open)); ctx.fill();
+        const cx = (s * 6.5 + this.facing * 1.2) * u, rx = 4.6 * u, ry = 5 * u;
+        // slant > 0 drops the inner end of the brow (scowl), < 0 raises it (worry)
+        const slant = mood === 'worried' || mood === 'dizzy' ? -1.4 : mood === 'angry' ? 3 : 2.2, drop = mood === 'worried' ? -5.6 : mood === 'dizzy' ? -5 : mood === 'angry' ? -1.6 : mood === 'focus' ? -2 : -2.4;
+        const lid = x => cy + (drop - s * x * slant / 5) * u;
+        if (mood === 'dizzy') { ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.beginPath(); for (let i = 0; i < 18; i++) { const a = i * 0.7 + t * 10 * s, r = 1 + i * 0.7; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } ctx.stroke(); }
+        else if (f.blink > 0) { ctx.lineWidth = 5; ctx.strokeStyle = P.ink; ctx.beginPath(); ctx.moveTo(cx - 4 * u, cy + u); ctx.lineTo(cx + 4 * u, cy + u); ctx.stroke(); }
+        else {
+          const eye = () => { ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); };
+          eye(); ctx.fillStyle = this.raging ? P.warn : P.white; ctx.fill();
+          ctx.save(); eye(); ctx.clip();
+          art.inkCirc(ctx, cx + lx, cy + ly + u, 2.7 * u, P.enemy, 2); ctx.fillStyle = P.ink; art.circ(ctx, cx + lx, cy + ly + u, 1.5 * u); ctx.fill();
+          ctx.fillStyle = P.white; art.circ(ctx, cx + lx - 0.9 * u, cy + ly, 0.7 * u); ctx.fill();
+          art.poly(ctx, [cx - 6 * u, cy - 9 * u, cx + 6 * u, cy - 9 * u, cx + 6 * u, lid(6), cx - 6 * u, lid(-6)]); ctx.fillStyle = LOOK.dark; ctx.fill(); ctx.restore();
+          eye(); ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.stroke();
+        }
+        // heavy brow
+        ctx.lineCap = 'round'; ctx.lineWidth = 2.6 * u; ctx.strokeStyle = P.ink; ctx.beginPath(); ctx.moveTo(cx - 5 * u, lid(-5) - 0.6 * u); ctx.lineTo(cx + 5 * u, lid(5) - 0.6 * u); ctx.stroke();
       }
-      if (mood === 'worried') { ctx.fillStyle = P.blueLight; ctx.beginPath(); ctx.moveTo(h * 0.75, -h * 0.6); ctx.quadraticCurveTo(h * 0.86, -h * 0.4, h * 0.75, -h * 0.34); ctx.quadraticCurveTo(h * 0.64, -h * 0.4, h * 0.75, -h * 0.6); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke(); }
-      // jaw grille with teeth; it gapes wider when angry
-      const jw = h * 0.5, jy = -h * 0.02, gap = mood === 'angry' ? 9 : mood === 'focus' ? 5 : mood === 'dizzy' || mood === 'worried' ? 7 : 3;
-      art.inkRect(ctx, -jw, jy - 1, jw * 2, 10 + gap, 3, '#140a10', 3);
-      if (gap > 3 && !art.light) { ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 12); ctx.fillStyle = P.enemy; ctx.fillRect(-jw + 4, jy + 4, jw * 2 - 8, gap); ctx.restore(); }
-      ctx.fillStyle = '#efe6e0'; const n = 7, tw = jw * 2 / n;
-      for (let i = 0; i < n; i++) { const x0 = -jw + i * tw; ctx.beginPath(); ctx.moveTo(x0 + 1, jy + 1); ctx.lineTo(x0 + tw - 1, jy + 1); ctx.lineTo(x0 + tw / 2, jy + 6 + gap * 0.35); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(x0 + 1, jy + 9 + gap); ctx.lineTo(x0 + tw - 1, jy + 9 + gap); ctx.lineTo(x0 + tw / 2, jy + 4 + gap * 0.65); ctx.closePath(); ctx.fill(); }
+      // old scar running through one eye, from forehead to cheek
+      const sx = (6.5 + this.facing * 1.2) * u; ctx.lineCap = 'round';
+      for (const [lw, col] of [[1.7 * u, P.ink], [0.8 * u, '#ff9aa6']]) { ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(sx + 2.6 * u, cy - 10 * u); ctx.lineTo(sx + 1.4 * u, cy - 6 * u); ctx.moveTo(sx - 0.6 * u, cy + 5.4 * u); ctx.lineTo(sx - 1.8 * u, cy + 9.6 * u); ctx.stroke(); }
+      if (mood === 'worried') { const x = h * 0.86, y = -h * 0.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + h * 0.11, y + h * 0.2, x, y + h * 0.26); ctx.quadraticCurveTo(x - h * 0.11, y + h * 0.2, x, y); ctx.fillStyle = P.blueLight; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke(); }
     }
     drawStatus(ctx, t) {
       const h = this.h, s = this.st;
       if (s.burn.n > 0) for (let i = 0; i < Math.min(5, s.burn.n); i++) { const x = -h + (i + 0.5) * this.size / 5, y = -h - 4 - Math.abs(Math.sin(t * 9 + i)) * 8; ctx.fillStyle = s.burn.mult > 1 ? '#7fd4ff' : P.coral; ctx.beginPath(); ctx.moveTo(x - 6, y + 8); ctx.quadraticCurveTo(x, y - 14, x + 6, y + 8); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = P.ink; ctx.stroke(); }
-      if (s.chill.n > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.6, s.chill.n * 0.08); ctx.fillStyle = '#bfe9ff'; art.rr(ctx, -h, -h, this.size, this.size, 12); ctx.fill(); ctx.restore(); }
+      if (s.chill.n > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.6, s.chill.n * 0.08); ctx.fillStyle = '#bfe9ff'; art.rr(ctx, -h, -h, this.size, this.size, 7 * this.size / 36); ctx.fill(); ctx.restore(); }
       if (s.soaked > 0) { ctx.fillStyle = P.blueDeep; for (let i = 0; i < 4; i++) { const x = -h * 0.7 + i * h * 0.45; const L = 10 + ((t * 20 + i * 7) % 14); ctx.fillRect(x, h - 4, 5, L); art.circ(ctx, x + 2.5, h - 4 + L, 4); ctx.fill(); } }
       if (s.magnet > 0) { ctx.save(); ctx.strokeStyle = P.coral; ctx.lineWidth = 2; ctx.setLineDash([3, 5]); art.circ(ctx, 0, 0, h * 1.35 + Math.sin(t * 10) * 3); ctx.stroke(); ctx.restore(); art.text(ctx, 'U', h + 8, -h - 6, 16, P.coral, 'center', 4); }
       if (s.cracked > 0) { ctx.strokeStyle = P.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-h * 0.2, -h); ctx.lineTo(-h * 0.05, -h * 0.75); ctx.lineTo(-h * 0.25, -h * 0.55); ctx.stroke(); }
