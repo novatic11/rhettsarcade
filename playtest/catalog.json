@@ -23,11 +23,11 @@
   {
     "id": "backrooms-for-survival",
     "title": "Backrooms: For Survival",
-    "genre": "Graphics test",
-    "description": "An early graphics and animation test on one Level 0 map. Explore 96 by 96 metres of yellow rooms with baked light, puddle reflections, failing tubes and a flashlight. Meet the Ballast, a creature made of old wiring, and switch between its six animations. Run the benchmark to see how well your computer handles it. Nothing can hurt you yet.",
-    "controls": "WASD to move · Mouse to look · Shift run · C crouch · F flashlight · L lights · B bring the creature · 1–7 animations · Esc settings",
+    "genre": "Survival escape",
+    "description": "You are stuck in Level 0. The walls are only solid because the building hums, so shut the hum down. Follow your hum meter to three breakers, solve each one, keep your flashlight alive and stay out of the dark. Then outrun the blackout and find the wall that forgot it is solid. Still a work in progress.",
+    "controls": "WASD to move · Mouse to look · E or click to use · Shift run · C crouch · Space jump · F flashlight · Esc pause",
     "cover": "/api/playtest/game/backrooms-for-survival/cover.webp",
-    "coverAlt": "A tall figure made of black cables stands between yellow wallpapered pillars under fluorescent ceiling lights.",
+    "coverAlt": "A yellow wallpapered wall rippling with rings of cold white light, with a gloved hand holding a flashlight in front of it.",
     "url": "/api/playtest/game/backrooms-for-survival/index.html"
   }
 ]

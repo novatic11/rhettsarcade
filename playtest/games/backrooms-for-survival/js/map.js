@@ -92,7 +92,16 @@ export function buildMap(seed=7){
  const src=[{x:tv[0],z:tv[1],k:'tv'},{x:lamp[0],z:lamp[1],k:'lamp'}];
  for(const l of lights.slice().sort(()=>R()-.5)){if(src.length>=15)break;if(l.id||src.some(s=>Math.hypot(s.x-l.x,s.z-l.z)<17))continue;src.push({x:l.x,z:l.z,k:'tube',s:R()});l.id=src.length;} // id = source index + 1
  lights.push({x:tv[0],y:1.02,z:tv[1]+.27,n:[0,0,1],u:[.23,0,0],v:[0,.17,0],id:1,gain:8,off:1},{x:lamp[0],y:1.93,z:lamp[1],n:[0,-1,0],u:[.6,0,0],v:[0,0,.3],id:2,gain:1.25,off:1});
- return{g,rooms,props,lights,src,wet,spawn,tv,lamp,dark,at,freeAt,near};
+ // Gameplay fixtures.
+ const wall=(tx,tz,pad=1.35,run=0)=>{let b=1e9,o=null;for(let z=5;z<N-5;z++)for(let x=5;x<N-5;x++)if(!at(x,z)){const q=Math.hypot(x*T-tx,z*T-tz);if(q>=b)continue;
+  for(const[dx,,dz]of DIR.slice(0,4)){let ok=true;for(let k=-4;k<=4&&ok;k++)ok=at(x-dx+k*dz,z-dz+k*dx)===1&&!at(x+k*dz,z+k*dx);if(!ok)continue;
+   const X=(x+.5)*T-dx*T/2,Z=(z+.5)*T-dz*T/2;if(props.some(p=>Math.hypot(p.x-X,p.z-Z)<pad+(RADIUS[p.t]||0)*.5))continue;for(let r=.8;r<=Math.max(.8,run)&&ok;r+=.4)ok=freeAt(X+dx*r,Z+dz*r,.45)&&!props.some(p=>RADIUS[p.t]&&Math.hypot(p.x-X-dx*r,p.z-Z-dz*r)<RADIUS[p.t]+.4);if(ok){b=q;o={x:X,z:Z,a:Math.atan2(dx,dz),n:[dx,dz]};}}}return o;};
+ const fix=(t,w,o={})=>{const p={t,x:w.x,z:w.z,a:w.a,s:.37,v:0,far:1,...o};props.push(p);return p;},R2=rng(seed+99);
+ const site=(kind,x,z,side)=>{const w=wall(x,z),b={kind,x:w.x,z:w.z,a:w.a,n:w.n,lever:fix('breaker',w)};if(side)b.side=fix(side,w);fix('wallnote',w);return b;};
+ const sites=[site('code',84,42,'dials'),site('fuse',30,84,'fusebox'),site('pair',26,12),site('pair',47,24)];
+ const exits=[[90,90],[6,8],[90,6],[6,90],[60,92],[92,60]].map(([x,z])=>wall(x,z,1.7,4.4));
+ const water=[];for(let q=0;water.length<9&&q<400;q++){const w=wall(6+R2()*84,6+R2()*84,1);if(w&&!water.some(o=>Math.hypot(o.x-w.x,o.z-w.z)<14))water.push(fix('water',{x:w.x+w.n[0]*.12,z:w.z+w.n[1]*.12,a:R2()*6}));}
+ return{g,rooms,props,lights,src,wet,spawn,tv,lamp,dark,at,freeAt,near,sites,exits,water};
 }
 
 // Surfaces as rectangles, each with its own piece of the light atlas.
@@ -119,16 +128,21 @@ export function buildSurfaces(m){
 // Which flickering source (0 = none) can reach each square metre.
 export function buildZones(m){const z=new Uint8Array(SIZE*SIZE);for(let j=0;j<SIZE;j++)for(let i=0;i<SIZE;i++){let b=1e9,k=0;m.src.forEach((s,n)=>{const d=Math.hypot(s.x-i-.5,s.z-j-.5);if(d<b){b=d;k=n+1;}});z[j*SIZE+i]=k;}return z;}
 export function propBoxes(p){return(OCC[p.t]||[]).map(b=>({b,p,c:Math.cos(p.a),s:Math.sin(p.a)}));}
-// Walkable half-metre grid with breadth-first paths, for the creature and the benchmark camera.
+// Walkable half-metre grid with breadth-first paths.
 export function buildNav(m){
  const M=192,ok=new Uint8Array(M*M);
  for(let z=1;z<M-1;z++)for(let x=1;x<M-1;x++){const X=x*.5+.25,Z=z*.5+.25;let f=1;
   for(let a=Math.floor((X-.42)/T);a<=(X+.42)/T&&f;a++)for(let b=Math.floor((Z-.42)/T);b<=(Z+.42)/T;b++){const c=m.at(a,b);if(c===1||c===3){f=0;break;}}ok[z*M+x]=f;}
  for(const p of m.props){const r=RADIUS[p.t];if(!r)continue;for(let z=Math.floor((p.z-r)*2);z<=(p.z+r)*2;z++)for(let x=Math.floor((p.x-r)*2);x<=(p.x+r)*2;x++)if(Math.hypot(x*.5+.25-p.x,z*.5+.25-p.z)<r+.4)ok[z*M+x]=0;}
- const cell=(x,z)=>{let i=Math.floor(x*2),j=Math.floor(z*2);if(ok[j*M+i])return j*M+i;for(let r=1;r<12;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const k=(j+b)*M+i+a;if(ok[k])return k;}return -1;};
+ // Nearest walkable cell on this side of any wall.
+ const cell=(x,z)=>{const i=Math.floor(x*2),j=Math.floor(z*2);if(ok[j*M+i])return j*M+i;let best=-1,bd=1e9;for(let r=1;r<12;r++){for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){if(Math.max(Math.abs(a),Math.abs(b))!==r||i+a<0||j+b<0||i+a>=M||j+b>=M)continue;const k=(j+b)*M+i+a;if(!ok[k])continue;
+   const X=(i+a)*.5+.25,Z=(j+b)*.5+.25,d=Math.hypot(X-x,Z-z);let wall=0;for(let t=1;t<=10&&!wall;t++)if(m.at(Math.floor((x+(X-x)*t/10)/T),Math.floor((z+(Z-z)*t/10)/T))===1)wall=50;if(d+wall<bd){bd=d+wall;best=k;}}if(bd<r*.5)return best;}return best;};
  const see=(a,b)=>{const x0=a%M,z0=a/M|0,x1=b%M,z1=b/M|0,n=Math.max(Math.abs(x1-x0),Math.abs(z1-z0))*2;for(let i=1;i<n;i++)if(!ok[Math.round(z0+(z1-z0)*i/n)*M+Math.round(x0+(x1-x0)*i/n)])return false;return true;};
  const prev=new Int32Array(M*M),q=new Int32Array(M*M);
- return{ok,M,cell,path(x0,z0,x1,z1){
+ // Walking distance from everywhere to one point, for the hum meter and the blackout.
+ const step=[[1,.5,0,0],[-1,.5,0,0],[M,.5,0,0],[-M,.5,0,0],[M+1,.7072,M,1],[M-1,.7072,M,-1],[1-M,.7072,-M,1],[-M-1,.7072,-M,-1]];
+ const field=(x,z)=>{const d=new Float32Array(M*M).fill(1e9),s=cell(x,z),Q=[s];if(s<0)return d;d[s]=0;for(let i=0;i<Q.length;i++){const c=Q[i];for(const[k,w,a,b]of step){const n=c+k;if(ok[n]&&d[c]+w<d[n]-1e-4&&(!a||(ok[c+a]&&ok[c+b]))){d[n]=d[c]+w;Q.push(n);}}}return d;};
+ return{ok,M,cell,see,field,path(x0,z0,x1,z1){
   const a=cell(x0,z0),b=cell(x1,z1);if(a<0||b<0)return[];prev.fill(-1);let h=0,t=0;q[t++]=b;prev[b]=b;
   while(h<t&&prev[a]<0){const c=q[h++];for(const d of[1,-1,M,-M])if(ok[c+d]&&prev[c+d]<0){prev[c+d]=c;q[t++]=c+d;}
    for(const[d,e]of[[1,M],[1,-M],[-1,M],[-1,-M]])if(ok[c+d+e]&&prev[c+d+e]<0&&ok[c+d]&&ok[c+e]){prev[c+d+e]=c;q[t++]=c+d+e;}}
@@ -136,3 +150,8 @@ export function buildNav(m){
   const out=[];for(let i=0;i<raw.length-1;){let j=Math.min(raw.length-1,i+40);while(j>i+1&&!see(raw[i],raw[j]))j--;out.push(raw[j]);i=j;}
   return out.map(c=>[(c%M)*.5+.25,(c/M|0)*.5+.25]);}};
 }
+// Can a person of radius .27 stand here? y is how high their feet are.
+export const BODY=.27;
+export function blocked(m,x,z,y=0){const c=(v,a,b)=>Math.max(a,Math.min(b,v)),R=BODY;
+ for(let a=Math.floor((x-R)*4);a<=(x+R)*4;a++)for(let b=Math.floor((z-R)*4);b<=(z+R)*4;b++){const t=m.at(a,b);if(t===1||(t===3&&y<.95)){const p=c(x,a/4,(a+1)/4)-x,q=c(z,b/4,(b+1)/4)-z;if(p*p+q*q<R*R-1e-6)return true;}}
+ for(const p of m.props)if(RADIUS[p.t]&&Math.hypot(p.x-x,p.z-z)<R+RADIUS[p.t]*.8)return true;return false;}

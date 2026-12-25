@@ -2,7 +2,6 @@
 import * as S from './shaders.js';
 import {buildMap,buildSurfaces,buildZones,N,T,NC,CH,LW,SIZE,H,DIR} from './map.js';
 import {buildProps,RADIUS} from './props.js';
-import {buildCreature} from './creature.js';
 import {Mesh,mv,rx,ry,rz} from './mesh.js';
 export const PRESETS={
  low:{scale:.7,msaa:0,bloom:0,reflect:0,shadow:512,dust:0,tex:512,aniso:2,detail:.8},
@@ -50,9 +49,9 @@ export async function createRenderer(canvas,progress){
   o.ready=()=>{if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('Shader: '+(gl.getShaderInfoLog(a)||gl.getShaderInfoLog(b)||gl.getProgramInfoLog(p)));
    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name.replace('[0]','');o.u[n]=gl.getUniformLocation(p,n);}
    const k=gl.getUniformBlockIndex(p,'Frame');if(k!==gl.INVALID_INDEX)gl.uniformBlockBinding(p,k,0);gl.useProgram(p);for(const[n,t]of Object.entries(UNIT))if(o.u[n])gl.uniform1i(o.u[n],t);};progs.push(o);return o;}
- const UNIT={uLM:0,uLF:1,uNoise:2,uShadow:3,uAlb:4,uNrm:5,uZone:6,uMap:7,uPanels:8,uWet:9,uP0:10,uP1:11,uT:12,uB:13};
+ const UNIT={uLM:0,uLF:1,uNoise:2,uShadow:3,uAlb:4,uNrm:5,uZone:6,uMap:7,uPanels:8,uWet:9,uP0:10,uP1:11,uT:12,uB:13,uDist:14};
  const P={world:program(S.WORLD_VS,S.WORLD_FS,'#define REFLECT\n'),worldLite:program(S.WORLD_VS,S.WORLD_FS),worldS:program(S.WORLD_VS,S.EMPTY_FS,'#define SHADOW\n'),
-  prop:program(S.DYN_VS,S.DYN_FS,'#define INST\n'),propS:program(S.DYN_VS,S.EMPTY_FS,'#define INST\n#define SHADOW\n'),beast:program(S.DYN_VS,S.DYN_FS,'#define SKIN\n'),beastS:program(S.DYN_VS,S.EMPTY_FS,'#define SKIN\n#define SHADOW\n'),view:program(S.DYN_VS,S.DYN_FS,'#define VIEW\n'),
+  prop:program(S.DYN_VS,S.DYN_FS,'#define INST\n'),propS:program(S.DYN_VS,S.EMPTY_FS,'#define INST\n#define SHADOW\n'),view:program(S.DYN_VS,S.DYN_FS,'#define VIEW\n'),
   dust:program(S.DUST_VS,S.DUST_FS),down:program(S.FULL_VS,S.DOWN_FS),up:program(S.FULL_VS,S.UP_FS),post:program(S.FULL_VS,S.POST_FS),alb:program(S.FULL_VS,S.ALB_FS),nrm:program(S.FULL_VS,S.NRM_FS),noise:program(S.FULL_VS,S.NOISE_FS)};
  await progress('Compiling shaders',.3);for(const o of progs)o.ready();
  // ---- textures ----
@@ -61,6 +60,7 @@ export async function createRenderer(canvas,progress){
  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
  const tex2=(name,w,h,ifm,fm,data,filter=gl.NEAREST,type=gl.UNSIGNED_BYTE)=>{const t=gl.createTexture();bind(name,t);gl.texImage2D(gl.TEXTURE_2D,0,ifm,w,h,0,fm,type,data);para(gl.TEXTURE_2D,filter,filter,gl.CLAMP_TO_EDGE);return t;};
  const zones=buildZones(map),panels=new Uint8Array(160*160),wet=new Uint8Array(SIZE*SIZE);
+ const distTex=tex2('uDist',SIZE,SIZE,gl.R8,gl.RED,new Uint8Array(SIZE*SIZE),gl.LINEAR);
  for(const l of map.lights)if(!l.off)for(const k of[0,1])panels[l.cz*160+l.cx+k]=l.id===255?255:l.id?l.id+1:1;
  for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){let w=0;for(const[a,b,r]of map.wet)w=Math.max(w,Math.min(1,(r-Math.hypot(a-x-.5,b-z-.5))/(r*.62)));wet[z*SIZE+x]=w*255;}
  tex2('uZone',SIZE,SIZE,gl.R8UI,gl.RED_INTEGER,zones);tex2('uMap',N,N,gl.R8UI,gl.RED_INTEGER,map.g);tex2('uPanels',160,160,gl.R8UI,gl.RED_INTEGER,panels);tex2('uWet',SIZE,SIZE,gl.R8,gl.RED,wet,gl.LINEAR);
@@ -99,8 +99,8 @@ export async function createRenderer(canvas,progress){
   for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,3,gl.BYTE,true,28,12);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,28,16);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,28,20);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,28,24);
   if(inst){gl.enableVertexAttribArray(5);gl.vertexAttribDivisor(5,1);}return{vao,count:p.count,type:p.big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,first:0};}
  const pm=buildProps(),props={};for(const k in pm)props[k]=model(pm[k],true);
- await progress('Waking it up',.88);const beast=model(buildCreature()),torch=model(torchModel());gl.bindVertexArray(null);
- const ubo=gl.createBuffer(),U=new Float32Array(152);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);
+ await progress('Finding a flashlight',.88);const torch=model(torchModel());gl.bindVertexArray(null);
+ const ubo=gl.createBuffer(),U=new Float32Array(128);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);
  // ---- render targets ----
  let q={...PRESETS.high},W=0,Ht=0,scene=null,blooms=[],shadow=null,shadowSize=0;const maxS=gl.getParameter(gl.MAX_SAMPLES),freeT=[];
  const target=(w,h,fmt,filter=gl.LINEAR)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+UNIT.uT);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,fmt,w,h);para(gl.TEXTURE_2D,filter,filter,gl.CLAMP_TO_EDGE);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h};};
@@ -129,8 +129,8 @@ export async function createRenderer(canvas,progress){
  const stats={calls:0,tris:0,chunks:0,props:0,gpu:0,w:0,h:0};
  function drawWorld(list,solidOnly){gl.bindVertexArray(worldVAO);const n=list.length;if(!n)return;const cs=list.map(c=>solidOnly?c.s:c.n),os=list.map(c=>c.i*4);for(const c of cs)stats.tris+=c/3;
   if(ext.multi){ext.multi.multiDrawElementsWEBGL(gl.TRIANGLES,new Int32Array(cs),0,gl.UNSIGNED_INT,new Int32Array(os),0,n);stats.calls++;}else for(let i=0;i<n;i++){gl.drawElements(gl.TRIANGLES,cs[i],gl.UNSIGNED_INT,os[i]);stats.calls++;}}
- function gather(list,cam){let o=0;const by={};for(const c of list)for(const p of c.props){const d=Math.hypot(p.x-cam[0],p.z-cam[2]);if(d>(RADIUS[p.t]||p.t==='lamp'||p.t==='tile'?55:20))continue;(by[p.t]??=[]).push(p);}
-  for(const k in props){const l=by[k]||[];props[k].first=o;props[k].n=l.length;for(const p of l){instData.set([p.x,p.z,p.a,p.s],o*4);o++;}}
+ function gather(list,cam){let o=0;const by={};for(const c of list)for(const p of c.props){const d=Math.hypot(p.x-cam[0],p.z-cam[2]);if(p.off||d>(p.far||RADIUS[p.t]||p.t==='lamp'||p.t==='tile'?55:20))continue;(by[p.t]??=[]).push(p);}
+  for(const k in props){const l=by[k]||[];props[k].first=o;props[k].n=l.length;for(const p of l){instData.set([p.x,p.z,p.a,p.s*.99+(p.v|0)],o*4);o++;}}
   gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);if(o)gl.bufferSubData(gl.ARRAY_BUFFER,0,instData,0,o*4);stats.props=o;}
  function drawProps(sh){for(const k in props){const p=props[k];if(!p.n||(sh&&(k==='paper'||k==='outlet'||k==='drip')))continue;gl.bindVertexArray(p.vao);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.vertexAttribPointer(5,4,gl.FLOAT,false,16,p.first*16);gl.drawElementsInstanced(gl.TRIANGLES,p.count,p.type,0,p.n);stats.calls++;stats.tris+=p.count/3*p.n;}}
  const queries=[];
@@ -140,27 +140,27 @@ export async function createRenderer(canvas,progress){
   const list=visible(f.cam,vp);stats.chunks=list.length;gather(list,f.cam);
   U.set(vp,0);const L=f.torch;let sm=null;
   if(L.power>0){const yaw=Math.atan2(-L.dir[0],-L.dir[2]),pt=Math.asin(L.dir[1]);sm=m4.mul(m4.persp(1.30,1,.08,36),m4.inv(m4.cam(L.pos,yaw,pt,0)));U.set(sm,16);}
-  U.set([...f.cam,f.time%1000,...L.pos,L.power,...L.dir,f.power],32);U.set(f.flick,44);const b=f.beast;if(b)U.set(b.occ,108);else U.fill(-99,108,132);
-  U.set([0,1.3/q.shadow,f.exposure,q.detail],132);
-  let bd=1e9,drip=[0,0,-1,0];for(const p of map.props)if(p.t==='drip'){const d=Math.hypot(p.x-f.cam[0],p.z-f.cam[2]);if(d<bd){bd=d;const k=(f.time%1000+p.s*43)%2.6,land=1.7+Math.sqrt(2.785/4.9);drip=[p.x,p.z,(k-land+2.6)%2.6,0];}}U.set(drip,136);
+  U.set([...f.cam,f.time%1000,...L.pos,L.power,...L.dir,f.power],32);U.set(f.flick,44);U.set([0,1.3/q.shadow,f.exposure,q.detail],108);
+  U.set([f.front||0,f.chase?1:0,0,0],116);if(f.exit)U.set([f.exit.x,1.25,f.exit.z,f.exit.k,f.exit.n[0],0,f.exit.n[1],0],120);else U.fill(0,120,128);
+  let bd=1e9,drip=[0,0,-1,0];for(const p of map.props)if(p.t==='drip'){const d=Math.hypot(p.x-f.cam[0],p.z-f.cam[2]);if(d<bd){bd=d;const k=(f.time%1000+p.s*.99*3)%2.6,land=1.7+Math.sqrt(2.785/4.9);drip=[p.x,p.z,(k-land+2.6)%2.6,0];}}U.set(drip,112);
   gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,U);
-  const beastOn=b&&(()=>{const c=vp,x=b.x,z=b.z,w=c[3]*x+c[7]*1.3+c[11]*z+c[15],X=c[0]*x+c[4]*1.3+c[8]*z+c[12];const k=(z/8|0)*NC+(x/8|0);return frame-seen[k]<=24&&w>-2.5&&Math.abs(X)<w+3.5;})();
-  const beastU=p=>{gl.useProgram(p.p);gl.uniform4fv(p.u.uB,b.bones);gl.uniform4f(p.u.uSway,-b.vel[0]*.09,0,-b.vel[1]*.09,1);if(p.u.uTint)gl.uniform4f(p.u.uTint,1,.93,.74,b.glow*4.5);gl.bindVertexArray(beast.vao);gl.drawElements(gl.TRIANGLES,beast.count,beast.type,0);stats.calls++;stats.tris+=beast.count/3;};
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
-  if(sm){gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.f);gl.viewport(0,0,q.shadow,q.shadow);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2);const near=list.filter(c=>c.d<30);gl.useProgram(P.worldS.p);drawWorld(near,true);gl.useProgram(P.propS.p);drawProps(true);if(beastOn)beastU(P.beastS);gl.disable(gl.POLYGON_OFFSET_FILL);}
+  if(sm){gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.f);gl.viewport(0,0,q.shadow,q.shadow);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2);const near=list.filter(c=>c.d<30);gl.useProgram(P.worldS.p);drawWorld(near,true);gl.useProgram(P.propS.p);drawProps(true);gl.disable(gl.POLYGON_OFFSET_FILL);}
   const out=scene.mf||scene.f;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,W,Ht);gl.clearColor(.30*f.power,.27*f.power,.17*f.power,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(L.model){const p=P.view;gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.uModel,false,L.model);gl.uniformMatrix4fv(p.u.uInv,false,f.view);gl.uniformMatrix4fv(p.u.uProj,false,m4.persp(.86,as,.02,4));gl.uniform4f(p.u.uTint,1,.95,.84,L.power>0?7:0);gl.bindVertexArray(torch.vao);gl.drawElements(gl.TRIANGLES,torch.count,torch.type,0);stats.calls++;stats.tris+=torch.count/3;}
-  if(beastOn)beastU(P.beast);
   gl.useProgram(P.prop.p);drawProps(false);gl.useProgram((q.reflect?P.world:P.worldLite).p);drawWorld(list);
   if(q.dust){gl.useProgram(P.dust.p);gl.uniform1f(P.dust.u.uPx,Ht);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.bindVertexArray(quadVAO);gl.drawArrays(gl.POINTS,0,q.dust);gl.depthMask(true);gl.disable(gl.BLEND);stats.calls++;}
   if(scene.mf){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,scene.mf);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,scene.f);gl.blitFramebuffer(0,0,W,Ht,0,0,W,Ht,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);}
   gl.disable(gl.DEPTH_TEST);
   if(blooms.length){const d=P.down;gl.useProgram(d.p);let src=scene;for(const[i,t]of blooms.entries()){gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.viewport(0,0,t.w,t.h);bind('uT',src.t);gl.uniform2f(d.u.uPx,1/src.w,1/src.h);gl.uniform1f(d.u.uFirst,i?0:1);full();src=t;}
    const u=P.up;gl.useProgram(u.p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=blooms.length-1;i>0;i--){const s=blooms[i],t=blooms[i-1];gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.viewport(0,0,t.w,t.h);bind('uT',s.t);gl.uniform2f(u.u.uPx,1/s.w,1/s.h);full();}gl.disable(gl.BLEND);bind('uB',blooms[0].t);}
-  const p=P.post;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(p.p);bind('uT',scene.t);gl.uniform2f(p.u.uPx,1/W,1/Ht);gl.uniform4f(p.u.uO,blooms.length?.085:0,q.scale*dyn<1?.75:.3,f.tape?1:0,f.time%1000);full();
+  const p=P.post;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(p.p);bind('uT',scene.t);gl.uniform2f(p.u.uPx,1/W,1/Ht);gl.uniform4f(p.u.uO,blooms.length?.085:0,q.scale*dyn<1?.75:.3,f.tape?1:0,f.time%1000);gl.uniform1f(p.u.uFear,f.fear||0);full();
   stats.calls+=blooms.length*2+1;stats.w=W;stats.h=Ht;
   if(qy){gl.endQuery(ext.timer.TIME_ELAPSED_EXT);queries.push(qy);}
   while(queries.length&&gl.getQueryParameter(queries[0],gl.QUERY_RESULT_AVAILABLE)){const k=queries.shift();if(!gl.getParameter(ext.timer.GPU_DISJOINT_EXT))stats.gpu=stats.gpu*.9+gl.getQueryParameter(k,gl.QUERY_RESULT)/1e6*.1;gl.deleteQuery(k);}
  }
- return{gl,map,render,apply,stats,get q(){return q;},hasTimer:!!ext.timer,get dyn(){return dyn;},set dyn(v){dyn=Math.max(.5,Math.min(1,Math.round(v*20)/20));},gpuName:ext.info?gl.getParameter(ext.info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)};
+ return{gl,map,render,apply,stats,
+  // Baked light at a point: [steady, flickering, which flickering source].
+  light(x,z){const i=Math.max(0,Math.min(SIZE-1,z|0))*SIZE+Math.max(0,Math.min(SIZE-1,x|0)),a=pb[(i+SIZE*SIZE)*8]/255,b=pb[(i+SIZE*SIZE)*8+4]/255;return[a*a*4,b*b*4,zones[i]];},
+  distances(d){bind('uDist',distTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,SIZE,SIZE,gl.RED,gl.UNSIGNED_BYTE,d);},get q(){return q;},hasTimer:!!ext.timer,get dyn(){return dyn;},set dyn(v){dyn=Math.max(.5,Math.min(1,Math.round(v*20)/20));},gpuName:ext.info?gl.getParameter(ext.info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)};
 }

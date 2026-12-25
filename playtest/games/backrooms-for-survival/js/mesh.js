@@ -1,4 +1,4 @@
-// Small mesh builder for everything that isn't the building: props, creature, flashlight.
+// Small mesh builder for everything that isn't the building: props, fixtures, flashlight.
 // Vertex: position f32x3 | normal i8x4 | colour + roughness u8x4 | boneA boneB weight ao u8x4 | glow sway surface - u8x4 = 28 bytes.
 export const I=[1,0,0,0,1,0,0,0,1,0,0,0]; // 3x3 columns, then translation
 export const mul=(a,b)=>{const o=[];for(let c=0;c<4;c++)for(let r=0;r<3;r++)o[c*3+r]=a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2]+(c===3?a[9+r]:0);return o;};
