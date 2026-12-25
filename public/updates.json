@@ -1,5 +1,22 @@
 [
  {
+  "id": "social-friends-chats",
+  "gameId": null,
+  "date": "2026-12-25T00:04:53.072Z",
+  "title": "Social: friends, chats and group chats",
+  "summary": "Add your friends, see what they’re playing, and message them right in the arcade.",
+  "changes": [
+   "The menu has a new Social section. Your Profile lives there now, next to Friends, Chats and Multiplayer.",
+   "Add a friend by typing their username. You’ll see their picture and level first, so you know it’s the right person.",
+   "See which friends are online and what they’re playing, and jump into the same game yourself.",
+   "Message your friends one to one, with read ticks and unread counts. You can delete messages you sent.",
+   "Make group chats, name them, and add your friends.",
+   "Send a game invite. It lands in the chat with a Play button that opens the game.",
+   "Multiplayer is coming soon. For now, everyone plays their own game.",
+   "You need a save password and a username to use Social."
+  ]
+ },
+ {
   "id": "square-off-modernized",
   "gameId": "square-off",
   "date": "2026-12-24T20:31:24.199Z",
