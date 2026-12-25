@@ -128,7 +128,7 @@
   trial('glassduel', 'Glass Duel', 3, 'You and the boss both fight with half your health.', { pHp: 0.5, bossHp: 0.5 });
   trial('clock', 'Against the Clock', 4, 'Win every round within 75 seconds or the run ends.', { timeLimit: 75 });
   trial('twofeet', 'Two Left Feet', 4, 'Your dash is disabled for the whole run.', { noDash: true });
-  trial('bossrush', 'Boss Rush', 3, 'Start at Round 6. You and the boss both get 5 random upgrades.', { startRound: 6, freeUps: 5 });
+  trial('bossrush', 'Deep End', 3, 'Start at Round 6. You and the boss both get 5 random upgrades.', { startRound: 6, freeUps: 5 });
   trial('ice', 'Black Ice', 4, 'Your movement slips and slides. Plan your stops early.', { ice: true });
   trial('mirror', 'Mirror World', 3, 'Left is right and right is left.', { mirror: true });
   trial('lava', 'The Floor Is Lava', 4, 'Standing on the arena floor burns you. Platforms and the air are safe.', { lava: true });

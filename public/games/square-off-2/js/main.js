@@ -93,7 +93,8 @@
   /* ---------------- builds ---------------- */
   G.buildFor = function (run) {
     const B = SO.newBuild(); const K = SO.KITS[run.kit] || SO.KITS.tinkerer;
-    const weapons = K.random ? [run.kitRandom.weapon] : K.weapons;
+    let weapons = K.random && run.kitRandom ? [run.kitRandom.weapon] : K.weapons;
+    if (run.alt) weapons = [run.alt].concat(weapons.slice(1).filter(id => id !== run.alt)); // mastery starting weapon
     for (const id of weapons) B.weapons.push({ id, mods: 0, evo: null });
     B.utility = K.random ? run.kitRandom.utility : K.utility;
     for (const id of (K.random ? run.kitRandom.ups : K.ups)) SO.applyPlayerUp(B, id);
@@ -111,8 +112,9 @@
     return B;
   };
   G.trialOf = run => (run && run.trial && SO.TRIALS[run.trial]) || null;
-  G.repairFrac = run => (G.trialOf(run) && G.trialOf(run).rules.noHeal) ? 0 : Math.min(run.challenges.includes('halfheal') ? 0.5 : 1, (((SO.KITS[run.kit] || {}).flags || {}).lowRepair) ? 0.25 : 1);
+  G.repairFrac = run => run.mode === 'rush' ? Math.min(SO.modes.RUSH_REPAIR, ((SO.KITS[run.kit] || {}).flags || {}).lowRepair ? 0.25 : 1) : (G.trialOf(run) && G.trialOf(run).rules.noHeal) ? 0 : Math.min(run.challenges.includes('halfheal') ? 0.5 : 1, (((SO.KITS[run.kit] || {}).flags || {}).lowRepair) ? 0.25 : 1);
   G.bossFor = function (run, excludeCurrent) {
+    if (run.mode === 'rush') return SO.modes.rivalBuild(SO.modes.rivalFor(run));
     const bb = (((SO.KITS[run.kit] || {}).flags || {}).original) ? SO.classicBossBuild() : SO.newBossBuild();
     const T = G.trialOf(run); if (T && T.rules.bossStart) for (const id of T.rules.bossStart) SO.applyBossUp(bb, id);
     if (run.challenges.includes('armored')) SO.applyBossUp(bb, 'bp_armor');
@@ -124,11 +126,14 @@
 
   /* ---------------- runs ---------------- */
   G.newRun = function (mode, kit, challenges, trialId) {
-    const d = D(); const seed = (Math.random() * 2147483647) | 0;
+    const d = D(), DL = mode === 'daily' ? SO.modes.daily() : null; const seed = DL ? DL.seed : (Math.random() * 2147483647) | 0;
+    if (DL) kit = DL.kit;
     const TR = trialId ? SO.TRIALS[trialId] : null;
     if (TR) { if (TR.rules.kit) kit = TR.rules.kit; challenges = (TR.rules.mods || []).slice(); }
     const K = SO.KITS[kit];
     const run = { v: 1, mode, kit, challenges: challenges.slice(), seed, round: 1, rerolls: challenges.includes('noreroll') ? 0 : 3 + (K.rerolls || 0), pUps: [], bUps: [], phase: 'ready', hp: null, ws: null, stats: { dmgBySource: {}, dmgTaken: {}, modulesBroken: 0, time: 0, rounds: [] }, kitRandom: null, continued: false, rrGain: {} };
+    if (DL) Object.assign(run, { day: DL.day, score: 0, pUps: DL.pUps.slice(), bUps: DL.bUps.slice() });
+    else if (SO.modes.mastery(kit).alt) run.alt = SO.modes.MASTERY[kit].weapon;
     if (K.random) {
       const rng = SO.RNG(seed + 77);
       const pool = SO.WEAPON_ORDER.filter(id => SO.weaponUnlocked(id, { unlockedWeapons: d.unlocks.weapons }));
@@ -150,10 +155,22 @@
       }
       run.pUps = run.pUps.filter(x => SO.PLAYER_UP[x.id]);
     }
-    d.records.runs++; d.records.charsUsed = d.records.charsUsed || []; if (!d.records.charsUsed.includes(kit)) d.records.charsUsed.push(kit);
+    d.records.runs++; d.records.charsUsed = d.records.charsUsed || []; if (!DL && !d.records.charsUsed.includes(kit)) d.records.charsUsed.push(kit);
     G.run = run; G.lastCfg = { mode, kit, challenges: challenges.slice(), trial: trialId || null };
     G.checkUnlocks();
-    G.startRound();
+    if (mode === 'rush') G.startDraft(); else G.startRound();
+  };
+  // Boss Rush: pick the whole build first, then fight every rival with it
+  G.startDraft = function () {
+    const run = G.run, n = SO.modes.RUSH_PICKS - 1;
+    run.round = 0; run.phase = 'workshop'; run.ws = { step: 'player', rolls: 0, bossPicks: [], picksP: [], bonus: n, bonusTotal: n };
+    run.ws.offersP = G.genOffers('player');
+    G.saveRun(); G.state = 'workshop'; G.world = null; SO.music.play(G.runMusic(run)); SO.music.setDuck(1); SO.ui.workshop();
+  };
+  G.arenaFor = function (run, round) {
+    if (run.mode === 'rush') { const r = SO.modes.rivalFor({ round }); return { id: r.arena, hazards: false, mechanics: true }; }
+    if (run.mode === 'daily') return { id: SO.modes.daily(run.day).arena, hazards: round >= 3, mechanics: true };
+    return SO.arenaForRound(round, run.mode, run.seed);
   };
   G.resumeRun = function () {
     const d = D(); if (!d.run) return; G.run = d.run; G.lastCfg = { mode: G.run.mode, kit: G.run.kit, challenges: G.run.challenges.slice(), trial: G.run.trial || null };
@@ -163,16 +180,19 @@
   };
   G.startRound = function () {
     const run = G.run, d = D(); const B = G.buildFor(run), bb = G.bossFor(run);
-    const ar = SO.arenaForRound(run.round, run.mode, run.seed); const finale = run.mode === 'standard' && run.round === 10 && !run.continued;
+    const ar = G.arenaFor(run, run.round), rival = run.mode === 'rush' ? SO.modes.rivalFor(run) : null; const finale = run.mode === 'standard' && run.round === 10 && !run.continued;
     const hp = G.repairFrac(run) < 1 && run.hp != null ? Math.min(B.s.maxHp, run.hp) : null;
     const KF = (SO.KITS[run.kit] || {}).flags || {};
     const TR = G.trialOf(run), tr = TR ? TR.rules : null;
-    G.world = new SO.World({ mode: run.mode, round: run.round, build: B, bb, arena: ar.id, hazards: ar.hazards || !!(tr && tr.hazards), challenges: run.challenges, finale, playerHp: hp, bossHpMul: (KF.hex ? 1.3 : 1) * ((tr && tr.bossHp) || 1), bossCdMul: KF.hex ? 0.85 : 1, trial: tr, trialInfo: TR ? { name: TR.name, k: run.round - run.trialStart + 1, n: TR.rounds } : null });
+    G.world = new SO.World({ mode: run.mode, round: rival ? rival.lv : run.round, bossHp: rival ? Math.round(rival.hp * (KF.hex ? 1.3 : 1)) : undefined, build: B, bb, arena: ar.id, hazards: ar.hazards || !!(tr && tr.hazards), challenges: run.challenges, finale, playerHp: hp, bossHpMul: (KF.hex ? 1.3 : 1) * ((tr && tr.bossHp) || 1), bossCdMul: KF.hex ? 0.85 : 1, trial: tr, trialInfo: TR ? { name: TR.name, k: run.round - run.trialStart + 1, n: TR.rounds } : null });
+    if (rival) Object.assign(G.world, { modeLabel: 'RIVAL ' + run.round + '/' + SO.RIVALS.length, modeSub: ' · BOSS RUSH', banner: rival.name.toUpperCase(), bannerSub: rival.title.toUpperCase(), winText: 'RIVAL DOWN!', winSub: rival.finale ? 'BOSS RUSH CLEARED' : 'NEXT: ' + SO.RIVALS[run.round].name.toUpperCase() });
+    if (rival) setTimeout(() => SO.ui.toast('<b>' + rival.name + '</b>, ' + rival.title + '. ' + rival.tip, 'boss', 6), 500);
+    if (run.mode === 'daily') { Object.assign(G.world, { modeLabel: 'DAILY ' + run.round + '/' + SO.modes.DAILY_ROUNDS, modeSub: ' · DAILY RUN' }); G.world.trialChip = () => 'SCORE: ' + run.score.toLocaleString('en-US'); }
     if (tr && tr.maxHits) G.world.trialChip = W => 'HITS TO SPARE: ' + Math.max(0, tr.maxHits - 1 - ((run.trialHits || 0) + W.stats.hitsTaken));
     else if (tr && tr.timeLimit) G.world.trialChip = W => 'TIME LEFT: ' + Math.max(0, Math.ceil(tr.timeLimit - W.stats.time)) + 's';
     if (TR && run.round === run.trialStart) setTimeout(() => SO.ui.toast('<b>CHALLENGE: ' + TR.name + '</b> — ' + TR.desc, 'boss', 7), 500);
     if (B.glitchForm) setTimeout(() => SO.ui.toast('<b>GLITCH:</b> this round you are running <b>' + SO.PLAYER_UP[B.glitchForm].name + '</b>.', 'boss', 6), 700);
-    if (KF.tally) { const hasMod = G.world.boss.modules.length > 0; const keys = Object.keys(SO.CONTRACTS).filter(k => !SO.CONTRACTS[k].needsModule || hasMod); const id = SO.RNG(run.seed ^ SO.hash('c' + run.round)).pick(keys); run.contract = id; G.world.contract = { id, round: run.round }; setTimeout(() => SO.ui.toast('<b>CONTRACT:</b> ' + SO.CONTRACTS[id].text(run.round) + '. Pays a bonus pick + 1 reroll.', 'unlock', 7), 1200); }
+    if (KF.tally && !rival) { const hasMod = G.world.boss.modules.length > 0; const keys = Object.keys(SO.CONTRACTS).filter(k => !SO.CONTRACTS[k].needsModule || hasMod); const id = SO.RNG(run.seed ^ SO.hash('c' + run.round)).pick(keys); run.contract = id; G.world.contract = { id, round: run.round }; setTimeout(() => SO.ui.toast('<b>CONTRACT:</b> ' + SO.CONTRACTS[id].text(run.round) + '. Pays a bonus pick + 1 reroll.', 'unlock', 7), 1200); }
     run.phase = 'ready'; run.ws = null; G.saveRun(); SO.music.play(G.runMusic(run)); SO.music.setDuck(1);
     const rec = d.records; if (!rec.chassisSeen.includes(bb.chassis)) rec.chassisSeen.push(bb.chassis);
     for (const w of B.weapons) if (!rec.weaponsUsed.includes(w.id)) rec.weaponsUsed.push(w.id);
@@ -183,7 +203,7 @@
     const A2 = SO.ARENAS[ar.id];
     if (run.round === 1) tip('dash', '<b>Dash early!</b> SHIFT + a direction makes you briefly invulnerable. Your hitbox is the white core.');
     if (G.world.boss.modules.length) tip('modules', '<b>Breakable module 🔧</b> Some boss weapons have their own HP bar. Break one to shut that attack off for 12s.');
-    if (A2.mechanicDesc && (run.round - 1) % 2 === 0) SO.ui.toast('<b>' + A2.name + '</b> — ' + A2.mechanicDesc, '', 6);
+    if (A2.mechanicDesc && !rival && (run.mode === 'daily' ? run.round === 1 : (run.round - 1) % 2 === 0)) SO.ui.toast('<b>' + A2.name + '</b> — ' + A2.mechanicDesc, '', 6);
     if (ar.hazards && A2.hazardName) tip('hz_' + ar.id, '<b>New hazard: ' + A2.hazardName + '</b> — ' + A2.hazardDesc + ' Hazards never fire during the boss\'s big zone attacks.', 'boss');
     if (finale) SO.ui.toast('<b>THE FINAL CURTAIN</b> — everything you gave it, all at once. Good luck.', 'boss', 6);
   };
@@ -195,7 +215,9 @@
     st.modulesBroken += W.stats.modulesBroken; st.time += W.stats.time; st.rounds.push({ round: run.round, time: W.stats.time, won: result === 'win' });
     const feats = d.records.feats = d.records.feats || []; const feat = k => { if (!feats.includes(k)) feats.push(k); };
     st.erased = (st.erased || 0) + (W.stats.erased || 0); if (st.erased >= 300) feat('sponge');
-    if (result !== 'win') { if (run.round === 1) feat('knockout'); G.endRun(false, W.stats.killedBy || W.stats.lastHitBy); return; }
+    const mast = SO.modes.trackMastery(run, W, result === 'win'); mast.forEach(t => SO.ui.toast('★ <b>Unlocked</b> ' + t, 'unlock', 7)); run.unlocksEarned = (run.unlocksEarned || []).concat(mast);
+    if (run.mode === 'daily') { const s = SO.modes.dailyScore(W, run.round, result === 'win'); run.score += s.total; if (result === 'win') SO.ui.toast('<b>+' + s.total.toLocaleString('en-US') + '</b> · clear ' + s.clear + ' · speed ' + s.speed + ' · health ' + s.health + (s.clean ? ' · no hits ' + s.clean : ''), 'good', 6); }
+    if (result !== 'win') { if (run.round === 1 && run.mode !== 'rush' && run.mode !== 'daily') feat('knockout'); G.endRun(false, W.stats.killedBy || W.stats.lastHitBy); return; }
     if (W.stats.hitsTaken === 0) feat('flawless');
     if (W.stats.dashes === 0) feat('nodash');
     if (W.stats.time < 20) feat('speedrun');
@@ -222,6 +244,8 @@
       run.phase = 'workshop'; G.saveRun();
       return;
     }
+    if (run.mode === 'rush') { SO.save.write(); if (run.round >= SO.RIVALS.length) { G.endRun(true); return; } run.round++; G.startRound(); return; }
+    if (run.mode === 'daily' && run.round >= SO.modes.DAILY_ROUNDS) { G.endRun(true); return; }
     G.enterWorkshop();
   };
   G.continueAfterFinale = function () { G.run.continued = true; G.enterWorkshop(); };
@@ -229,7 +253,7 @@
     const run = G.run, ws = run.ws; const B = G.buildFor(run), bb = G.bossFor(run);
     const rng = SO.RNG(run.seed ^ SO.hash(kind + ':' + run.round + ':' + (ws.rolls || 0) + ':' + ((ws.bossPicks || []).length)));
     const TR = G.trialOf(run), tr = TR ? TR.rules : {};
-    if (kind === 'player') return SO.offerPlayer(B, rng, tr.playerCards || B.s.cards, { round: run.round, unlockedWeapons: D().unlocks.weapons, exclude: ws.offersP || [], noNew: !!tr.noNew });
+    if (kind === 'player') return SO.offerPlayer(B, rng, tr.playerCards || B.s.cards, { round: run.round, unlockedWeapons: run.mode === 'daily' ? SO.WEAPON_ORDER : D().unlocks.weapons, exclude: ws.offersP || [], noNew: !!tr.noNew });
     if (kind === 'boss') return SO.offerBoss(bb, rng, 3, { round: run.round, B, orig: !!B.f.original });
     return [];
   };
@@ -255,6 +279,7 @@
     if (ws.step === 'player') {
       run.pUps.push({ id, round: run.round }); ws.pickP = id; (ws.picksP = ws.picksP || []).push(id); if (id === 'R_hoard') run.rerolls += 2;
       if (ws.bonus > 0) { ws.bonus--; ws.rolls = (ws.rolls || 0) + 1; ws.offersP = G.genOffers('player'); G.saveRun(); SO.ui.workshop(); return; }
+      if (run.mode === 'rush') { run.round = 1; G.startRound(); return; }
       ws.step = 'boss'; ws.rolls = 0; ws.offersB = G.genOffers('boss');
     } else if (ws.step === 'boss') {
       run.bUps.push({ id, round: run.round }); ws.bossPicks.push(id);
@@ -279,10 +304,11 @@
       pUps: run.pUps, bUps: run.bUps, identity: SO.buildIdentity(B),
       loadout: B.weapons.map(w => SO.WEAPONS[w.id].name + (w.evo ? ' (' + SO.WEAPONS[w.id].evos[w.evo].name + ')' : w.mods ? ' +' + w.mods : '')).join(' · ') + (B.utility ? ' · [E] ' + SO.UTILS[B.utility].name : ''), chassis: SO.CHASSIS[bb.chassis].name + (bb.tier2 ? ' → ' + SO.CHASSIS[bb.tier2].name : '') + ' · ' + SO.bossAttackList(bb).length + ' attacks', unlocks, newRecord,
       bossNote: won ? 'You picked every one of these upgrades — and still won.' : 'Every part of it was your choice. Maybe next time, skip the ' + (killedBy && SO.BOSS_ATTACKS[killedBy] ? SO.BOSS_ATTACKS[killedBy].name : 'mean one') + '?' };
+    SO.modes.finishRun(run, won, S);
     d.run = null; SO.save.write(); G.run = null; G.world = null; G.state = 'summary'; SO.music.play('menu'); SO.music.setDuck(1);
     SO.ui.summary(S);
   };
-  G.quickRestart = function () { const c = G.lastCfg; if (!c) { SO.ui.title(); return; } const d = D(); const kit = d.unlocks.kits.includes(c.kit) ? c.kit : 'tinkerer'; if (c.trial) { G.newRun('challenge', kit, [], c.trial); return; } G.newRun(c.mode, kit, c.challenges.filter(x => d.unlocks.challenges.includes(x))); };
+  G.quickRestart = function () { const c = G.lastCfg; if (!c) { SO.ui.title(); return; } if (c.mode === 'daily') { G.newRun('daily', null, []); return; } const d = D(); const kit = d.unlocks.kits.includes(c.kit) ? c.kit : 'tinkerer'; if (c.trial) { G.newRun('challenge', kit, [], c.trial); return; } G.newRun(c.mode, kit, c.challenges.filter(x => d.unlocks.challenges.includes(x))); };
 
   G.checkUnlocks = function () {
     const d = D(), u = d.unlocks, r = d.records; const out = [];

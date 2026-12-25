@@ -171,7 +171,7 @@
   ui.title = function () {
     const d = D(); const run = d.run; const g = G();
     g.toMenu(); ui.syncUnlocks();
-    const resume = run ? btn(h('span', null, 'Resume Run', h('small', null, `${run.trial && SO.TRIALS[run.trial] ? 'Challenge: ' + SO.TRIALS[run.trial].name : run.mode === 'endless' ? 'Endless' : 'Standard'} · Round ${run.round}${run.phase === 'workshop' ? ' (workshop)' : ''} · ${SO.KITS[run.kit] ? SO.KITS[run.kit].name : ''}`)), () => g.resumeRun(), 'warn span2') : null;
+    const resume = run ? btn(h('span', null, 'Resume Run', h('small', null, `${run.mode === 'rush' ? 'Boss Rush' : run.mode === 'daily' ? 'Daily Run' : run.trial && SO.TRIALS[run.trial] ? 'Challenge: ' + SO.TRIALS[run.trial].name : run.mode === 'endless' ? 'Endless' : 'Standard'} · ${run.mode === 'rush' ? (run.round ? 'Rival ' + run.round : 'Drafting') : 'Round ' + run.round}${run.phase === 'workshop' && run.mode !== 'rush' ? ' (workshop)' : ''} · ${SO.KITS[run.kit] ? SO.KITS[run.kit].name : ''}`)), () => g.resumeRun(), 'warn span2') : null;
     const tile = (glyph, name, sub, fn, cls) => btn(h('span', null, h('span', { class: 'mglyph' }, glyph), name, h('small', null, sub)), fn, 'mtile ' + cls);
     const el = h('div', { class: 'screen' },
       h('div', { class: 'title-wrap' },
@@ -181,6 +181,8 @@
           resume,
           tile('▶', 'Standard Run', '10 rounds + a final confrontation' + (d.records.standardWins ? ' · ' + d.records.standardWins + ' win(s)' : ''), () => ui.runSetup('standard'), 'primary'),
           tile('∞', 'Endless', 'Escalating rounds · Best: ' + (d.records.endlessBest ? 'Round ' + d.records.endlessBest : '—'), () => ui.runSetup('endless'), 'boss'),
+          tile('☠', 'Boss Rush', SO.RIVALS.length + ' rivals, one build · Best: ' + SO.modes.rushText(SO.modes.rushBest()), () => ui.runSetup('rush'), 'boss'),
+          tile('☀', 'Daily Run', (r => r.best ? 'Today\'s best: ' + r.best.toLocaleString('en-US') : 'Same run for everyone, new every day')(SO.modes.dailyRecord()), () => ui.daily(), 'primary'),
           tile('★', 'Challenges', SO.TRIAL_ORDER.filter(SO.trialDone).length + '/' + SO.TRIAL_ORDER.length + ' cleared' + (d.unlocks.secretSeen ? ' · ' + SO.SECRET_TRIAL_ORDER.filter(SO.trialDone).length + '/' + SO.SECRET_TRIAL_ORDER.length + ' secret' : ' · short twisted runs'), () => ui.challenges(), 'warn'),
           tile('⚙', 'Practice', 'Test weapons & boss patterns, no risk', () => ui.practice(), ''),
           h('div', { class: 'menu-row' },
@@ -223,7 +225,7 @@
       }
       if (!owned(k)) { SO.sfx.play('deny'); return; } kit = k; hover = null; SO.sfx.play('select'); render(); };
     const showDetail = k => { if (hover === k) return; hover = k; const nd = detailFor(); detailSlot.replaceWith(nd); detailSlot = nd; };
-    const start = () => { d.lastKit = kit; d.lastChallenges = [...chal]; SO.save.write(); if (d.run && !confirm('Starting a new run will replace your unfinished run. Continue?')) return; g.newRun(mode, kit, [...chal]); };
+    const start = () => { d.lastKit = kit; d.lastChallenges = [...chal]; SO.save.write(); if (d.run && !confirm('Starting a new run will replace your unfinished run. Continue?')) return; g.newRun(mode, kit, mode === 'rush' ? [] : [...chal]); };
     const detailFor = () => {
       const show = hover || kit; const K = SO.KITS[show]; const lockedShow = !owned(show); const hide = lockedShow && K.secret;
       const big = h('canvas', { width: 220, height: 220 }); ui.portrait(big, show, hide);
@@ -233,7 +235,8 @@
         h('p', { class: 'cdesc' }, hide ? 'Nothing is known about this character until it is unlocked.' : K.desc),
         hide ? null : h('ul', { class: 'traits' }, K.traits.map(t => h('li', null, t))),
         lockedShow ? h('div', { class: 'unlock-pop' }, '🔒 Unlock: ' + K.unlockText) : null,
-        h('div', { class: 'sec2' }, 'MODIFIERS (optional)'), chals,
+        lockedShow ? null : ui.masteryPanel(show, () => { hover = null; render(); }),
+        mode === 'rush' ? null : h('div', { class: 'sec2' }, 'MODIFIERS (optional)'), mode === 'rush' ? null : chals,
         h('div', { style: 'margin-top:auto;display:flex;justify-content:flex-end;padding-top:8px' }, btn('Start as ' + SO.KITS[kit].name, start, 'primary', 'Enter')));
     };
     const render = () => {
@@ -248,12 +251,12 @@
         const C = SO.KITS[k]; const locked = !owned(k);
         const cv = h('canvas', { width: 112, height: 112 }); ui.portrait(cv, k, locked);
         return h('div', { class: 'rchar' + (kit === k ? ' sel' : '') + (locked ? ' locked' : '') + (k === 'glitch' && locked ? ' glitchy' : ''), style: '--rc:' + SO.ROLE_COLOR[C.role], title: locked ? (C.secret ? '???' : C.name) + ' — 🔒 ' + C.unlockText : C.name + ', ' + C.title, onclick: () => choose(k), onmouseenter: () => showDetail(k) },
-          cv, h('div', { class: 'rname' }, locked ? '🔒 ' + (C.secret ? '???' : C.name) : C.name), h('div', { class: 'rstars' }, locked && C.secret ? '?' : '★'.repeat(C.stars)));
+          cv, h('div', { class: 'rname' }, locked ? '🔒 ' + (C.secret ? '???' : C.name) : C.name), locked || !SO.modes.mastery(k).count ? null : h('div', { class: 'mbadge', title: 'Mastery ' + SO.modes.mastery(k).count + '/3' }, SO.modes.mastery(k).count), h('div', { class: 'rstars' }, locked && C.secret ? '?' : '★'.repeat(C.stars)));
       }));
       grid.addEventListener('mouseleave', () => { if (hover) { hover = null; const nd = detailFor(); detailSlot.replaceWith(nd); detailSlot = nd; } });
       detailSlot = detailFor(); hover = null;
       ui.set(h('div', { class: 'screen solid' }, h('div', { class: 'page' },
-        h('div', { class: 'page-head' }, h('h1', null, mode === 'endless' ? 'ENDLESS' : 'STANDARD RUN'), h('div', { class: 'muted', style: 'font-weight:700;max-width:520px' }, mode === 'endless' ? 'No final round — the boss keeps evolving until you drop. Records are saved per character.' : 'Ten rounds across five stages, ending in the Final Curtain. You can keep going after the ending.'), h('div', { class: 'spacer' }), btn('Back', ui.title, 'small', 'Esc')),
+        h('div', { class: 'page-head' }, h('h1', null, mode === 'rush' ? 'BOSS RUSH' : mode === 'endless' ? 'ENDLESS' : 'STANDARD RUN'), h('div', { class: 'muted', style: 'font-weight:700;max-width:520px' }, mode === 'rush' ? 'Draft ' + SO.modes.RUSH_PICKS + ' upgrades, then fight ' + SO.RIVALS.length + ' rivals back to back with that one build. You repair ' + SO.modes.RUSH_REPAIR * 100 + '% of your health between fights.' : mode === 'endless' ? 'No final round — the boss keeps evolving until you drop. Records are saved per character.' : 'Ten rounds across five stages, ending in the Final Curtain. You can keep going after the ending.'), h('div', { class: 'spacer' }), btn('Back', ui.title, 'small', 'Esc')),
         h('div', { class: 'cselect' }, h('div', { class: 'cleft' },
           h('div', { class: 'roster-head' }, h('h2', { class: 'sec2', style: 'margin:0' }, 'CHOOSE YOUR CHARACTER'), h('span', { class: 'roster-count' }, got + '/' + total + ' unlocked'), h('div', { class: 'spacer' }), btn('🎲 Random', randomPick, 'small')),
           tabs, h('div', { class: 'roster-wrap panel' }, grid)), detailSlot))),
@@ -277,13 +280,14 @@
     const g = G(); const run = g.run; const ws = run.ws; const B = g.buildFor(run), bb = g.bossFor(run);
     const need = g.bossPicksNeeded(run), dbl = need > 1; const ptotal = (ws.picksP || []).length + (ws.step === 'player' ? 1 : 0) + (ws.bonus || 0); const rrAvail = g.rerollsAvail(run), freeRR = g.freeRerollReady(run);
     const steps = [['player', (ws.bonusTotal ? 'YOUR UPGRADES ×' + (1 + ws.bonusTotal) : 'YOUR UPGRADE'), 'you'], ['boss', dbl ? 'BOSS UPGRADES ×' + need : 'BOSS UPGRADE', 'boss']];
-    steps.push(['review', 'REVIEW', 'rev']);
+    if (run.mode === 'rush') { steps.length = 0; steps.push(['player', 'DRAFT YOUR BUILD ×' + ptotal, 'you'], ['fight', 'FIGHT ' + SO.RIVALS.length + ' RIVALS', 'boss']); }
+    else steps.push(['review', 'REVIEW', 'rev']);
     const si = steps.findIndex(s => s[0] === ws.step);
     const halfheal = g.repairFrac(run) < 1;
     const nextHp = halfheal ? Math.round(Math.min(B.s.maxHp, run.hp != null ? run.hp : B.s.maxHp)) : B.s.maxHp;
     const head = h('div', { class: 'ws-head' },
       h('div', { class: 'ws-steps' }, steps.map((s, i) => h('div', { class: 'ws-step ' + (i === si ? 'on ' + s[2] : i < si ? 'done' : '') }, (i + 1) + ' · ' + s[1]))),
-      h('div', { class: 'ws-heal' + (halfheal ? ' half' : '') }, halfheal ? `✚ PARTIAL REPAIR — ${nextHp}/${B.s.maxHp} HP` : `✚ HULL FULLY REPAIRED — ${B.s.maxHp}/${B.s.maxHp} HP`),
+      h('div', { class: 'ws-heal' + (halfheal ? ' half' : '') }, run.mode === 'rush' ? `✚ ${B.s.maxHp} HP — ${Math.round(g.repairFrac(run) * 100)}% REPAIR AFTER EACH RIVAL` : halfheal ? `✚ PARTIAL REPAIR — ${nextHp}/${B.s.maxHp} HP` : `✚ HULL FULLY REPAIRED — ${B.s.maxHp}/${B.s.maxHp} HP`),
       h('div', { class: 'ws-rr' }, 'REROLLS ', h('b', null, run.rerolls), freeRR ? ' +1 FREE' : ''));
     let center;
     const offers = ws.step === 'player' ? ws.offersP : ws.step === 'boss' ? ws.offersB : null;
@@ -293,9 +297,9 @@
     if (ws.step === 'review') center = ui.reviewCenter(run, B, bb);
     else {
       const isBoss = ws.step !== 'player';
-      const title = ws.step === 'player' ? h('h2', { class: 'ws-title' }, 'Choose an upgrade for ', h('span', { class: 'you' }, 'YOU'), ptotal > 1 ? ` (${(ws.picksP || []).length + 1}/${ptotal} — BONUS!)` : '')
+      const title = ws.step === 'player' ? h('h2', { class: 'ws-title' }, 'Choose an upgrade for ', h('span', { class: 'you' }, 'YOU'), ptotal > 1 ? ` (${(ws.picksP || []).length + 1}/${ptotal}${run.mode === 'rush' ? '' : ' — BONUS!'})` : '')
         : h('h2', { class: 'ws-title' }, 'Now choose an upgrade for ', h('span', { class: 'boss' }, 'THE BOSS'), dbl ? ` (${(ws.bossPicks || []).length + 1}/${need})` : '');
-      const sub = ws.step === 'player' ? 'Your upgrades are permanent for this run.' : 'You MUST pick one. It keeps every upgrade for the rest of the run. Watch the demos — previews show exactly what changes.';
+      const sub = run.mode === 'rush' ? 'This is the only build you get, so plan for all ' + SO.RIVALS.length + ' rivals.' : ws.step === 'player' ? 'Your upgrades are permanent for this run.' : 'You MUST pick one. It keeps every upgrade for the rest of the run. Watch the demos — previews show exactly what changes.';
       const cards = h('div', { class: 'cards n' + offers.length }, offers.map((id, i) => { const c = isBoss ? ui.bossCard(id, bb, B, i, run.round) : ui.playerCard(id, B, i, offers.length); c.addEventListener('click', () => { if (ui.sel === i) confirmSel(); else select(i); }); return c; }));
       center = h('div', { class: 'ws-center' }, title, h('div', { class: 'ws-sub' }, sub), cards,
         h('div', { class: 'ws-actions' },
@@ -311,7 +315,7 @@
     const search = h('input', { placeholder: 'Search build history… ( / )', oninput: e => fillHist(e.target.value) });
     fillHist('');
     const el = h('div', { class: 'ws' }, head,
-      h('div', { class: 'ws-body' }, ui.playerPanel(B), center, ui.bossPanel(bb, run.round + 1)),
+      h('div', { class: 'ws-body' }, ui.playerPanel(B), center, run.mode === 'rush' ? ui.rivalPanel() : ui.bossPanel(bb, run.round + 1)),
       h('div', { class: 'ws-foot' }, h('div', { class: 'panel' }, search, hist), btn('Save & Quit', () => { g.saveRun(); ui.title(); }, 'small')));
     ui.set(el, e => {
       if (typing()) { if (e.code === 'Escape') document.activeElement.blur(); return; }
@@ -325,7 +329,7 @@
   };
   ui.reviewCenter = function (run, B, bb) {
     const g = G(); const ws = run.ws; const pick = ws.pickP ? SO.PLAYER_UP[ws.pickP] : null; const allPicks = (ws.picksP && ws.picksP.length ? ws.picksP : (ws.pickP ? [ws.pickP] : [])).map(id => SO.PLAYER_UP[id]); const bpicks = (ws.bossPicks || []).map(id => SO.BOSS_UP[id]); if (ws.pickC) bpicks.push(SO.BOSS_UP[ws.pickC]);
-    const next = run.round + 1; const ar = SO.arenaForRound(next, run.mode, run.seed); const A2 = SO.ARENAS[ar.id];
+    const next = run.round + 1; const ar = g.arenaFor(run, next); const A2 = SO.ARENAS[ar.id];
     const cv = h('canvas', { width: 520, height: 230 });
     const lastB = bpicks[bpicks.length - 1];
     if (lastB) requestAnimationFrame(() => { const before = SO.clone(bb); const bbBefore = g.bossFor(run, true); new Demo(cv, Object.assign(demoCfgFor(lastB.id, bbBefore), {})); });
@@ -352,8 +356,8 @@
         btn('Weapon & Boss Guide', () => ui.guide(ui.pause)),
         mode === 'practice' ? btn('Back to Practice Setup', () => ui.practice()) : null,
         mode === 'tutorial' ? btn('Exit Tutorial', () => { g.endTutorial(false); }) : null,
-        (mode === 'standard' || mode === 'endless' || mode === 'challenge') ? btn('Quit to Title', () => { g.saveRun(); ui.title(); }, 'boss') : null),
-      (mode === 'standard' || mode === 'endless' || mode === 'challenge') ? h('p', { class: 'muted', style: 'font-size:12px;max-width:360px;margin:12px 0 0' }, 'Runs save automatically between rounds. Quitting now resumes from the start of Round ' + g.run.round + '.') : null,
+        (['standard', 'endless', 'challenge', 'rush', 'daily'].includes(mode)) ? btn('Quit to Title', () => { g.saveRun(); ui.title(); }, 'boss') : null),
+      (['standard', 'endless', 'challenge', 'rush', 'daily'].includes(mode)) ? h('p', { class: 'muted', style: 'font-size:12px;max-width:360px;margin:12px 0 0' }, 'Runs save automatically between rounds. Quitting now resumes from the start of ' + (mode === 'rush' ? 'this rival fight' : 'Round ' + g.run.round) + '.') : null,
       h('p', { class: 'muted', style: 'font-size:12px;margin:8px 0 0' }, 'A/D move · SPACE thrust · S fast-fall / drop · SHIFT dash (+direction) · E utility')));
     ui.set(el, e => { if (e.code === 'Escape' || e.code === 'KeyP') g.resume(); });
   };
@@ -437,7 +441,7 @@
       const wl = SO.WEAPON_ORDER.filter(id => SO.WEAPONS[id].unlock);
       const weps = h('div', { class: 'ulist' }, wl.map(id => h('div', { class: 'it ' + (u.weapons.includes(id) ? 'got' : 'lock') }, h('b', null, SO.WEAPONS[id].name), h('span', null, u.weapons.includes(id) ? 'In the pool' : '🔒 ' + SO.WEAPON_UNLOCK_TEXT[SO.WEAPONS[id].unlock]))));
       const chals = h('div', { class: 'ulist' }, SO.CHALLENGE_ORDER.map(c => h('div', { class: 'it ' + (u.challenges.includes(c) ? 'got' : 'lock') }, h('b', null, SO.CHALLENGES[c].name), h('span', null, u.challenges.includes(c) ? 'Available' : '🔒 Win a Standard Run'))));
-      const recs = h('div', { class: 'ulist' }, [['Runs played', r.runs], ['Standard wins', r.standardWins], ['Best Standard round cleared', r.bestStandardRound || '—'], ['Endless best round cleared', r.endlessBest || '—'], ['Fastest win', r.fastestWin ? Math.round(r.fastestWin) + 's' : '—'], ['Bosses beaten', r.bossesBeaten], ['Modules broken', r.modulesBroken], ['Modifier wins', r.challengeWins], ['Challenges cleared', SO.TRIAL_ORDER.filter(SO.trialDone).length + '/' + SO.TRIAL_ORDER.length]].map(([a, b]) => h('div', { class: 'it' }, h('span', null, a), h('b', null, String(b)))),
+      const recs = h('div', { class: 'ulist' }, [['Runs played', r.runs], ['Standard wins', r.standardWins], ['Best Standard round cleared', r.bestStandardRound || '—'], ['Endless best round cleared', r.endlessBest || '—'], ['Fastest win', r.fastestWin ? Math.round(r.fastestWin) + 's' : '—'], ['Bosses beaten', r.bossesBeaten], ['Modules broken', r.modulesBroken], ['Modifier wins', r.challengeWins], ['Boss Rush best', SO.modes.rushText(SO.modes.rushBest())], ['Daily targets beaten', r.dailyWins || 0], ['Mastery rewards', SO.KIT_ORDER.reduce((n, k) => n + SO.modes.mastery(k).count, 0) + '/' + SO.KIT_ORDER.length * 3], ['Challenges cleared', SO.TRIAL_ORDER.filter(SO.trialDone).length + '/' + SO.TRIAL_ORDER.length]].map(([a, b]) => h('div', { class: 'it' }, h('span', null, a), h('b', null, String(b)))),
         Object.keys(r.endlessBestKit || {}).length ? h('div', { class: 'it' }, h('span', null, 'Endless best by character'), h('b', null, Object.entries(r.endlessBestKit).map(([k, v]) => (SO.KITS[k] ? SO.KITS[k].name : k) + ' R' + v).join(' · '))) : null);
       ui.set(h('div', { class: 'screen solid' }, h('div', { class: 'page' }, h('div', { class: 'page-head' }, h('h1', null, 'UNLOCKS & RECORDS'), h('div', { class: 'muted', style: 'font-weight:700' }, 'Progression unlocks options, never raw power. A fresh save can win.'), h('div', { class: 'spacer' }), btn('Back', ui.title, 'small', 'Esc')),
         h('div', { class: 'ul' }, h('div', { class: 'panel scroll' }, h('h2', null, 'PAINT JOBS'), paints, h('h2', { style: 'margin-top:12px' }, 'CHARACTERS'), kits, h('h2', { style: 'margin-top:12px' }, 'RUN MODIFIERS'), chals),
@@ -453,12 +457,13 @@
     const totalDealt = Object.values(S.dmgBySource).reduce((a, b) => a + b, 0), totalTaken = Object.values(S.dmgTaken).reduce((a, b) => a + b, 0);
     const mm = Math.floor(S.time / 60), ss = Math.round(S.time % 60);
     const el = h('div', { class: 'screen solid' }, h('div', { class: 'page' },
-      h('div', { class: 'page-head' }, h('h1', null, S.trial ? (S.won ? 'CHALLENGE CLEARED!' : 'CHALLENGE FAILED') : S.won ? 'CURTAIN CALL!' : 'KNOCKED OUT'), h('div', { class: 'muted', style: 'font-weight:700;font-size:15px' }, (S.trial ? 'Challenge: ' + SO.TRIALS[S.trial].name : S.mode === 'endless' ? 'Endless' : 'Standard') + ' · ' + (SO.KITS[S.kit] ? SO.KITS[S.kit].name : '') + (S.challenges.length ? ' · ' + S.challenges.map(c => SO.CHALLENGES[c].name).join(', ') : '')), h('div', { class: 'spacer' }), btn(S.trial ? 'Retry Challenge' : 'Quick Restart', () => g.quickRestart(), 'primary', 'R'), S.trial ? btn('Challenges', () => ui.challenges(), 'small') : null, btn('Main Menu', ui.title, 'small', 'Esc')),
+      h('div', { class: 'page-head' }, h('h1', null, S.headline ? S.headline : S.trial ? (S.won ? 'CHALLENGE CLEARED!' : 'CHALLENGE FAILED') : S.won ? 'CURTAIN CALL!' : 'KNOCKED OUT'), h('div', { class: 'muted', style: 'font-weight:700;font-size:15px' }, (S.modeName ? S.modeName : S.trial ? 'Challenge: ' + SO.TRIALS[S.trial].name : S.mode === 'endless' ? 'Endless' : 'Standard') + ' · ' + (SO.KITS[S.kit] ? SO.KITS[S.kit].name : '') + (S.challenges.length ? ' · ' + S.challenges.map(c => SO.CHALLENGES[c].name).join(', ') : '')), h('div', { class: 'spacer' }), S.share ? btn('Copy result', () => ui.copyResult(S.share), 'small') : null, btn(S.trial ? 'Retry Challenge' : 'Quick Restart', () => g.quickRestart(), 'primary', 'R'), S.trial ? btn('Challenges', () => ui.challenges(), 'small') : null, btn('Main Menu', ui.title, 'small', 'Esc')),
       h('div', { class: 'sum' },
         h('div', { class: 'panel scroll' }, h('h2', null, 'THE RUN'),
-          h('div', { class: 'bigstat' }, h('div', null, h('b', null, S.roundsCleared), h('span', null, 'Rounds cleared')), h('div', null, h('b', null, mm + ':' + String(ss).padStart(2, '0')), h('span', null, 'Fight time')), h('div', null, h('b', null, S.modulesBroken), h('span', null, 'Modules broken'))),
+          h('div', { class: 'bigstat' }, h('div', null, h('b', null, S.roundsCleared), h('span', null, S.mode === 'rush' ? 'Rivals beaten' : 'Rounds cleared')), h('div', null, h('b', null, mm + ':' + String(ss).padStart(2, '0')), h('span', null, 'Fight time')), h('div', null, h('b', null, S.modulesBroken), h('span', null, 'Modules broken'))),
           h('div', { class: 'bigstat' }, h('div', null, h('b', null, Math.round(totalDealt)), h('span', null, 'Damage dealt')), h('div', null, h('b', null, Math.round(totalTaken)), h('span', null, 'Damage taken'))),
-          !S.won && S.killedBy ? h('div', { class: 'unlock-pop', style: 'background:var(--coral-light)' }, 'Defeated by: ' + SO.sourceName(S.killedBy) + ' in Round ' + S.lastRound) : null,
+          !S.won && S.killedBy ? h('div', { class: 'unlock-pop', style: 'background:var(--coral-light)' }, 'Defeated by: ' + SO.sourceName(S.killedBy) + (S.mode === 'rush' ? ' against ' + SO.RIVALS[S.lastRound - 1].name : ' in Round ' + S.lastRound)) : null,
+          S.score != null ? h('div', { class: 'bigstat' }, h('div', null, h('b', null, S.score.toLocaleString('en-US')), h('span', null, 'Score')), h('div', null, h('b', null, S.target.toLocaleString('en-US')), h('span', null, 'Score to beat'))) : null,
           S.newRecord ? h('div', { class: 'unlock-pop' }, '★ ' + S.newRecord) : null,
           S.trial && S.won ? h('div', { class: 'unlock-pop' }, S.trialNew ? '✓ First clear: ' + SO.TRIALS[S.trial].name + '!' : '✓ Cleared again: ' + SO.TRIALS[S.trial].name) : null,
           S.unlocks.map(t => h('div', { class: 'unlock-pop' }, '🔓 Unlocked ' + t)),
@@ -467,8 +472,9 @@
           h('div', { style: 'font-weight:700;font-size:13px;margin-bottom:6px' }, S.loadout || ''),
           h('div', { style: 'font-size:12.5px;margin-bottom:8px' }, S.pUps.map(x => h('span', { class: 'chip you' }, 'R' + x.round + ' ' + (SO.PLAYER_UP[x.id] ? SO.PLAYER_UP[x.id].name : x.id)))),
           h('h2', null, 'DAMAGE SOURCES'), bars(S.dmgBySource, '')),
-        h('div', { class: 'panel scroll' }, h('h2', null, 'THE BOSS YOU BUILT'), h('div', { style: 'font-weight:700;margin-bottom:6px' }, S.chassis),
-          h('div', { style: 'font-size:12.5px' }, S.bUps.length ? S.bUps.map(x => h('span', { class: 'chip boss' }, 'R' + x.round + ' ' + (SO.BOSS_UP[x.id] ? SO.BOSS_UP[x.id].name : x.id))) : h('span', { class: 'muted' }, 'It never got an upgrade.')),
+        h('div', { class: 'panel scroll' }, h('h2', null, S.mode === 'rush' ? 'YOUR RIVALS' : 'THE BOSS YOU BUILT'), h('div', { style: 'font-weight:700;margin-bottom:6px' }, S.chassis),
+          S.mode === 'rush' ? ui.rivalRows(S.roundsCleared) : null,
+          h('div', { style: 'font-size:12.5px' }, S.mode === 'rush' ? null : S.bUps.length ? S.bUps.map(x => h('span', { class: 'chip boss' }, 'R' + x.round + ' ' + (SO.BOSS_UP[x.id] ? SO.BOSS_UP[x.id].name : x.id))) : h('span', { class: 'muted' }, 'It never got an upgrade.')),
           h('div', { style: 'margin-top:10px;font-size:13px' }, S.bossNote)))));
     ui.set(el, e => { if (e.code === 'KeyR') g.quickRestart(); else if (e.code === 'Escape') ui.title(); });
   };

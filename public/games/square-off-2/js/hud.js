@@ -62,16 +62,16 @@
     if (W.contract) { const C = SO.CONTRACTS[W.contract.id]; const ok = C.check(W, W.round); cx += chip(ctx, cx, cy, 'CONTRACT: ' + C.text(W.round) + ' · ' + C.prog(W, W.round), ok ? P.green : P.warn); }
     ctx.restore();
     // ---- center: round ----
-    const label = W.mode === 'practice' ? 'PRACTICE' : W.mode === 'tutorial' ? 'TUTORIAL' : W.trialInfo ? 'ROUND ' + W.trialInfo.k + '/' + W.trialInfo.n : (W.finale ? 'FINAL CURTAIN' : 'ROUND ' + W.round);
+    const label = W.modeLabel ? W.modeLabel : W.mode === 'practice' ? 'PRACTICE' : W.mode === 'tutorial' ? 'TUTORIAL' : W.trialInfo ? 'ROUND ' + W.trialInfo.k + '/' + W.trialInfo.n : (W.finale ? 'FINAL CURTAIN' : 'ROUND ' + W.round);
     art.text(ctx, label, 640, 22, 26, P.warn, 'center', 6);
-    art.text(ctx, W.arena.name.toUpperCase() + (W.mode === 'endless' ? ' · ENDLESS' : '') + (W.trialInfo ? ' · CHALLENGE: ' + W.trialInfo.name.toUpperCase() : ''), 640, 46, 12, P.cream, 'center', 3);
+    art.text(ctx, W.arena.name.toUpperCase() + (W.modeSub || (W.mode === 'endless' ? ' · ENDLESS' : '')) + (W.trialInfo ? ' · CHALLENGE: ' + W.trialInfo.name.toUpperCase() : ''), 640, 46, 12, P.cream, 'center', 3);
     // ---- boss block ----
     const b = W.boss;
     if (b) {
       const bx = 852, bw = 392; const f = b.hp / b.maxHp;
       trailT += 1 / 60; if (f > bossTrail || !b.alive) bossTrail = f; else if (trailT > 0.4) bossTrail = Math.max(f, bossTrail - 0.01);
       if (Math.abs(f - (W._lastBossF || 1)) > 0.0001) trailT = 0; W._lastBossF = f;
-      const nm = W.classic ? 'THE BOSS  ·  ROUND ' + String(W.round).padStart(2, '0') : (SO.CHASSIS[b.bb.chassis].name + (b.bb.tier2 ? ' · ' + SO.CHASSIS[b.bb.tier2].name : '')).toUpperCase() + '  MK-' + W.round;
+      const nm = b.rival ? b.rival.name.toUpperCase() : W.classic ? 'THE BOSS  ·  ROUND ' + String(W.round).padStart(2, '0') : (SO.CHASSIS[b.bb.chassis].name + (b.bb.tier2 ? ' · ' + SO.CHASSIS[b.bb.tier2].name : '')).toUpperCase() + '  MK-' + W.round;
       art.text(ctx, nm, bx + bw, 11, 12, P.coralLight, 'right', 3);
       bar(ctx, bx, 18, bw, 16, f, b.exposed > 0 ? P.warn : W.classic ? SO.CLASSIC.pink : P.coral, W.classic ? '#222b3c' : P.blueDeep, bossTrail);
       ctx.strokeStyle = P.ink; ctx.lineWidth = 3; for (const ph of b.phases) { ctx.beginPath(); ctx.moveTo(bx + bw * ph, 14); ctx.lineTo(bx + bw * ph, 38); ctx.stroke(); }
@@ -97,9 +97,9 @@
     }
     ctx.restore();
     // ---- banners ----
-    if (W.state === 'intro' && W.boss) { const k = 1 - W.boss.intro / 1.7; ctx.save(); ctx.globalAlpha = Math.min(1, k * 3); art.burst(ctx, 640, 300, 120, 14, W.finale ? P.coral : P.warn, t, 4); art.text(ctx, W.finale ? 'FINAL CURTAIN' : (W.mode === 'practice' ? 'PRACTICE' : 'ROUND ' + W.round), 640, 284, 44, P.cream, 'center', 8); art.text(ctx, 'GET READY', 640, 330, 20, P.ink, 'center', 0); ctx.restore(); }
+    if (W.state === 'intro' && W.boss) { const k = 1 - W.boss.intro / 1.7; ctx.save(); ctx.globalAlpha = Math.min(1, k * 3); art.burst(ctx, 640, 300, 120, 14, W.finale ? P.coral : P.warn, t, 4); art.text(ctx, W.banner ? W.banner : W.finale ? 'FINAL CURTAIN' : (W.mode === 'practice' ? 'PRACTICE' : 'ROUND ' + W.round), 640, 284, 44, P.cream, 'center', 8); art.text(ctx, W.bannerSub || 'GET READY', 640, 330, 20, P.ink, 'center', 0); ctx.restore(); }
     if (W.state === 'fight' && W.stateT < 0.8) { ctx.save(); ctx.globalAlpha = 1 - W.stateT / 0.8; const sc = 1 + W.stateT * 0.6; ctx.translate(640, 300); ctx.scale(sc, sc); art.text(ctx, 'FIGHT!', 0, 0, 70, P.coral, 'center', 10); ctx.restore(); }
-    if (W.state === 'victory' && W.stateT > 0.6) { ctx.save(); ctx.globalAlpha = Math.min(1, (W.stateT - 0.6) * 3); art.burst(ctx, 640, 300, 150, 16, P.teal, t * 0.5, 4); art.text(ctx, W.finale && W.mode === 'standard' ? 'CURTAIN CALL!' : 'ROUND CLEAR!', 640, 290, 50, P.cream, 'center', 9); art.text(ctx, 'HULL FULLY REPAIRED', 640, 340, 18, P.ink, 'center', 0); ctx.restore(); }
+    if (W.state === 'victory' && W.stateT > 0.6) { ctx.save(); ctx.globalAlpha = Math.min(1, (W.stateT - 0.6) * 3); art.burst(ctx, 640, 300, 150, 16, P.teal, t * 0.5, 4); art.text(ctx, W.winText ? W.winText : W.finale && W.mode === 'standard' ? 'CURTAIN CALL!' : 'ROUND CLEAR!', 640, 290, 50, P.cream, 'center', 9); art.text(ctx, W.winSub || 'HULL FULLY REPAIRED', 640, 340, 18, P.ink, 'center', 0); ctx.restore(); }
     if (W.state === 'defeat') { ctx.save(); ctx.globalAlpha = Math.min(1, W.stateT * 2); art.burst(ctx, 640, 300, 130, 12, P.enemy, 0, 4); art.text(ctx, 'K.O.', 640, 300, 64, P.cream, 'center', 10); ctx.restore(); }
     // low HP edge
     if (Pl.hp > 0 && Pl.hp / Pl.maxHp < 0.25 && W.state === 'fight') { const a = set.reducedFlash ? 0.25 : 0.2 + 0.15 * Math.sin(t * 6); ctx.save(); ctx.strokeStyle = `rgba(255,47,99,${a})`; ctx.lineWidth = 16; ctx.strokeRect(A.L + 8, A.T + 8, A.R - A.L - 16, A.B - A.T - 16); ctx.restore(); }

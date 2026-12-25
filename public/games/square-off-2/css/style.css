@@ -331,3 +331,47 @@ input[type=range] { accent-color: var(--coral); width: 150px; }
 .tkit div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tkit:hover { transform: translateY(-2px); }
 .tkit.on { background: var(--teal-light); outline: 3px solid var(--teal); outline-offset: 1px; }
+
+/* ---------- six menu tiles ---------- */
+.menu.menu-grid { gap: 11px 14px; }
+.menu-grid .mtile { min-height: 86px; }
+.tagline { margin: 12px 0 14px 6px; }
+
+/* ---------- mastery ---------- */
+.rchar .mbadge { position: absolute; right: -5px; top: -5px; min-width: 20px; height: 20px; line-height: 16px; border: 2px solid var(--ink); border-radius: 50%; background: var(--gold); font-family: var(--head); font-size: 12px; text-align: center; }
+.mgoal { display: flex; gap: 7px; align-items: flex-start; margin: 4px 0; font-size: 12.5px; line-height: 1.25; }
+.mgoal .box { flex: none; width: 18px; height: 18px; border: 2.5px solid var(--ink); border-radius: 4px; background: #fff; font-size: 11px; line-height: 13px; text-align: center; font-weight: 900; }
+.mgoal.done .box { background: var(--gold); }
+.mgoal > div:last-child { flex: 1; }
+.mgoal small { display: block; color: var(--ink-soft); font-weight: 700; }
+.mbar { height: 6px; border: 2px solid var(--ink); border-radius: 4px; background: #fff; overflow: hidden; margin-top: 2px; }
+.mbar i { display: block; height: 100%; background: var(--teal); }
+.mopts { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 6px 0; font-size: 12px; font-weight: 800; }
+.mopts > span { width: 62px; }
+.mopt { font: inherit; color: var(--ink); display: inline-flex; gap: 5px; align-items: center; border: 2.5px solid var(--ink); border-radius: 6px; padding: 2px 7px; background: var(--cream); cursor: pointer; }
+.mopt i { width: 20px; height: 13px; border: 2px solid var(--ink); border-radius: 3px; }
+.mopt.on { background: var(--teal-light); box-shadow: 0 0 0 2px var(--teal); }
+.mopt:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ---------- Boss Rush rivals ---------- */
+.rival { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1.5px dashed rgba(27,26,46,.25); }
+.rival canvas { width: 46px; height: 46px; border: 2.5px solid var(--ink); border-radius: 7px; flex: none; }
+.rival b { display: block; font-family: var(--head); font-weight: 400; font-size: 16px; line-height: 1.1; }
+.rival small { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); }
+.rival.down { opacity: .6; }
+
+/* ---------- Daily Run ---------- */
+.dailypage { flex: 1; display: grid; grid-template-columns: 1fr 1fr 330px; gap: 16px; min-height: 0; }
+.dailypage .panel { padding: 14px; min-height: 0; }
+.dup { margin: 0 0 8px; }
+.dup small { display: block; font-size: 12.5px; font-weight: 600; }
+.dnote { font-size: 13px; font-weight: 600; margin: 5px 0; }
+.dscore { display: flex; flex-direction: column; }
+.dbig { font-family: var(--head); font-size: 68px; line-height: 1; color: var(--coral-dark); }
+.dbtns { margin-top: auto; }
+.dup b { font-family: var(--head); font-weight: 400; font-size: 17px; }
+.dup b.you { color: var(--teal-dark); }
+.dup b.boss { color: var(--coral-dark); }
+/* the start button stays in view however long the character details get */
+.cdetail > div:last-child { position: sticky; bottom: -12px; z-index: 2; margin-bottom: -12px; padding-bottom: 12px; background: linear-gradient(transparent, var(--cream) 10px); }
+.mopts { gap: 4px; } .mopts > span { width: 100%; } .mopt { padding: 2px 6px; }

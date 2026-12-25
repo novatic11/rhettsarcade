@@ -15,6 +15,8 @@
   class Boss {
     constructor(W, bb, opts = {}) {
       this.W = W; this.bb = bb; this.alive = true;
+      this.rival = bb.rival ? SO.rivalById(bb.rival) : null; // Boss Rush: a playable character gone bad
+      this.look = this.rival ? Object.assign({}, LOOK, { body: this.rival.body, dark: this.rival.dark }) : LOOK;
       const base = SO.CHASSIS[bb.chassis]; const t2 = bb.tier2 ? SO.CHASSIS[bb.tier2] : {};
       this.chassisDef = { ground: !!base.ground, speed: (base.speed || 1) * (t2.speed || 1), gcd: (base.gcd || 1), segments: (base.segments || 0) + (t2.segments || 0), bspeed: t2.bspeed || 1, move: base.move || null, fx: Object.assign({}, base.fx, t2.fx) };
       this.size = base.size * (1 + 0.08 * (bb.passives.heavy || 0));
@@ -321,7 +323,7 @@
       if (this.tele) { const k = 1 - this.tele.t / this.tele.dur; ctx.save(); ctx.translate(this.tele.x, this.tele.y); ctx.rotate(t * 3); ctx.globalAlpha = 0.45 + 0.45 * k; ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = P.violet; const s = h * (1.6 - 0.6 * k); art.rr(ctx, -s, -s, s * 2, s * 2, 12); ctx.stroke(); ctx.restore(); }
       if (this.diveAim != null && this.charging === 'warn') { ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 30); ctx.strokeStyle = P.warn; ctx.lineWidth = 6; ctx.setLineDash([16, 10]); ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(this.x + Math.cos(this.diveAim) * 900, this.y + Math.sin(this.diveAim) * 900); ctx.stroke(); ctx.restore(); }
       if (this.chassisDef.move === 'swing' && this.pivX != null) { ctx.save(); ctx.strokeStyle = P.ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(this.pivX, A.T); ctx.lineTo(this.x, this.y - h); ctx.stroke(); ctx.strokeStyle = P.paperDeep; ctx.lineWidth = 3; ctx.setLineDash([9, 5]); ctx.stroke(); ctx.restore(); art.inkRect(ctx, this.pivX - 22, A.T - 4, 44, 14, 4, P.blueMid, 3); }
-      if (W.classic) SO.CLASSIC.drawBoss(ctx, this, t);
+      if (W.classic && !this.rival) SO.CLASSIC.drawBoss(ctx, this, t);
       else {
         ctx.save(); ctx.translate(this.x, this.y);
         if (this.teleFade != null) ctx.globalAlpha = 0.2 + 0.8 * this.teleFade;
@@ -337,12 +339,12 @@
         // body: every measurement is the player's (36 px square) times u
         const u = S / 36, hull = (g = 0) => art.rr(ctx, -h - g, -h - g, S + g * 2, S + g * 2, 7 * u + g);
         if (this.alive && !art.light) { const pulse = this.raging ? 0.36 + 0.14 * Math.sin(t * 9) : 0.16 + 0.05 * Math.sin(t * 2.6); const g = ctx.createRadialGradient(0, 0, h * 0.5, 0, 0, h * 2); g.addColorStop(0, `rgba(255,47,99,${pulse})`); g.addColorStop(1, 'rgba(255,47,99,0)'); ctx.fillStyle = g; ctx.fillRect(-h * 2, -h * 2, h * 4, h * 4); }
-        art.ink(ctx, () => hull(), this.frozen > 0 ? '#bfe9ff' : this.face.hurt > 0.1 ? LOOK.hurt : LOOK.body, 5, LOOK.off);
+        art.ink(ctx, () => hull(), this.frozen > 0 ? '#bfe9ff' : this.face.hurt > 0.1 ? this.look.hurt : this.look.body, 5, this.look.off);
         ctx.save(); hull(); ctx.clip();
-        ctx.beginPath(); ctx.moveTo(-h, h * 0.25); ctx.lineTo(h, -h * 0.2); ctx.lineTo(h, h); ctx.lineTo(-h, h); ctx.closePath(); art.shade(ctx, 0.5, LOOK.dark, 5, 1.7);
+        ctx.beginPath(); ctx.moveTo(-h, h * 0.25); ctx.lineTo(h, -h * 0.2); ctx.lineTo(h, h); ctx.lineTo(-h, h); ctx.closePath(); art.shade(ctx, 0.5, this.look.dark, 5, 1.7);
         ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-h + 4 * u, -h + 2.2 * u, S * 0.45, 1.8 * u);
         // a repair patch welded over one corner
-        ctx.save(); ctx.translate(h * 0.72, h * 0.72); ctx.rotate(-0.16); art.inkRect(ctx, -h * 0.3, -h * 0.26, h * 0.8, h * 0.8, 3, LOOK.steel, 3); ctx.restore();
+        ctx.save(); ctx.translate(h * 0.72, h * 0.72); ctx.rotate(-0.16); art.inkRect(ctx, -h * 0.3, -h * 0.26, h * 0.8, h * 0.8, 3, this.look.steel, 3); ctx.restore();
         if (hot) { ctx.globalAlpha *= 0.55 + 0.3 * Math.sin(t * 30); ctx.fillStyle = art.stripes(ctx); ctx.fillRect(-h, h * 0.45, S, h * 0.55); }
         ctx.restore();
         if (hot) { ctx.lineWidth = 5; ctx.strokeStyle = P.warn; hull(6); ctx.stroke(); }
@@ -356,6 +358,7 @@
         crack([-0.99, 0.3, -0.8, 0.38, -0.84, 0.52, -0.66, 0.6]);
         if (this.phaseIdx > 0) crack([0.99, 0.12, 0.84, 0.24, 0.88, 0.36, 0.62, 0.42]);
         if (this.phaseIdx > 1) { crack([-0.3, 0.99, -0.36, 0.86, -0.24, 0.8, -0.34, 0.66]); crack([-0.66, -0.99, -0.58, -0.88, -0.68, -0.8]); }
+        if (this.rival) { ctx.save(); ctx.scale(u, u); art.accessory(ctx, SO.KITS[this.rival.kit].look.acc, 18, t, this.facing); ctx.restore(); }
         this.drawPassives(ctx, t);
         this.drawFace(ctx, t);
         // the core: the player's glowing dot, kept behind shutters until it is exposed
@@ -364,7 +367,7 @@
           ctx.save(); ctx.globalAlpha *= Math.min(1, this.exposed * 4); art.inkCirc(ctx, 0, cy, cr * 1.2, P.blueDeep, 4); art.inkCirc(ctx, 0, cy, cr * 0.85 * (1 + 0.1 * Math.sin(t * 14)), P.teal, 3); art.inkCirc(ctx, 0, cy, cr * 0.42, P.white, 2); ctx.restore();
           ctx.save(); ctx.translate(0, -h - 34 + Math.sin(t * 9) * 4); art.burst(ctx, 0, 0, 22, 8, P.teal, t, 3); art.text(ctx, 'HIT!', 0, 1, 15, P.ink, 'center', 0); ctx.restore();
         } else {
-          art.inkCirc(ctx, 0, cy, cr, LOOK.jet, 3.5);
+          art.inkCirc(ctx, 0, cy, cr, this.look.jet, 3.5);
           ctx.save(); art.circ(ctx, 0, cy, cr - 2); ctx.clip(); ctx.globalAlpha *= 0.55 + 0.3 * Math.sin(t * 4); ctx.fillStyle = P.enemy; for (let i = -1; i <= 1; i++) ctx.fillRect(-cr, cy + i * cr * 0.55 - 2, cr * 2, 4); ctx.restore();
         }
         // front attachments
@@ -439,8 +442,8 @@
           if (col === P.enemy) { ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.stroke(); }
         }
         for (const ox of [-3.5, 3.5]) art.inkRect(ctx, jx + (ox - 2.8) * u, h - 7 * u, 5.6 * u, 8 * u, 4, P.blueMid, 3);
-        art.inkRect(ctx, jx - 7.5 * u, -h + 3 * u, 15 * u, this.size - 8 * u, 4 * u, LOOK.jet, 4);
-        ctx.save(); art.rr(ctx, jx - 7.5 * u, -h + 3 * u, 15 * u, this.size - 8 * u, 4 * u); ctx.clip(); ctx.fillStyle = LOOK.body; ctx.fillRect(jx - 8 * u, h * 0.34, 16 * u, 3 * u); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(jx - 5.5 * u, -h + 5 * u, 1.8 * u, 12 * u); ctx.restore();
+        art.inkRect(ctx, jx - 7.5 * u, -h + 3 * u, 15 * u, this.size - 8 * u, 4 * u, this.look.jet, 4);
+        ctx.save(); art.rr(ctx, jx - 7.5 * u, -h + 3 * u, 15 * u, this.size - 8 * u, 4 * u); ctx.clip(); ctx.fillStyle = this.look.body; ctx.fillRect(jx - 8 * u, h * 0.34, 16 * u, 3 * u); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(jx - 5.5 * u, -h + 5 * u, 1.8 * u, 12 * u); ctx.restore();
       }
     }
     drawNewChassis(ctx, t, h, ch, t2) {
@@ -510,8 +513,8 @@
       const top = -h + 5 * u, cy = top + this.size * 0.21, lx = Math.cos(f.look) * 2.2 * u, ly = Math.sin(f.look) * 1.8 * u;
       // the player's face plate
       const plate = () => art.rr(ctx, -h + 5 * u, top, this.size - 10 * u, this.size * 0.42, 5 * u);
-      art.ink(ctx, plate, LOOK.plate, 4);
-      ctx.save(); plate(); ctx.clip(); ctx.beginPath(); ctx.rect(-h, cy + 3 * u, this.size, h); art.shade(ctx, 0.35, LOOK.dark, 5, 1.4); ctx.restore();
+      art.ink(ctx, plate, this.look.plate, 4);
+      ctx.save(); plate(); ctx.clip(); ctx.beginPath(); ctx.rect(-h, cy + 3 * u, this.size, h); art.shade(ctx, 0.35, this.look.dark, 5, 1.4); ctx.restore();
       for (const s of [-1, 1]) {
         const cx = (s * 6.5 + this.facing * 1.2) * u, rx = 4.6 * u, ry = 5 * u;
         // slant > 0 drops the inner end of the brow (scowl), < 0 raises it (worry)
@@ -525,7 +528,7 @@
           ctx.save(); eye(); ctx.clip();
           art.inkCirc(ctx, cx + lx, cy + ly + u, 2.7 * u, P.enemy, 2); ctx.fillStyle = P.ink; art.circ(ctx, cx + lx, cy + ly + u, 1.5 * u); ctx.fill();
           ctx.fillStyle = P.white; art.circ(ctx, cx + lx - 0.9 * u, cy + ly, 0.7 * u); ctx.fill();
-          art.poly(ctx, [cx - 6 * u, cy - 9 * u, cx + 6 * u, cy - 9 * u, cx + 6 * u, lid(6), cx - 6 * u, lid(-6)]); ctx.fillStyle = LOOK.dark; ctx.fill(); ctx.restore();
+          art.poly(ctx, [cx - 6 * u, cy - 9 * u, cx + 6 * u, cy - 9 * u, cx + 6 * u, lid(6), cx - 6 * u, lid(-6)]); ctx.fillStyle = this.look.dark; ctx.fill(); ctx.restore();
           eye(); ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.stroke();
         }
         // heavy brow

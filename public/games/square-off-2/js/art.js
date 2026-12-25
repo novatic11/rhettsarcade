@@ -124,7 +124,7 @@
 
   art.drawPlayer = function (ctx, p, o = {}) {
     const chr = o.char && SO.KITS ? SO.KITS[o.char] : null;
-    const paint = (o.paint && o.paint !== 'classic' && PAINTS[o.paint]) ? PAINTS[o.paint] : (chr ? chr.look : PAINTS.classic);
+    const paint = (o.paint && o.paint !== 'classic' && PAINTS[o.paint]) ? PAINTS[o.paint] : (chr ? SO.charLook(o.char) : PAINTS.classic);
     const S = (p.size || 36) * (o.scale || 1);
     const h = S / 2; const t = o.time || 0;
     ctx.save();
@@ -132,7 +132,7 @@
     // squash & stretch anchored at center
     ctx.scale(p.sx || 1, p.sy || 1);
     const face = p.facing || 1;
-    if (chr && chr.look.original) { art.drawOriginal(ctx, p, S, t); ctx.restore(); return; }
+    if (chr && chr.look.original) { art.drawOriginal(ctx, p, S, t, SO.charLook(o.char)); ctx.restore(); return; }
     // jetpack (behind)
     const jx = -face * (h + 3);
     ctx.save();
@@ -180,13 +180,13 @@
     ctx.restore();
   };
   // Square, the Original: drawn exactly like the hero of the first Square Off (flat lime square, two dark eyes, olive feet, lime jets)
-  art.drawOriginal = function (ctx, p, S, t) {
+  art.drawOriginal = function (ctx, p, S, t, look) {
     const k = S / 28, rr = (x, y, w, hh, r, fill) => { ctx.beginPath(); ctx.roundRect(x, y, w, hh, r); ctx.fillStyle = fill; ctx.fill(); };
     ctx.rotate(Math.max(-0.075, Math.min(0.075, (p.vx || 0) / 5000)));
-    if (p.thrusting || p.dashing) { const len = (13 + Math.sin(t * 60) * 5) * k * (p.dashing ? 1.5 : 1); for (const dx of [-5, 5]) { ctx.fillStyle = '#d5ff6390'; ctx.beginPath(); ctx.moveTo((dx - 3) * k, 18 * k); ctx.lineTo(dx * k, 18 * k + len); ctx.lineTo((dx + 3) * k, 18 * k); ctx.fill(); ctx.fillStyle = '#f4ffd7'; art.circ(ctx, dx * k, 20 * k, 2 * k); ctx.fill(); } }
-    rr(-8 * k, 12 * k, 6 * k, 7 * k, 2 * k, '#596446'); rr(2 * k, 12 * k, 6 * k, 7 * k, 2 * k, '#596446');
-    rr(-S / 2, -S / 2, S, S, S * 0.22, p.justHit > 0 ? '#f6f8ed' : '#d5ff63');
-    ctx.fillStyle = '#161b26';
+    if (p.thrusting || p.dashing) { const len = (13 + Math.sin(t * 60) * 5) * k * (p.dashing ? 1.5 : 1); for (const dx of [-5, 5]) { ctx.fillStyle = look.body + '90'; ctx.beginPath(); ctx.moveTo((dx - 3) * k, 18 * k); ctx.lineTo(dx * k, 18 * k + len); ctx.lineTo((dx + 3) * k, 18 * k); ctx.fill(); ctx.fillStyle = '#f4ffd7'; art.circ(ctx, dx * k, 20 * k, 2 * k); ctx.fill(); } }
+    rr(-8 * k, 12 * k, 6 * k, 7 * k, 2 * k, look.jet); rr(2 * k, 12 * k, 6 * k, 7 * k, 2 * k, look.jet);
+    rr(-S / 2, -S / 2, S, S, S * 0.22, p.justHit > 0 ? '#f6f8ed' : look.body);
+    ctx.fillStyle = look.body === '#322f52' ? look.plate : '#161b26';
     for (const dx of [-0.17, 0.17]) { ctx.beginPath(); if (p.blink > 0) ctx.ellipse(S * dx, -S * 0.025, S * 0.06, S * 0.015, 0, 0, Math.PI * 2); else ctx.ellipse(S * dx, -S * 0.025, S * 0.047, S * 0.065, 0, 0, Math.PI * 2); ctx.fill(); }
   };
   // character accessories (drawn in body space, h = half body size)
