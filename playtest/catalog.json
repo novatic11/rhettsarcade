@@ -27,7 +27,7 @@
     "description": "October 1991. You work at the Halvard Institute, with a few small jobs to do and a strange compass from Dr. Voss. Then you end up in Level 0. The walls there are only solid because the building hums, so follow the compass, shut down three breakers, stay out of the dark, and find the wall that forgot it is solid. Still a work in progress.",
     "controls": "WASD to move · Mouse to look · E or click to use or hold · Shift run · C crouch · Space jump · F flashlight · Esc pause",
     "cover": "/api/playtest/game/backrooms-for-survival/cover.webp",
-    "coverAlt": "A yellow wallpapered wall rippling with rings of cold white light, with a gloved hand holding a flashlight in front of it.",
+    "coverAlt": "A yellow wallpapered wall rippling with rings of cold white light, with a bare hand holding a flashlight in front of it.",
     "url": "/api/playtest/game/backrooms-for-survival/index.html"
   }
 ]

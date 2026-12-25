@@ -1,7 +1,7 @@
 // Handmade props. OCC boxes [cx,cy,cz,hx,hy,hz] shade the baked light; RADIUS blocks walking.
 import {Mesh,mv,rx,ry,rz} from './mesh.js';
 import {SIGN} from './signs.js';
-export const RADIUS={tv:.42,chair:.34,desk:.62,cabinet:.36,boxes:.45,box:.3,sign:.26,coil:1.1,plant:.2,stool:.18,ladder:.4,coilring:.35,tank:.62,table:.62,bin:.2,cooler:.26};
+export const RADIUS={tv:.42,chair:.34,desk:.62,cabinet:.36,boxes:.45,box:.3,sign:.26,coil:1.1,plant:.2,stool:.18,ladder:.4,batteries:.3,coilring:.35,tank:.62,table:.62,bin:.2,cooler:.26};
 // Long things block with several circles, [along, out, radius].
 const row=(w,z,r)=>{const o=[],n=Math.ceil(w/(r*1.3));for(let i=0;i<=n;i++)o.push([(i/n-.5)*w,z,r]);return o;};
 export const HIT={console:row(1.3,0,.36),shelf:row(1.3,0,.3),rackshelf:row(1.5,0,.3),rack:row(.3,0,.36),pump:row(1.1,0,.42),vending:row(.5,0,.42),counter:row(1.7,0,.34),desk:row(1.1,0,.34),door:[],tape:row(2.2,0,.24),worktop:row(2.1,-.2,.36).concat(row(2.1,.2,.36)),resonator:row(1.9,0,.46),shutter:[]};
@@ -10,7 +10,7 @@ export const OCC={
  tv:[[0,.28,0,.24,.28,.2],[0,.98,-.02,.32,.26,.24]],chair:[[0,.45,0,.21,.03,.21],[0,.75,-.2,.2,.13,.02]],
  desk:[[0,.74,0,.75,.025,.36],[-.5,.38,0,.22,.33,.32],[.7,.38,0,.025,.33,.32],[.1,.5,-.3,.6,.2,.015]],cabinet:[[0,.66,0,.23,.66,.3]],
  boxes:[[-.1,.21,0,.28,.21,.22],[-.06,.57,.02,.21,.15,.18],[.36,.14,.08,.17,.14,.18]],box:[[0,.17,0,.24,.17,.19]],sign:[[0,.3,0,.14,.3,.1]],tile:[[0,.03,0,.29,.02,.29]],
- coil:[[0,.15,0,.58,.15,.58],[0,1,0,.11,.8,.11],[0,.75,0,.5,.03,.5]],worktop:[[0,.9,0,1.3,.03,.5],[-.95,.45,0,.31,.44,.42],[.95,.45,0,.31,.44,.42]],resonator:[[0,.37,0,1.15,.37,.42]],plant:[[0,.18,0,.16,.18,.16],[0,.7,0,.2,.12,.2]],stool:[[0,.64,0,.16,.03,.16]],coilring:[[0,.1,.16,.4,.08,.13]],console:[[0,.45,0,.8,.45,.32]],shelf:[[0,.45,0,.8,.03,.24],[0,1.1,0,.8,.1,.22],[0,1.75,0,.8,.1,.22]],rackshelf:[[0,.4,0,.9,.03,.26],[0,1.72,0,.9,.03,.26]],rack:[[0,.95,0,.3,.95,.33]],
+ coil:[[0,.15,0,.58,.15,.58],[0,1,0,.11,.8,.11],[0,.75,0,.5,.03,.5]],worktop:[[0,.9,0,1.3,.03,.5],[-.95,.45,0,.31,.44,.42],[.95,.45,0,.31,.44,.42]],resonator:[[0,.37,0,1.15,.37,.42]],plant:[[0,.18,0,.16,.18,.16],[0,.7,0,.2,.12,.2]],stool:[[0,.64,0,.16,.03,.16]],coilring:[[0,.1,.16,.4,.08,.13]],console:[[0,.45,0,.8,.45,.32]],shelf:[[0,.45,0,.8,.03,.24],[0,1.1,0,.8,.1,.22],[0,1.75,0,.8,.1,.22]],rackshelf:[[0,.4,0,.9,.03,.26]],rack:[[0,.95,0,.3,.95,.33]],
  pump:[[0,.35,0,.75,.3,.3]],tank:[[0,.9,0,.5,.9,.5]],vending:[[0,.93,0,.45,.93,.36]],counter:[[0,.45,0,1,.45,.3]],table:[[0,.74,0,.5,.025,.5]],bin:[[0,.2,0,.14,.2,.14]],cooler:[[0,.55,0,.16,.55,.16]],case:[[0,.16,0,.26,.16,.18]],pc:[[-.1,.98,-.05,.2,.18,.2]]};
 // Parts the vertex shader animates (boneA): 1 fan head, 2 fan blades, 3 hanging lamp, 4 falling drop, 5 loose cable, 6 lifting paper.
 const wood=0x7a5a34,steel=0x8d9088;
@@ -94,14 +94,28 @@ function samplecase(m,y){m.set({c:0xa9b0ae,r:.32,surf:3}).at(mv(0,y+.17,0)).box(
 function shelving(m,w,stuff){m.set({c:0x707a7c,r:.4,surf:3});for(const x of[-1,1])for(const z of[-1,1]){m.at(mv(x*w/2,1,z*.22)).box(0,0,0,.035,2,.035,.004);for(let k=0;k<9;k++)m.box(0,-.85+k*.2,z*.0178,.012,.03,.001,.0003);}
  for(const y of[.12,.45,.95,1.45,1.95]){if(!stuff&&y===1.45)continue;m.at(mv(0,y,0)).box(0,0,0,w,.022,.46,.004);for(const z of[-1,1])m.box(0,-.018,z*.225,w,.045,.012,.003);}}
 // The hum compass: a brass drum with a glass face, a needle on a jewel and a carrying ring. Its dial faces up.
+// The flashlight, pointing along -z, with its switch on top.
+export function torchBody(m,lit=1,...T){const Q=rx(-Math.PI/2);
+ m.set({c:0x26272a,r:.34,surf:0}).at(...T,Q).lathe([[-.095,.0165],[-.092,.0185],[-.07,.0185],[-.07,.0172],[.045,.0172],[.045,.0185],[.056,.0185],[.07,.027],[.076,.0285],[.112,.0285],[.114,.027]],28);
+ for(let k=0;k<11;k++)m.lathe([[-.062+k*.009,.0172],[-.062+k*.009,.0181],[-.057+k*.009,.0181],[-.057+k*.009,.0172]],20,false);
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;m.at(...T,Q,mv(Math.cos(a)*.0285,.094,Math.sin(a)*.0285),ry(-a)).box(0,0,0,.003,.026,.006,.001);}
+ m.set({c:0xb8b8b0,r:.12,surf:0}).at(...T,Q).lathe([[.113,.0255],[.104,.016],[.1,.006]],24,false);m.set({c:0xffffff,r:.1,glow:lit}).lathe([[.1115,.0001],[.1118,.0235]],24,false);
+ m.set({c:0x8a2a1c,r:.45,glow:0}).at(...T,mv(0,.0185,-.022)).box(0,0,0,.011,.006,.016,.002);}
 export function compassBody(m,...T){m.set({c:0xb48a3e,r:.24,surf:3,a:0}).at(...T).lathe([[-.018,.040],[-.014,.046],[.006,.046],[.008,.049],[.016,.049],[.018,.044],[.012,.042],[.0085,.041]],36,false);m.set({c:0x8f6b2c,r:.3}).lathe([[-.018,.0001],[-.018,.040]],36,false);
  for(let k=0;k<40;k++)m.at(...T,ry(k*Math.PI/20),mv(.049,.012,0)).box(0,0,0,.0025,.007,.004,.0008);
  const b=m.v.length,s=SIGN.dial;m.set({c:0xffffff,r:.5,surf:13}).at(...T);const uv=(x,z)=>({glow:(s[0]+.5+x*.47)/16,sway:(s[1]+.5+z*.47)/8});m.vert([0,.0085,0],[0,1,0],uv(0,0));for(let k=0;k<=32;k++){const a=k/16*Math.PI,x=Math.cos(a),z=Math.sin(a);m.vert([x*.041,.0085,z*.041],[0,1,0],uv(x,z));}for(let k=0;k<32;k++)m.i.push(b,b+k+2,b+k+1);
  m.set({c:0xb3261a,r:.35,surf:0,a:11,glow:0,sway:0}).at(...T);const n=m.v.length;for(const[x,z]of[[0,-.036],[.0042,0],[-.0042,0]])m.vert([x,.0122,z],[0,1,0]);m.i.push(n,n+2,n+1);m.set({c:0x23262a});const q=m.v.length;for(const[x,z]of[[0,.030],[.0042,0],[-.0042,0]])m.vert([x,.0122,z],[0,1,0]);m.i.push(q,q+1,q+2);m.set({c:0xd8b45c,r:.15,surf:3,a:0}).lathe([[.010,.0045],[.0145,.004],[.0155,.0015]],14);
- m.set({c:0xb48a3e,r:.24}).at(...T,mv(0,-.002,-.052)).lathe([[-.006,.008],[.006,.008]],14);m.at(...T,mv(0,-.002,-.068)).tube(ring(.014,0,16),.0022,6);m.set({c:0x3a2c1e,r:.8,surf:0}).at(...T).tube(Array.from({length:22},(_,i)=>{const t=i/21,a=Math.PI*Math.min(1,t*1.6);return[.055-.055*Math.cos(a)+.012*Math.max(0,t-.62),-.002-.015*Math.min(1,t*3),-.08-.03*Math.sin(a)+Math.max(0,t-.6)*.5];}),.003,6);}
+ m.set({c:0xb48a3e,r:.24}).at(...T,mv(0,-.002,-.052)).lathe([[-.006,.008],[.006,.008]],14);m.at(...T,mv(0,-.002,-.068)).tube(ring(.014,0,16),.0022,6);}
+const strap=(m,...T)=>m.set({c:0x3a2c1e,r:.8,surf:0}).at(...T).tube(Array.from({length:22},(_,i)=>{const t=i/21,a=Math.PI*Math.min(1,t*1.6);return[.055-.055*Math.cos(a)+.012*Math.max(0,t-.62),-.002-.015*Math.min(1,t*3),-.08-.03*Math.sin(a)+Math.max(0,t-.6)*.5];}),.003,6);
 Object.assign(make,{
- compass(m){compassBody(m,mv(0,.784,0));},
- case(m){samplecase(m,0);},caseup(m){samplecase(m,.965);},
+ compass(m){compassBody(m,mv(0,.784,0));strap(m,mv(0,.784,0));},
+ case(m){samplecase(m,0);},
+ torch(m){torchBody(m,0,mv(.12,.9895,.12),ry(.9));},
+ // An open carton of D cells, and a wall cabinet of old ceramic fuses, one of them burnt.
+ batteries(m){carton(m,0,.17,0,.48,.34,.38,0,false);m.set({c:0xd8d3c2,r:.9,surf:4}).at(mv(0,.344,.02)).box(0,0,0,.30,.008,.20,.002);for(let k=0;k<11;k++){const x=-.115+(k%6)*.045,z=k<6?-.03:.03;m.set({c:0x1b1c1e,r:.35,surf:0}).at(mv(x,.348,z+.02)).lathe([[0,.0001],[0,.0165],[.002,.0172],[.040,.0172]],20,false);m.set({c:0xc58a1c,r:.3}).lathe([[.040,.0173],[.058,.0173],[.060,.0160]],20,false);m.set({c:0xb9bcb8,r:.2,surf:3}).lathe([[.060,.0160],[.0595,.0055],[.063,.0050],[.063,.0001]],16,false);}},
+ fuses(m){m.set({c:0x6d7672,r:.4,surf:3}).at(mv(0,1.45,.05)).box(0,0,-.045,.62,.82,.01,.002);for(const s of[-1,1]){m.box(s*.305,0,0,.012,.82,.10,.003);m.box(0,s*.405,0,.62,.012,.10,.003);}m.at(mv(-.31,1.45,.10),ry(.45)).box(-.30,0,0,.60,.80,.012,.004);m.set({c:0x1d1f1f,r:.6}).box(-.55,0,.012,.02,.09,.016,.003);m.at();quad(m,'label',.0,1.76,.0065,.16,.12);
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++){const T=[mv(-.195+c*.13,1.60-r*.19,.012),rx(Math.PI/2)],bad=r===1&&c===2;m.set({c:0xe6e0d0,r:.25,surf:0}).at(...T).lathe([[0,.040],[.022,.040],[.026,.034],[.026,.024]],24,false);m.set({c:bad?0x15110d:0xefe9da,r:bad?.9:.2}).lathe([[.026,.024],[.052,.022],[.058,.017],[.058,.0001]],22,false);m.set({c:bad?0x2a1c10:0xb87333,r:.3,surf:3}).lathe([[.0585,.007],[.0600,.006],[.0600,.0001]],14,false);if(bad){m.set({c:0x1a130d,r:1,surf:0}).at(mv(-.195+c*.13,1.675-r*.19,.0062)).box(0,0,0,.07,.11,.001,.0002);}}
+  m.set({c:0x8f9694,r:.35,surf:3});for(const x of[-.15,.15])m.at(mv(x,1.86,.04)).lathe([[0,.016],[.94,.016]],12,false);},
  pc(m){m.set({c:0xc9c0a4,r:.55,surf:0}).at(mv(-.12,.83,-.07));m.box(0,0,0,.44,.12,.38,.012);m.set({c:0x2a2925});m.box(.1,.012,.191,.16,.012,.006,.001);m.box(.1,-.012,.191,.16,.006,.006,.001);m.set({c:0x7fd67f,glow:0});m.box(-.17,-.02,.192,.012,.008,.004,.001);
   m.set({c:0xc9c0a4}).at(mv(-.12,1.07,-.07));m.box(0,0,.05,.40,.34,.24,.022);m.box(0,0,-.13,.30,.26,.16,.04);m.set({c:0x1b1c1a,r:.3}).box(0,.012,.168,.33,.262,.012,.006);m.at();quad(m,'crt',-.12,1.082,.1055,.295,.225);m.v.slice(-4).forEach(v=>v[6]={...v[6],surf:12});
   m.set({c:0xbdb498,r:.6}).at(mv(-.12,.775,.24),rx(.06)).box(0,0,0,.44,.024,.16,.006);m.set({c:0xded7c2,r:.5});for(let r=0;r<5;r++)for(let k=0;k<14;k++)m.box(-.195+k*.028+r*.003,.016,-.056+r*.028,.024,.012,.024,.003);m.set({c:0x1f1f1c}).at().tube([[-.1,.78,.15],[-.06,.775,.1],[-.12,.79,.05]],.004,5);},
@@ -156,7 +170,7 @@ Object.assign(make,{
   m.set({c:0x161817,r:.3}).at(...B).box(-.45,.02,.084,.46,.38,.012,.008);const n=m.v.length;m.at(...B);quad(m,'crt',-.45,.02,.0915,.40,.32);for(let k=n;k<m.v.length;k++)m.v[k][6]={...m.v[k][6],surf:12};for(let k=0;k<6;k++)m.set({c:k%2?0x3ec46a:0xe39a2c,r:.3,surf:0}).at(...B,mv(.08+k*.115,-.12,.082),rx(Math.PI/2)).lathe([[0,.012],[.008,.009],[.01,.0001]],10,false);},
  shelf(m){shelving(m,1.6,true);const C=[0x35566b,0x8c2d22,0x2f6048,0xc9b27a,0x54505c];for(const[y,s]of[[.96,1],[1.46,3]])for(let k=0,x=-.74;x<.66;k++){const w=.045+(k*7+s)%4*.012,h=.26+(k*5+s)%3*.025;if((k+s)%9===7){x+=.12;continue;}m.set({c:C[(k*3+s)%5],r:.6,surf:0}).at(mv(x+w/2,y+h/2,.02),rz((k+s)%11===5?.12:0)).box(0,0,0,w,h,.27,.004);m.set({c:0xe4dfcd,r:.8}).box(0,.04,.136,w*.7,.07,.002,.0005);x+=w+.004;}
   carton(m,-.45,.62,0,.5,.3,.36,.06);carton(m,.2,.58,.01,.4,.22,.34,-.05);carton(m,.35,.27,0,.55,.26,.36,.03);m.set({c:0x8fa3a0,r:.3,surf:3});for(const x of[-.55,-.25])m.at(mv(x,.135,0)).lathe([[0,.10],[.2,.10],[.22,.06],[.26,.05],[.26,.0001]],16,false);},
- rackshelf(m){shelving(m,1.8,false);m.set({c:0x8c2d22,r:.5,surf:0});for(let k=0;k<3;k++)m.at(mv(-.6+k*.6,.962,.2)).box(0,0,0,.4,.003,.02,.0005);carton(m,-.5,.62,0,.44,.3,.34,.05);carton(m,.45,.59,0,.5,.24,.36,-.07);},
+ rackshelf(m){shelving(m,1.8,false);carton(m,-.5,.62,0,.44,.3,.34,.05);carton(m,.45,.59,0,.5,.24,.36,-.07);},
  rack(m){m.set({c:0x343b3e,r:.45,surf:3}).at(mv(0,.95,0)).box(0,0,0,.62,1.9,.66,.012);m.set({c:0x1c2022}).box(0,0,.33,.56,1.8,.01,.003);m.at();for(let k=0;k<3;k++)quad(m,'rack',0,.42+k*.54,.337,.54,.52);m.set({c:0x9aa09c,r:.25,surf:3});for(const s of[-1,1])for(let k=0;k<4;k++)m.at(mv(s*.25,.4+k*.42,.35)).tube([[0,-.05,-.01],[0,-.045,.02],[0,.045,.02],[0,.05,-.01]],.006,6);},
  pump(m){m.set({c:0x5d6567,r:.6,surf:3}).at(mv(0,.06,0)).box(0,0,0,1.5,.12,.62,.012);const X=[mv(0,.42,0),rz(-Math.PI/2)];m.set({c:0x2f7a6a,r:.35}).at(...X).lathe([[-.66,.0001],[-.66,.12],[-.62,.2],[-.10,.2],[-.08,.17],[.02,.17]],26,false);for(let k=0;k<20;k++)m.at(...X,ry(k*Math.PI/10),mv(.205,-.36,0)).box(0,0,0,.03,.44,.008,.002);m.set({c:0x9aa09c,r:.2}).at(...X).lathe([[.02,.03],[.16,.03]],12,false);m.set({c:0x3f5f8c,r:.35}).lathe([[.16,.0001],[.16,.16],[.2,.27],[.42,.27],[.46,.16],[.52,.12],[.60,.12],[.60,.16],[.63,.16],[.63,.0001]],28,false);
   m.at(mv(.31,.42,0)).lathe([[.2,.11],[.62,.11],[.62,.16],[.66,.16],[.66,.0001]],20,false);m.set({c:0x8f9a98,r:.3}).lathe([[.66,.10],[2.38,.10]],18,false);for(const y of[1.3,2.0])m.lathe([[y,.115],[y+.05,.115]],18);m.set({c:0x2c3335,r:.5});for(const x of[-.5,-.16])m.at(mv(x,.2,0)).box(0,0,0,.08,.2,.4,.006);m.at(mv(-.36,.66,0)).box(0,0,0,.2,.1,.14,.008);quad(m,'hazard',-.36,.66,.0715,.1,.07);m.at();},

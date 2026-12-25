@@ -167,11 +167,14 @@ void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
  gl_Position=uVP*vec4(p,1);
 #endif
 #endif
- vN=n;vC=vec4(aC.rgb*aC.rgb,aC.a);vS=vec3(floor(aE.z*255.+.5),seed,st);vG=vec2(aE.x,float(aM.w)/255.);if(vS.x>11.5&&vS.x<13.5)vG=aE.xy;
+ vN=n;vC=vec4(aC.rgb*aC.rgb,aC.a);vS=vec3(floor(aE.z*255.+.5),seed,st);vG=vec2(aE.x,float(aM.w)/255.);if(vS.x>11.5&&vS.x<13.5)vG=aE.xy;if(vS.x>18.5)vG=(aC.rb*65280.+aC.ga*255.)/65535.;
 }`;
 export const DYN_FS=HEAD+LIGHT+`
 in vec3 vP,vN,vL;in vec4 vC;flat in vec3 vS;in vec2 vG;out vec4 o;
 uniform sampler3D uP0,uP1;uniform usampler2D uZone;uniform vec4 uTint;uniform sampler2D uSign;
+#ifdef VIEW
+uniform mat4 uModel,uInv;uniform sampler2D uSkin,uSkinN;
+#endif
 #ifdef VOID
 uniform sampler2DArray uAlb;
 #else
@@ -199,12 +202,16 @@ void main(){
  uint z=texelFetch(uZone,ivec2(clamp(vP.xz,0.,95.99)),0).r;
  vec2 k=vL.xy*vec2(1.7,2.3)+vL.zx*vec2(2.1,.7)+vS.y*7.;vec4 q=texture(uNoise,k);
  alb*=.78+.44*q.r;
+#ifdef VIEW
+ vec3 ng=n;if(sf==19.){ // bare skin: baked colour, creases and pores, plus finer pores up close
+  vec4 t=texture(uSkin,vG);alb=t.rgb*t.rgb;rough=t.a;vec3 m=texture(uSkinN,vG).xyz*2.-1.,w=vL*430.;m+=(vec3(texture(uNoise,w.xy*.031).a,texture(uNoise,w.yz*.031+.3).a,texture(uNoise,w.zx*.031+.6).a)-.5)*.10*step(.3,rough);
+  n=normalize(mat3(uInv)*(mat3(uModel)*m));spec=.030;}
+#endif
  if(sf==1.){float g=texture(uNoise,vec2(vL.y+vL.z*1.1,vL.x*.12)*3.+vS.y).g;float g2=texture(uNoise,vec2((vL.y+vL.z*1.1)*2.3,vL.x*.09)*9.+vS.y).a;alb*=(.62+.62*g)*(.72+.5*g2);rough+=.2*(g-.5);}
  else if(sf==2.){alb*=.97+.04*sin(vL.x*900.);alb*=mix(1.,.62,smoothstep(.55,.75,q.g));}
  else if(sf==3.){float s=texture(uNoise,k*vec2(6.,.7)).b;rough=clamp(rough+.45*(s-.45),.12,.9);spec=.12;alb=mix(alb,vec3(.20,.09,.035),smoothstep(.72,.86,q.b)*.55);}
  else if(sf==4.){float l=step(.62,fract(vL.z*95.))*step(.35,texture(uNoise,vec2(vL.x*2.,floor(vL.z*95.)*.13)).g);if(vG.y>.9&&n.y>.5)alb*=1.-.5*l*step(abs(vL.x),.085)*step(abs(vL.z),.125);}
  else if(sf==5.)alb*=mix(1.,.5,step(.7,texture(uNoise,vL.xz*9.).a));
- else if(sf==6.){vec2 g=vL.xy*vec2(1.,1.)+vL.zz*vec2(.6,.8);float w=texture(uNoise,g*9.).a;alb*=.62+.62*w;rough=.55+.3*w;n=normalize(n+(vec3(w,texture(uNoise,g*9.+.31).a,texture(uNoise,g*9.+.67).a)-.5)*.55);}
  else if(sf==7.)spec=.6;
  else if(sf==13.){alb=texture(uSign,vG).rgb;alb*=alb;}
 #ifdef VOID
@@ -218,13 +225,16 @@ void main(){
  vec3 pc=vec3(vP.xz/96.,.25+.5*clamp((vP.y-.55)/1.45,0.,1.));vec4 a=texture(uP0,pc),b=texture(uP1,pc);vec3 da=a.yzw*2.-1.,db=b.yzw*2.-1.;
  float la=a.x*a.x*4.,lb=b.x*b.x*4.;vec3 ca=(LAB?vec3(.95,1.,.98):vec3(1.,.90,.63))*POWER,cb=uFl[z].rgb;
  vec3 irr=ca*la*max(.12,1.+2.*dot(da,n))+cb*lb*max(.12,1.+2.*dot(db,n));
- float ao=(sf>11.5&&sf<13.5?1.:vG.y)*(.55+.45*smoothstep(0.,.25,vP.y));
+ float ao=((sf>11.5&&sf<13.5)||sf>18.5?1.:vG.y)*(.55+.45*smoothstep(0.,.25,vP.y));
  // One highlight from wherever most of the baked light comes from.
  vec3 dm=da*la*POWER+db*lb*dot(cb,vec3(.33));float dl=length(dm);vec3 ld=dl>1e-4?dm/dl:vec3(0,1,0);vec3 h=normalize(ld+V);float r2=max(rough*rough,.02),nh=max(dot(n,h),0.),D=r2*r2/pow(nh*nh*(r2*r2-1.)+1.,2.);
  vec3 li=ca*la+cb*lb;float fr=pow(1.-max(dot(n,V),0.),4.);
  vec3 c=alb*irr*ao+li*(spec*min(D,24.)*.35*max(dot(n,ld)+.2,0.)+fr*(1.-rough)*spec*4.)*ao;
  c+=torch(vP,n,V,rough,alb,spec*.8);
 #ifdef VIEW
+ if(sf==19.){ // light spreads under skin, red furthest, so shadows edge off warm; a soft second highlight for its oil
+  vec3 k=vec3(.62,.30,.16),da2=da,na=normalize(mix(n,ng,.75));vec3 f1=max(vec3(.16,.11,.10),1.+2.*mix(vec3(dot(da,n)),vec3(dot(da,na)*.72+.10),k)),f2=max(vec3(.16,.11,.10),1.+2.*mix(vec3(dot(db,n)),vec3(dot(db,na)*.72+.10),k));
+  c+=alb*((ca*la*f1+cb*lb*f2)-irr)*ao;float r3=.30*.30,D3=r3*r3/pow(nh*nh*(r3*r3-1.)+1.,2.);c+=li*spec*(min(D3,8.)*.10*max(dot(n,ld)+.2,0.)+fr*1.1);}
  c+=alb*uFP.w*(.035+.05*max(dot(n,uFD.xyz),0.));
 #endif
  if(sf==9.){vec2 u=vL.xy*vec2(320.,240.);float ln=floor(u.y),tk=floor(TIME*24.);float roll=smoothstep(.0,.05,abs(fract(vL.y*2.2+TIME*.13)-.5)-.06);
@@ -234,7 +244,7 @@ void main(){
  else if(sf==12.){vec3 t=texture(uSign,vG).rgb;c=t*t*(1.5+.12*sin(gl_FragCoord.y*1.7))+c*.12;}
  else if(sf==18.){vec3 g=grounds(uCam.xyz,-V)*.72;float fr=pow(1.-abs(dot(n,V)),4.);c=g*(1.-.5*fr)+irr*.10*fr+vec3(.03);}
  else if(sf==8.)c+=uFl[2].rgb*5.;
- else if(sf!=13.)c+=vG.x*uTint.rgb*uTint.w;
+ else if(sf!=13.&&sf<18.5)c+=vG.x*uTint.rgb*uTint.w;
  o=shade(c,dist);
 #endif
 }`;

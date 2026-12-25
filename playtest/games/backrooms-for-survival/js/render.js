@@ -3,7 +3,7 @@ import * as S from './shaders.js';
 import {buildMap,buildSurfaces,buildZones,N,T,NC,CH,LW,SIZE,H,DIR} from './map.js';
 import {buildLab} from './lab.js';
 import {drawSigns} from './signs.js';
-import {buildProps,compassBody,RADIUS} from './props.js';
+import {buildProps,compassBody,torchBody,RADIUS} from './props.js';
 import {Mesh,mv,rx,ry,rz} from './mesh.js';
 export const PRESETS={
  low:{scale:.7,msaa:0,bloom:0,reflect:0,shadow:512,dust:0,tex:512,aniso:2,detail:.8},
@@ -17,33 +17,11 @@ export const m4={mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(l
  inv(m){const o=new Float32Array(16);for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[j*4+i]=m[i*4+j];for(let i=0;i<3;i++)o[12+i]=-(m[i*4]*m[12]+m[i*4+1]*m[13]+m[i*4+2]*m[14]);o[15]=1;return o;}};
 import {mul as mulA} from './mesh.js';
 
-function torchModel(hand=true){ // built pointing along +Y, then turned to face away from the player
- const m=new Mesh(),Q=rx(-Math.PI/2);
- m.set({c:0x26272a,r:.34,surf:0}).at(Q).lathe([[-.095,.0165],[-.092,.0185],[-.07,.0185],[-.07,.0172],[.045,.0172],[.045,.0185],[.056,.0185],[.07,.027],[.076,.0285],[.112,.0285],[.114,.027]],28);
- for(let k=0;k<11;k++)m.lathe([[-.062+k*.009,.0172],[-.062+k*.009,.0181],[-.057+k*.009,.0181],[-.057+k*.009,.0172]],20,false);
- for(let k=0;k<12;k++){const a=k*Math.PI/6;m.at(Q,mv(Math.cos(a)*.0285,.094,Math.sin(a)*.0285),ry(-a)).box(0,0,0,.003,.026,.006,.001);}
- m.set({c:0xb8b8b0,r:.12,surf:0}).at(Q).lathe([[.113,.0255],[.104,.016],[.1,.006]],24,false);m.set({c:0xffffff,r:.1,glow:1}).lathe([[.1115,.0001],[.1118,.0235]],24,false);
- m.set({c:0x8a2a1c,r:.45,glow:0}).at(mv(0,.0185,-.022)).box(0,0,0,.011,.006,.016,.002);
- if(!hand)return m.pack();
- // Rubber work glove: separate finger joints with creased knuckles.
- const G={c:0x55503f,r:.7,surf:6};m.set(G);
- for(let k=0;k<4;k++){const z=.056-k*.0235,R=[.0305,.0315,.0310,.0290][k],r=[.0098,.0104,.0100,.0088][k],end=[3.95,4.15,4.1,3.8][k],p=[];
-  for(let q=0;q<=22;q++){const a=-.55-end*q/22;p.push([Math.cos(a)*R,Math.sin(a)*R-.001,z+Math.sin(q*.2)*.002]);}
-  m.set(G).at().tube(p,t=>{const j=Math.min(Math.abs(t-.36),Math.abs(t-.70));return r*(1.03-.10*t)*(1-.13*Math.exp(-j*j*900)+.05*Math.exp(-((j-.06)**2)*900));},12);
-  const e=p[22];m.at(mv(...e)).ball(r*.93,12);m.set({c:0x6e6957}).at(mv(Math.cos(-.55-end*.36)*(R+r*.9),Math.sin(-.55-end*.36)*(R+r*.9),z)).ball(.0042,8,.6);}
- m.set(G).at().tube([[.030,.004,.074],[.026,.017,.052],[.016,.0265,.026],[.008,.0288,.002],[.004,.0285,-.012]],t=>.0125-.0025*t-.0012*Math.exp(-((t-.55)**2)*300),12);m.at(mv(.004,.0285,-.012)).ball(.0098,12);
- m.at(mv(.034,-.012,.030),rz(.18)).ball(.03,18,1.02,.62,1.5);m.at(mv(.032,-.013,.066),rz(.1)).ball(.027,18,1,.85,1.2);
- // Cuff and sleeve run back out of view.
- const A=[mv(.034,-.014,.085),rx(-1.32),ry(0),rz(.14)];m.set({c:0x3c382c,r:.6,surf:6}).at(...A).lathe([[.014,.026],[0,.0315],[-.03,.034],[-.031,.037],[-.037,.037],[-.038,.034]],24,false);
- m.set({c:0x9d8a2c,r:.8,surf:4}).at(...A);for(let k=0;k<7;k++)m.lathe([[-.034-k*.03,.033+k*.004+.003],[-.044-k*.03,.041+k*.004],[-.056-k*.03,.040+k*.004],[-.064-k*.03,.037+k*.004]],24,false);
- m.set({c:0x1a1a18,r:.3,surf:0});m.lathe([[-.10,.0505],[-.10,.053],[-.122,.055],[-.122,.052]],24,false);
- return m.pack();}
-
 export async function createRenderer(canvas,progress){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
  if(!gl)throw new Error('This test needs WebGL 2, which this browser or graphics card does not offer.');
  const ext={aniso:gl.getExtension('EXT_texture_filter_anisotropic'),multi:gl.getExtension('WEBGL_multi_draw'),timer:gl.getExtension('EXT_disjoint_timer_query_webgl2'),float:gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'),info:gl.getExtension('WEBGL_debug_renderer_info')};
- const files=['light.webp','flicker.webp','probes.bin','lab-light.webp','lab-flicker.webp','lab-probes.bin'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error('Could not load '+f);return f.endsWith('bin')?new Uint8Array(await r.arrayBuffer()):createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});});
+ const files=['light.webp','flicker.webp','probes.bin','lab-light.webp','lab-flicker.webp','lab-probes.bin','hand-grip.bin','hand-grip.webp','hand-grip-n.webp','hand-hold.bin','hand-hold.webp','hand-hold-n.webp'].map(async f=>{const r=await fetch(f);if(!r.ok)throw new Error('Could not load '+f);return f.endsWith('bin')?new Uint8Array(await r.arrayBuffer()):createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});});
  await progress('Building Level 0',.15);
  // ---- programs ----
  const progs=[];
@@ -52,6 +30,7 @@ export async function createRenderer(canvas,progress){
    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name.replace('[0]','');o.u[n]=gl.getUniformLocation(p,n);}
    const k=gl.getUniformBlockIndex(p,'Frame');if(k!==gl.INVALID_INDEX)gl.uniformBlockBinding(p,k,0);gl.useProgram(p);for(const[n,t]of Object.entries(UNIT))if(o.u[n])gl.uniform1i(o.u[n],t);};progs.push(o);return o;}
  const UNIT={uLM:0,uLF:1,uNoise:2,uShadow:3,uAlb:4,uNrm:5,uZone:6,uMap:7,uPanels:8,uWet:9,uP0:10,uP1:11,uT:12,uB:13,uDist:14,uSign:15};
+ const HANDS={torch:16,compass:18};
  const P={world:program(S.WORLD_VS,S.WORLD_FS,'#define REFLECT\n'),worldLite:program(S.WORLD_VS,S.WORLD_FS),worldS:program(S.WORLD_VS,S.EMPTY_FS,'#define SHADOW\n'),
   prop:program(S.DYN_VS,S.DYN_FS,'#define INST\n'),propS:program(S.DYN_VS,S.EMPTY_FS,'#define INST\n#define SHADOW\n'),view:program(S.DYN_VS,S.DYN_FS,'#define VIEW\n'),
   shaft:program(S.FULL_VS,S.SHAFT_FS),loose:program(S.DYN_VS,S.DYN_FS,'#define VOID\n'),motes:program(S.DUST_VS,S.DUST_FS,'#define VOID\n'),
@@ -110,7 +89,11 @@ export async function createRenderer(canvas,progress){
   for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,3,gl.BYTE,true,28,12);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,28,16);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,28,20);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,28,24);
   if(inst){gl.enableVertexAttribArray(5);gl.vertexAttribDivisor(5,1);}return{vao,count:p.count,type:p.big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,first:0};}
  const pm=buildProps(),props={};for(const k in pm)props[k]=model(pm[k],true);
- await progress('Finding a flashlight',.88);const torch=model(torchModel()),compassM=new Mesh();compassBody(compassM);const held={torch,compass:model(compassM.pack()),light:model(torchModel(false))};gl.bindVertexArray(null);
+ await progress('Finding a flashlight',.88);const packed=f=>{const m=new Mesh();f(m);return m.pack();},light=model(packed(torchBody)),held={torch:light,compass:model(packed(compassBody)),light},hands={};
+ // Bare hands, sculpted and baked by scripts/survival/hands.mjs. Units 16 and up hold their skin, so nothing else rebinds them.
+ for(const[k,o]of[['torch',6],['compass',9]]){const b=baked[o],d=new DataView(b.buffer,b.byteOffset),n=d.getUint32(0,true),c=d.getUint32(4,true),data=new ArrayBuffer(n*28),f=new Float32Array(data),u=new Uint8Array(data),index=new Uint16Array(c);
+  for(let i=0;i<n;i++){const a=8+i*14,q=i*28;[-.25,-.35,-.15].forEach((l,e)=>{f[i*7+e]=l+d.getUint16(a+e*2,true)/65535*.6;});u.set(b.subarray(a+6,a+9),q+12);u.set([b[a+11],b[a+10],b[a+13],b[a+12],0,0,0,255,0,0,19,0],q+16);}for(let i=0;i<c;i++)index[i]=d.getUint16(8+n*14+i*2,true);hands[k]=model({data,index,count:c,big:false});
+  for(const e of[0,1]){gl.activeTexture(gl.TEXTURE0+HANDS[k]+e);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,baked[o+1+e]);gl.generateMipmap(gl.TEXTURE_2D);para(gl.TEXTURE_2D,gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR,gl.CLAMP_TO_EDGE);if(ext.aniso)gl.texParameterf(gl.TEXTURE_2D,ext.aniso.TEXTURE_MAX_ANISOTROPY_EXT,4);}}gl.bindVertexArray(null);
  const looseBuf=gl.createBuffer(),looseData=new Float32Array(8*400);gl.bindBuffer(gl.ARRAY_BUFFER,looseBuf);gl.bufferData(gl.ARRAY_BUFFER,looseData.byteLength,gl.DYNAMIC_DRAW);
  const ubo=gl.createBuffer(),U=new Float32Array(128);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);
  // ---- render targets ----
@@ -159,7 +142,7 @@ export async function createRenderer(canvas,progress){
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   if(sm&&!f.fall){gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.f);gl.viewport(0,0,q.shadow,q.shadow);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2);const near=list.filter(c=>c.d<30);gl.useProgram(P.worldS.p);drawWorld(near,true);gl.useProgram(P.propS.p);drawProps(true);gl.disable(gl.POLYGON_OFFSET_FILL);}
   const out=scene.mf||scene.f;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,W,Ht);gl.clearColor(.30*f.power,.27*f.power,.17*f.power,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  if(L.model){const p=P.view,h=L.kind==='case'?props.case:held[L.kind||'torch'];gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.uModel,false,L.model);gl.uniformMatrix4fv(p.u.uInv,false,f.view);gl.uniformMatrix4fv(p.u.uProj,false,m4.persp(.86,as,.02,4));gl.uniform4f(p.u.uTint,1,.95,.84,L.power>0?7:0);gl.uniform1f(p.u.uSpin,L.spin||0);gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.count,h.type,0);stats.calls++;stats.tris+=h.count/3;}
+  if(L.model){const p=P.view,h=held[L.kind],s=hands[L.kind];gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.uModel,false,L.model);gl.uniformMatrix4fv(p.u.uInv,false,f.view);gl.uniformMatrix4fv(p.u.uProj,false,m4.persp(.86,as,.02,4));gl.uniform4f(p.u.uTint,1,.95,.84,L.power>0?7:0);gl.uniform1f(p.u.uSpin,L.spin||0);gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.count,h.type,0);gl.uniform1i(p.u.uSkin,HANDS[L.kind]);gl.uniform1i(p.u.uSkinN,HANDS[L.kind]+1);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.count,s.type,0);stats.calls+=2;stats.tris+=(h.count+s.count)/3;}
   if(f.fall){ // the shaft fills the screen, then everything that is falling with you
    const s=P.shaft,k=Math.tan(f.fov/2);gl.useProgram(s.p);gl.uniformMatrix4fv(s.u.uView,false,f.view);gl.uniform3f(s.u.uLens,k*as,k,q.tex/1.4*2*k/Ht);gl.disable(gl.DEPTH_TEST);full();gl.enable(gl.DEPTH_TEST);stats.calls++;
    const by={};for(const i of f.fall.items)(by[i.t]??=[]).push(i);let n=0;for(const t in by)for(const i of by[t])if(n<400)looseData.set([...i.p,i.s,...i.q],8*n++);gl.bindBuffer(gl.ARRAY_BUFFER,looseBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,looseData,0,n*8);gl.useProgram(P.loose.p);n=0;

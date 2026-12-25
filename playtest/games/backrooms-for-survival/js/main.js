@@ -36,7 +36,7 @@ function brightness(){const[a,b,z]=R.light(P.x,P.z);return a*power.v+(z?b*(flick
 // ---------- player ----------
 const isWet=()=>map.wet.some(([x,z,r])=>Math.hypot(x-P.x,z-P.z)<r*.45);
 function player(dt){
- P.wake=Math.max(0,P.wake-dt/2.2);const free=P.wake<.25&&G.phase!=='retry',slow=G.phase==='slip'?1-G.sink*.85:G.carry?.8:1;
+ P.wake=Math.max(0,P.wake-dt/2.2);const free=P.wake<.25&&G.phase!=='retry',slow=G.phase==='slip'?1-G.sink*.85:1;
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}if(!free)mx=mz=0;
  const crouch=!!(keys.KeyC||keys.ControlLeft),run=(keys.ShiftLeft||keys.ShiftRight||stick.run)&&mz<-.3&&!crouch,sp=(run?SPRINT:crouch?1.25:2.35)*slow,s=Math.sin(P.yaw),c=Math.cos(P.yaw),tx=(mx*c+mz*s)*sp,tz=(-mx*s+mz*c)*sp,k=damp(P.y>0?2:l>.05?9:12,dt);
  P.vx=lerp(P.vx,tx,k);P.vz=lerp(P.vz,tz,k);P.run=lerp(P.run,run&&l>.1?1:0,damp(7,dt));
@@ -47,19 +47,19 @@ function player(dt){
  if(g&&v>.25){P.ph+=v*dt*(P.run>.5?.54:.70);const q=Math.floor(P.ph*2);if(q!==P.stepSide){P.stepSide=q;audio.step(P.run>.5,isWet());}}
  P.roll=lerp(P.roll,-mx*.012,damp(6,dt));if(G.phase==='slip')P.y=-.5*G.sink*G.sink;return wish;}
 function hand(dt){P.lagX=lerp(P.lagX,0,damp(10,dt));P.lagY=lerp(P.lagY,0,damp(10,dt));const on=P.torch&&G.battery>0;P.tp=lerp(P.tp,on?(G.battery<.12&&Math.random()<.12?.25:1):0,damp(on?24:30,dt));P.press=lerp(P.press,0,damp(14,dt));P.reach=lerp(P.reach,0,damp(6,dt));}
-function toggleTorch(){if(part==='lab')return;P.press=1;audio.click();if(G.battery<=0){say('The flashlight is dead. Cabinets might have batteries.',3);return;}P.torch=!P.torch;}
+function toggleTorch(){if(part==='lab'&&!G.torch)return;P.press=1;audio.click();if(part==='lab'&&!G.lit){say('Dead. It needs batteries.',2.4);return;}if(G.battery<=0){say('The flashlight is dead. Cabinets might have batteries.',3);return;}P.torch=!P.torch;}
 function camera(){
  const b=opt.bob?P.amp:0,a=P.ph*Math.PI*2,br=Math.sin(time*1.25)*.006,w=P.wake*P.wake*(3-2*P.wake),quake=G.phase==='chase'?.004*shake():0,cy=P.y+P.h-P.dip+br+Math.abs(Math.sin(a))*-.034*b*(1+P.run*.7)+.018*b-w*1.42,sx=Math.sin(a)*.020*b*(1+P.run*.8);
  const pos=[P.x+Math.cos(P.yaw)*sx,cy,P.z-Math.sin(P.yaw)*sx],view=m4.cam(pos,P.yaw,P.pitch-P.dip*.35+Math.sin(a*2)*.0022*b+w*.7+(Math.random()-.5)*quake,P.roll+Math.sin(a)*.0035*b*(1+P.run)+w*.5+(Math.random()-.5)*quake);
  // The hand trails the view, swings with each step, tips down in a sprint and pushes forward to use things.
  const sw=Math.sin(a+.5)*b,sv=Math.abs(Math.sin(a+.5))*b;
- let t=[mv(.168+sw*.011+P.lagX*.05-P.run*.02-P.reach*.05,-.148-sv*.012+br*.7-P.run*.045+P.lagY*.04-P.dip*.25-P.press*.004+P.reach*.03-w*.3,-.46+P.run*.03+Math.sin(time*.9)*.002-P.reach*.12),ry(.055+P.lagX*.55+sw*.022+P.run*.20),rx(.035+P.lagY*.5-sv*.02-P.run*.30-P.dip*.6+P.press*.02+Math.sin(time*1.1)*.004+P.reach*.15),rz(P.lagX*.35+sw*.03)].reduce(mul);
- if(part==='lab'){ // both hands free: hold up the compass, or carry a case
-  const up=cl(Math.min(P.show*2.2,(P.showT-P.show)*2.2),0,1),e=up*up*(3-2*up);const k=G.carry?[mv(sw*.02+P.lagX*.06,-.40-sv*.02+br+P.lagY*.05,-.60),ry(P.lagX*.3),rx(.12)]:[mv(.015+sw*.006+P.lagX*.05,-.42+.30*e-sv*.006+br+P.lagY*.04,-.36*Math.max(1,1.15*innerHeight/innerWidth)),rx(Math.PI/2-.42+P.lagY*.4),ry(P.lagX*.4)];t=k.reduce(mul);}
+ let t=[mv(.168*Math.min(1,innerWidth/innerHeight*.9)+sw*.011+P.lagX*.05-P.run*.02-P.reach*.05,-.148-sv*.012+br*.7-P.run*.045+P.lagY*.04-P.dip*.25-P.press*.004+P.reach*.03-w*.3,-.46+P.run*.03+Math.sin(time*.9)*.002-P.reach*.12),ry(.055+P.lagX*.55+sw*.022+P.run*.20),rx(.035+P.lagY*.5-sv*.02-P.run*.30-P.dip*.6+P.press*.02+Math.sin(time*1.1)*.004+P.reach*.15),rz(P.lagX*.35+sw*.03)].reduce(mul);
+ const lift=part==='lab'&&P.show>0;if(lift){ // hold up the compass
+  const up=cl(Math.min(P.show*2.2,(P.showT-P.show)*2.2),0,1),e=up*up*(3-2*up);const k=[mv(.015+sw*.006+P.lagX*.05,-.42+.30*e-sv*.006+br+P.lagY*.04,-.36*Math.max(1,1.15*innerHeight/innerWidth)),rx(Math.PI/2-.42+P.lagY*.4),ry(P.lagX*.4)];t=k.reduce(mul);}
  const M=new Float32Array([t[0],t[1],t[2],0,t[3],t[4],t[5],0,t[6],t[7],t[8],0,t[9],t[10],t[11],1]),q=m4.mul(view,M),z=[-q[8],-q[9],-q[10]],o=[q[12]+z[0]*.02,q[13]+z[1]*.02,q[14]+z[2]*.02];
  // Aim the beam where the player looks, with a little of the hand's sway.
  const f=[-view[8],-view[9],-view[10]],d=[0,1,2].map(i=>lerp(f[i],z[i],.35)),dl=Math.hypot(...d);
- return{pos,view,fwd:f,torch:{pos:o,dir:d.map(v=>v/dl),kind:part==='lab'?(G.carry?'case':'compass'):'torch',spin:P.needle||0,model:(mode==='play'||(mode==='menu'&&started&&panel==='pause'))&&(part!=='lab'||G.carry||P.show>0)?M:null,power:P.tp>.02?P.tp*4.6*(.97+.03*Math.sin(time*31))*(.55+.45*Math.min(1,G.battery*4)):0}};}
+ return{pos,view,fwd:f,torch:{pos:o,dir:d.map(v=>v/dl),kind:lift?'compass':'torch',spin:P.needle||0,model:(mode==='play'||(mode==='menu'&&started&&panel==='pause'))&&(part!=='lab'||G.torch||lift)?M:null,power:P.tp>.02&&!lift?P.tp*4.6*(.97+.03*Math.sin(time*31))*(.55+.45*Math.min(1,G.battery*4)):0}};}
 
 // ---------- what the rules report back ----------
 let sayT=0;function say(text,hold){const e=$('#say');e.textContent=text;e.classList.add('on');sayT=hold;}
@@ -70,7 +70,7 @@ function events(){for(const e of G.drain()){const p=e.x!==undefined?pan(e.x,e.z)
  else if(e.k==='lamp'){if(e.d<14)audio.tick(pan(...map.lamp),false),audio.zap((1-e.d/14)*.8,pan(...map.lamp));}
  else if(e.k==='dead')audio.click();else if(e.k==='chase'){R.distances(e.dist);exitK=0;audio.breaker();}
  else if(e.k==='push'){P.vx=e.n[0]*7;P.vz=e.n[1]*7;audio.zap(1,0);}
- else if(e.k==='compass'){audio.pickup();P.show=P.showT=7;P.needle=0;$('#card').classList.remove('on');}else if(e.k==='beep')audio.beep();else if(e.k==='ring')audio.ring(e.n);
+ else if(e.k==='compass'){audio.pickup();P.show=P.showT=7;P.needle=0;$('#card').classList.remove('on');}else if(e.k==='beep')audio.beep();else if(e.k==='lit'){audio.pickup();P.torch=true;P.press=1;audio.click();}else if(e.k==='ring')audio.ring(e.n);
  else if(e.k==='job'){if(e.n)audio.pickup();list();}else if(e.k==='step')list();else if(e.k==='slip'){audio.slip();P.show=P.showT=2.6;P.using=false;}
  else if(e.k==='drop'){mode='drop';P.vy=-.6;P.show=0;try{localStorage.setItem(SEEN,'1');}catch{}ui();}
  else if(e.k==='faint'){fade=1.6;const[x,z]=e.chase?G.from:G.check;P.x=x;P.z=z;P.vx=P.vz=0;P.wake=e.chase?.55:1;if(e.chase)say('The dark caught you. Again, faster.',3);}
@@ -82,7 +82,7 @@ function fall(dt){const f=plunge.step(dt),t=f.t;audio.wind(f.wind);if(f.whoosh)a
 
 // Through the laboratory floor, out of the ceiling of Level 0, all in one drop.
 function drop(dt){P.vy-=9.8*dt;P.y+=P.vy*dt;P.pitch=lerp(P.pitch,part==='lab'?-1.15:-.75,damp(3,dt));if(opt.bob)P.roll+=dt*.35;P.vx=P.vz=P.amp=0;audio.wind(cl(-P.vy/9,0,.8));
- if(part==='lab'&&P.y+P.h<.07){const v=P.vy;go('level');G.reset();[P.x,P.z]=map.spawn;P.yaw=menuYaw;P.y=2.73-P.h;P.vy=v*.6;}
+ if(part==='lab'&&P.y+P.h<.07){const v=P.vy;go('level');G.reset();[P.x,P.z]=map.spawn;P.torch=false;P.yaw=menuYaw;P.y=2.73-P.h;P.vy=v*.6;}
  else if(part==='level'&&P.y+P.h<.26){audio.wind(0);audio.land();fade=1.5;P.y=0;P.vy=0;P.wake=1;P.pitch=0;P.roll=0;P.needle=0;mode='play';ui();arrive();}}
 function arrive(){G.talk(['...That was the floor. I fell through the floor.','This is not Halvard.','The compass still works. Something in here is humming, loudly.','If the hum is what keeps the walls solid, then I know how to get out. Kill the hum.']);}
 function go(k){part=k;({map,nav,G}=parts[k]);R.use(k);tubes.length=0;power.v=1;target=null;here=null;document.body.dataset.part=k;list();}
@@ -95,7 +95,7 @@ function hud(dt,cam){
  P.show=Math.max(0,(P.show||0)-dt);if(here?.hold&&P.using&&mode==='play'){P.reach=.4;G.hold+=dt/here.hold.t;if(here.hold.k==='valve'){here.hold.o.v=Math.min(99,G.hold*99);if(Math.random()<dt*5)audio.squeak();}if(G.hold>=1){G.hold=0;P.using=false;here.act();here=null;}}else if(here?.hold||!P.using)if(part==='lab'&&G.kind!=='readings'&&G.hold){G.hold=Math.max(0,G.hold-dt*2);if(here?.hold?.o)here.hold.o.v=G.hold*99;}
  const hold=part==='lab'?G.hold:0;$('#use').style.setProperty('--h',hold);$('#still').hidden=!(hold>0&&G.kind==='readings');$('#still').style.setProperty('--h',hold);
  const pair=map.sites.filter(s=>s.t>0)[0];$('#timer').hidden=!pair;if(pair)$('#timer').textContent=pair.t.toFixed(1);
- if((hudT-=dt)<0){hudT=.12;$('#gear').classList.toggle('has',part!=='lab'||G.compass);target=G.target(P.x,P.z);$('#bat').style.setProperty('--p',G.battery);$('#ner').style.setProperty('--p',G.nerve);$('#bat').classList.toggle('low',G.battery<.2);$('#ner').classList.toggle('low',G.nerve<.35);
+ if((hudT-=dt)<0){hudT=.12;$('#gear').classList.toggle('has',part!=='lab'||G.compass);document.body.classList.toggle('lit',part!=='lab'||G.lit);target=G.target(P.x,P.z);$('#bat').style.setProperty('--p',G.battery);$('#ner').style.setProperty('--p',G.nerve);$('#bat').classList.toggle('low',G.battery<.2);$('#ner').classList.toggle('low',G.nerve<.35);
   $('#goal').textContent=part==='lab'?G.goal:G.phase==='chase'?'Run through the thin wall':G.phase==='explore'?(G.done?`${G.left} breaker${G.left>1?'s':''} left`:'Follow the meter to the three breakers'):'Listen';
   document.querySelectorAll('#pips i').forEach((e,i)=>e.classList.toggle('off',i<G.done));
   if(target){target.d=G.dist(target.at,P.x,P.z);target.w=G.way(target.at,P.x,P.z);$('#mName').textContent=target.name;$('#mDist').textContent=Math.max(0,Math.round(target.d))+' m';}else{$('#mName').textContent='No hum';$('#mDist').textContent='';}}
