@@ -3,6 +3,7 @@ import {createRenderer,PRESETS,m4} from './render.js';
 import {Game,SPRINT,RUNUP} from './game.js';
 import {Prologue,JOBS} from './prologue.js';
 import {Fall,LENGTH} from './fall.js';
+import {Dive,Litter,DIVE} from './dive.js';
 import {buildNav,blocked} from './map.js';
 import {mv,rx,ry,rz,mul} from './mesh.js';
 import {createAudio} from './audio.js';
@@ -36,7 +37,7 @@ function brightness(){const[a,b,z]=R.light(P.x,P.z);return a*power.v+(z?b*(flick
 // ---------- player ----------
 const isWet=()=>map.wet.some(([x,z,r])=>Math.hypot(x-P.x,z-P.z)<r*.45);
 function player(dt){
- P.wake=Math.max(0,P.wake-dt/2.2);const free=P.wake<.25&&G.phase!=='retry',slow=G.phase==='slip'?1-G.sink*.85:1;
+ P.wake=Math.max(0,P.wake-dt/(P.lie?6.5:2.2));if(!P.wake)P.lie=0;const free=P.wake<.25&&G.phase!=='retry',slow=G.phase==='slip'?1-G.sink*.85:1;
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}if(!free)mx=mz=0;
  const crouch=!!(keys.KeyC||keys.ControlLeft),run=(keys.ShiftLeft||keys.ShiftRight||stick.run)&&mz<-.3&&!crouch,sp=(run?SPRINT:crouch?1.25:2.35)*slow,s=Math.sin(P.yaw),c=Math.cos(P.yaw),tx=(mx*c+mz*s)*sp,tz=(-mx*s+mz*c)*sp,k=damp(P.y>0?2:l>.05?9:12,dt);
  P.vx=lerp(P.vx,tx,k);P.vz=lerp(P.vz,tz,k);P.run=lerp(P.run,run&&l>.1?1:0,damp(7,dt));
@@ -45,21 +46,24 @@ function player(dt){
  if(P.y>0||P.vy>0){P.vy-=13*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.dip=Math.min(.16,-P.vy*.03);P.vy=0;audio.step(true,isWet());}}else if(keys.Space&&!crouch&&free&&G.phase!=='slip')P.vy=3.7;
  P.dip=lerp(P.dip,0,damp(9,dt));P.h=lerp(P.h,crouch?1.02:1.66,damp(9,dt));const v=Math.hypot(P.vx,P.vz),g=P.y===0;P.amp=lerp(P.amp,g?cl(v/2.35,0,1.35):0,damp(8,dt));
  if(g&&v>.25){P.ph+=v*dt*(P.run>.5?.54:.70);const q=Math.floor(P.ph*2);if(q!==P.stepSide){P.stepSide=q;audio.step(P.run>.5,isWet());}}
- P.roll=lerp(P.roll,-mx*.012,damp(6,dt));if(G.phase==='slip')P.y=-.5*G.sink*G.sink;return wish;}
+ P.roll=lerp(P.roll,-mx*.012,damp(6,dt));if(G.phase==='slip')P.y=-.95*G.sink;return wish;}
 function hand(dt){P.lagX=lerp(P.lagX,0,damp(10,dt));P.lagY=lerp(P.lagY,0,damp(10,dt));const on=P.torch&&G.battery>0;P.tp=lerp(P.tp,on?(G.battery<.12&&Math.random()<.12?.25:1):0,damp(on?24:30,dt));P.press=lerp(P.press,0,damp(14,dt));P.reach=lerp(P.reach,0,damp(6,dt));}
 function toggleTorch(){if(part==='lab'&&!G.torch)return;P.press=1;audio.click();if(part==='lab'&&!G.lit){say('Dead. It needs batteries.',2.4);return;}if(G.battery<=0){say('The flashlight is dead. Cabinets might have batteries.',3);return;}P.torch=!P.torch;}
+const model4=t=>new Float32Array([t[0],t[1],t[2],0,t[3],t[4],t[5],0,t[6],t[7],t[8],0,t[9],t[10],t[11],1]);
+// The compass held up in the left hand; e raises it into view.
+const lifted=(e,y=0,turn=0,x=0,tip=0)=>[mv(.015+x,-.42+.30*e+y,-.36*Math.max(1,1.15*innerHeight/innerWidth)),rx(Math.PI/2-.42+tip),ry(turn)].reduce(mul);
 function camera(){
  const b=opt.bob?P.amp:0,a=P.ph*Math.PI*2,br=Math.sin(time*1.25)*.006,w=P.wake*P.wake*(3-2*P.wake),quake=G.phase==='chase'?.004*shake():0,cy=P.y+P.h-P.dip+br+Math.abs(Math.sin(a))*-.034*b*(1+P.run*.7)+.018*b-w*1.42,sx=Math.sin(a)*.020*b*(1+P.run*.8);
- const pos=[P.x+Math.cos(P.yaw)*sx,cy,P.z-Math.sin(P.yaw)*sx],view=m4.cam(pos,P.yaw,P.pitch-P.dip*.35+Math.sin(a*2)*.0022*b+w*.7+(Math.random()-.5)*quake,P.roll+Math.sin(a)*.0035*b*(1+P.run)+w*.5+(Math.random()-.5)*quake);
+ const pos=[P.x+Math.cos(P.yaw)*sx,cy,P.z-Math.sin(P.yaw)*sx],view=m4.cam(pos,P.yaw,P.pitch-P.dip*.35+Math.sin(a*2)*.0022*b+w*(.7+.62*(P.lie||0))+(Math.random()-.5)*quake,P.roll+Math.sin(a)*.0035*b*(1+P.run)+w*.5+(Math.random()-.5)*quake);
  // The hand trails the view, swings with each step, tips down in a sprint and pushes forward to use things.
  const sw=Math.sin(a+.5)*b,sv=Math.abs(Math.sin(a+.5))*b;
  let t=[mv(.168*Math.min(1,innerWidth/innerHeight*.9)+sw*.011+P.lagX*.05-P.run*.02-P.reach*.05,-.148-sv*.012+br*.7-P.run*.045+P.lagY*.04-P.dip*.25-P.press*.004+P.reach*.03-w*.3,-.46+P.run*.03+Math.sin(time*.9)*.002-P.reach*.12),ry(.055+P.lagX*.55+sw*.022+P.run*.20),rx(.035+P.lagY*.5-sv*.02-P.run*.30-P.dip*.6+P.press*.02+Math.sin(time*1.1)*.004+P.reach*.15),rz(P.lagX*.35+sw*.03)].reduce(mul);
  const lift=part==='lab'&&P.show>0;if(lift){ // hold up the compass
-  const up=cl(Math.min(P.show*2.2,(P.showT-P.show)*2.2),0,1),e=up*up*(3-2*up);const k=[mv(.015+sw*.006+P.lagX*.05,-.42+.30*e-sv*.006+br+P.lagY*.04,-.36*Math.max(1,1.15*innerHeight/innerWidth)),rx(Math.PI/2-.42+P.lagY*.4),ry(P.lagX*.4)];t=k.reduce(mul);}
- const M=new Float32Array([t[0],t[1],t[2],0,t[3],t[4],t[5],0,t[6],t[7],t[8],0,t[9],t[10],t[11],1]),q=m4.mul(view,M),z=[-q[8],-q[9],-q[10]],o=[q[12]+z[0]*.02,q[13]+z[1]*.02,q[14]+z[2]*.02];
+  const up=cl(Math.min(P.show*2.2,(P.showT-P.show)*2.2),0,1),e=up*up*(3-2*up);t=lifted(e,-sv*.006+br+P.lagY*.04,P.lagX*.4,sw*.006+P.lagX*.05,P.lagY*.4);}
+ const M=model4(t),q=m4.mul(view,M),z=[-q[8],-q[9],-q[10]],o=[q[12]+z[0]*.02,q[13]+z[1]*.02,q[14]+z[2]*.02];
  // Aim the beam where the player looks, with a little of the hand's sway.
  const f=[-view[8],-view[9],-view[10]],d=[0,1,2].map(i=>lerp(f[i],z[i],.35)),dl=Math.hypot(...d);
- return{pos,view,fwd:f,torch:{pos:o,dir:d.map(v=>v/dl),kind:lift?'compass':'torch',spin:P.needle||0,model:(mode==='play'||(mode==='menu'&&started&&panel==='pause'))&&(part!=='lab'||G.torch||lift)?M:null,power:P.tp>.02&&!lift?P.tp*4.6*(.97+.03*Math.sin(time*31))*(.55+.45*Math.min(1,G.battery*4)):0}};}
+ return{pos,view,fwd:f,torch:{pos:o,dir:d.map(v=>v/dl),kind:lift?'compass':'torch',bare:lift&&P.stow>=0&&G.phase==='explore',spin:P.needle||0,model:(mode==='play'||(mode==='drop'&&lift)||(mode==='menu'&&started&&panel==='pause'))&&(part!=='lab'||G.torch||lift)?M:null,power:P.tp>.02&&!lift?P.tp*4.6*(.97+.03*Math.sin(time*31))*(.55+.45*Math.min(1,G.battery*4)):0}};}
 
 // ---------- what the rules report back ----------
 let sayT=0;function say(text,hold){const e=$('#say');e.textContent=text;e.classList.add('on');sayT=hold;}
@@ -70,9 +74,9 @@ function events(){for(const e of G.drain()){const p=e.x!==undefined?pan(e.x,e.z)
  else if(e.k==='lamp'){if(e.d<14)audio.tick(pan(...map.lamp),false),audio.zap((1-e.d/14)*.8,pan(...map.lamp));}
  else if(e.k==='dead')audio.click();else if(e.k==='chase'){R.distances(e.dist);exitK=0;audio.breaker();}
  else if(e.k==='push'){P.vx=e.n[0]*7;P.vz=e.n[1]*7;audio.zap(1,0);}
- else if(e.k==='compass'){audio.pickup();P.show=P.showT=7;P.needle=0;$('#card').classList.remove('on');}else if(e.k==='beep')audio.beep();else if(e.k==='lit'){audio.pickup();P.torch=true;P.press=1;audio.click();}else if(e.k==='ring')audio.ring(e.n);
- else if(e.k==='job'){if(e.n)audio.pickup();list();}else if(e.k==='step')list();else if(e.k==='slip'){audio.slip();P.show=P.showT=2.6;P.using=false;}
- else if(e.k==='drop'){mode='drop';P.vy=-.6;P.show=0;try{localStorage.setItem(SEEN,'1');}catch{}ui();}
+ else if(e.k==='compass'){audio.pickup();P.show=P.showT=5.5;P.stow=-1;P.needle=0;$('#card').classList.remove('on');}else if(e.k==='beep')audio.beep();else if(e.k==='lit'){audio.pickup();P.torch=true;P.press=1;audio.click();}else if(e.k==='ring')audio.ring(e.n);
+ else if(e.k==='job'){if(e.n)audio.pickup();list();}else if(e.k==='step')list();else if(e.k==='slip'){audio.slip();P.show=P.showT=5.4;P.using=false;}
+ else if(e.k==='grab'){audio.grab();P.dip=.07;}else if(e.k==='drop'){mode='drop';P.vy=-.6;P.show=P.showT/2;try{P.seen=localStorage.getItem(SEEN)==='1';localStorage.setItem(SEEN,'1');}catch{}ui();}
  else if(e.k==='faint'){fade=1.6;const[x,z]=e.chase?G.from:G.check;P.x=x;P.z=z;P.vx=P.vz=0;P.wake=e.chase?.55:1;if(e.chase)say('The dark caught you. Again, faster.',3);}
  else if(e.k==='out'){mode='fall';P.torch=false;P.out=e.time;plunge=new Fall(Math.atan2(Math.sin(P.yaw-Math.atan2(G.exit.n[0],G.exit.n[1])),Math.cos(P.yaw-Math.atan2(G.exit.n[0],G.exit.n[1]))),P.pitch,!opt.bob,1+Math.floor(Math.random()*999)).step(1e-4);audio.out();audio.hum(0);audio.rumble(0);audio.source(0,0);audio.pop(1,0);ui();}}}
 // Down the shaft: fall.js flies the camera, this adds the sound and the light at the bottom.
@@ -80,22 +84,38 @@ function fall(dt){const f=plunge.step(dt),t=f.t;audio.wind(f.wind);if(f.whoosh)a
  $('#white').style.opacity=t<.3?.55*(1-t/.3):cl((t-LENGTH+.75)/.7,0,1);
  if(f.done){audio.wind(0);mode='menu';let best=0;try{best=+localStorage.getItem(BEST)||0;if(!best||P.out<best)localStorage.setItem(BEST,P.out);}catch{}const f=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;$('#endTime').textContent=best&&best<=P.out?`Your time: ${f(P.out)}. Best: ${f(best)}.`:`Your time: ${f(P.out)}.`;document.exitPointerLock?.();audio.hum(0);audio.rumble(0);audio.source(0,0);ui('end');}}
 
-// Through the laboratory floor, out of the ceiling of Level 0, all in one drop.
-function drop(dt){P.vy-=9.8*dt;P.y+=P.vy*dt;P.pitch=lerp(P.pitch,part==='lab'?-1.15:-.75,damp(3,dt));if(opt.bob)P.roll+=dt*.35;P.vx=P.vz=P.amp=0;audio.wind(cl(-P.vy/9,0,.8));
- if(part==='lab'&&P.y+P.h<.07){const v=P.vy;go('level');G.reset();[P.x,P.z]=map.spawn;P.torch=false;P.yaw=menuYaw;P.y=2.73-P.h;P.vy=v*.6;}
- else if(part==='level'&&P.y+P.h<.26){audio.wind(0);audio.land();fade=1.5;P.y=0;P.vy=0;P.wake=1;P.pitch=0;P.roll=0;P.needle=0;mode='play';ui();arrive();}}
-function arrive(){G.talk(['...That was the floor. I fell through the floor.','This is not Halvard.','The compass still works. Something in here is humming, loudly.','If the hum is what keeps the walls solid, then I know how to get out. Kill the hum.']);}
+// Through the laboratory floor. dive.js flies the camera down to the ceiling of Level 0; this adds the sound and the words.
+const CUES=[[.05,()=>audio.whoosh(0)],[2.55,()=>{audio.seal();say('It closed. The floor closed over me.',1.9);}],[4.0,()=>audio.pop(.5,-.4)],[4.35,()=>audio.pop(.7,.5)],[4.7,()=>audio.pop(.9,-.2)],[5.0,()=>audio.pop(1,.2)],[5.35,()=>audio.pop(.8,0)],
+ [6.5,()=>audio.heart(.6)],[7.3,()=>{audio.heart(.75);say('The needle stopped.',1.5);}],[8.05,()=>audio.heart(.9)],[8.75,()=>{audio.rise();audio.zap(1,0);say('Something is humming. Down there.',2);}],[9.3,()=>audio.tick(-.3,false)],[9.6,()=>audio.tick(.3,false)],[9.85,()=>audio.tick(0,true)],[13.3,()=>audio.whoosh(0)]];
+let litter=null;
+function dive(dt){const f=plunge,was=f.t;f.step(dt);const t=f.t;P.needle=f.spin;audio.wind(f.wind);if(f.whoosh)audio.whoosh(f.whoosh);for(const[a,go]of CUES)if(was<a&&t>=a)go();if(sayT>0&&(sayT-=dt)<=0)$('#say').classList.remove('on');
+ audio.hum(t<3.6?.2*(1-t/3.6):t<8.9?0:cl((t-8.9)/3,0,1)*1.1,t<8.9?.7:.75+.25*cl((t-8.9)/3,0,1));audio.rumble(t<5.6?.35:t<8.8?0:.7);audio.source(0,0);
+ if(f.done){plunge=null;$('#say').classList.remove('on');sayT=0;go('level');G.reset();[P.x,P.z]=map.spawn;Object.assign(P,{torch:false,show:0,yaw:menuYaw,pitch:f.pitch,roll:0,y:2.73-P.h,vy:-5,stow:2});mode='drop';ui();}}
+function skipFall(){if(mode==='dive'&&P.seen)plunge.t=DIVE;}
+function drop(dt){P.vy-=9.8*dt;P.y+=P.vy*dt;P.pitch=lerp(P.pitch,part==='lab'?1.15:-.75,damp(4,dt));if(part==='lab')P.show=P.showT/2;else if(opt.bob)P.roll+=dt*.35;P.vx=P.vz=P.amp=0;audio.wind(cl(-P.vy/9,0,.8));
+ if(part==='lab'&&P.y+P.h<.07){plunge=new Dive(P.yaw,P.pitch,menuYaw,!opt.bob,1+Math.floor(Math.random()*999)).step(1e-4);plunge.spin=P.needle||0;$('#skipFall').hidden=!P.seen;P.show=0;sayT=0;$('#say').classList.remove('on');mode='dive';ui();}
+ else if(part==='level'&&P.y+P.h<.26){audio.wind(0);audio.land();fade=1.5;P.y=0;P.vy=0;P.wake=1;P.lie=1;P.pitch=0;P.roll=0;P.needle=0;litter=new Litter(P.x,P.z);mode='play';ui();arrive(true);}}
+function arrive(fell){P.stow=2;point();G.talk(['...That was the floor. I fell through the floor.',...(fell?['Those papers are ours. They came down with me. But there is no hole up there.']:[]),'This is not Halvard.','The compass still works. Something in here is humming, loudly.','If the hum is what keeps the walls solid, then I know how to get out. Kill the hum.']);}
 function go(k){part=k;({map,nav,G}=parts[k]);R.use(k);tubes.length=0;power.v=1;target=null;here=null;document.body.dataset.part=k;list();}
 function list(){const e=$('#jobs');e.replaceChildren(...(part==='lab'&&G.compass?G.order.slice(0,G.job+1):[]).map((k,i)=>{const l=document.createElement('li');l.className=i<G.job?'ok':'';l.textContent=JOBS[k].name+(i===G.job?`  ${G.n}/3`:'');return l;}));}
 
 // ---------- HUD ----------
+// The compass leaves the hand and flies to its corner of the screen, where a label says what it is.
+// P.stow: -1 still in the hand (or on the desk), 0 to 1 on its way, 2 in its corner.
+const STOW=1.1;let from=null,tagT=0;
+function point(){tagT=6;const g=$('#gear');g.classList.remove('new');void g.offsetWidth;g.classList.add('new');}
+function stow(dt){const g=$('#gear'),m=$('#meter');
+ if(part!=='lab')P.stow=2;else if(!G.compass)P.stow=-1;else if(P.stow<0&&P.show<=.9){P.stow=0;m.style.transform='';const r=m.getBoundingClientRect(),z=.36*Math.max(1,1.15*innerHeight/innerWidth),k=innerHeight/2/(z*Math.tan(.43));from=[innerWidth/2+.015*k-r.x-r.width/2,innerHeight/2+.12*k-r.y-r.height/2,.098*k/r.width];}
+ const fly=P.stow>=0&&P.stow<1;if(fly){P.stow+=dt/STOW;if(P.stow>=1){P.stow=2;m.style.transform='';audio.click();point();}else{const e=P.stow*P.stow*(3-2*P.stow),u=1-e,s=1+(from[2]-1)*u;m.style.transform=`translate(${from[0]*u}px,${from[1]*u-Math.sin(e*Math.PI)*40}px) scale(${s})`;}}else if(m.style.transform)m.style.transform='';
+ g.classList.toggle('fly',P.stow<1);g.classList.toggle('has',P.stow>=0&&!(part==='lab'&&G.phase==='slip'&&P.show>0));
+ if(tagT>0&&(tagT-=dt)<=0)g.classList.remove('new');}
 function hud(dt,cam){
- if(sayT>0&&(sayT-=dt)<=0)$('#say').classList.remove('on');fade=Math.max(0,fade-dt);$('#black').style.opacity=cl(fade*1.4,0,1);
+ if(sayT>0&&(sayT-=dt)<=0)$('#say').classList.remove('on');fade=Math.max(0,fade-dt);$('#black').style.opacity=Math.max(cl(fade*1.4,0,1),P.lie?Math.max(...[.70,.63].map(k=>cl(1.25-Math.abs(P.wake-k)*50,0,1))):0);
  here=mode==='play'&&P.wake<.3?G.aim(cam.pos,cam.fwd):null;$('#use').hidden=!here;if(here&&$('#useText').textContent!==here.name)$('#useText').textContent=here.name;document.body.classList.toggle('can',!!here);
- P.show=Math.max(0,(P.show||0)-dt);if(here?.hold&&P.using&&mode==='play'){P.reach=.4;G.hold+=dt/here.hold.t;if(here.hold.k==='valve'){here.hold.o.v=Math.min(99,G.hold*99);if(Math.random()<dt*5)audio.squeak();}if(G.hold>=1){G.hold=0;P.using=false;here.act();here=null;}}else if(here?.hold||!P.using)if(part==='lab'&&G.kind!=='readings'&&G.hold){G.hold=Math.max(0,G.hold-dt*2);if(here?.hold?.o)here.hold.o.v=G.hold*99;}
+ P.show=Math.max(0,(P.show||0)-dt);stow(dt);if(here?.hold&&P.using&&mode==='play'){P.reach=.4;G.hold+=dt/here.hold.t;if(here.hold.k==='valve'){here.hold.o.v=Math.min(99,G.hold*99);if(Math.random()<dt*5)audio.squeak();}if(G.hold>=1){G.hold=0;P.using=false;here.act();here=null;}}else if(here?.hold||!P.using)if(part==='lab'&&G.kind!=='readings'&&G.hold){G.hold=Math.max(0,G.hold-dt*2);if(here?.hold?.o)here.hold.o.v=G.hold*99;}
  const hold=part==='lab'?G.hold:0;$('#use').style.setProperty('--h',hold);$('#still').hidden=!(hold>0&&G.kind==='readings');$('#still').style.setProperty('--h',hold);
  const pair=map.sites.filter(s=>s.t>0)[0];$('#timer').hidden=!pair;if(pair)$('#timer').textContent=pair.t.toFixed(1);
- if((hudT-=dt)<0){hudT=.12;$('#gear').classList.toggle('has',part!=='lab'||G.compass);document.body.classList.toggle('lit',part!=='lab'||G.lit);target=G.target(P.x,P.z);$('#bat').style.setProperty('--p',G.battery);$('#ner').style.setProperty('--p',G.nerve);$('#bat').classList.toggle('low',G.battery<.2);$('#ner').classList.toggle('low',G.nerve<.35);
+ if((hudT-=dt)<0){hudT=.12;document.body.classList.toggle('lit',part!=='lab'||G.lit);target=G.target(P.x,P.z);$('#bat').style.setProperty('--p',G.battery);$('#ner').style.setProperty('--p',G.nerve);$('#bat').classList.toggle('low',G.battery<.2);$('#ner').classList.toggle('low',G.nerve<.35);
   $('#goal').textContent=part==='lab'?G.goal:G.phase==='chase'?'Run through the thin wall':G.phase==='explore'?(G.done?`${G.left} breaker${G.left>1?'s':''} left`:'Follow the meter to the three breakers'):'Listen';
   document.querySelectorAll('#pips i').forEach((e,i)=>e.classList.toggle('off',i<G.done));
   if(target){target.d=G.dist(target.at,P.x,P.z);target.w=G.way(target.at,P.x,P.z);$('#mName').textContent=target.name;$('#mDist').textContent=Math.max(0,Math.round(target.d))+' m';}else{$('#mName').textContent='No hum';$('#mDist').textContent='';}}
@@ -107,16 +127,16 @@ let panel='start';
 function ui(p){if(p)panel=p;document.body.dataset.mode=mode;document.body.dataset.panel=mode==='menu'?panel:'';$('#stats').hidden=!opt.fps;
  for(const e of document.querySelectorAll('[data-opt]')){const v=opt[e.dataset.opt];if(e.type==='checkbox')e.checked=v;else e.value=v;}for(const b of document.querySelectorAll('[data-quality]'))b.setAttribute('aria-pressed',b.dataset.quality===opt.quality);}
 function lock(){if(!touch)try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{}}
-function begin(k='lab'){plunge=null;go(k);G.reset();list();[P.x,P.z]=map.spawn;Object.assign(P,{y:0,vy:0,vx:0,vz:0,show:0,showT:1,using:false,yaw:k==='lab'?.55:menuYaw,pitch:0,roll:0,h:1.66,torch:false,wake:k==='lab'?0:1,needle:0,amp:0});power.v=1;exitK=0;started=true;target=null;sayT=0;$('#say').classList.remove('on');$('#white').style.opacity=0;resume();if(k==='lab'){const t=$('#card');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');}else arrive();}
+function begin(k='lab'){plunge=null;litter=null;P.lie=0;go(k);G.reset();P.stow=-1;tagT=0;$('#gear').classList.remove('new');list();[P.x,P.z]=map.spawn;Object.assign(P,{y:0,vy:0,vx:0,vz:0,show:0,showT:1,using:false,yaw:k==='lab'?.55:menuYaw,pitch:0,roll:0,h:1.66,torch:false,wake:k==='lab'?0:1,needle:0,amp:0});power.v=1;exitK=0;started=true;target=null;sayT=0;$('#say').classList.remove('on');$('#white').style.opacity=0;resume();if(k==='lab'){const t=$('#card');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');}else arrive();}
 function resume(){audio.start();audio.resume();audio.volume(opt.vol);mode='play';ui();canvas.focus();lock();}
 function pause(){if(mode!=='play')return;P.using=false;mode='menu';for(const k in keys)keys[k]=false;stick.x=stick.y=0;ui('pause');audio.quiet();document.exitPointerLock?.();}
 function use(){if(mode!=='play'||!here)return;if(here.hold){P.using=true;return;}P.reach=1;here.act();here=null;}
 addEventListener('keydown',e=>{if(e.target.matches?.('input,select'))return;const k=e.code;
- if(mode!=='play'){if(k==='Escape'&&mode==='menu'&&panel==='pause')resume();return;}
+ if(mode==='dive'){if(k==='Space'){e.preventDefault();skipFall();}return;}if(mode!=='play'){if(k==='Escape'&&mode==='menu'&&panel==='pause')resume();return;}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(k))e.preventDefault();if(e.repeat)return;keys[k]=true;
  if(k==='KeyE')use();else if(k==='KeyF')toggleTorch();else if(k==='KeyV'){opt.tape=!opt.tape;save();ui();}else if(k==='KeyP'||k==='Escape')pause();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')P.using=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();audio.quiet();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();audio.quiet();}else if(mode!=='menu')audio.resume();});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play'&&!touch)pause();});
 const look=(dx,dy)=>{const s=.0021*opt.sens;P.yaw-=dx*s;P.pitch=cl(P.pitch-dy*s,-1.5,1.5);P.lagX=cl(P.lagX+dx*.0011,-.32,.32);P.lagY=cl(P.lagY+dy*.0011,-.26,.26);};
 addEventListener('mousemove',e=>{if(mode==='play'&&document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
@@ -124,7 +144,7 @@ let drag=null;canvas.addEventListener('pointerdown',e=>{if(mode!=='play')return;
 addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id&&document.pointerLockElement!==canvas&&mode==='play'){look((e.clientX-drag.x)*2.2,(e.clientY-drag.y)*2.2);drag.x=e.clientX;drag.y=e.clientY;}});for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{P.using=false;if(drag?.id===e.pointerId)drag=null;});
 {const s=$('#stick');let id=null;const move=e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2),l=Math.max(1,Math.hypot(x,y));stick.x=x/l;stick.y=y/l;stick.run=Math.hypot(x,y)>.92;s.classList.toggle('run',stick.run);s.style.setProperty('--x',stick.x*34+'px');s.style.setProperty('--y',stick.y*34+'px');};
  s.addEventListener('pointerdown',e=>{id=e.pointerId;s.setPointerCapture(id);move(e);});s.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e);});const up=()=>{id=null;stick.x=stick.y=0;stick.run=false;s.classList.remove('run');s.style.setProperty('--x','0px');s.style.setProperty('--y','0px');};s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);}
-$('#tTorch').onclick=toggleTorch;$('#tPause').onclick=pause;$('#use').onpointerdown=e=>{e.preventDefault();e.stopPropagation();use();};
+$('#skipFall').onclick=skipFall;$('#tTorch').onclick=toggleTorch;$('#tPause').onclick=pause;$('#use').onpointerdown=e=>{e.preventDefault();e.stopPropagation();use();};
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>({begin:()=>begin('lab'),level:()=>begin('level'),again:()=>begin(part),resume})[b.dataset.act]();
 function quality(k){opt.quality=k;R.dyn=1;R.apply(PRESETS[k]);save();ui();}
 for(const b of document.querySelectorAll('[data-quality]'))b.onclick=()=>quality(b.dataset.quality);
@@ -143,12 +163,14 @@ function sound(dt){
  if(chase&&G.t>1.2&&(popT-=dt)<0){popT=.12+Math.random()*.3;const gap=cl(G.front-(G.pd||0),0,30);audio.pop(.15+.85*(1-gap/30)**2,Math.random()*1.4-.7);}}
 function tick(dt){time+=dt;lights(dt);
  if(mode==='play'){const w=player(dt),was=G.phase;G.update(dt,w,G.phase==='explore'?brightness():1);if(G.phase==='chase')exitK=Math.min(1,exitK+dt*.6);events();if(was!=='chase'&&G.phase==='chase')target=null;sound(dt);}
- else if(mode==='fall')fall(dt);else if(mode==='drop')drop(dt);
+ else if(mode==='fall')fall(dt);else if(mode==='dive')dive(dt);else if(mode==='drop')drop(dt);if(litter&&mode==='play'&&(litter.step(dt),Math.hypot(P.x-litter.x,P.z-litter.z)>16))litter=null;
  hand(dt);if(mode==='menu'&&panel==='start'){P.yaw=menuYaw+Math.sin(time*.11)*.28;P.pitch=-.02+Math.sin(time*.17)*.02;}}
 function draw(dt){
+ if(mode==='dive'){const f=plunge,view=m4.cam(f.pos,f.yaw,f.pitch,f.roll);let M=null;if(f.hand>0){const t=lifted(f.hand,Math.sin(f.t*2.1)*.008,.05*Math.sin(f.t*1.3));M=model4(t);}
+  R.render({cam:f.pos,view,fov:opt.fov*Math.PI/180*(.82+.15*f.wind),time,flick,power:1,torch:{pos:[0,0,0],dir:[0,-1,0],power:0,kind:'compass',spin:P.needle,model:M},exposure:1.6,tape:opt.tape,fear:0,fall:f,dive:true});return;}
  if(mode==='fall'){const f=plunge;R.render({cam:f.pos,view:m4.cam(f.pos,f.yaw,f.pitch,f.roll),fov:opt.fov*Math.PI/180*(.82+.16*f.wind),time,flick,power:1,torch:{pos:[0,0,0],dir:[0,-1,0],power:0,model:null},exposure:1.75,tape:opt.tape,fear:0,fall:f});return;}
  const c=camera();hud(dt,c);const chase=G.phase==='chase',low=cl((.6-G.nerve)/.6,0,1);
- R.render({cam:c.pos,view:c.view,fov:opt.fov*Math.PI/180*.82+P.run*(chase?.12:.06),time,flick,power:power.v,torch:c.torch,exposure:part==='lab'?1.25:1.75,tape:opt.tape,fear:mode==='play'?low*(.85+.15*Math.sin(time*5)):0,chase,front:G.front,exit:G.exit?.floor?G.exit:chase&&G.exit?{x:G.exit.x,z:G.exit.z,n:G.exit.n,k:exitK}:null});}
+ R.render({cam:c.pos,view:c.view,fov:opt.fov*Math.PI/180*.82+P.run*(chase?.12:.06),time,flick,power:power.v,torch:c.torch,exposure:part==='lab'?1.25:1.75,tape:opt.tape,fear:mode==='play'?low*(.85+.15*Math.sin(time*5)):0,chase,front:G.front,exit:G.exit?.floor?G.exit:chase&&G.exit?{x:G.exit.x,z:G.exit.z,n:G.exit.n,k:exitK}:null,loose:litter?.items?.length&&part==='level'?litter.items:null});}
 function frame(now){requestAnimationFrame(frame);const raw=now-last;last=now;if(raw<=0||raw>1000)return;const dt=Math.min(raw/1000,.05);
  if(mode==='menu'&&panel==='end')return;if(mode!=='menu'||panel==='start')tick(dt);draw(mode==='menu'&&panel==='pause'?0:dt);
  ft.push(raw);if(ft.length>90)ft.shift();autoRes(raw);statT+=raw;if(statT>250&&opt.fps){statT=0;$('#stats').textContent=Math.round(1000/(ft.reduce((s,v)=>s+v,0)/ft.length))+' FPS';}}

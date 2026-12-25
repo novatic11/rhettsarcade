@@ -20,5 +20,6 @@ export function createAudio(){
   clunk(){burst(240,1.5,.6,.14);tone(150,60,.25,.16,'square');burst(2500,4,.12,.05,0,'bandpass');},tick(p,fast){tone(fast?1500:1050,900,.07,.035,'square',p);},
   breaker(){burst(180,1.2,.9,.5);tone(120,28,.4,1.6,'sawtooth');burst(3000,3,.3,.25,0,'bandpass');},shock(){for(let i=0;i<4;i++)setTimeout(()=>burst(2800,5,.35,.06,Math.random()-.5,'bandpass'),i*45);},
   drawer(p){burst(700,1.5,.18,.32,p,'bandpass');burst(260,1,.25,.12,p);},pickup(){tone(520,780,.06,.12);tone(780,1040,.05,.16,'sine',0,.09);},heart(g){tone(62,38,.5*g,.16);tone(58,34,.38*g,.18,'sine',0,.2);},
+  rise(){tone(38,150,.22,4.2,'sawtooth');tone(57,226,.10,4.2,'sine');},grab(){burst(120,1.2,.8,.5);tone(64,30,.4,.7);},seal(){burst(200,1.2,.9,.7);tone(90,26,.5,1.3);burst(1400,1,.12,.5);},
   out(){burst(900,.7,.7,1.6);for(const f of[220,277,330,440])tone(f,f*2,.06,3.2);tone(70,24,.5,2.4);},quiet(){c?.suspend();},resume(){c?.resume();}};
 }

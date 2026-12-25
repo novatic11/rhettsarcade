@@ -1,8 +1,9 @@
 // The way out: through the wall, into a shaft cut through every floor there is, and down.
 // Works out the camera and everything falling with it; render.js draws the result.
 import {rng} from './map.js';
-const ease=x=>x*x*(3-2*x),key=(t,k)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<k[i][0])return k[i-1][1]+(k[i][1]-k[i-1][1])*ease((t-k[i-1][0])/(k[i][0]-k[i-1][0]));return k[k.length-1][1];};
-const spinQ=(a,r)=>{const s=Math.sin(r/2);return[a[0]*s,a[1]*s,a[2]*s,Math.cos(r/2)];};
+const ease=x=>x*x*(3-2*x);
+export const key=(t,k)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<k[i][0])return k[i-1][1]+(k[i][1]-k[i-1][1])*ease((t-k[i-1][0])/(k[i][0]-k[i-1][0]));return k[k.length-1][1];};
+export const spinQ=(a,r)=>{const s=Math.sin(r/2);return[a[0]*s,a[1]*s,a[2]*s,Math.cos(r/2)];};
 export const LENGTH=8.8,WALL=7,LANE=1.75;
 export class Fall{
  constructor(dyaw=0,pitch=0,calm=false,seed=1){

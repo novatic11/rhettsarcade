@@ -49,8 +49,10 @@ export class Prologue extends Game{
  slip(){this.phase='slip';this.t=0;this.lines=[];this.hold=0;this.lineT=9;this.at=[this.px,this.pz];this.ev('slip');this.say('The needle is spinning. Why is it...',1.7);}
  update(dt,p){
   this.time+=dt;this.t+=dt;this.px=p.x;this.pz=p.z;const m=this.map;
-  if(this.phase==='slip'){const t=this.t;this.power=t<.5?(Math.random()<.5?.4:1):t<2?.75:.75-.6*Math.min(1,(t-2)*2);this.sink=Math.max(0,Math.min(1,(t-1.3)/1.3));if(!this.felt&&t>1.7){this.felt=true;this.say('The floor went quiet.',1.4);}
-   this.exit={floor:true,x:p.x,z:p.z,n:[0,0],k:Math.min(1,t/1.8)};if(t>2.6){this.phase='drop';this.felt=false;this.ev('drop');}return;}
+  if(this.phase==='slip'){const t=this.t;this.power=t<.5?(Math.random()<.5?.4:1):t<3.6?(Math.random()<.10?.35:.8):.8-.6*Math.min(1,(t-3.6)*1.3);
+   // The floor takes you in three pulls, like wet sand, each one deeper.
+   const pull=a=>{const k=Math.max(0,Math.min(1,(t-a)/.45));return k*k*(3-2*k);};this.sink=(pull(1.7)*.28+pull(2.7)*.32+pull(3.8)*.40);const n=t>3.8?3:t>2.7?2:t>1.7?1:0;if(n>(this.felt||0)){this.felt=n;this.ev('grab');this.say(['The floor went quiet.','It has my feet. I can’t lift them.','No, no, no...'][n-1],1.3);}
+   this.exit={floor:true,x:p.x,z:p.z,n:[0,0],k:Math.min(1,t/2.6)};if(t>4.7){this.phase='drop';this.felt=0;this.ev('drop');}return;}
   if(this.phase!=='explore')return;this.speak(dt);
   if(this.compass&&this.kind==='readings'){let on=false;m.marks.forEach((o,i)=>{if(!this.used.has(i)&&near(p,o.x,o.z,.6)){on=true;if(Math.hypot(p.vx,p.vz)<.5){this.hold+=dt/1.6;if(this.hold>=1){this.hold=0;this.used.add(i);this.ev('beep');this.step(['Steady. That one is fine.','Steady again. A good solid floor.','All normal. Every floor in this building hums like it should.']);}}}});if(!on)this.hold=0;}
   const see=(k,x,z,r,l)=>{if(!this.saw.has(k)&&near(p,x,z,r)&&!this.lines.length&&this.lineT<=0){this.saw.add(k);this.talk(l);}};

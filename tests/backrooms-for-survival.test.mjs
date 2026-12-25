@@ -6,6 +6,7 @@ import {Game,PAIR_TIME,SPRINT} from '../playtest/games/backrooms-for-survival/js
 import {buildLab} from '../playtest/games/backrooms-for-survival/js/lab.js';
 import {Prologue,JOBS} from '../playtest/games/backrooms-for-survival/js/prologue.js';
 import {Fall,LENGTH} from '../playtest/games/backrooms-for-survival/js/fall.js';
+import {Dive,Litter,DIVE} from '../playtest/games/backrooms-for-survival/js/dive.js';
 import {buildProps} from '../playtest/games/backrooms-for-survival/js/props.js';
 const dir=new URL('../playtest/games/backrooms-for-survival/',import.meta.url),read=f=>fs.readFileSync(new URL(f,dir));
 const map=buildMap(),{S,LH}=buildSurfaces(map),nav=buildNav(map);
@@ -72,6 +73,9 @@ assert.equal(kinds.size,3,'any job can be the one');assert.ok(steps.size>=5);con
 for(const h of['grip','hold']){const b=read(`hand-${h}.bin`),n=b.readUInt32LE(0),c=b.readUInt32LE(4);assert.equal(b.length,8+n*14+c*2);assert.ok(n<65536&&c/3<10000,'light enough');for(let i=0;i<c;i++)assert.ok(b.readUInt16LE(8+n*14+i*2)<n);for(const f of['','-n'])assert.equal(read(`hand-${h}${f}.webp`).toString('latin1',8,12),'WEBP');}
 // The fall always finishes, with sane numbers, and never leaves the shaft.
 for(const calm of[false,true])for(let seed=1;seed<=8;seed++){const f=new Fall(seed%3-1,.2,calm,seed);let n=0;while(!f.done&&n++<2000){f.step(1/60);assert.ok([...f.pos,f.yaw,f.pitch,f.roll,f.dark,f.glow].every(Number.isFinite)&&Math.abs(f.pos[0])<=7&&Math.abs(f.pos[2])<6);assert.ok(f.items.length<=400);for(const i of f.items)assert.ok(i.t==='light'||models[i.t],i.t);if(calm)assert.equal(f.roll,0);}assert.ok(f.t<LENGTH+.1&&f.pos[1]<-100&&f.glow===1);}
+for(const calm of[false,true])for(let seed=1;seed<=8;seed++){const f=new Dive(seed,.3,2,calm,seed);let n=0,seen=new Set();while(!f.done&&n++<2000){f.step(1/60);assert.ok([...f.pos,f.yaw,f.pitch,f.roll,f.dark,f.glow,f.open,f.hand,f.spin].every(Number.isFinite)&&f.items.length<=400);assert.ok(f.pos[1]>-f.bottom,'stays above the ceiling');for(const i of f.items){assert.ok(models[i.t],i.t);seen.add(i.t);}if(calm)assert.equal(f.roll,0);}
+ assert.ok(f.t===DIVE&&f.bottom+f.pos[1]<.5&&seen.has('coil'));assert.ok(Math.abs(Math.sin((f.yaw-2)/2))<1e-6,'faces the way you wake up');}
+{const l=new Litter(5,6);for(let i=0;i<60*20;i++)l.step(1/60);assert.ok(l.items.length===14&&l.items.every(i=>i.p[1]<.05&&Math.hypot(i.p[0]-5,i.p[2]-6)<3&&Math.abs(Math.hypot(...i.q)-1)<1e-6));}
 const page=read('index.html').toString();for(const id of read('js/main.js').toString().matchAll(/\$\('#([\w]+)'\)/g))assert.ok(page.includes('id="'+id[1]+'"'),id[1]);
 const card=JSON.parse(fs.readFileSync(new URL('../playtest/catalog.json',import.meta.url),'utf8')).find(g=>g.id==='backrooms-for-survival');
 assert.ok(card);for(const u of[card.cover,card.url])assert.ok(fs.existsSync(new URL('../playtest/games/'+u.slice('/api/playtest/game/'.length),import.meta.url)),u);
