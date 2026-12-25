@@ -32,9 +32,14 @@
 .social-icon svg.icon{width:20px;height:20px}
 .secondary-action.social-danger{color:var(--danger)}
 .social-search{width:100%}
-.social-soon{display:grid;place-items:center;align-content:center;gap:18px;min-height:55vh;text-align:center}
-.social-soon svg.icon{width:72px;height:72px;color:var(--accent-text);stroke-width:1.4}
-.social-soon h1{font-size:calc(var(--ds) * 48px)}
+.multi-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.multi-game{display:flex;flex-direction:column;overflow:hidden;border:var(--border-w) solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)}
+.multi-game img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.multi-copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:12px;padding:18px 20px 20px}
+.multi-copy h2,.multi-copy p{margin:0}
+.multi-modes{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.multi-modes li{padding:4px 10px;border:var(--border-w) solid var(--line-strong);border-radius:999px;color:var(--heading);font-size:12px;font-weight:600}
+.multi-copy .primary{margin-top:auto}
 
 .social-dialog{width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 32px);padding:0;overflow:auto;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius-lg);background:var(--dialog-bg);color:var(--text);box-shadow:var(--shadow-lg)}
 .social-dialog .social-search{margin-top:14px}
@@ -120,5 +125,4 @@
  .social-panel{padding:18px}
  .social-list .social-row{flex-wrap:wrap}
  .social-list .social-actions{flex-basis:100%;padding-left:54px}
- .social-soon h1{font-size:calc(var(--ds) * 38px)}
 }

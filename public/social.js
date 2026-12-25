@@ -236,7 +236,7 @@ function pickGame(to,job){
   if(!games.length)grid.append(el('p','social-empty','No games match.'));
  };
  search.addEventListener('input',draw);draw();
- body.append(el('p','','Pick a game. They’ll get an invite in your chat that opens it. To play Square Off 2 together, invite them from its Multiplayer menu instead.'),search,status,grid);search.focus();
+ body.append(el('p','','Pick a game. They’ll get an invite in your chat that opens it. To play in the same match, start from the Multiplayer page instead.'),search,status,grid);search.focus();
 }
 
 // ---------- Chats ----------
@@ -409,6 +409,18 @@ function groupInfo(id){
 }
 
 // ---------- Multiplayer ----------
+// Lists every game with a "multiplayer" entry in games.json. Its button opens the game with ?multiplayer=1,
+// which the game answers by going straight to its own multiplayer menu.
 export function renderMultiplayer({root}){mount('multiplayer',root,node=>{
- const box=el('section','social-soon');box.append(svg('pad'),el('h1','','Coming Soon'));node.append(box);
+ node.append(heading('SOCIAL','Multiplayer','Pick a game, then invite a friend from inside it.'));
+ const list=el('div','multi-games');node.append(list);
+ return ()=>{
+  const games=catalog().filter(g=>g.multiplayer);
+  swap(list,games.map(g=>g.id),()=>games.map(g=>{
+   const card=el('article','multi-game'),img=el('img'),copy=el('div','multi-copy'),modes=el('ul','multi-modes'),play=el('a','primary launch','Play multiplayer');
+   img.src=g.cover;img.alt='';modes.append(...(g.multiplayer.modes||[]).map(m=>el('li','',m)));
+   play.href='?play='+encodeURIComponent(g.id)+'&multiplayer=1';play.setAttribute('aria-label','Play '+g.title+' multiplayer');
+   copy.append(el('h2','',g.title),el('p','',g.multiplayer.text||g.description),modes,play);card.append(img,copy);return card;
+  }));
+ };
 });}

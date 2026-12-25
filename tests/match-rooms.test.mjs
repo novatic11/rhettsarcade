@@ -56,3 +56,13 @@ test('the invite arrives in chat with the room to join, and expires',async()=>{
  const last=(await Bob.sync('sync')).chats[0].last;assert.equal(last.kind,'invite');assert.equal(last.game.id,'square-off-2');assert.equal(last.game.room,code);assert.equal(last.mine,false);
  DB.sql.exec('UPDATE arcade_rooms SET expires_at=1');assert.equal((await Bob.match('join',{code})).status,404);
 });
+
+test('every multiplayer game has a button that opens its multiplayer menu',()=>{
+ const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8'),games=JSON.parse(read('public/games.json')).filter(g=>g.multiplayer);
+ assert(games.some(g=>g.id==='square-off-2'));
+ for(const g of games){
+  assert(g.multiplayer.modes.length&&g.multiplayer.text,g.id);
+  const dir=new URL('../public/'+g.url,import.meta.url),code=fs.readdirSync(dir,{recursive:true}).filter(f=>/\.(js|html)$/.test(f)).map(f=>fs.readFileSync(new URL(String(f).replaceAll('\\','/'),dir),'utf8')).join('\n');
+  assert.match(code,/has\('multiplayer'\)/,g.id+' should open its multiplayer menu for ?multiplayer=1');
+ }
+});

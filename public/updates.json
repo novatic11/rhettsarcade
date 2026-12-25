@@ -1,5 +1,17 @@
 [
  {
+  "id": "multiplayer-page",
+  "gameId": null,
+  "date": "2026-12-25T01:22:51.812Z",
+  "title": "The Multiplayer page is open",
+  "summary": "Find every game you can play with a friend in one place, starting with Square Off 2.",
+  "changes": [
+   "Open Multiplayer in the Social menu to see each multiplayer game and its modes.",
+   "Play multiplayer takes you straight to that game’s multiplayer menu.",
+   "New multiplayer games will show up here too."
+  ]
+ },
+ {
   "id": "square-off-2-multiplayer",
   "gameId": "square-off-2",
   "date": "2026-12-25T01:17:01.203Z",

@@ -30,8 +30,12 @@
     "color": "#79d6ce",
     "accent": "#f39386",
     "releasedAt": "2026-11-05T00:25:07.884Z",
-    "buildSha256": "41e4d11512d3056951dd0c6caedda39f0f4f72a46d1e6d7b832f995330f1d77a",
-    "updatedAt": "2026-12-25T01:17:01.203Z",
+    "buildSha256": "fc360de0ee53fa43ff5afc361c2d93d2ab53647ce8e856119baf6c8014aedc58",
+    "updatedAt": "2026-12-25T01:22:51.812Z",
+    "multiplayer": {
+      "text": "Invite a friend and fight the boss together, fight each other, or let one of you be the boss.",
+      "modes": ["Co-Op", "Versus", "Be the Boss"]
+    },
     "number": "02"
   },
   {

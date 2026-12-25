@@ -17,7 +17,7 @@
     window.addEventListener('storage', e => { if (e.key === 'square-off-best' && G.state === 'menu') SO.ui.syncUnlocks(); });
     G.makeAttract();
     SO.ui.title();
-    const room = new URLSearchParams(location.search).get('room'); if (room) SO.mp.join(room); // opened from a match invite
+    const link = new URLSearchParams(location.search), room = link.get('room'); if (room) SO.mp.join(room); else if (link.has('multiplayer')) SO.mp.open(); // opened from a match invite, or the arcade's Multiplayer page
     requestAnimationFrame(G.loop);
   };
   G.applySettings = function () {

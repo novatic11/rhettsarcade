@@ -175,8 +175,8 @@ function flushGame(){
 function stopGame(saveOnExit=true){window.arcadeSetPresenceGame?.(null);const leaving=flushGame(),frame=$('#game-frame');window.arcadeHub?.stop();frame.removeAttribute('src');document.title='Rhett’s Arcade — Your game library';$('#library').hidden=false;$('#player').hidden=true;document.body.style.overflow='';render();window.arcadeGameStopped?.();if(leaving&&saveOnExit)window.dispatchEvent(new Event('arcade-game-left'));}
 window.addEventListener('arcade-save-notice',e=>toast(e.detail));
 window.addEventListener('arcade-saves-loading',()=>{stopGame(false);history.replaceState(null,'','./');});
-/** A match invite carries its room code through to the game. */
-function matchRoom(){const room=new URL(location.href).searchParams.get('room');return /^[A-HJ-NP-Z2-9]{6}$/.test(room||'')?'?room='+room:'';}
+/** A match invite carries its room code through to the game; the Multiplayer page opens the game's own multiplayer menu. */
+function matchLink(){const params=new URL(location.href).searchParams,room=params.get('room');return /^[A-HJ-NP-Z2-9]{6}$/.test(room||'')?'?room='+room:params.has('multiplayer')?'?multiplayer=1':'';}
 function openGame(id,playtestGame){
   window.arcadeSetPresenceGame?.(null);
   const leaving=flushGame();window.arcadeHub?.stop();if(leaving)window.dispatchEvent(new Event('arcade-game-left'));
@@ -187,7 +187,7 @@ function openGame(id,playtestGame){
   $('#loading-standalone').hidden=!!playtestGame;
   $('#player-error').hidden=true;$('#game-frame').hidden=false;$('#standalone').hidden=!!playtestGame;$('#fullscreen').hidden=false;$('#library').hidden=true;$('#player').hidden=false;document.body.style.overflow='hidden';
   window.arcadePrepareGame?.(game);
-  $('#player-title').textContent=game.title;$('#player-controls').textContent=game.controls;$('#game-frame').title=game.title;$('#game-frame').src=game.url+matchRoom();window.arcadeSetPresenceGame?.(game.id);$('#standalone').href=game.url;document.title=game.title+' — Rhett’s Arcade';if(allCatalog().some(g=>g.id===id)){lastPlayed=id;save();}if(!playtestGame)window.arcadeHub?.start(game);
+  $('#player-title').textContent=game.title;$('#player-controls').textContent=game.controls;$('#game-frame').title=game.title;$('#game-frame').src=game.url+matchLink();window.arcadeSetPresenceGame?.(game.id);$('#standalone').href=game.url;document.title=game.title+' — Rhett’s Arcade';if(allCatalog().some(g=>g.id===id)){lastPlayed=id;save();}if(!playtestGame)window.arcadeHub?.start(game);
 }
 let routeRevision=0;
 async function openPlaytestGame(id,revision){
