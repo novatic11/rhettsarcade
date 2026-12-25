@@ -19,5 +19,15 @@
     "cover": "/api/playtest/game/stellar-forge-2/cover.webp",
     "coverAlt": "A giant hammer strikes sparks from a green and blue planet covered in machines, with a ringed world, a lava world and an ice world nearby.",
     "url": "/api/playtest/game/stellar-forge-2/index.html"
+  },
+  {
+    "id": "backrooms-for-survival",
+    "title": "Backrooms: For Survival",
+    "genre": "Graphics test",
+    "description": "An early graphics and animation test on one Level 0 map. Explore 96 by 96 metres of yellow rooms with baked light, puddle reflections, failing tubes and a flashlight. Meet the Ballast, a creature made of old wiring, and switch between its six animations. Run the benchmark to see how well your computer handles it. Nothing can hurt you yet.",
+    "controls": "WASD to move · Mouse to look · Shift run · C crouch · F flashlight · L lights · B bring the creature · 1–7 animations · Esc settings",
+    "cover": "/api/playtest/game/backrooms-for-survival/cover.webp",
+    "coverAlt": "A tall figure made of black cables stands between yellow wallpapered pillars under fluorescent ceiling lights.",
+    "url": "/api/playtest/game/backrooms-for-survival/index.html"
   }
 ]

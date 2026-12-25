@@ -1,0 +1,138 @@
+// The Level 0 test map. Shared by the game and by scripts/survival/bake.mjs, so any change
+// here (or to OCC in props.js) needs a fresh bake: node scripts/survival/bake.mjs
+import {OCC,RADIUS} from './props.js';
+export const T=.25,N=384,SIZE=96,H=2.8,LINTEL=2.2,HALF=1.05,CH=32,NC=N/CH; // tile, tiles, metres, heights, chunk
+export const LM=8,LW=1536; // lightmap texels per metre, atlas width
+export const EMPTY=0,SOLID=1,LINT=2,LOW=3;
+export function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const span=[[0,0],[0,H],[LINTEL,H],[0,HALF]];
+// 0:+x 1:-x 2:+z 3:-z 4:+y 5:-y
+export const DIR=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
+
+export function buildMap(seed=7){
+ const R=rng(seed),ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[ri(0,a.length-1)];
+ const g=new Uint8Array(N*N),at=(x,z)=>x<0||z<0||x>=N||z>=N?1:g[z*N+x],set=(x,z,v)=>{if(x>1&&z>1&&x<N-2&&z<N-2)g[z*N+x]=v;};
+ const fill=(x0,z0,x1,z1,v)=>{for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++)set(x,z,v);};
+ for(let i=0;i<N;i++)for(let j=0;j<2;j++)g[j*N+i]=g[(N-1-j)*N+i]=g[i*N+j]=g[i*N+N-1-j]=1;
+ // Set pieces keep their shape; everything else is split into rooms.
+ const special=[
+  {n:'pillars',x0:150,z0:196,x1:246,z1:276},{n:'tv',x0:52,z0:258,x1:92,z1:296},{n:'lamp',x0:276,z0:70,x1:320,z1:112},
+  {n:'hall',x0:96,z0:120,x1:276,z1:131},{n:'grid',x0:290,z0:230,x1:362,z1:300}];
+ const rooms=[];
+ (function split(x0,z0,x1,z1,d){
+  const w=x1-x0,h=z1-z0,s=special.find(s=>s.x0<x1&&s.x1>x0&&s.z0<z1&&s.z1>z0);
+  if(s&&w*h>(s.x1-s.x0)*(s.z1-s.z0)*1.02){ // cut along the set piece's edges
+   const cuts=[[1,s.x0],[1,s.x1],[0,s.z0],[0,s.z1]].filter(([v,p])=>v?p>x0+8&&p<x1-8:p>z0+8&&p<z1-8);
+   if(cuts.length){const[v,p]=cuts[ri(0,cuts.length-1)];
+    if(v){fill(p,z0,p+1,z1,1);split(x0,z0,p,z1,d+1);split(p+1,z0,x1,z1,d+1);}else{fill(x0,p,x1,p+1,1);split(x0,z0,x1,p,d+1);split(x0,p+1,x1,z1,d+1);}return;}
+  }
+  if(!s&&(w>46||h>46||(w*h>1000&&R()<.75))&&Math.max(w,h)>26){
+   const v=w>h*1.15||(w>h*.85&&R()<.5),len=v?w:h,p=ri(Math.floor(len*.3),Math.ceil(len*.7))+(v?x0:z0);
+   if(v){fill(p,z0,p+1,z1,1);split(x0,z0,p,z1,d+1);split(p+1,z0,x1,z1,d+1);}else{fill(x0,p,x1,p+1,1);split(x0,z0,x1,p,d+1);split(x0,p+1,x1,z1,d+1);}return;
+  }
+  rooms.push({x0,z0,x1,z1,n:s?.n});
+ })(2,2,N-2,N-2,0);
+ // Open up the walls between junctions.
+ const inTv=(x,z)=>{for(const s of special)if((s.n==='tv'||s.n==='lamp')&&x>=s.x0-2&&x<=s.x1+2&&z>=s.z0-2&&z<=s.z1+2)return true;return false;};
+ const runs=[];
+ for(const v of[0,1])for(let a=2;a<N-2;a++){let s=-1;for(let b=2;b<=N-2;b++){
+  const x=v?a:b,z=v?b:a,ok=b<N-2&&at(x,z)===1&&(v?!at(x-1,z)&&!at(x+1,z):!at(x,z-1)&&!at(x,z+1));
+  if(ok&&s<0)s=b;if(!ok&&s>=0){if(b-s>6)runs.push([v,a,s,b]);s=-1;}}}
+ for(const[v,a,s,e]of runs){
+  const put=(p,q,c)=>v?fill(a,p,a+1,q,c):fill(p,a,q,a+1,c),L=e-s,mx=v?a:(s+e)/2,mz=v?(s+e)/2:a,shut=inTv(mx,mz),r=R();
+  if(!shut&&r<.24)put(s+ri(1,3),e-ri(1,3),0);
+  else if(r<.9){const w=Math.min(L-3,shut?5:ri(5,L>24?15:9)),p=s+1+ri(0,Math.max(0,L-w-2));put(p,p+w,w<11&&R()<.6?2:0);
+   if(!shut&&L>44){const q=p<s+L/2?ri(p+w+6,e-8):ri(s+2,Math.max(s+2,p-12));if(q>p+w+3||q+7<p-3)put(q,q+7,R()<.5?2:0);}}
+  else if(!shut&&r>.96&&L>12)put(s+3,e-3,3);
+ }
+ // Pillars, stubs of wall that go nowhere, and low walls.
+ const clear=(x0,z0,x1,z1)=>{for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++)if(at(x,z))return false;return true;};
+ for(const r of rooms){const w=r.x1-r.x0,h=r.z1-r.z0;
+  if(r.n==='pillars'){for(let z=r.z0+11;z<r.z1-6;z+=14)for(let x=r.x0+10;x<r.x1-6;x+=15)fill(x,z,x+3,z+3,1);continue;}
+  if(r.n==='grid'){for(let z=r.z0+9;z<r.z1-8;z+=13)for(let x=r.x0+8;x<r.x1-8;x+=13)if(R()<.8){if(R()<.5)fill(x,z,x+ri(5,8),z+1,1);else fill(x,z,x+1,z+ri(5,8),1);}continue;}
+  if(r.n)continue;
+  if(w*h>1100&&R()<.45){const s=ri(2,3);for(let z=r.z0+9;z<r.z1-9;z+=16)for(let x=r.x0+9;x<r.x1-9;x+=16)if(clear(x-3,z-3,x+6,z+6))fill(x,z,x+s,z+s,1);}
+  else if(w>20&&h>20)for(let k=ri(1,3);k--;){const L=ri(7,15),v=R()<.5,x=ri(r.x0+6,r.x1-7),z=ri(r.z0+6,r.z1-7);
+   if(clear(x-5,z-5,x+(v?1:L)+5,z+(v?L:1)+5))fill(x,z,x+(v?1:L),z+(v?L:1),R()<.15?3:1);}
+ }
+ // Every open tile must be reachable.
+ for(let guard=0;guard<80;guard++){
+  const id=new Int32Array(N*N),sizes=[0];let n=0;const st=[],open=i=>g[i]===0||g[i]===2;
+  for(let i=0;i<N*N;i++)if(open(i)&&!id[i]){n++;sizes[n]=0;st.push(i);id[i]=n;while(st.length){const j=st.pop();sizes[n]++;for(const k of[j-1,j+1,j-N,j+N])if(open(k)&&!id[k]){id[k]=n;st.push(k);}}}
+  if(n<2)break;const big=sizes.indexOf(Math.max(...sizes));let done=false;
+  for(let z=6;z<N-6&&!done;z++)for(let x=6;x<N-6&&!done;x++){if(g[z*N+x]!==1)continue;
+   for(const v of[0,1]){const ok=k=>v?[id[(z+k)*N+x-1],id[(z+k)*N+x+1]]:[id[(z-1)*N+x+k],id[(z+1)*N+x+k]];const a=ok(0);
+    if(a[0]&&a[1]&&a[0]!==a[1]&&(a[0]===big||a[1]===big)&&[1,2,3,4].every(k=>ok(k)[0]===a[0]&&ok(k)[1]===a[1])){v?fill(x,z,x+1,z+5,2):fill(x,z,x+5,z+1,2);done=true;break;}}}
+  if(!done){for(let i=0;i<N*N;i++)if(id[i]&&id[i]!==big)g[i]=1;break;}
+ }
+ const freeAt=(x,z,r)=>{const a=Math.floor((x-r)/T),b=Math.floor((x+r)/T),c=Math.floor((z-r)/T),d=Math.floor((z+r)/T);for(let k=c;k<=d;k++)for(let i=a;i<=b;i++)if(at(i,k))return false;return true;};
+ const near=(x,z,r)=>{for(let d=0;d<14;d+=.25)for(let k=0;k<24;k++){const X=x+Math.cos(k*.2618)*d,Z=z+Math.sin(k*.2618)*d;if(freeAt(X,Z,r))return[X,Z];}return[x,z];};
+ // Props.
+ const props=[],busy=(x,z,r)=>props.some(p=>Math.hypot(p.x-x,p.z-z)<r+(RADIUS[p.t]||.2)),add=(t,x,z,a=0,s=R())=>{const p={t,x,z,a,s};props.push(p);return p;};
+ const mid=n=>{const s=special.find(s=>s.n===n);return[(s.x0+s.x1)*T/2,(s.z0+s.z1)*T/2];};
+ const tv=near(...mid('tv'),.7),lamp=near(...mid('lamp'),1),spawn=near(50,57,.8);
+ add('tv',tv[0],tv[1],0);add('chair',...near(tv[0]+.25,tv[1]+2.1,.4),Math.PI+.25);
+ add('lamp',lamp[0],lamp[1],0);add('chair',...near(lamp[0]+1.3,lamp[1]-.8,.4),2);
+ const wet=[[spawn[0]+3,spawn[1]-6,4.5],[24,33,5],[80,66,6],[70,14,5],[14,86,5]].map(([x,z,r])=>[...near(x,z,.9),r]);
+ for(const[x,z]of wet){add('drip',x,z);if(!busy(x+1.7,z+.6,.4)&&freeAt(x+1.7,z+.6,.3))add('sign',x+1.7,z+.6,R()*6);}
+ const spots=(t,n,off,pad)=>{for(let c=0,q=0;c<n&&q<20000;q++){const x=ri(4,N-5),z=ri(4,N-5),d=ri(0,3),[dx,,dz]=DIR[d];
+  if(at(x,z)||[-2,-1,0,1,2].some(k=>at(x-dx+k*dz,z-dz+k*dx)!==1||at(x+k*dz,z+k*dx)))continue;
+  const X=(x+.5)*T+dx*(off-T/2),Z=(z+.5)*T+dz*(off-T/2);
+  if(pad&&(busy(X,Z,pad)||!freeAt(X+dx*.35,Z+dz*.35,pad*.8)))continue;
+  if(!pad&&props.some(p=>p.t===t&&Math.hypot(p.x-X,p.z-Z)<3))continue;add(t,X,Z,Math.atan2(dx,dz));c++;}};
+ spots('desk',9,.5,.75);for(const d of props.filter(p=>p.t==='desk').slice(0,5)){const s=Math.sin(d.a),c=Math.cos(d.a);add('fan',d.x-c*.45,d.z+s*.45,d.a);}
+ spots('cabinet',12,.36,.4);spots('boxes',12,.5,.5);spots('outlet',70,0,0);spots('vent',26,0,0);
+ const scatter=(t,n,r)=>{for(let c=0,q=0;c<n&&q<4000;q++){const x=2+R()*92,z=2+R()*92;if(freeAt(x,z,r)&&!busy(x,z,r)&&Math.hypot(x-spawn[0],z-spawn[1])>1.5){add(t,x,z,R()*6.28);c++;}}};
+ scatter('chair',18,.45);scatter('box',14,.4);scatter('paper',60,.2);scatter('tile',12,.45);
+ // Ceiling lights sit on the 0.6 m ceiling grid.
+ const lights=[],dark=[[...tv,7.5],[...lamp,8]],isDark=(x,z)=>dark.some(([a,b,r])=>Math.hypot(a-x,b-z)<r);
+ for(let k=1;k<31;k++)for(let i=0;i<26;i++){const cx=i*6+3,cz=k*5+2,x=(cx+1)*.6,z=(cz+.5)*.6;if(x>95||z>95)continue;
+  let ok=true;for(let a=Math.floor((x-.62)/T);a<=(x+.62)/T;a++)for(let b=Math.floor((z-.32)/T);b<=(z+.32)/T;b++)if(at(a,b)===1||at(a,b)===2)ok=false;
+  if(ok)lights.push({x,z,y:H,cx,cz,n:[0,-1,0],u:[.6,0,0],v:[0,0,.3],id:isDark(x,z)||R()<.13?255:0});}
+ const src=[{x:tv[0],z:tv[1],k:'tv'},{x:lamp[0],z:lamp[1],k:'lamp'}];
+ for(const l of lights.slice().sort(()=>R()-.5)){if(src.length>=15)break;if(l.id||src.some(s=>Math.hypot(s.x-l.x,s.z-l.z)<17))continue;src.push({x:l.x,z:l.z,k:'tube',s:R()});l.id=src.length;} // id = source index + 1
+ lights.push({x:tv[0],y:1.02,z:tv[1]+.27,n:[0,0,1],u:[.23,0,0],v:[0,.17,0],id:1,gain:8,off:1},{x:lamp[0],y:1.93,z:lamp[1],n:[0,-1,0],u:[.6,0,0],v:[0,0,.3],id:2,gain:1.25,off:1});
+ return{g,rooms,props,lights,src,wet,spawn,tv,lamp,dark,at,freeAt,near};
+}
+
+// Surfaces as rectangles, each with its own piece of the light atlas.
+export function buildSurfaces(m){
+ const{at}=m,S=[],face=[0,1,2,3,4,5].map(()=>new Int32Array(N*N).fill(-1));
+ let ax=0,ay=768,row=0;
+ const chart=(w,h)=>{if(ax+w+1>LW){ax=0;ay+=row+1;row=0;}const c=[ax,ay];ax+=w+1;row=Math.max(row,h);return c;};
+ for(let d=0;d<4;d++){const[dx,,dz]=DIR[d];
+  for(let a=0;a<N;a++){let run=null;
+   for(let b=0;b<=N;b++){const x=dx?a:b,z=dx?b:a;let y0=0,y1=0;
+    if(b<N&&x+dx>=0&&z+dz>=0&&x+dx<N&&z+dz<N){const c=at(x,z),o=at(x+dx,z+dz);if(c&&c!==o){[y0,y1]=span[c];const[p,q]=span[o];if(o){if(p<=y0&&q>=y1)y0=y1=0;else if(p<=y0&&q>y0)y0=q;else if(q>=y1&&p<y1)y1=p;}}}
+    if(run&&(y1<=y0||y0!==run.y0||y1!==run.y1||b%CH===0)){run.L=(b-run.b)*T;S.push(run);run=null;}
+    if(y1>y0){run??={d,a,b,y0,y1};face[d][z*N+x]=S.length;}
+   }}}
+ for(let z=0;z<N;z++)for(const[c,d,y]of[[LINT,5,LINTEL],[LOW,4,HALF]]){let run=null;for(let x=0;x<=N;x++){const ok=x<N&&at(x,z)===c;
+  if(run&&(!ok||x%CH===0)){run.L=(x-run.b)*T;S.push(run);run=null;}if(ok){run??={d,a:z,b:x,y0:y,y1:y};face[d][z*N+x]=S.length;}}}
+ for(const s of S){const n=DIR[s.d];s.n=n;
+  if(s.d<4){const p=(s.a+(s.d%2?0:1))*T;s.o=n[0]?[p,s.y0,s.b*T]:[s.b*T,s.y0,p];s.u=n[0]?[0,0,1]:[1,0,0];s.v=[0,1,0];s.W=s.y1-s.y0;}
+  else{s.o=[s.b*T,s.y0,s.a*T];s.u=[1,0,0];s.v=[0,0,1];s.W=T;}
+  s.w=Math.round(s.L*LM)+1;s.h=Math.max(3,Math.round(s.W*LM)+1);[s.ax,s.ay]=chart(s.w,s.h);
+  s.chunk=Math.min(NC-1,Math.floor((s.o[2]+s.u[2]*.1)/T/CH))*NC+Math.min(NC-1,Math.floor((s.o[0]+s.u[0]*.1)/T/CH));}
+ return{S,face,LH:Math.ceil((ay+row+1)/64)*64};
+}
+// Which flickering source (0 = none) can reach each square metre.
+export function buildZones(m){const z=new Uint8Array(SIZE*SIZE);for(let j=0;j<SIZE;j++)for(let i=0;i<SIZE;i++){let b=1e9,k=0;m.src.forEach((s,n)=>{const d=Math.hypot(s.x-i-.5,s.z-j-.5);if(d<b){b=d;k=n+1;}});z[j*SIZE+i]=k;}return z;}
+export function propBoxes(p){return(OCC[p.t]||[]).map(b=>({b,p,c:Math.cos(p.a),s:Math.sin(p.a)}));}
+// Walkable half-metre grid with breadth-first paths, for the creature and the benchmark camera.
+export function buildNav(m){
+ const M=192,ok=new Uint8Array(M*M);
+ for(let z=1;z<M-1;z++)for(let x=1;x<M-1;x++){const X=x*.5+.25,Z=z*.5+.25;let f=1;
+  for(let a=Math.floor((X-.42)/T);a<=(X+.42)/T&&f;a++)for(let b=Math.floor((Z-.42)/T);b<=(Z+.42)/T;b++){const c=m.at(a,b);if(c===1||c===3){f=0;break;}}ok[z*M+x]=f;}
+ for(const p of m.props){const r=RADIUS[p.t];if(!r)continue;for(let z=Math.floor((p.z-r)*2);z<=(p.z+r)*2;z++)for(let x=Math.floor((p.x-r)*2);x<=(p.x+r)*2;x++)if(Math.hypot(x*.5+.25-p.x,z*.5+.25-p.z)<r+.4)ok[z*M+x]=0;}
+ const cell=(x,z)=>{let i=Math.floor(x*2),j=Math.floor(z*2);if(ok[j*M+i])return j*M+i;for(let r=1;r<12;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const k=(j+b)*M+i+a;if(ok[k])return k;}return -1;};
+ const see=(a,b)=>{const x0=a%M,z0=a/M|0,x1=b%M,z1=b/M|0,n=Math.max(Math.abs(x1-x0),Math.abs(z1-z0))*2;for(let i=1;i<n;i++)if(!ok[Math.round(z0+(z1-z0)*i/n)*M+Math.round(x0+(x1-x0)*i/n)])return false;return true;};
+ const prev=new Int32Array(M*M),q=new Int32Array(M*M);
+ return{ok,M,cell,path(x0,z0,x1,z1){
+  const a=cell(x0,z0),b=cell(x1,z1);if(a<0||b<0)return[];prev.fill(-1);let h=0,t=0;q[t++]=b;prev[b]=b;
+  while(h<t&&prev[a]<0){const c=q[h++];for(const d of[1,-1,M,-M])if(ok[c+d]&&prev[c+d]<0){prev[c+d]=c;q[t++]=c+d;}
+   for(const[d,e]of[[1,M],[1,-M],[-1,M],[-1,-M]])if(ok[c+d+e]&&prev[c+d+e]<0&&ok[c+d]&&ok[c+e]){prev[c+d+e]=c;q[t++]=c+d+e;}}
+  if(prev[a]<0)return[];const raw=[a];for(let c=a;c!==b;)raw.push(c=prev[c]);
+  const out=[];for(let i=0;i<raw.length-1;){let j=Math.min(raw.length-1,i+40);while(j>i+1&&!see(raw[i],raw[j]))j--;out.push(raw[j]);i=j;}
+  return out.map(c=>[(c%M)*.5+.25,(c/M|0)*.5+.25]);}};
+}
