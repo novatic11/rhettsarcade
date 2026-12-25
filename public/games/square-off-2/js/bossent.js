@@ -166,6 +166,7 @@
       }
       if (this.stagger > 0 || this.frozen > 0) { this.vx *= 1 - Math.min(1, dt * 4); if (!ch.ground) this.vy = M.lerp(this.vy, 30, Math.min(1, dt * 3)); this.x += this.vx * dt; this.y += this.vy * dt; this.clampToArena(); return; }
       if (ch.move === 'orbit' || ch.move === 'swing') { this.moveCustom(dt, spd); return; }
+      if (this.pilot && !this.director.holding()) { this.pilot.move(this, dt, spd); return; }
       if (this.director.holding()) { this.vx *= 1 - Math.min(1, dt * 5); this.vy *= 1 - Math.min(1, dt * 5); this.x += this.vx * dt; this.y += this.vy * dt; this.clampToArena(); return; }
       if (ch.move) { this.moveCustom(dt, spd); return; }
       this.retarget -= dt;

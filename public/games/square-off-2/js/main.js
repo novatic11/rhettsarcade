@@ -17,6 +17,7 @@
     window.addEventListener('storage', e => { if (e.key === 'square-off-best' && G.state === 'menu') SO.ui.syncUnlocks(); });
     G.makeAttract();
     SO.ui.title();
+    const room = new URLSearchParams(location.search).get('room'); if (room) SO.mp.join(room); // opened from a match invite
     requestAnimationFrame(G.loop);
   };
   G.applySettings = function () {
@@ -59,10 +60,10 @@
       } else if (G.state === 'menu' && G.attract) {
         if (G.attract.boss) G.attract.mouseOverride = { x: G.attract.boss.x, y: G.attract.boss.y };
         G.attract.update(dt);
-      }
+      } else if (G.state === 'net') SO.mp.frame(dt);
       ctx.setTransform(G.scale, 0, 0, G.scale, 0, 0);
-      const drawW = (G.state === 'play' || G.state === 'pause') ? G.world : (G.state === 'menu' ? G.attract : null);
-      if (drawW) { drawW.renderScale = Math.min(G.scale, 1.5); drawW.hideCrosshair = drawW.attract || G.state !== 'play'; drawW.draw(ctx); if (G.state === 'menu') { ctx.fillStyle = 'rgba(16,26,43,0.35)'; ctx.fillRect(0, 0, SO.W, SO.H); } }
+      const drawW = G.state === 'net' ? SO.mp.world : (G.state === 'play' || G.state === 'pause') ? G.world : (G.state === 'menu' ? G.attract : null);
+      if (drawW) { drawW.renderScale = Math.min(G.scale, 1.5); drawW.hideCrosshair = drawW.attract || (G.state !== 'play' && G.state !== 'net'); drawW.draw(ctx); if (G.state === 'menu') { ctx.fillStyle = 'rgba(16,26,43,0.35)'; ctx.fillRect(0, 0, SO.W, SO.H); } }
       else { ctx.fillStyle = P.blueDeep; ctx.fillRect(0, 0, SO.W, SO.H); }
     } catch (e) { console.error(e); }
     for (const d of G.demos) { try { d.tick(dt); } catch (e) { console.error(e); G.demos.delete(d); } }
@@ -125,6 +126,15 @@
   G.saveRun = function () { if (!G.run) return; D().run = G.run; SO.save.write(); };
 
   /* ---------------- runs ---------------- */
+  // the random character's starting weapon, upgrades and gadget
+  G.rollKit = function (seed, pool) {
+    const rng = SO.RNG(seed + 77), weapon = rng.pick(pool);
+    const B = SO.newBuild(); B.weapons.push({ id: weapon, mods: 0, evo: null });
+    const gen = SO.PLAYER_UPS.filter(u => !u.weapon && !u.fallback && u.cat !== 'transform' && u.cat !== 'utility' && u.req(B, {}) === true);
+    const ups = []; while (ups.length < 2) { const u = rng.pick(gen); if (!ups.includes(u.id)) ups.push(u.id); }
+    const utility = rng.pick(Object.keys(SO.UTILS));
+    return { weapon, ups, utility, bossUp: SO.offerBoss(SO.newBossBuild(), rng, 3, { round: 1 })[0] };
+  };
   G.newRun = function (mode, kit, challenges, trialId) {
     const d = D(), DL = mode === 'daily' ? SO.modes.daily() : null; const seed = DL ? DL.seed : (Math.random() * 2147483647) | 0;
     if (DL) kit = DL.kit;
@@ -134,17 +144,7 @@
     const run = { v: 1, mode, kit, challenges: challenges.slice(), seed, round: 1, rerolls: challenges.includes('noreroll') ? 0 : 3 + (K.rerolls || 0), pUps: [], bUps: [], phase: 'ready', hp: null, ws: null, stats: { dmgBySource: {}, dmgTaken: {}, modulesBroken: 0, time: 0, rounds: [] }, kitRandom: null, continued: false, rrGain: {} };
     if (DL) Object.assign(run, { day: DL.day, score: 0, pUps: DL.pUps.slice(), bUps: DL.bUps.slice() });
     else if (SO.modes.mastery(kit).alt) run.alt = SO.modes.MASTERY[kit].weapon;
-    if (K.random) {
-      const rng = SO.RNG(seed + 77);
-      const pool = SO.WEAPON_ORDER.filter(id => SO.weaponUnlocked(id, { unlockedWeapons: d.unlocks.weapons }));
-      const weapon = rng.pick(pool);
-      const B = SO.newBuild(); B.weapons.push({ id: weapon, mods: 0, evo: null });
-      const gen = SO.PLAYER_UPS.filter(u => !u.weapon && !u.fallback && u.cat !== 'transform' && u.cat !== 'utility' && u.req(B, {}) === true);
-      const ups = []; while (ups.length < 2) { const u = rng.pick(gen); if (!ups.includes(u.id)) ups.push(u.id); }
-      const utility = rng.pick(Object.keys(SO.UTILS));
-      const bossUp = SO.offerBoss(SO.newBossBuild(), rng, 3, { round: 1 })[0];
-      run.kitRandom = { weapon, ups, utility, bossUp };
-    }
+    if (K.random) run.kitRandom = G.rollKit(seed, SO.WEAPON_ORDER.filter(id => SO.weaponUnlocked(id, { unlockedWeapons: d.unlocks.weapons })));
     if (TR) {
       run.trial = trialId; run.round = TR.rules.startRound || 1; run.trialStart = run.round; run.trialHits = 0;
       const rng = SO.RNG(seed + 991), r0 = run.round - 1; const orig = !!(K.flags || {}).original;

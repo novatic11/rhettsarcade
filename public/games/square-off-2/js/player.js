@@ -91,7 +91,7 @@
         if (this.dashT <= 0) { this.dashing = false; this.vx *= 0.42; this.vy *= 0.42; }
       } else {
         this.dashing = false;
-        const maxSpd = 330 * s.speedMul * (this.slipT > 0 ? 1.35 : 1) * (this.inWater ? 0.78 : 1);
+        const maxSpd = 330 * s.speedMul * (this.slowMul || 1) * (this.slipT > 0 ? 1.35 : 1) * (this.inWater ? 0.78 : 1);
         if (f.wave) {
           // Geometry-Dash-style wave: no momentum. Holding thrust moves you straight up, letting go moves you straight down
           this.vx = dir * maxSpd; this.thrusting = T; this.vy = (T ? -1 : 1) * maxSpd * gd;

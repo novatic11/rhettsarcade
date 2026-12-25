@@ -35,6 +35,9 @@ const localBindingConfig = {
         },
       ]
     : [],
+  // One relay per multiplayer match.
+  durable_objects: { bindings: [{ name: "ROOMS", class_name: "ArcadeRoom" }] },
+  migrations: [{ tag: "arcade-rooms-v1", new_sqlite_classes: ["ArcadeRoom"] }],
   r2_buckets: r2
     ? [
         {

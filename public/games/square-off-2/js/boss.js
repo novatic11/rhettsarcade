@@ -785,6 +785,7 @@
         return true;
       });
       if (!cands.length) { this.gcd = 0.15; return; }
+      if (b.pilot) { const id = b.pilot.want(cands); if (id) { this.start(id); this.gcd *= 0.6; } return; } // a person picks the attacks (Be the Boss)
       const wts = cands.map(id => this.weight(id));
       let tot = wts.reduce((a, c) => a + c, 0), r = Math.random() * tot, pick = cands[0];
       for (let i = 0; i < cands.length; i++) { r -= wts[i]; if (r <= 0) { pick = cands[i]; break; } }

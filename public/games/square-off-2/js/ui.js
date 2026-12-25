@@ -183,6 +183,7 @@
           tile('∞', 'Endless', 'Escalating rounds · Best: ' + (d.records.endlessBest ? 'Round ' + d.records.endlessBest : '—'), () => ui.runSetup('endless'), 'boss'),
           tile('☠', 'Boss Rush', SO.RIVALS.length + ' rivals, one build · Best: ' + SO.modes.rushText(SO.modes.rushBest()), () => ui.runSetup('rush'), 'boss'),
           tile('☀', 'Daily Run', (r => r.best ? 'Today\'s best: ' + r.best.toLocaleString('en-US') : 'Same run for everyone, new every day')(SO.modes.dailyRecord()), () => ui.daily(), 'primary'),
+          tile('⚔', 'Multiplayer', 'Co-Op, Versus and Be the Boss, with a friend', () => SO.mp.open(), 'warn span2'),
           tile('★', 'Challenges', SO.TRIAL_ORDER.filter(SO.trialDone).length + '/' + SO.TRIAL_ORDER.length + ' cleared' + (d.unlocks.secretSeen ? ' · ' + SO.SECRET_TRIAL_ORDER.filter(SO.trialDone).length + '/' + SO.SECRET_TRIAL_ORDER.length + ' secret' : ' · short twisted runs'), () => ui.challenges(), 'warn'),
           tile('⚙', 'Practice', 'Test weapons & boss patterns, no risk', () => ui.practice(), ''),
           h('div', { class: 'menu-row' },

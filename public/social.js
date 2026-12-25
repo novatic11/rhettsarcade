@@ -325,7 +325,7 @@ function conversation(main,id){
    const game=gameFor(m.game.id),card=el('div','chat-invite');
    if(game){const img=el('img');img.src=game.cover;img.alt='';card.append(img);}
    card.append(el('small','',m.mine?'You sent an invite':'Game invite'),el('strong','',m.game.title));
-   if(game){const play=el('a','primary launch','Play');play.href='?play='+encodeURIComponent(m.game.id);card.append(play);}
+   if(game){const play=el('a','primary launch','Play');play.textContent=m.game.room?'Join match':'Play';play.href='?play='+encodeURIComponent(m.game.id)+(m.game.room?'&room='+encodeURIComponent(m.game.room):'');card.append(play);}
    b.append(card);
   }else b.append(el('span','chat-text',m.kind==='deleted'?'This message was deleted':m.text));
   const meta=el('span','chat-meta',clock(m.at));

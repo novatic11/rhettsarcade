@@ -21,7 +21,7 @@ export function saveReader(storage){
 
 const SO2='square-off-2-save-v1',DVD='ducks-vs-dogs-save-v1',DVD2='ducks-vs-dogs-2-save-v1',MSP='meridian_space_program_v1';
 const SO1='square-off-save-v1',so1=s=>s.obj(SO1),so1Best=(s,id)=>num(obj(so1(s).best)[id]),so1Feat=k=>s=>list(so1(s).feats).includes(k);
-const so2=s=>obj(s.obj(SO2).records),feat=k=>s=>list(so2(s).feats).includes(k);
+const so2=s=>obj(s.obj(SO2).records),mp2=(k,goal)=>s=>[num(obj(so2(s).mp)[k]),goal],feat=k=>s=>list(so2(s).feats).includes(k);
 const br=(s,k)=>s.json('l0ns_'+k),brAch=k=>s=>!!obj(br(s,'ach'))[k];
 const forgeAch=id=>s=>list(s.forge().ac).includes(id);
 const dvd2Clears=(s,test=()=>true)=>Object.entries(obj(s.obj(DVD2).cleared)).filter(([id,r])=>/^[1-6]-[1-8]$/.test(id)&&num(obj(r).clears)>0&&test(id)).length;
@@ -109,7 +109,15 @@ export const GAME_ACHIEVEMENTS={
   ['challenge','Challenge Accepted','Win a run with a challenge modifier on.',140,s=>[num(so2(s).challengeWins),1]],
   ['trials','Trial by Fire','Complete three trials.',200,s=>[uniq(so2(s).trials),3]],
   ['roster','Full Roster','Play runs as ten different characters.',120,s=>[uniq(so2(s).charsUsed),10]],
-  ['endless','Endless Nightmare','Reach round 11 in Endless.',300,s=>[num(so2(s).endlessBest),11]]
+  ['endless','Endless Nightmare','Reach round 11 in Endless.',300,s=>[num(so2(s).endlessBest),11]],
+  ['mp-first','Player Two','Play a multiplayer match with a friend.',40,mp2('matches',1)],
+  ['mp-coop','Dynamic Duo','Beat all ten rounds of Co-Op.',250,mp2('coopWins',1)],
+  ['mp-revive','On Your Feet','Revive your partner ten times in Co-Op.',120,mp2('revives',10)],
+  ['mp-versus','Squared Up','Win a Versus match.',100,mp2('versusWins',1)],
+  ['mp-shutout','Five Nothing','Win a Versus match without giving up a point.',200,mp2('versusShutouts',1)],
+  ['mp-square','Boss Slayer','Win Be the Boss as Square.',150,mp2('squareWins',1)],
+  ['mp-boss','Final Boss','Win Be the Boss as the boss.',150,mp2('bossWins',1)],
+  ['mp-reign','Reign of Terror','Win 25 rounds as the boss in Be the Boss.',220,mp2('bossRounds',25)]
  ],
  'meridian-space-program':[
   ['liftoff','Liftoff','Launch your first rocket.',25,s=>[num(obj(s.obj(MSP).stats).launches),1]],

@@ -54,6 +54,8 @@
       this.arrowAim = { x: ox + Math.cos(a) * dist, y: oy + Math.sin(a) * dist, assist: !!best };
     }
     sfx(n, v) { if (!this.quiet) SO.sfx.play(n, v); }
+    // everyone the boss can hit (multiplayer worlds have two players)
+    eachPlayer(fn) { fn(this.player); }
     later(t, fn) { this.timers.push({ t, fn }); }
 
     /* ================= update ================= */
@@ -130,7 +132,8 @@
     }
 
     /* ---------- enemy shots ---------- */
-    targetPos() { return this.decoy || { x: this.player.x, y: this.player.y }; }
+    targetPos() { return this.aimAt || this.decoy || { x: this.player.x, y: this.player.y }; }
+    shotTarget() { return this.targetPos(); }
     bulletSpeed(v) {
       const bb = this.bb || { passives: {} };
       let m = Math.min(1.25, 1 + 0.025 * (this.round - 1)) * (bb.passives.tempered ? 1.12 : 1) * Math.pow(1.04, bb.passives.escal || 0) * (this.boss ? this.boss.chassisDef.bspeed : 1) * (bb.bspeed || 1);
@@ -146,7 +149,7 @@
       this.eShots.push(s); return s;
     }
     updateEShots(dt) {
-      const P = this.player, f = this.build.f, b = this.boss;
+      const b = this.boss;
       for (const s of this.eShots) {
         if (s.dead) continue;
         s.age += dt;
@@ -157,10 +160,10 @@
           else if (r.phase === 1) { if (r.t > 0.38) { r.phase = 2; r.t = 0; } }
           else if (r.phase === 2) { const o = s.owner; const a = M.ang(s.x, s.y, o.x, o.y); const sp = Math.min(this.bulletSpeed(380), 60 + r.t * 600); if (!r.locked) { s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp; } if (M.dist(s.x, s.y, o.x, o.y) < 30) { if (r.over) { r.locked = true; s.life = Math.min(s.life, 1.6); } else s.dead = true; } }
         }
-        if (s.homing && (s.homeT == null || s.homeT > 0)) { const tp = this.targetPos(); const cur = Math.atan2(s.vy, s.vx); const sp = Math.hypot(s.vx, s.vy); const na = M.turnToward(cur, M.ang(s.x, s.y, tp.x, tp.y), s.homing * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; if (s.homeT != null) s.homeT -= dt; }
+        if (s.homing && (s.homeT == null || s.homeT > 0)) { const tp = this.shotTarget(s); const cur = Math.atan2(s.vy, s.vx); const sp = Math.hypot(s.vx, s.vy); const na = M.turnToward(cur, M.ang(s.x, s.y, tp.x, tp.y), s.homing * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; if (s.homeT != null) s.homeT -= dt; }
         if (s.accel) { const sp = Math.hypot(s.vx, s.vy); const ns = Math.min(s.maxSpeed || BULLET_CAP, sp + s.accel * dt); if (sp > 0) { s.vx *= ns / sp; s.vy *= ns / sp; } }
         if (b && b.lodestone > 0 && s.metal && b.alive) { const d = M.dist(s.x, s.y, b.x, b.y); if (d < 170) { const a = M.ang(s.x, s.y, b.x, b.y); s.vx = s.vx * (1 - dt * 4) + Math.cos(a) * 900 * dt; s.vy = s.vy * (1 - dt * 4) + Math.sin(a) * 900 * dt; if (d < b.h) { s.dead = true; this.hitBoss(4 * this.build.s.dmgMul, 'harpoon', s.x, s.y, { noWord: true }); this.fxSpark(s.x, s.y, P.coral, 4); continue; } } }
-        const ldt = f.lantern && M.dist2(s.x, s.y, P.x, P.y) < 22500 ? dt * 0.6 : dt;
+        let ldt = dt; this.eachPlayer(P => { if (P.B.f.lantern && M.dist2(s.x, s.y, P.x, P.y) < 22500) ldt = dt * 0.6; });
         s.x += s.vx * ldt; s.y += s.vy * ldt; s.life -= dt;
         if (s.timer != null) { s.timer -= dt; if (s.timer <= 0) { s.timer = null; if (s.onTimer) s.onTimer(s); } }
         if (s.bounce) {
@@ -171,12 +174,16 @@
         } else if (s.x < A.L - 40 || s.x > A.R + 40 || s.y < A.T - 60 || s.y > A.B + 40) { s.dead = true; continue; }
         if (s.life <= 0) { s.dead = true; if (s.onExpire) s.onExpire(s); continue; }
         // player collision & graze
-        const d = M.dist(s.x, s.y, P.x, P.y);
-        if (f.bulwark && P.guard > 0 && this.state === 'fight' && d < s.r + 50 && Math.abs(M.wrap(M.ang(P.x, P.gy, s.x, s.y) - P.aim)) < 0.96) { P.guardHit(s.big ? 3 : 1); this.killEShot(s, 'block'); this.fxSpark(s.x, s.y, P.warn, 3); continue; }
-        if (d < s.r + P.hitR && this.state === 'fight') { if (P.hurt(s.dmg, s.src)) { s.dead = true; this.fxSpark(s.x, s.y, P.enemy, 5); } }
-        else if (f.graze && !s.grazed && d < s.r + P.hitR + 34 && this.state === 'fight' && P.invuln <= 0) { s.grazed = true; P.graze++; this.sfx('graze'); if (P.graze >= 15) { P.graze = 0; P.frenzyT = 4; this.word('ADRENALINE!', P.x, P.y - 44, 'good'); } }
+        this.eachPlayer(P => this.eShotVsPlayer(s, P));
       }
       this.eShots = this.eShots.filter(s => !s.dead);
+    }
+    eShotVsPlayer(s, P) {
+        if (s.dead) return;
+        const f = P.B.f, d = M.dist(s.x, s.y, P.x, P.y);
+        if (f.bulwark && P.guard > 0 && this.state === 'fight' && d < s.r + 50 && Math.abs(M.wrap(M.ang(P.x, P.gy, s.x, s.y) - P.aim)) < 0.96) { P.guardHit(s.big ? 3 : 1); this.killEShot(s, 'block'); this.fxSpark(s.x, s.y, SO.PAL.warn, 3); return; }
+        if (d < s.r + P.hitR && this.state === 'fight') { if (P.hurt(s.dmg, s.src)) { s.dead = true; this.fxSpark(s.x, s.y, SO.PAL.enemy, 5); } }
+        else if (f.graze && !s.grazed && d < s.r + P.hitR + 34 && this.state === 'fight' && P.invuln <= 0) { s.grazed = true; P.graze++; this.sfx('graze'); if (P.graze >= 15) { P.graze = 0; P.frenzyT = 4; this.word('ADRENALINE!', P.x, P.y - 44, 'good'); } }
     }
     buildGrid() {
       const g = this.grid; g.clear();
@@ -197,13 +204,14 @@
 
     /* ---------- enemy primitives ---------- */
     eAdd(o) { this.enemies.push(o); return o; }
-    playerNear(x, y, r) { return M.dist(x, y, this.player.x, this.player.y) < r; }
-    hitPlayerCircle(x, y, r, dmg, src) { if (M.dist(x, y, this.player.x, this.player.y) < r + this.player.hitR) return this.player.hurt(dmg, src); return false; }
-    hitPlayerRect(cx, cy, hw, hh, dmg, src) { const P = this.player; if (M.circleRect(P.x, P.y, P.hitR, cx, cy, hw, hh)) return P.hurt(dmg, src); return false; }
-    pullPlayer(x, y, range, pull, dt) { const P = this.player; const d = M.dist(x, y, P.x, P.y); if (d > range || d < 4 || P.dashing) return; const k = pull * (1 - d / range * 0.6); const a = M.ang(P.x, P.y, x, y); P.pullX += Math.cos(a) * k; P.pullY += Math.sin(a) * k; }
+    playerNear(x, y, r) { let near = false; this.eachPlayer(P => { if (M.dist(x, y, P.x, P.y) < r) near = true; }); return near; }
+    hitPlayerCircle(x, y, r, dmg, src) { let hit = false; this.eachPlayer(P => { if (M.dist(x, y, P.x, P.y) < r + P.hitR && P.hurt(dmg, src)) hit = true; }); return hit; }
+    hitPlayerRect(cx, cy, hw, hh, dmg, src) { let hit = false; this.eachPlayer(P => { if (M.circleRect(P.x, P.y, P.hitR, cx, cy, hw, hh) && P.hurt(dmg, src)) hit = true; }); return hit; }
+    hitPlayerSeg(x1, y1, x2, y2, r, dmg, src) { this.eachPlayer(P => { if (M.segDist(P.x, P.y, x1, y1, x2, y2) < r + P.hitR) P.hurt(dmg, src); }); }
+    pullPlayer(x, y, range, pull, dt) { this.eachPlayer(P => { const d = M.dist(x, y, P.x, P.y); if (d > range || d < 4 || P.dashing) return; const k = pull * (1 - d / range * 0.6); const a = M.ang(P.x, P.y, x, y); P.pullX += Math.cos(a) * k; P.pullY += Math.sin(a) * k; }); }
     eLaser(o) {
       const W = this; const L = Object.assign({ phase: 'warn', t: 0, dmg: 18, src: 'laser', width: 22 }, o);
-      L.update = function (dt) { this.t += dt; if (this.t < this.warn) { this.phase = 'warn'; return; } if (this.phase === 'warn') W.sfx('laser', 0.6); this.phase = 'live'; if (this.t < this.warn + this.fire) { const P = W.player; if (M.segDist(P.x, P.y, this.x1, this.y1, this.x2, this.y2) < this.width / 2 + P.hitR) P.hurt(this.dmg, this.src); } else this.dead = true; };
+      L.update = function (dt) { this.t += dt; if (this.t < this.warn) { this.phase = 'warn'; return; } if (this.phase === 'warn') W.sfx('laser', 0.6); this.phase = 'live'; if (this.t < this.warn + this.fire) W.hitPlayerSeg(this.x1, this.y1, this.x2, this.y2, this.width / 2, this.dmg, this.src); else this.dead = true; };
       L.draw = function (ctx) { W.drawLaser(ctx, this.x1, this.y1, this.x2, this.y2, this.width, this.phase, this.t / this.warn); };
       this.beamsE.push(L); return L;
     }
@@ -215,7 +223,7 @@
         this.phase = 'live'; const k = (this.t - this.warn) / this.dur; if (k >= 1) { this.dead = true; return; }
         this.a = M.lerp(this.a0, this.a1, M.easeInOut(k)); const len = M.rayToWall(this.ox, this.oy, this.a);
         this.ex = this.ox + Math.cos(this.a) * len; this.ey = this.oy + Math.sin(this.a) * len;
-        const P = W.player; if (M.segDist(P.x, P.y, this.ox, this.oy, this.ex, this.ey) < this.width / 2 + P.hitR) P.hurt(this.dmg, this.src);
+        W.hitPlayerSeg(this.ox, this.oy, this.ex, this.ey, this.width / 2, this.dmg, this.src);
       };
       L.draw = function (ctx) {
         if (this.ox == null) return;
@@ -240,7 +248,7 @@
       const W = this; const o = {
         phase: 'warn', t: 0, a: 0, update(dt) {
           this.t += dt; const org = originFn(); this.ox = org.x; this.oy = org.y;
-          if (this.t < track) { const P = W.player; let tx = P.x, ty = P.y; if (predict && !W.decoy) { const lead = Math.min(0.35, M.dist(org.x, org.y, P.x, P.y) / speed); tx += P.vx * lead; ty += P.vy * lead; } else if (W.decoy) { tx = W.decoy.x; ty = W.decoy.y; } this.a = M.ang(org.x, org.y, tx, ty); }
+          if (this.t < track) { const P = W.player; let tx = P.x, ty = P.y; if (W.aimAt) { tx = W.aimAt.x; ty = W.aimAt.y; } else if (predict && !W.decoy) { const lead = Math.min(0.35, M.dist(org.x, org.y, P.x, P.y) / speed); tx += P.vx * lead; ty += P.vy * lead; } else if (W.decoy) { tx = W.decoy.x; ty = W.decoy.y; } this.a = M.ang(org.x, org.y, tx, ty); }
           if (this.t > track + lock + 0.6) this.dead = true;
         },
         draw(ctx) { if (this.ox == null || this.t > track + lock + 0.1) return; const len = M.rayToWall(this.ox, this.oy, this.a); const locked = this.t >= track; ctx.save(); ctx.globalAlpha = locked ? 0.95 : 0.55; ctx.strokeStyle = P.warn; ctx.lineWidth = locked ? 4 : 2; ctx.setLineDash([3, 7]); ctx.beginPath(); ctx.moveTo(this.ox, this.oy); ctx.lineTo(this.ox + Math.cos(this.a) * len, this.oy + Math.sin(this.a) * len); ctx.stroke(); ctx.restore(); }
@@ -255,7 +263,7 @@
           // path (with optional single ricochet)
           this.segs = []; let x = this.ox, y = this.oy, a = this.a;
           for (let k = 0; k <= (rico ? 1 : 0); k++) { const l = M.rayToWall(x, y, a); const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; this.segs.push([x, y, x2, y2]); x = x2; y = y2; if (x <= A.L + 1 || x >= A.R - 1) a = Math.PI - a; else a = -a; }
-          if (this.t >= track + lock && !this.fired) { this.fired = true; this.phase = 'live'; W.sfx('heavy', 1.2); W.shake(4); const P = W.player; for (const s of this.segs) if (M.segDist(P.x, P.y, s[0], s[1], s[2], s[3]) < 7 + P.hitR) { P.hurt(dmg, 'sniper'); break; } }
+          if (this.t >= track + lock && !this.fired) { this.fired = true; this.phase = 'live'; W.sfx('heavy', 1.2); W.shake(4); for (const s of this.segs) W.hitPlayerSeg(s[0], s[1], s[2], s[3], 7, dmg, 'sniper'); }
           if (this.t > track + lock + 0.22) this.dead = true;
         },
         draw(ctx) {
