@@ -52,7 +52,7 @@ function player(dt){
  P.dip=lerp(P.dip,0,damp(9,dt));P.h=lerp(P.h,crouch?1.02:1.66,damp(9,dt));const v=Math.hypot(P.vx,P.vz),g=P.y===0;P.amp=lerp(P.amp,g?cl(v/2.35,0,1.35):0,damp(8,dt));
  if(g&&v>.25){P.ph+=v*dt*(P.run>.5?.54:.70);const q=Math.floor(P.ph*2);if(q!==P.stepSide){P.stepSide=q;audio.step(P.run>.5,isWet());}}
  P.roll=lerp(P.roll,-mx*.012,damp(6,dt));if(G.phase==='slip')P.y=-.95*G.sink;return wish;}
-function hand(dt){P.lagX=lerp(P.lagX,0,damp(10,dt));P.lagY=lerp(P.lagY,0,damp(10,dt));const on=P.torch&&G.battery>0;P.tp=lerp(P.tp,on?(G.battery<.12&&Math.random()<.12?.25:1):0,damp(on?24:30,dt));P.press=lerp(P.press,0,damp(14,dt));P.reach=lerp(P.reach,0,damp(6,dt));}
+function hand(dt){P.lagX=lerp(P.lagX,0,damp(10,dt));P.lagY=lerp(P.lagY,0,damp(10,dt));P.sput=Math.max(0,(P.sput||0)-dt);const on=P.torch&&G.battery>0&&!P.sput;P.tp=lerp(P.tp,on?(G.battery<.12&&Math.random()<.12?.25:1):0,damp(on?24:30,dt));P.press=lerp(P.press,0,damp(14,dt));P.reach=lerp(P.reach,0,damp(6,dt));}
 function toggleTorch(){if(part==='lab'&&!G.torch)return;P.press=1;audio.click();if(part==='lab'&&!G.lit){say('Dead. It needs batteries.',2.4);return;}if(G.battery<=0){say('The flashlight is dead. Cabinets might have batteries.',3);return;}P.torch=!P.torch;}
 const model4=t=>new Float32Array([t[0],t[1],t[2],0,t[3],t[4],t[5],0,t[6],t[7],t[8],0,t[9],t[10],t[11],1]);
 // The compass held up in the left hand; e raises it into view.
@@ -77,7 +77,7 @@ fetch('voice/index.json').then(r=>r.json()).then(j=>{clips=j;}).catch(()=>{});
 async function preload(k){for(const l of LINES[k]||[]){const id=lineId(l);if(clips[id])await clip(id);}}
 let lineN=0;async function speak(text){const n=++lineN,id=lineId(text),d=clips[id];if(!opt.voice||!d){audio.hush();return;}const b=await clip(id);if(b&&n===lineN)audio.speak(b.slice(0));}
 let sayT=0;function say(text,hold){speak(text);const d=opt.voice&&clips[lineId(text)];if(d){hold=Math.max(hold,d+.4);if(G)G.lineT=Math.max(G.lineT||0,d+.6);}const e=$('#say');e.textContent=text;e.classList.add('on');sayT=hold;}
-let stepT=0,heartT=0,popT=0,dripT=0,hudT=0,exitK=0,fade=0;
+let stepT=0,mobT=0,heartT=0,popT=0,dripT=0,hudT=0,exitK=0,fade=0;
 function events(){for(const e of G.drain()){const p=e.x!==undefined?pan(e.x,e.z):0;
  if(e.k==='say')say(e.text,e.hold);else if(e.k==='click')audio.click();else if(e.k==='clunk')audio.clunk();else if(e.k==='pickup')audio.pickup();else if(e.k==='drawer')audio.drawer(p);
  else if(e.k==='shock'){audio.shock();P.dip=.12;P.press=1;}else if(e.k==='breaker'){audio.breaker();P.dip=.08;}else if(e.k==='tick')audio.tick(p,e.left<3.5);
@@ -93,9 +93,12 @@ function events(){for(const e of G.drain()){const p=e.x!==undefined?pan(e.x,e.z)
 // What happens below Level 0.
 function deepEvent(e,p){switch(e.k){
  case'unlock':scene=new Unlock({x:P.x,h:P.h,z:P.z,yaw:P.yaw,pitch:P.pitch},map,G.code,innerWidth/innerHeight);P.vx=P.vz=0;P.using=false;P.run=0;$('#say').classList.remove('on');sayT=0;$('#skipFall').hidden=false;mode='cut';ui();return 1;
- case'gate':audio.drawer(p);audio.clunk();return 1;case'area':audio.pickup();return 1;case'warn':({duller:()=>{audio.zap(1,p);audio.grab();},hound:()=>audio.growl(p,.5),smiler:()=>audio.whisper(p),clump:()=>audio.breath(p)})[e.mob]?.();return 1;
+ case'gate':audio.drawer(p);audio.clunk();return 1;case'area':audio.pickup();return 1;case'warn':({duller:()=>{audio.zap(1,p);audio.crack(p,.5);},hound:()=>audio.growl(p,.3),smiler:()=>audio.chatter(p,.35),clump:()=>audio.breath(p)})[e.mob]?.();return 1;
  case'blackout':audio.breaker();return 1;case'lights':audio.clunk();return 1;case'gone':return 1;case'lantern':audio.pop(.5,0);say('A lantern just died.',2);return 1;
- case'hit':audio.growl(0,1);audio.shock();P.dip=.16;fade=.35;return 1;case'roar':audio.growl(p,1);return 1;case'flutter':case'moths':audio.whisper(p);return 1;case'spark':audio.zap(.8,p);return 1;case'squeak':audio.squeak();return 1;
+ // Caught: it fills the view and screams, then everything goes black.
+ case'hit':audio.scream(0,1,{duller:520,hound:260,smiler:760,clump:190}[e.mob]);audio.grab();P.dip=.12;P.using=false;P.show=0;return 1;case'released':audio.dread(0);audio.land();fade=1.5;P.wake=.5;return 1;
+ case'sputter':P.sput=.45;audio.zap(.9,.2);audio.click();audio.crack(0,.9);return 1;case'seen':audio.sting();return 1;case'bark':audio.bark(p);return 1;case'flee':({duller:()=>{audio.scream(p,.45,610,.7);audio.crack(p,1);},hound:()=>audio.scream(p,.3,520,.3),smiler:()=>audio.chatter(p,.8),clump:()=>audio.slap(p,1)})[e.mob]();return 1;
+ case'roar':audio.scream(p,.8,150,1.3);audio.slap(p,1);return 1;case'flutter':case'moths':audio.whisper(p);return 1;case'spark':audio.zap(.8,p);return 1;case'squeak':audio.squeak();return 1;
  case'down':P.out=(P.out||0)+e.time;descend('works');return 1;case'escaped':P.out=(P.out||0)+e.time;audio.clunk();finish();return 1;}return 0;}
 // The dock door: the view is moved for the player, then handed back at the open door.
 let scene=null;
@@ -187,7 +190,9 @@ const ft=[];let slow=0,fast=0,statT=0;
 function autoRes(raw){if(!opt.auto||document.hidden)return;const t=1000/58,g=R.stats.gpu;if(raw>t*1.18&&(!R.hasTimer||!g||g>t*.7))slow+=raw;else slow=Math.max(0,slow-raw*2);if(raw<t*1.08&&(!g||g<t*.62))fast+=raw;else fast=0;if(slow>500){R.dyn-=.1;slow=fast=0;}else if(fast>4000&&R.dyn<1){R.dyn+=.05;fast=0;}}
 function sound(dt){
  if(part==='lab'){audio.hum(G.phase==='slip'?0:.22,.8);audio.source(0,0);audio.rumble(G.phase==='slip'?.5:0);return;}
- if(deep()){const b=G.mob;audio.hum(G.power<.1?0:part==='works'?.16:.10,part==='works'?.42:.55);audio.rumble(part==='works'?(G.here.n==='run'?.9:.4):.12);audio.source(0,0);if((heartT-=dt)<0){heartT=b?.95:1.6;if(b&&b.mode!=='warn')audio.heart(.7);else if(G.nerve<.5)audio.heart(.5);}if(b&&(stepT-=(b.speed||0)*dt)<0&&b.speed){stepT=b.k==='hound'?1.1:1.5;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<18)audio.thud((1-d/18)**2,pan(b.x,b.z));}
+ if(deep()){const b=G.mob;audio.hum(G.power<.1?0:part==='works'?.16:.10,part==='works'?.42:.55);audio.rumble(part==='works'?(G.here.n==='run'?.9:.4):.12);audio.source(0,0);const md=b?Math.hypot(b.x-P.x,b.z-P.z):99,mp=b?pan(b.x,b.z):0,on=b&&b.mode!=='flee',nearby=on?cl(1-md/16,0,1):0;audio.dread(on?(b.mode==='wait'?.10:.07)+nearby*.5:0);
+  if(on&&b.mode!=='grab'&&(mobT-=dt)<0){const g=cl(1.15-md/17,0,1);mobT=b.k==='hound'?1.1:b.k==='clump'?2.6:1.5+Math.random()*1.4;if(g>0)({duller:()=>b.still||audio.crack(mp,g*.8),hound:()=>b.watch?audio.growl(mp,g*.45):audio.pant(mp,g),smiler:()=>audio.chatter(mp,g*.8),clump:()=>b.mode==='wait'?audio.breath(mp):audio.slap(mp,g)})[b.k]();}
+  if((heartT-=dt)<0){heartT=b?.42+Math.min(.55,md*.04):1.6;if(b&&b.mode!=='warn'&&b.mode!=='flee')audio.heart(.7);else if(G.nerve<.5)audio.heart(.5);}if(b&&(stepT-=(b.speed||0)*dt)<0&&b.speed){stepT=b.k==='hound'?1.1:1.5;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<18)audio.thud((1-d/18)**2,pan(b.x,b.z));}
   if((dripT-=dt)<0){dripT=3.1;for(const w of map.wet){const q=Math.hypot(w[0]-P.x,w[1]-P.z);if(q<9)audio.drip(1-q/9,pan(w[0],w[1]));}}return;}
  const chase=G.phase==='chase',quiet=G.phase==='silence'||G.phase==='retry';audio.hum(quiet?0:chase?.25:[.95,.6,.32,0][G.done],[1,.86,.70,.6][G.done]);audio.rumble(chase?.9:0);
  const d=target?target.d:99;audio.source(!quiet&&!chase&&target&&d<16?(1-d/16)**2*.10:0,target?pan(...target.at):0);
@@ -195,19 +200,29 @@ function sound(dt){
  if(G.nerve<.5&&(heartT-=dt)<0){heartT=.55+G.nerve*.9;audio.heart(1-G.nerve*1.6);}
  if(chase&&G.t>1.2&&(popT-=dt)<0){popT=.12+Math.random()*.3;const gap=cl(G.front-(G.pd||0),0,30);audio.pop(.15+.85*(1-gap/30)**2,Math.random()*1.4-.7);}}
 function tick(dt){time+=dt;lights(dt);
- if(mode==='play'){const w=player(dt),was=G.phase;G.update(dt,w,G.phase==='explore'?brightness():1);if(w.kick){P.x=w.kick;P.vx=P.vz=0;P.dip=.14;}if(map.gates)lift(dt);if(G.phase==='chase')exitK=Math.min(1,exitK+dt*.6);events();if(was!=='chase'&&G.phase==='chase')target=null;sound(dt);}
+ if(mode==='play'){const held=G.mob?.mode==='grab'?[P.x,P.z]:null,w=player(dt),was=G.phase;if(held)grabbed(held,w,dt);G.update(dt,w,G.phase==='explore'?brightness():1);if(w.kick){P.x=w.kick;P.vx=P.vz=0;P.dip=.14;}if(map.gates)lift(dt);if(G.phase==='chase')exitK=Math.min(1,exitK+dt*.6);events();if(was!=='chase'&&G.phase==='chase')target=null;sound(dt);}
  else if(mode==='fall')fall(dt);else if(mode==='dive')dive(dt);else if(mode==='cut')cut(dt);else if(mode==='drop')drop(dt);if(litter&&mode==='play'&&(litter.step(dt),Math.hypot(P.x-litter.x,P.z-litter.z)>16))litter=null;
  hand(dt);if(mode==='menu'&&panel==='start'){P.yaw=menuYaw+Math.sin(time*.11)*.28;P.pitch=-.02+Math.sin(time*.17)*.02;}}
+// While something has hold of you, you cannot move or look away from it.
+function grabbed([x,z],w,dt){P.torch=true;P.tp=1;P.x=x;P.z=z;P.vx=P.vz=0;w.x=x;w.z=z;w.vx=w.vz=0;const b=G.mob,a=Math.atan2(-(b.x-x),-(b.z-z)),k=damp(16,dt);P.yaw+=Math.atan2(Math.sin(a-P.yaw),Math.cos(a-P.yaw))*k;P.pitch=lerp(P.pitch,.02,k);P.roll=Math.sin(b.t*37)*.02*shake();}
+// How each one holds you: distance from your eyes, and the height of its face.
+const HOLD={duller:[.92,2.36],hound:[1.0,1.02],smiler:[.62,2.18],clump:[1.0,.74]};
+const turnTo=(b,a,k)=>{b.face??=a;return b.face+=Math.atan2(Math.sin(a-b.face),Math.cos(a-b.face))*k;};
 // Creatures on screen: the one that is out, plus the moths in their gallery.
 let gaitP=0,gaitT=0;
 function mobs(){const l=[],b=G.mob,t=time;gaitP+=b?(b.speed||0)*Math.max(0,t-gaitT)/({hound:1.35,clump:2.2}[b.k]||1.5):0;gaitT=t;
- if(b&&!(b.mode==='warn'&&b.k!=='hound'&&b.k!=='smiler')){const face=b.k==='smiler'||b.still?Math.atan2(P.x-b.x,P.z-b.z):b.yaw;l.push({k:b.k,t:b.still?0:t,w:b.speed>.1?1:0,ph:gaitP,at:[b.x,0,b.z],yaw:face,scale:1,tint:b.k==='smiler'?[1,1,1,b.mode==='warn'?3*Math.min(1,b.t/2.5):4.5]:[1,1,1,.6]});}
+ if(b){const dt=Math.min(.1,Math.max(0,t-(b.drawn??t))),d=Math.hypot(b.x-P.x,b.z-P.z),flee=b.mode==='flee',grab=b.mode==='grab',ease=(k,to,r)=>b[k]=lerp(b[k]??to,to,damp(r,dt));b.drawn=t;
+  b.pt=(b.pt??t)+(b.still?0:dt); // caught in the light, it stops dead in whatever pose it was in
+  const face=b.still||b.watch||grab||b.k==='smiler'&&!flee?Math.atan2(P.x-b.x,P.z-b.z):b.yaw,w=b.still?b.pw||0:ease('pw',b.speed>.1?1:0,9),x=b.still?b.px||0:ease('px',grab?1:b.k==='duller'&&b.mode==='hunt'&&d<5.5?.85:0,grab?14:4);
+  const sc=ease('sc',b.k==='clump'?(b.mode==='wait'||b.mode==='warn'?.8:1.12):1,7),m={k:b.k,t:b.pt,w,x,ph:gaitP,at:[b.x,0,b.z],yaw:turnTo(b,face,b.still?0:damp(flee?10:7,dt)),scale:sc,tint:b.k==='smiler'?[1,1,1,flee?Math.max(1.2,4.5-b.t*1.4):4.5*Math.min(1,b.age/1.5)]:[1,1,1,.6]};
+  if(grab){const[r,h]=HOLD[b.k],s=shake(),l=r+Math.max(0,.6-b.t*5)+.10*Math.sin(b.t*9)*s;m.at=[P.x-Math.sin(P.yaw)*l+Math.sin(b.t*61)*.012*s,P.y+P.h-h*sc+Math.sin(b.t*53)*.014*s,P.z-Math.cos(P.yaw)*l];m.yaw=P.yaw;m.t=b.pt*2.2;m.hold=true;}
+  l.push(m);}
  if(G.swarm)for(let i=0;i<7;i++){const a=t*(.7+i*.11)+i*2.4,r=.45+.13*i;l.push({k:'moth',t:t+i*.37,w:1,ph:0,at:[G.swarm.x+Math.cos(a)*r,1.75+.28*Math.sin(t*1.3+i*1.9),G.swarm.z+Math.sin(a)*r],yaw:-a,scale:.42,tint:[1,.7,.3,.8]});}return l;}
 function draw(dt){
  if(mode==='dive'){const f=plunge,view=m4.cam(f.pos,f.yaw,f.pitch,f.roll);let M=null;if(f.hand>0){const t=lifted(f.hand,Math.sin(f.t*2.1)*.008,.05*Math.sin(f.t*1.3));M=model4(t);}
   R.render({cam:f.pos,view,fov:opt.fov*Math.PI/180*(.82+.15*f.wind),time,flick,power:1,torch:{pos:[0,0,0],dir:[0,-1,0],power:0,kind:'compass',spin:P.needle,model:M},exposure:1.6,tape:opt.tape,fear:0,fall:f,dive:true});return;}
  if(mode==='fall'){const f=plunge;R.render({cam:f.pos,view:m4.cam(f.pos,f.yaw,f.pitch,f.roll),fov:opt.fov*Math.PI/180*(.82+.16*f.wind),time,flick,power:1,torch:{pos:[0,0,0],dir:[0,-1,0],power:0,model:null},exposure:1.75,tape:opt.tape,fear:0,fall:f});return;}
- const c=camera();hud(dt,c);const chase=G.phase==='chase',low=cl((.6-G.nerve)/.6,0,1);
+ const c=camera();hud(dt,c);if(G.mob?.mode==='grab')c.torch={...c.torch,pos:[c.pos[0]-Math.cos(P.yaw)*.16,c.pos[1]-.34,c.pos[2]+Math.sin(P.yaw)*.16],dir:[-Math.sin(P.yaw)*.95,.312,-Math.cos(P.yaw)*.95],power:c.torch.power*.55};const chase=G.phase==='chase',low=cl((.6-G.nerve)/.6,0,1);
  R.render({cam:c.pos,view:c.view,fov:opt.fov*Math.PI/180*.82+P.run*(chase?.12:.06),time,flick,power:power.v,torch:c.torch,mobs:deep()?mobs():null,exposure:part==='lab'?1.25:deep()?2.7:1.75,tape:opt.tape,fear:mode==='play'?low*(.85+.15*Math.sin(time*5)):0,chase,front:G.front,exit:G.exit?.floor?G.exit:chase&&G.exit?{x:G.exit.x,z:G.exit.z,n:G.exit.n,k:exitK}:null,loose:litter?.items?.length&&part==='level'?litter.items:null});}
 function frame(now){requestAnimationFrame(frame);const raw=now-last;last=now;if(raw<=0||raw>1000)return;const dt=Math.min(raw/1000,.05);
  if(mode==='menu'&&panel==='end')return;if(mode!=='menu'||panel==='start')tick(dt);draw(mode==='menu'&&panel==='pause'?0:dt);
