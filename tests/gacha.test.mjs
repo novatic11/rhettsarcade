@@ -1,0 +1,99 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import fs from 'node:fs';
+import {handleVault} from '../lib/save-vault.mjs';
+import {handleProfile} from '../lib/profiles.mjs';
+import {encodeSaveCode} from '../public/save-code.js';
+import {GEM_CAP} from '../public/cards-model.js';
+import {achievementReward} from '../public/rewards-model.js';
+import {GACHA_PACKS,PETS,PET,PET_TIERS,FLAGSHIP_ODDS,GUARANTEE,PULL_PRICE,packPets,packsToday,rollPets,boosted,pullPrice} from '../public/gacha-model.js';
+import {petSVG,keysSVG,capsuleSVG} from '../public/pets-art.js';
+
+const origin='https://arcade.example',HOUR=3600000,DAY=24*HOUR;
+function database(){
+ const sql=new DatabaseSync(':memory:');
+ for(const file of ['0000_many_hellcat.sql','0002_arcade_presence.sql'])sql.exec(fs.readFileSync(new URL('../drizzle/'+file,import.meta.url),'utf8').replaceAll('--> statement-breakpoint',''));
+ const statement=(query,args=[])=>({bind:(...next)=>statement(query,next),async first(){return sql.prepare(query).get(...args)||null;},async run(){return sql.prepare(query).run(...args);},async all(){return {results:sql.prepare(query).all(...args)};}});
+ return {sql,prepare:query=>statement(query),async batch(list){sql.exec('BEGIN');try{const out=[];for(const s of list)out.push(await s.all());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+}
+async function player(){
+ const DB=database(),env={DB,SAVE_VAULT_PEPPER:'unit-test-only-secret'},headers=cookie=>({'Content-Type':'application/json',origin,cookie});
+ const claimed=await handleVault(new Request(origin+'/api/saves/claim',{method:'POST',headers:headers(''),body:JSON.stringify({password:'secretwordgacha',payload:await encodeSaveCode([]),confirmed:true})}),env),cookie=claimed.headers.get('set-cookie').split(';')[0];
+ const call=async(action,data)=>{const r=await handleProfile(new Request(origin+'/api/saves/profile/'+action,{method:data?'POST':'GET',headers:headers(cookie),...(data?{body:JSON.stringify(data)}:{})}),env,{achievements:new Set(['first-launch']),quests:new Set(),weekly:new Set()});return {status:r.status,data:await r.json()};};
+ const ok=async(...a)=>{const r=await call(...a);assert.ok(r.status<300,a[0]+': '+r.data.message);return r.data;};
+ await ok('create',{username:'Puller'});await ok('gems');const vault=DB.sql.prepare('SELECT vault_id FROM arcade_profiles').get().vault_id;
+ return {DB,call,ok,vault,gems:v=>DB.sql.prepare('UPDATE arcade_card_wallets SET gems=?,updated_at=?').run(v,Date.now()),
+  own:id=>DB.sql.prepare('INSERT INTO arcade_pets VALUES (?,?,1,1)').run(vault,id)};
+}
+
+test('every pack has a theme, twelve pets, two flagships and odds that add up',()=>{
+ assert.equal(GACHA_PACKS.length,9);assert.deepEqual(FLAGSHIP_ODDS,[.01,.005]);
+ assert.deepEqual(Object.values(PET_TIERS).map(t=>t.boost),[10,20,35,50,75,100,150]);
+ for(const p of GACHA_PACKS){
+  const pets=packPets(p.id),flags=pets.filter(x=>x.flagship);assert.equal(pets.length,14);assert.deepEqual(flags.map(f=>f.odds),[.01,.005]);
+  assert.ok(Math.abs(pets.reduce((a,x)=>a+x.odds,0)-1)<1e-9,p.id);
+  assert.ok(new Set(pets.map(x=>x.game)).size>=2,p.name+' should mix games');
+  assert.equal(new Set(pets.map(x=>x.name)).size,14,p.name+' has two pets with one name');
+ }
+ assert.equal(new Set(PETS.map(p=>p.id)).size,126);
+});
+test('three packs a day on Central Time, all nine every three days, never two days running',()=>{
+ const start=Date.UTC(2026,11,25,18);let last=[];
+ for(let d=0;d<240;d+=3){const seen=[];for(let i=0;i<3;i++){const t=packsToday(start+(d+i)*DAY);assert.equal(t.length,3);assert.ok(!t.some(x=>last.includes(x)));last=t;seen.push(...t);}assert.equal(new Set(seen).size,9);}
+ // Midnight in Chicago on 10 January 2027 is 06:00 UTC.
+ const midnight=Date.UTC(2027,0,10,6);assert.notDeepEqual(packsToday(midnight-1000),packsToday(midnight));assert.deepEqual(packsToday(midnight),packsToday(midnight+23*HOUR));
+});
+test('pull rates match the listed odds, and the guarantee always lands',()=>{
+ let seed=7;const int=n=>{seed=(seed*48271)%2147483647;return Math.floor(seed/2147483647*n);},N=200000,got={};
+ for(const id of rollPets('blast-off',N,0,int).pets)got[id]=(got[id]||0)+1;
+ for(const p of packPets('blast-off').filter(p=>!p.flagship))assert.ok(Math.abs(got[p.id]/N-p.odds)<.006,p.id);
+ assert.ok(got['g-storm-duck']>got['g-apollo']);
+ // Never rolling a flagship by luck: pull number 250 is one, and the count starts again.
+ const unlucky=rollPets('blast-off',GUARANTEE+1,0,()=>0);assert.equal(unlucky.pets.findIndex(id=>PET[id].flagship),GUARANTEE-1);assert.equal(unlucky.misses,1);
+});
+test('pulls cost Gems, land in the inventory and stack duplicates',async()=>{
+ const p=await player(),pack=packsToday()[0];
+ const one=await p.ok('gacha-pull',{pack,count:1});assert.equal(one.pulled.length,1);assert.equal(one.pulled[0][1],true);assert.equal(one.wallet.now,GEM_CAP-PULL_PRICE);assert.equal(one.pets.length,1);
+ const ten=await p.ok('gacha-pull',{pack,count:10});assert.equal(ten.pulled.length,10);assert.equal(ten.wallet.now,GEM_CAP-pullPrice(11));
+ assert.equal(ten.pets.reduce((a,x)=>a+x[1],0),11);assert.equal(ten.pulls,11);assert.ok(ten.pulled.every(([id])=>PET[id].pack===pack));
+ // NEW is only shown the first time a pet turns up.
+ const firsts=[...one.pulled,...ten.pulled].filter(x=>x[1]).map(x=>x[0]);assert.equal(firsts.length,new Set(firsts).size);assert.equal(firsts.length,ten.pets.length);
+ assert.equal((await p.call('gacha-pull',{pack,count:10})).status,402);assert.deepEqual((await p.ok('gacha')).pets,ten.pets);
+});
+test('only today’s packs, and only 1 or 10 at a time',async()=>{
+ const p=await player(),today=packsToday(),gone=GACHA_PACKS.find(x=>!today.includes(x.id)).id;
+ assert.equal((await p.call('gacha-pull',{pack:gone,count:1})).status,410);
+ for(const count of [0,-1,2,100,'1',null])assert.equal((await p.call('gacha-pull',{pack:today[0],count})).status,400);
+ for(const pack of ['nope','__proto__','constructor',null])assert.equal((await p.call('gacha-pull',{pack,count:1})).status,404);
+ assert.equal((await p.ok('gems')).wallet.now,GEM_CAP);
+});
+test('two pulls at once can’t spend the same Gems',async()=>{
+ const p=await player(),pack=packsToday()[0];p.gems(150);
+ const both=await Promise.all([p.call('gacha-pull',{pack,count:1}),p.call('gacha-pull',{pack,count:1})]);
+ const won=both.filter(r=>r.status===200).length;assert.equal(won,1);const after=await p.ok('gacha');assert.equal(after.pets.reduce((a,x)=>a+x[1],0),1);assert.ok(after.wallet.now>=50&&after.wallet.now<=51);
+});
+test('the flagship guarantee is kept by the server',async()=>{
+ const p=await player(),pack=packsToday()[0];await p.ok('gacha-pull',{pack,count:1});
+ p.DB.sql.prepare('UPDATE arcade_pet_state SET misses=?').run(GUARANTEE-1);const r=await p.ok('gacha-pull',{pack,count:1});
+ assert.ok(PET[r.pulled[0][0]].flagship);assert.equal(r.misses,0);
+});
+test('one equipped pet, and only one you own, boosts earned Tokens but not XP',async()=>{
+ const p=await player(),id='first-launch',base=achievementReward(id);
+ assert.equal((await p.call('gacha-equip',{pet:'g-apollo'})).status,403);assert.equal((await p.call('gacha-equip',{pet:'__proto__'})).status,404);
+ p.own('g-apollo');p.own('tf-pipit');
+ await p.ok('gacha-equip',{pet:'tf-pipit'});const on=await p.ok('gacha-equip',{pet:'g-apollo'});assert.deepEqual(on.profile.pet,{id:'g-apollo',name:'Apollo',boost:150});
+ const before=(await p.ok('me')).profile,after=(await p.ok('rewards',{achievements:[id],quests:[],weekly:[]})).profile;
+ assert.equal(after.tokens-before.tokens,boosted(base.tokens,150));assert.equal(after.xp-before.xp,base.xp);
+ // Selling cards for Tokens is not boosted.
+ const {CARDS,cardValue,tokenValue}=await import('../public/cards-model.js'),card=CARDS.find(c=>tokenValue(cardValue(c.id,0))>=1),uid='0'.repeat(17)+'1';p.DB.sql.prepare('INSERT INTO arcade_cards VALUES (?,?,?,?,1)').run(p.vault,uid,card.id,0);
+ const sold=await p.ok('sell-cards',{uids:[uid],currency:'tokens'});assert.equal(sold.tokens,tokenValue(cardValue(card.id,0)));
+ assert.equal((await p.ok('gacha-equip',{pet:null})).profile.pet,null);
+});
+test('boost maths rounds up and never drifts',()=>{assert.equal(boosted(10,10),11);assert.equal(boosted(20,35),27);assert.equal(boosted(20,150),50);assert.equal(boosted(7,0),7);assert.equal(boosted(7),7);assert.equal(boosted(100,20),120);});
+test('every pet, key and capsule draws cleanly, and each flagship has moving parts',()=>{
+ for(const p of PETS){const s=petSVG(p.id);assert.ok(s.startsWith('<svg')&&s.endsWith('</svg>'),p.id);assert.ok(!/NaN|undefined/.test(s),p.id);if(p.flagship)assert.ok((s.match(/class="pa /g)||[]).length>=6,p.id+' needs an idle animation');}
+ for(const s of [keysSVG(),capsuleSVG('top',['#ff0000','#00ff00']),capsuleSVG('bottom',['#ff0000','#00ff00'])])assert.ok(!/NaN|undefined/.test(s));
+ // Every animation the art asks for exists in the stylesheet.
+ const css=fs.readFileSync(new URL('../public/gacha.css',import.meta.url),'utf8');for(const p of PETS.filter(p=>p.flagship))for(const [,m]of petSVG(p.id).matchAll(/class="pa pa-(\w+)/g))assert.ok(css.includes('.pa-'+m+'{'),p.id+' uses pa-'+m);
+});

@@ -65,6 +65,11 @@ export const account={
  openPack:(pack,variant)=>api('open-pack',{pack,variant}),
  async sellCards(uids,currency){const result=await api('sell-cards',{uids,currency});if(result.profile)setProfile(result.profile);return result;},
  async buyGems(bundle){const result=await api('buy-gems',{bundle});if(result.profile)setProfile(result.profile);return result;},
+ // The shared Gems wallet, and the Gacha's pets.
+ gems:()=>api('gems'),
+ gacha:()=>api('gacha'),
+ pullPets:(pack,count)=>api('gacha-pull',{pack,count}),
+ async equipPet(pet){const result=await api('gacha-equip',{pet});if(result.profile)setProfile(result.profile);return result;},
  syncRewards:()=>syncRewards()
 };
 window.arcadeAccount=account;
@@ -96,7 +101,7 @@ function announce(granted,before,after){
  const xp=granted.reduce((n,g)=>n+g.xp,0),tokens=granted.reduce((n,g)=>n+g.tokens,0);
  const from=granted.length===1?' for '+titleFor(granted[0].id):' from '+granted.length+' rewards';
  const up=levelInfo(after).level>levelInfo(before).level?' · Level up! You’re level '+levelInfo(after).level+'.':'';
- window.dispatchEvent(new CustomEvent('arcade-save-notice',{detail:'+'+xp.toLocaleString()+' XP · +'+tokens.toLocaleString()+' Tokens'+from+up}));
+ window.dispatchEvent(new CustomEvent('arcade-save-notice',{detail:'+'+xp.toLocaleString()+' XP · +'+tokens.toLocaleString()+' Tokens'+(state.profile?.pet?' ('+state.profile.pet.name+' +'+state.profile.pet.boost+'%)':'')+from+up}));
 }
 async function syncRewards(){
  if(busy||state.status!=='ready'||Date.now()<retryAt)return;

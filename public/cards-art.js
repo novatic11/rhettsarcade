@@ -704,6 +704,9 @@ function figure(card,id){
  }
  return '';
 }
+/** Just the character from a card, with no background and its own padding. */
+export function figureSVG(card){const id='tcf'+(++seq);return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 0 216 200" aria-hidden="true">${figure(card,id)}</svg>`;}
+export {INK,R,C,P,E,ST,glow,eyes};
 /** SVG markup for a card's picture. */
 export function artSVG(card,{tall=false,label=''}={}){
  const id='tca'+(++seq),bg=background(bgFor(card),id,card.art.c||card.art.b||'#fff');

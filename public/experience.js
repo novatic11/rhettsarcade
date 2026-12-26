@@ -2,6 +2,8 @@
 // home page's "Today in the arcade" tiles, Jump to (Ctrl K) and the motion layer.
 // Nothing here changes saves, scores or rewards. It only reads them to show them.
 import {account} from './account.js';
+import {liveGems,hasWallet,loadGems,onGems} from './gems.js';
+import {packsToday,GACHA_PACK} from './gacha-model.js';
 import {nextRestock,dailyStock} from './rewards-model.js';
 import {questRows,weeklyRows,nextQuestReset} from './quests-model.js';
 import {publicUpdateFeed} from './arcade-model.js';
@@ -66,13 +68,16 @@ function tween(node,from,to){
 }
 function paintAccount(state=account.state){
  const p=state.profile;
- chip.hidden=!p;
+ chip.hidden=!p;q('.gem-chip').hidden=!p;
  if(p){if(shownTokens!==null&&p.tokens!==shownTokens){chip.classList.remove('bump');void chip.offsetWidth;chip.classList.add('bump');}tween(chipCount,shownTokens,p.tokens);shownTokens=p.tokens;chip.setAttribute('aria-label',p.tokens.toLocaleString()+' Tokens. Open the Shop');}
  const hour=new Date().getHours(),part=hour<5?'Up late':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
  q('#home-greeting').textContent=p?part+', '+p.username:part;
  paintToday();
 }
 account.subscribe(paintAccount);
+// The profile can arrive before this file has loaded, so paint what's already known too.
+queueMicrotask(()=>paintAccount());
+onGems((g,ready)=>{if(ready&&onHome())setText('arcade',g.toLocaleString()+' Gems');});
 
 // ---------- Today in the arcade ----------
 let updates=null,todayTimer=0;
@@ -80,7 +85,7 @@ fetch('updates.json').then(r=>r.ok?r.json():[]).then(list=>{updates=Array.isArra
 function setText(key,text){const node=q('[data-today="'+key+'"]');if(node&&node.textContent!==text)node.textContent=text;}
 function paintToday(){
  const games=catalog();if(!games.length)return;
- const now=Date.now(),family=html.dataset.family==='on';
+ const now=Date.now();
  q('#today-date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  // Quests
  try{
@@ -97,10 +102,11 @@ function paintToday(){
   const colors=stock.themes.map(id=>themes.find(t=>t.id===id)?.color).filter(Boolean);
   if(swatches.dataset.colors!==colors.join()){swatches.dataset.colors=colors.join();swatches.replaceChildren(...colors.map(c=>{const i=el('i');i.style.setProperty('--c',c);return i;}));}
  }catch{}
- // Casino or Prize Arcade
+ // Token Arcade: the Gem count once it's loaded, and today's Gacha packs
  const p=account.state.profile;
- setText('casino',p?p.tokens.toLocaleString()+' Tokens':family?'Play for prizes':'Play for Tokens');
- setText('casino-note',p?(family?'Spin, scoop and race for more Tokens.':'Spin, flip and race to win more.'):'Make a profile to get your first Tokens.');
+ if(p&&onHome())loadGems();
+ setText('arcade',p&&hasWallet()?liveGems().toLocaleString()+' Gems':'Pets, cards and prizes');
+ setText('arcade-note','Gacha today: '+packsToday(now).map(id=>GACHA_PACK[id].name).join(', ')+'.');
  // Latest update
  if(updates){const latest=publicUpdateFeed(updates,games)[0];if(latest){const game=games.find(g=>g.id===latest.gameId);setText('update',latest.title);setText('update-note',(game?game.title+' · ':'Launcher · ')+ago(latest.date));}}
  // Rhett's Choice: next pick at midnight Central, same clock as the Shop.
@@ -212,10 +218,15 @@ const ICON={
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'
 };
 const svg=path=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
+// The games inside the Token Arcade have no menu links of their own.
+function arcadeEntries(icon){
+ const family=html.dataset.family==='on';
+ return [['gacha','Gacha','Open packs and equip a pet','pets packs pull'],['cards','Trading Cards','Open packs, collect and trade with friends','packs binder trade'],['casino',family?'Prize Arcade':'Casino','Games of chance played with Tokens',family?'games prizes':'slots roulette horse race']].map(([id,title,note,words])=>({group:'Pages',title,note,icon,hint:'Go',words:title+' token arcade '+words,run:()=>{const a=el('a');a.href=id==='casino'&&family?'?view=prize-arcade':'?view='+id;a.dataset.hubNav=id;a.hidden=true;document.body.append(a);a.click();a.remove();}}));
+}
 function pageEntries(){
  const label=link=>link.textContent.replace(/\s+/g,' ').replace(/\bNEW\b/,'').replace(/\d+$/,'').trim();
- const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Casino':'Games of chance played with Tokens','Prize Arcade':'Games of chance played with Tokens','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
- return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};});
+ const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Token Arcade':'Gacha, Trading Cards and the Casino','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
+ return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};}).flatMap(e=>e.title==='Token Arcade'?[e,...arcadeEntries(e.icon)]:[e]);
 }
 function actionEntries(query){
  const list=[

@@ -1,5 +1,19 @@
 [
  {
+  "id": "token-arcade-gacha",
+  "gameId": null,
+  "date": "2026-12-26T05:54:50.219Z",
+  "title": "Token Arcade and the Gacha",
+  "summary": "The Casino and Trading Cards have moved into the new Token Arcade, along with a brand new game: the Gacha.",
+  "changes": [
+   "Token Arcade replaces the Casino and Trading Cards buttons. Your Gem count is on the page and at the top of the screen.",
+   "Gacha: three themed packs every day, new at midnight Central Time. There are 9 packs and 126 pets from games across the arcade.",
+   "Every pack has two animated Godly flagships at 1% and 0.5%, like Apollo, the Black Hole and a fully upgraded Boss. You’re guaranteed one within 250 pulls.",
+   "Draw 1 for 100 Gems or 10 for 1,000. Turn the key, crack the capsule and see who’s inside.",
+   "Equip one pet to earn extra Tokens from quests, achievements and bonuses: Common 10%, Uncommon 20%, Rare 35%, Epic 50%, Legendary 75%, Mythic 100% and Godly 150%."
+  ]
+ },
+ {
   "id": "card-trading-take-flight",
   "gameId": null,
   "date": "2026-12-26T05:35:38.386Z",

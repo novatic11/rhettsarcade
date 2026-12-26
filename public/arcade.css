@@ -328,7 +328,7 @@ a.card-art::after{content:'';position:absolute;left:50%;top:50%;width:58px;heigh
 .footer-links :is(a,button):hover{color:var(--accent-text)}
 
 /* Page modes */
-.hub-mode .main-shell>main>:not(#arcade-hub),.secret-mode .main-shell>main>:not(#secret-games),.junkyard-mode .main-shell>main>:not(#junkyard){display:none!important}
+.hub-mode .main-shell>main>:not(#arcade-hub):not(#arcade-back),.secret-mode .main-shell>main>:not(#secret-games),.junkyard-mode .main-shell>main>:not(#junkyard){display:none!important}
 .hub-mode .search,.secret-mode .search{visibility:hidden}
 
 /* Archives and Admin pages */

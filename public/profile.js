@@ -1,5 +1,6 @@
 // Profile and Shop pages.
 import {account,avatarNode} from './account.js';
+import {boosted} from './gacha-model.js';
 import {levelInfo,xpForLevel,SHOP,TIERS,QUEST_REWARD,DAILY_BONUS,WEEKLY_REWARD,pfpSrc,shopItem,stockFor,nextRestock,REROLL_PRICE} from './rewards-model.js';
 import {statsOverview} from './stats-dashboard-model.js';
 import {questRows} from './quests-model.js';
@@ -90,7 +91,7 @@ function renderReady(root,p,catalog,favorites,onDetails){
   ['Tokens',n(p.tokens),n(p.earned)+' earned in total'],
   ['Achievements',data.unlocked.length+' / '+data.achievements.length,p.achievements+' paid out to your profile'],
   ['Quests completed',n(p.quests),p.bonuses+(p.bonuses===1?' day':' days')+' with all five done'],
-  ['Weekly quests',n(p.weeklies||0),'+'+WEEKLY_REWARD.xp+' XP and +'+WEEKLY_REWARD.tokens+' Tokens each'],
+  ['Weekly quests',n(p.weeklies||0),'+'+WEEKLY_REWARD.xp+' XP and +'+boosted(WEEKLY_REWARD.tokens,p.pet?.boost)+' Tokens each'],
   ['Daily streak',quests.streak+(quests.streak===1?' day':' days'),'Finish all five quests each day'],
   ['Time in games',timeLabel(data.total),'Counted while a game is open'],
   ['Games played',data.played.length+' / '+data.entries.length,data.main.played+' library · '+data.archives.played+' Archives'],
@@ -126,10 +127,10 @@ function renderReady(root,p,catalog,favorites,onDetails){
  columns.append(pics,recent);root.append(columns);
 
  // How to earn
- const earn=el('section','profile-panel profile-earn');earn.append(el('h2','','How to earn XP and Tokens'));
+ const earn=el('section','profile-panel profile-earn');earn.append(el('h2','','How to earn XP and Tokens'));if(p.pet)earn.append(el('p','hub-description',p.pet.name+' is with you, so Token rewards include +'+p.pet.boost+'%.'));
  const table=el('div','profile-earn-grid');
  for(const [what,xp,tokens,link]of [['Daily quest',QUEST_REWARD.xp,QUEST_REWARD.tokens,'quests'],['All five quests in a day (bonus)',DAILY_BONUS.xp,DAILY_BONUS.tokens,'quests'],['Weekly quest',WEEKLY_REWARD.xp,WEEKLY_REWARD.tokens,'quests'],...Object.values(TIERS).map(t=>[t.name+' achievement',t.xp,t.tokens,'stats'])]){
-  const row=el('div','profile-earn-row');row.append(el('span','',what),el('strong','','+'+xp+' XP'),el('strong','profile-earn-tokens','+'+tokens+' ◆'),hubLink(link,link==='quests'?'Quests':'Achievements','details-link'));table.append(row);
+  const row=el('div','profile-earn-row');row.append(el('span','',what),el('strong','','+'+xp+' XP'),el('strong','profile-earn-tokens','+'+boosted(tokens,p?.pet?.boost)+' ◆'),hubLink(link,link==='quests'?'Quests':'Achievements','details-link'));table.append(row);
  }
  const levels=el('p','profile-panel-note','Level 2 takes '+xpForLevel(1)+' XP. Each level after that takes 25 XP more than the last, so level '+(info.level+1)+' needs '+n(info.need)+' XP.');
  earn.append(table,levels);root.append(earn);
