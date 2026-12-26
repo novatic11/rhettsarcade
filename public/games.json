@@ -294,7 +294,7 @@
     "title": "Ducks vs. Dogs 2",
     "genre": "Strategy",
     "status": "released",
-    "description": "Defend the pond in cartoony 3D. Collect 34 ducks, unlock five shops, and choose your flock across six worlds.",
+    "description": "Defend the pond in cartoony 3D. Collect 34 ducks, unlock five shops, and defend six worlds. Then try the daily pond, challenges, minigames, and playing as the dogs.",
     "choiceQuote": "A game where ducks must defend against dogs, in 3D!",
     "controls": "Mouse: choose & place ducks · 1–8 cards · Q Quack Power · R remove · Space pause",
     "color": "#9ed4c7",
@@ -303,8 +303,8 @@
     "cover": "covers/ducks-vs-dogs-2.webp",
     "coverAlt": "A duck in a police cap faces a huge crowned bulldog boss beside a pond, with more ducks and floating islands around them.",
     "number": "17",
-    "buildSha256": "af85c2b03dceba43a423746e0da545a2d914d1ac4957129ccc93f11875945bdf",
-    "updatedAt": "2026-12-26T07:56:54.451Z",
+    "buildSha256": "be0250a5fb463d70ad75a4d37cbe861d2597d9f8d244a78dc8437441438841fb",
+    "updatedAt": "2026-12-26T09:48:11.132Z",
     "releasedAt": "2026-11-01T20:41:34.606Z"
   },
   {

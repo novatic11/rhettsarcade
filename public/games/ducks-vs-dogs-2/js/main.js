@@ -46,10 +46,11 @@
 
   function bindInput() {
     const cv = $('gl');
-    cv.addEventListener('pointermove', e => { if (B.active) B.onMove(e.clientX, e.clientY); });
+    const M = D.Mini;
+    cv.addEventListener('pointermove', e => { if (B.active) B.onMove(e.clientX, e.clientY); else M.onMove(e.clientX, e.clientY); });
     cv.addEventListener('pointerdown', e => {
       A.init();
-      if (!B.active) return;
+      if (!B.active) { M.onTap(e.clientX, e.clientY); return; }
       if (e.button === 2) { B.select(null); return; }
       B.onClick(e.clientX, e.clientY);
     });
@@ -73,11 +74,15 @@
     $('btn-pause').addEventListener('click', () => UI.pause(true));
     $('btn-speed').addEventListener('click', () => { B.setSpeed(B.speed === 2 ? 1 : 2); A.play('click'); });
     $('btn-sound').addEventListener('click', () => { S.data.settings.muted = !S.data.settings.muted; S.save(); A.applyVolumes(); UI.syncSoundBtn(); });
+    $('btn-ready').addEventListener('click', () => B.release());
     $('coach-next').addEventListener('click', () => B.tutNext());
 
+    window.addEventListener('keyup', e => M.onKey(e, false));
     window.addEventListener('keydown', e => {
+      if (M.active) { M.onKey(e, true); return; }
       if (!B.active || UI.screen !== 'battle') return;
       if (e.repeat) { if (e.key === ' ') e.preventDefault(); return; }
+      if (B.gate === 'draft') { if (e.key >= '1' && e.key <= '3') UI.takeDraft(+e.key - 1); if (e.key === ' ') e.preventDefault(); return; }
       const k = e.key.toLowerCase();
       if (k === ' ' || k === 'p') { e.preventDefault(); UI.pause(!B.paused); return; }
       if (k === 'escape') { if (B.sel) B.select(null); else UI.pause(!B.paused); return; }
@@ -90,7 +95,7 @@
       else if (k === 'q') { if (B.qp > 0) B.select({ type: 'qp' }); else A.play('deny'); }
       else if (k === 'f') B.setSpeed(B.speed === 2 ? 1 : 2);
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && B.active && !B.paused && !B.over) UI.pause(true); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (M.active) M.pause(true); else if (B.active && !B.paused && !B.over && B.gate !== 'draft') UI.pause(true); });
   }
 
   window.addEventListener('beforeunload', () => S.save());

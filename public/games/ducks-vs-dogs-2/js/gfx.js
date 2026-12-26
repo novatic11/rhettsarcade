@@ -1518,8 +1518,11 @@
       name: 'diorama', root, actors, t: 0,
       fit() {
         const a = G.camera.aspect;
-        const dist = a < 1 ? 15 / a * 0.75 : 13;
-        G.camera.fov = 34; G.camera.position.set(0, dist * 0.42, dist); G.camera.lookAt(0, opts.lookY || 0.6, 0); G.camera.updateProjectionMatrix();
+        const dist = a < 1 ? 15 / a * 0.75 : opts.shift && a > 1.25 ? 19 : 13;
+        G.camera.fov = 34; G.camera.position.set(0, dist * 0.42, dist); G.camera.lookAt(0, opts.lookY || 0.6, 0);
+        // the title keeps its menu on the left, so the island moves right
+        if (opts.shift && a > 1.25) G.camera.setViewOffset(window.innerWidth, window.innerHeight, -window.innerWidth * opts.shift, 0, window.innerWidth, window.innerHeight); else G.camera.clearViewOffset();
+        G.camera.updateProjectionMatrix();
       },
       update(dt) {
         this.t += dt;

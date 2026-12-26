@@ -1,7 +1,7 @@
 /* Ducks vs. Dogs 2 — Expansion 1.1 "The Haunted Kennel": new ducks, dogs, world 6, shops, snacks, stars, trophies. */
 (function (D) {
   'use strict';
-  D.VERSION = '1.2.2';
+  D.VERSION = '1.3.0';
 
   /* ------------------------------------------------------------ NEW DUCKS */
   Object.assign(D.DUCKS, {

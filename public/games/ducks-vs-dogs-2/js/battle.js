@@ -36,12 +36,14 @@
 
   /* ============================================================ WAVES */
   function genWaves(lv) {
-    const rnd = seeded(lv.id + ':waves');
+    const rnd = seeded((lv.seed || lv.id) + ':waves');
+    const crowd = (lv.mods && lv.mods.crowd) || 1;
     const waves = [];
     for (let i = 0; i < lv.waves; i++) {
       const flag = (lv.flags || []).indexOf(i) >= 0;
       let pts = (lv.base * 0.9 + lv.grow * 0.72 * i) * ([1, 0.88, 0.8, 0.74, 0.7, 0.66][(lv.w || 1) - 1] || 1);
       if (flag) pts *= 1.9;
+      pts *= crowd;
       const list = [];
       if (flag) list.push('banner');
       if (lv.newDog && i === 1) { list.push(lv.newDog); pts -= D.DOGS[lv.newDog].pts; }
@@ -85,12 +87,18 @@
     B.mode = lv.mode;
     B.endless = lv.mode === 'endless';
     B.env = lv.env || {};
+    // extra modes: rule twists, rounds with a break, and playing as the dogs
+    B.mods = lv.mods || {};
+    B.reverse = lv.mode === 'reverse';
+    B.noBake = lv.mode === 'budget' || B.reverse;
+    B.dmgK = B.mods.duckDmg || 1; B.rateK = 1; B.cdK = B.mods.cd || 1; B.costK = B.mods.cost || 1;
+    B.gate = null; B.gateDone = 0; B.qpT = 0; B.loaves = null; B.draftOffers = null; B.drafted = [];
     B.t = 0; B.speed = S.data.settings.speed || 1; B.paused = false; B.over = false; B.endT = 0;
     B.active = true; B.timers = []; B.shake = 0;
     B.capacity = S.capacity();
     B.crumbBased = lv.mode !== 'belt';
-    B.crumbs = B.crumbBased ? (lv.start + (S.hasItem('crumbjar') ? 50 : 0)) : 0;
-    B.qpEnabled = B.endless || lv.bonus || !!lv.rumble || D.levelIndex(lv.id) >= 3;
+    B.crumbs = B.crumbBased ? (lv.start + (S.hasItem('crumbjar') && !B.reverse ? 50 : 0)) : 0;
+    B.qpEnabled = !B.reverse && (B.endless || lv.bonus || !!lv.special || !!lv.rumble || D.levelIndex(lv.id) >= 3);
     B.qpMax = S.hasItem('extraqp') ? 4 : 3;
     B.qp = B.qpEnabled ? (S.hasItem('extraqp') ? 2 : 1) : 0;
     B.drumSolo = 0; B.flare = 0;
@@ -101,7 +109,7 @@
     if (snack('headstart') && B.crumbBased) B.crumbs += 150;
     if (snack('muffin') && B.qpEnabled) B.qp = Math.min(B.qpMax, B.qp + 1);
     B.coinMult = snack('cookie') ? 2 : 1;
-    B.hpMult = snack('pretzel') ? 1.2 : 1;
+    B.hpMult = (snack('pretzel') ? 1.2 : 1) * (B.mods.duckHp || 1);
     B.mirror = 0; B.bonkCd = 0;
     B.rumble = lv.rumble ? { list: lv.rumble, idx: 0 } : null;
     B.sel = null;
@@ -122,7 +130,8 @@
     if (lv.forced) team = lv.forced.slice();
     team = team.slice(0, Math.min(D.MAX_SLOTS, Math.max(B.capacity, lv.forced ? lv.forced.length : 0)));
     B.team = team;
-    B.cards = team.map(id => ({ id, cost: duckCost(id), cdMax: duckCd(id), t: snack('espresso') ? 0 : (D.DUCKS[id].startCd || 0) }));
+    B.cards = B.reverse ? lv.dogs.map(id => ({ id, cost: D.DOG_COST[id], cdMax: 1.5, t: 0 }))
+      : team.map(id => makeCard(id, snack('espresso') || lv.gateEvery));
     B.belt = [];
     B.beltTypes = lv.mode === 'belt' ? lv.belt.slice(0, Math.min(D.MAX_SLOTS, B.capacity)) : [];
     B.beltT = 1.0; B.beltCount = 0; B.beltBag = [];
@@ -133,7 +142,7 @@
     else B.waves = [];
     B.waveIdx = -1;
     B.waveT = 0;
-    B.nextWaveAt = lv.boss ? 10 : (lv.mode === 'rush' ? 4 : (lv.tut === 'basics' ? 26 : 24));
+    B.nextWaveAt = lv.firstWave ? lv.firstWave : lv.boss ? 10 : (lv.mode === 'rush' ? 4 : (lv.tut === 'basics' ? 26 : 24));
     B.waveHp = 1; B.pendingFlag = 0;
     B.spawnQueue = [];
     B.skyT = 3; B.timeLeft = lv.mode === 'rush' ? lv.time : 0;
@@ -159,12 +168,11 @@
     // geese
     B.geese = [];
     for (let r = 0; r < D.LANES; r++) {
-      if (lv.lanes.indexOf(r) < 0) { B.geese[r] = null; continue; }
-      const m = G.makeGoose(S.hasItem('goldgoose'));
-      m.position.set(-1.25, 0, G.laneZ(r)); m.rotation.y = -0.4; m.scale.setScalar(1.05);
-      B.root.add(m);
-      B.geese[r] = { state: 'ready', m, x: -1.25 };
+      if (lv.lanes.indexOf(r) < 0 || B.mods.noGeese || B.reverse) { B.geese[r] = null; continue; }
+      B.geese[r] = newGoose(r);
     }
+    if (B.reverse) setupHeist(lv);
+    if (lv.gateEvery) B.gate = 'ready';
     // protect: ducklings
     if (lv.protect && lv.protect.ducklings) lv.protect.ducklings.forEach(([c, r]) => {
       const e = makeDuckEntity('duckling', c, r);
@@ -196,6 +204,97 @@
       // glowing lane for the very first lesson
       for (let c = 0; c < D.COLS; c++) { const q = G.tileQuad('highlight', 0xfff2a0, 0.5); q.position.set(c, 0.09, G.laneZ(lv.lanes[0])); B.root.add(q); B.laneHl.push(q); }
     }
+  };
+
+  function makeCard(id, ready) { return { id, cost: Math.round(duckCost(id) * B.costK / 5) * 5, cdMax: duckCd(id) * B.cdK, t: ready ? 0 : (D.DUCKS[id].startCd || 0) * B.cdK }; }
+  function newGoose(r) {
+    const m = G.makeGoose(S.hasItem('goldgoose'));
+    m.position.set(-1.25, 0, G.laneZ(r)); m.rotation.y = -0.4; m.scale.setScalar(1.05);
+    B.root.add(m);
+    return { state: 'ready', m, x: -1.25 };
+  }
+
+  /* ---------------------------------------------------------- BAD DOGS (you play as the dogs) */
+  function setupHeist(lv) {
+    B.loaves = [];
+    lv.lanes.forEach(r => {
+      const m = new T.Group();
+      G.P(m, 'sphere', '#d99a4e', [0, 0.3, 0], [0.34, 0.26, 0.5], null, { outline: 0.05 });
+      for (let k = -1; k < 2; k++) G.P(m, 'box', '#f3cf8e', [0, 0.54, k * 0.22], [0.3, 0.05, 0.07], [0, 0.4, 0]);
+      m.position.set(-1.05, 0.05, G.laneZ(r)); m.rotation.y = 0.5; m.scale.setScalar(1.15);
+      B.root.add(m);
+      B.loaves[r] = m;
+      for (let c = D.HEIST_COL; c < D.COLS; c++) { const q = G.tileQuad('highlight', 0xff8a5a, 0.35); q.position.set(c, 0.09, G.laneZ(r)); B.root.add(q); }
+    });
+    lv.map.forEach((row, r) => row.split('').forEach((ch, c) => {
+      const id = D.HEIST_KEY[ch];
+      if (!id) return;
+      const e = placeDuck(id, c, r);
+      if (e.def.kind === 'mine') e.t = 0;
+    }));
+  }
+  function loavesLeft() { return B.loaves ? B.loaves.filter(Boolean).length : 0; }
+  B.loavesLeft = loavesLeft;
+  function reachLoaf(d) {
+    const loaf = B.loaves[d.lane];
+    if (loaf) {
+      B.root.remove(loaf); B.loaves[d.lane] = null;
+      B.word('YOINK!', -0.4, 1.2, d.z, 'big'); A.play('bark', 1.1);
+      G.fx('star', -0.9, 0.6, d.z, { n: 5 });
+    }
+    B.root.remove(d.m); B.dogs.splice(B.dogs.indexOf(d), 1);
+    if (!loavesLeft()) B.win();
+  }
+  function checkHeist() {
+    if (B.over || B.dogs.some(d => !d.dead) || B.spawnQueue.length) return;
+    if (B.crumbs < Math.min.apply(null, B.cards.map(c => c.cost))) B.lose('Out of treats, and there is still bread left!');
+  }
+
+  /* ---------------------------------------------------------- ROUNDS (Last Stand and Duck Draft) */
+  // between rounds the field is empty: Last Stand waits for the player, Duck Draft deals three cards
+  function roundBreak(total) {
+    const next = B.waveIdx + 1, every = B.lv.gateEvery || B.lv.draftEvery;
+    if (!every || next <= 0 || next >= total || next % every || B.gateDone === next) return false;
+    if (B.spawnQueue.length || B.dogs.some(d => !d.dead)) return true;
+    B.gateDone = next;
+    if (B.lv.gateEvery) {
+      B.gate = 'ready'; B.crumbs += B.lv.gateCrumbs || 0;
+      B.banner('ROUND ' + (next / every) + ' CLEARED! +' + (B.lv.gateCrumbs || 0), 2.6, 'win'); A.play('buy');
+    } else {
+      B.gate = 'draft'; B.select(null);
+      B.draftOffers = draftOffers();
+      A.play('reveal');
+      if (D.UI.draft) D.UI.draft(B.draftOffers, next / every, total / every);
+    }
+    return true;
+  }
+  B.release = function () {
+    if (B.gate !== 'ready' || B.over) return;
+    B.gate = null; B.waveT = 1e6; B.nextWaveAt = 0;
+    A.play('honk');
+  };
+  function draftOffers() {
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    const ducks = B.cards.length < D.MAX_SLOTS ? shuffle(D.DRAFT_DUCKS.filter(id => !B.cards.some(c => c.id === id))).slice(0, 2) : [];
+    const perks = shuffle(Object.keys(D.PERKS).filter(id => id !== 'goose' || B.geese.some(g => g && g.state === 'gone'))).slice(0, 3 - ducks.length);
+    return ducks.map(id => ({ duck: id })).concat(perks.map(id => ({ perk: id })));
+  }
+  B.takeDraft = function (i) {
+    const o = B.draftOffers && B.draftOffers[i];
+    if (!o || B.gate !== 'draft') return false;
+    B.drafted.push(o.duck || o.perk);
+    if (o.duck) B.cards.push(makeCard(o.duck, true));
+    else if (o.perk === 'crumbs') B.crumbs += 250;
+    else if (o.perk === 'power') B.dmgK *= 1.2;
+    else if (o.perk === 'speed') B.rateK *= 1.2;
+    else if (o.perk === 'quick') { B.cdK *= 0.75; B.cards.forEach(c => { c.cdMax *= 0.75; c.t = 0; }); }
+    else if (o.perk === 'cheap') { B.costK *= 0.85; B.cards.forEach(c => { c.cost = Math.round(duckCost(c.id) * B.costK / 5) * 5; }); }
+    else if (o.perk === 'tough') { B.hpMult *= 1.3; B.ducks.forEach(e => { e.maxHp = Math.round(e.maxHp * 1.3); e.hp = e.maxHp; }); }
+    else if (o.perk === 'feather') { B.qpMax = Math.min(5, B.qpMax + 1); B.qp = B.qpMax; }
+    else if (o.perk === 'goose') B.geese.forEach((g, r) => { if (g && g.state === 'gone') B.geese[r] = newGoose(r); });
+    B.gate = null; B.draftOffers = null; B.waveT = 1e6;
+    B.hud.build();
+    return true;
   };
 
   function fitCamera() {
@@ -243,6 +342,8 @@
   function tileOk(id, c, r) {
     if (c < 0 || c >= D.COLS || r < 0 || r >= D.LANES) return 'Off the field';
     if (B.lv.lanes.indexOf(r) < 0) return 'This lane is closed';
+    if (B.reverse) return c >= D.HEIST_COL ? null : 'Dogs start on the orange tiles';
+    if (B.mods.maxCol != null && c > B.mods.maxCol) return 'Too far out! Ducks must stay near the pond';
     if (B.protTiles.some(p => p[0] === c && p[1] === r)) return 'Protected tile';
     if (B.portals.some(p => (p.a.c === c && p.a.r === r) || (p.b.c === c && p.b.r === r))) return 'Ducks cannot stand on a portal';
     const g = B.grid[c][r];
@@ -311,6 +412,7 @@
       G.fx('puff', e.x, 0.35, z, { n: 3, spread: 0.4 });
       G.fx('feather', e.x, 0.5, z, { n: 2, spread: 0.4 });
       if (!e.duckling) B.stats.lost++;
+      if (B.reverse) { const v = e.def.kind === 'producer' || e.def.kind === 'grower' ? 75 : 15; B.crumbs += v; B.word('+' + v, e.x + 0.3, 1.3, z, 'coin'); }
       A.play('quack', 1.6);
       B.word(pick(['GULP!', 'CHOMP!', 'NOM!']), e.x, 0.8, z, 'bad');
       if (e.duckling) B.lose('A duckling was eaten!');
@@ -347,9 +449,11 @@
     };
     const m = G.makeDog(type);
     G.prepDog(m);
+    if (B.mods.dogHp) ['hp', 'maxHp', 'helmet', 'door', 'balloon'].forEach(k => { d[k] *= B.mods.dogHp; });
+    d.speed *= B.mods.dogSpeed || 1;
     m.position.set(d.x, 0.07, d.z);
     m.rotation.y = Math.PI + 0.45;
-    m.scale.setScalar(1.18);
+    m.scale.setScalar(1.18 * (B.mods.dogScale || 1));
     if (def.hidden) {
       m.traverse(o => { if (o.isMesh && o.material && !o.material.map) { o.material = o.material.clone(); o.material.transparent = true; } });
     }
@@ -357,7 +461,7 @@
     d.m = m;
     if (opt.fly) { d.jump = { from: opt.fromX, to: d.x, t: 0, dur: 0.9, h: 2.2 }; d.x = opt.fromX; }
     B.dogs.push(d);
-    if (!S.data.seenDogs[type]) { S.data.seenDogs[type] = true; S.save(); B.dogIntro(type); }
+    if (!S.data.seenDogs[type] && !B.reverse) { S.data.seenDogs[type] = true; S.save(); B.dogIntro(type); }
     return d;
   }
   B.spawnDog = spawnDog;
@@ -389,6 +493,7 @@
     o = o || {};
     if (d.isBoss) { hurtBoss(dmg); return; }
     if (d.dead) return;
+    dmg *= B.dmgK;
     const tick = dmg < 5; // damage dealt every frame: no sound or word per hit
     if (d.dazzled) dmg *= 1.15;
     if (o.zap && d.soak > 0) dmg *= 2;
@@ -541,6 +646,7 @@
   }
   function hurtBoss(dmg) {
     const b = B.boss; if (!b || b.dead) return;
+    dmg *= B.dmgK;
     if (b.invuln > 0) dmg *= 0.25;
     b.hp -= dmg;
     b.m.userData.hurt = Math.min(1, b.m.userData.hurt + 0.15);
@@ -782,7 +888,7 @@
         if (B.crumbs < card.cost || card.t > 0) { A.play('deny'); return; }
         B.crumbs -= card.cost;
         card.t = card.cdMax;
-        placeDuck(id, c, r);
+        deploy(id, c, r);
       } else {
         B.belt.splice(B.sel.i, 1);
         placeDuck(id, c, r);
@@ -802,7 +908,13 @@
       else { A.play('deny'); B.toast(e ? 'That duck has no Quack Power' : 'Click one of your ducks'); }
     }
   };
+  function deploy(id, c, r) {
+    if (!B.reverse) { placeDuck(id, c, r); return; }
+    const d = spawnDog(id, r, c + 0.2); d.stun = 0.4;
+    G.fx('dust', c, 0.2, G.laneZ(r), { n: 5, spread: 0.5 }); A.play('bark', 0.9 + Math.random() * 0.4);
+  }
   B.select = function (sel) {
+    if (sel && (B.gate === 'draft' || (B.reverse && sel.type !== 'card'))) return;
     if (sel && B.sel && sel.type === B.sel.type && sel.i === B.sel.i) sel = null;
     B.sel = sel;
     if (sel) A.play('click');
@@ -1027,7 +1139,7 @@
       case 'flamer': { const any = B.dogs.some(d => !d.dead && d.lane === e.r && d.x >= e.x - 0.2 && d.x <= e.x + src.def.range); if (!any) return false; flameAttack(e, src.def.range, src.def.dmg * m, src.def.burn); return true; }
       case 'rang': { if (!ahead('air')) return false; throwRang(e, e.r, src.def.range, src.def.dmg * m); return true; }
       case 'twoway': { const back = B.dogs.some(d => !d.dead && d.lane === e.r && d.x < e.x && d.x > -0.5 && dogTargetable(d, 'shot')); if (!ahead('shot') && !back) return false; shoot(e, 'water', 20 * m); shoot(e, 'water', 20 * m, 0, -1); return true; }
-      case 'producer': case 'grower': if (B.mode === 'budget') return false; spawnPickup('crumb', e.x, 0.7, z, { value: 15, vy: 3 }); e.copyWait = 24; return true;
+      case 'producer': case 'grower': if (B.noBake) return false; spawnPickup('crumb', e.x, 0.7, z, { value: 15, vy: 3 }); e.copyWait = 24; return true;
       default: { const t = B.dogs.find(d => !d.dead && d.lane === e.r && Math.abs(d.x - e.x) < 1.1 && dogTargetable(d, 'melee')); if (!t) return false; hurtDog(t, 20, { area: true }); return true; }
     }
   }
@@ -1145,7 +1257,9 @@
     B.t += dt;
     if (B.gridDirty) recomputeGrid();
     if (B.over) { stepEnd(dt); return; }
+    if (B.gate === 'draft') return; // the field waits while the player picks a card
     runTimers();
+    if (B.mods.qpRegen && !B.gate && B.waveIdx >= 0 && B.qp < B.qpMax) { B.qpT += dt; if (B.qpT >= B.mods.qpRegen) { B.qpT = 0; B.qp++; A.play('power'); } }
     B.drumSolo = Math.max(0, B.drumSolo - dt);
     B.flare = Math.max(0, B.flare - dt);
     B.mirror = Math.max(0, B.mirror - dt);
@@ -1153,7 +1267,7 @@
     for (let i = B.syrup.length - 1; i >= 0; i--) { const sy = B.syrup[i]; sy.t -= dt; sy.m.material.opacity = Math.min(0.95, sy.t); if (sy.t <= 0) { B.root.remove(sy.m); B.syrup.splice(i, 1); } }
     B.portals.forEach(p => { p.ma.userData.spin.rotation.z += dt * 2; p.mb.userData.spin.rotation.z -= dt * 2; p.ma.userData.ring.rotation.y += dt; p.mb.userData.ring.rotation.y += dt; });
     // cards cooldown
-    B.cards.forEach(c => { c.t = Math.max(0, c.t - dt); });
+    B.cards.forEach(c => { c.t = Math.max(0, c.t - dt * (B.gate ? 6 : 1)); });
     // belt
     if (B.mode === 'belt') stepBelt(dt);
     // tutorial
@@ -1211,7 +1325,7 @@
       if (d.dead || d.burrow || d.flying || (d.jump && d.jump.h > 0.5)) return;
       if (B.protTiles.some(p => p[1] === d.lane && Math.abs(d.x - p[0]) < 0.3)) B.lose('A dog trampled a protected tile!');
     });
-    checkVictory();
+    if (B.reverse) checkHeist(); else checkVictory();
   };
 
   function recomputeGrid() {
@@ -1230,7 +1344,7 @@
     });
   }
 
-  function rate(e) { return (1 + (e.amp || 0)) * (B.drumSolo > 0 ? 2 : 1); }
+  function rate(e) { return B.rateK * (1 + (e.amp || 0)) * (B.drumSolo > 0 ? 2 : 1); }
   function firstDogAhead(e, how, maxX) {
     let best = null;
     B.dogs.forEach(d => {
@@ -1272,7 +1386,7 @@
     }
     switch (k) {
       case 'producer': case 'grower': {
-        if (B.mode === 'budget') { if (Math.random() < dt * 0.3) G.fx('zzz', e.x, 0.9, z); break; }
+        if (B.noBake) { if (Math.random() < dt * 0.3) G.fx('zzz', e.x, 0.9, z); break; }
         if (k === 'grower') { e.age = (e.age || 0) + dt; if (!e.grown && e.age >= def.grow) { e.grown = true; e.m.userData.parts.loaf.visible = true; e.m.userData.grow = 1.25; G.fx('sparkle', e.x, 0.7, z, { n: 5, spread: 0.5 }); B.word('RISEN!', e.x, 1.1, z, 'power'); } }
         e.t -= dt;
         if (e.t <= 0) {
@@ -1790,7 +1904,8 @@
       }
     }
     // pond check
-    if (d.x < -0.35) {
+    if (B.reverse) { if (d.x < -0.75) { reachLoaf(d); return; } }
+    else if (d.x < -0.35) {
       const goose = B.geese[d.lane];
       if (goose && goose.state === 'ready') launchGoose(d.lane);
       else if ((!goose || goose.state === 'gone') && d.x < -1.0) B.lose('A dog reached the pond!');
@@ -2043,10 +2158,11 @@
   function aliveHp() { let h = 0; B.dogs.forEach(d => { if (!d.dead) h += d.hp + d.helmet + d.door; }); return h; }
 
   function stepWaves(dt) {
-    if (B.boss) return;
+    if (B.boss || B.reverse || B.gate) return;
     B.waveT += dt;
     const total = B.endless ? Infinity : B.waves.length;
     if (B.waveIdx + 1 >= total) return;
+    if (roundBreak(total)) return;
     if (B.pendingFlag > 0) {
       B.pendingFlag -= dt;
       if (B.pendingFlag <= 0) launchWave();
@@ -2157,7 +2273,7 @@
     if (B.trophy && !B.trophy.done) { B.trophy.done = true; B.root.remove(B.trophy.s); }
     B.trophyTaken = true;
     B.pickups.slice().forEach(p => { if (!p.done && (p.type === 'silver' || p.type === 'gold')) collectPickup(p, true); });
-    if (!B.winSounded) { B.winSounded = true; A.play('win'); B.banner('POND SAVED!', 2.5, 'win'); for (let k = 0; k < (G.high() ? 40 : 18); k++) G.fx('confetti', rand(0, 8), 3, rand(-2, 2)); if (S.hasItem('confetti')) for (let k = 0; k < 40; k++) G.fx('confetti', rand(-1, 9), 4, rand(-2, 2)); }
+    if (!B.winSounded) { B.winSounded = true; A.play('win'); B.banner(B.reverse ? 'BREAD HEIST!' : 'POND SAVED!', 2.5, 'win'); for (let k = 0; k < (G.high() ? 40 : 18); k++) G.fx('confetti', rand(0, 8), 3, rand(-2, 2)); if (S.hasItem('confetti')) for (let k = 0; k < 40; k++) G.fx('confetti', rand(-1, 9), 4, rand(-2, 2)); }
   };
   function stepEnd(dt) {
     B.endT += dt;
@@ -2170,7 +2286,7 @@
     if (B.overWin && !B.trophyTaken) return; // wait for trophy click (auto after a moment)
     if (B.endT > (B.overWin ? 2.4 : 2.6) && !B.endDone) {
       B.endDone = true;
-      const res = { win: B.overWin, level: B.lv, reason: B.reason, stats: B.stats, wave: B.endless ? B.endlessWave : 0 };
+      const res = { win: B.overWin, level: B.lv, reason: B.reason, stats: B.stats, wave: B.endless ? B.endlessWave : 0, waves: B.waveIdx + 1, loaves: loavesLeft() };
       D.UI.battleEnd(res);
     }
   }
@@ -2321,23 +2437,25 @@
       cards.classList.toggle('belt', B.mode === 'belt');
       if (B.mode !== 'belt') {
         B.cards.forEach((c, i) => {
-          const d = D.DUCKS[c.id];
+          const d = B.reverse ? D.DOGS[c.id] : D.DUCKS[c.id];
           const el = document.createElement('button');
           el.className = 'card';
           el.dataset.i = i;
-          el.title = d.name + ' — ' + d.role + ' · ' + c.cost + ' crumbs · ' + c.cdMax + 's cooldown';
-          el.innerHTML = '<img src="' + G.portrait('duck:' + c.id) + '" alt=""><span class="cost">' + c.cost + '</span><span class="cdmask"></span><kbd>' + (i + 1) + '</kbd><span class="cname">' + d.name + '</span>';
+          el.title = d.name + ' — ' + (d.role || d.desc) + ' · ' + c.cost + ' crumbs · ' + Math.round(c.cdMax * 10) / 10 + 's cooldown';
+          el.innerHTML = '<img src="' + G.portrait((B.reverse ? 'dog:' : 'duck:') + c.id) + '" alt=""><span class="cost">' + c.cost + '</span><span class="cdmask"></span><kbd>' + (i + 1) + '</kbd><span class="cname">' + d.name + '</span>';
           el.addEventListener('pointerdown', ev => { ev.stopPropagation(); A.init(); B.select({ type: 'card', i }); });
           cards.appendChild(el);
         });
       }
       $('hud-crumbs').classList.toggle('hidden', !B.crumbBased);
       $('tool-qp').classList.toggle('hidden', !B.qpEnabled);
+      $('tool-shovel').classList.toggle('hidden', B.reverse);
+      $('btn-ready').classList.toggle('hidden', B.gate !== 'ready');
       $('hud-boss').classList.toggle('hidden', !B.boss);
-      $('hud-progress').classList.toggle('hidden', !!B.boss || B.endless);
+      $('hud-progress').classList.toggle('hidden', !!B.boss || B.endless || B.reverse);
       $('hud-timer').classList.toggle('hidden', B.mode !== 'rush');
-      $('hud-endless').classList.toggle('hidden', !B.endless);
-      $('hud-level').textContent = B.endless ? 'Endless Pond' : (B.lv.bonus ? '' : B.lv.id + ' · ') + B.lv.name;
+      $('hud-endless').classList.toggle('hidden', !B.endless && !B.reverse);
+      $('hud-level').textContent = B.endless ? 'Endless Pond' : (B.lv.bonus || B.lv.special ? '' : B.lv.id + ' · ') + B.lv.name;
       if (B.boss) $('boss-name').textContent = B.boss.def.name;
       // progress flags
       const flags = $('prog-flags');
@@ -2396,7 +2514,7 @@
         L.qp = B.qp; L.qpMax = B.qpMax;
       }
       // progress
-      if (!B.boss && !B.endless) {
+      if (!B.boss && !B.endless && !B.reverse) {
         const total = B.waves.length;
         const prog = B.waveIdx < 0 ? 0 : (B.waveIdx + 1) / total;
         if (L.prog !== prog) { $('prog-fill').style.width = (prog * 100) + '%'; $('prog-label').textContent = B.waveIdx < 0 ? 'Get ready' : 'Wave ' + (B.waveIdx + 1) + ' / ' + total; L.prog = prog; }
@@ -2408,6 +2526,8 @@
       }
       if (B.mode === 'rush') { const s = Math.ceil(B.timeLeft); if (L.time !== s) { $('hud-timer').textContent = '⏱ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); $('hud-timer').classList.toggle('low', s <= 20); L.time = s; } }
       if (B.endless && L.ew !== B.endlessWave) { $('hud-endless').textContent = 'Wave ' + Math.max(1, B.endlessWave) + ' · Best ' + S.data.endless.best; L.ew = B.endlessWave; }
+      if (B.reverse && L.loaves !== loavesLeft()) { L.loaves = loavesLeft(); $('hud-endless').textContent = '🍞 ' + L.loaves + ' left to steal'; }
+      if (L.gate !== B.gate) { L.gate = B.gate; $('btn-ready').classList.toggle('hidden', B.gate !== 'ready'); }
       // geese indicator
       const gs = B.geese.map(g => g ? g.state[0] : '-').join('');
       if (L.gs !== gs) {
@@ -2421,7 +2541,7 @@
   B.debug = {
     collect(p) { collectPickup(p); },
     collectAll() { B.pickups.slice().forEach(p => { if (!p.done && p.type !== 'trophy') collectPickup(p); }); },
-    tileOk, place(id, c, r) { const card = B.cards.find(k => k.id === id); if (!card || card.t > 0 || B.crumbs < card.cost || tileOk(id, c, r)) return false; B.crumbs -= card.cost; card.t = card.cdMax; placeDuck(id, c, r); return true; },
+    tileOk, place(id, c, r) { const card = B.cards.find(k => k.id === id); if (!card || card.t > 0 || B.crumbs < card.cost || tileOk(id, c, r)) return false; B.crumbs -= card.cost; card.t = card.cdMax; deploy(id, c, r); return true; },
     placeFree(id, c, r) { if (tileOk(id, c, r)) return false; placeDuck(id, c, r); return true; },
     qp(c, r) { const g = B.grid[c][r]; const e = g.duck || g.raft; if (!e || !e.def.qp || B.qp <= 0) return false; B.qp--; B.stats.qp++; quackPower(e); return true; }
   };

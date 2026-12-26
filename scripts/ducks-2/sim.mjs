@@ -37,8 +37,8 @@ export function loadGame({seed=1,storage}={}){
     prepDog:noop,sprite:()=>new Mesh(),geo:noop,mat:noop,P:()=>new Mesh(),fx:noop,beam:noop,fxUpdate:noop,beamUpdate:noop,updateEnv:noop,animDuck:noop,animDog:noop,high:()=>false,portrait:()=>'',
     laneZ:r=>r-2,toScreen:(x,y,z)=>({x:(x+2)*100,y:(z+3)*100}),pickGround:(x,y)=>({x:x/100-2,z:y/100-3})};
   D.Audio={init:noop,play:noop,music:noop};
-  run('save.js');run('battle.js');
-  D.UI={battleEnd(r){D.result=r;}};
+  run('save.js');run('modes.js');run('battle.js');run('mini.js');
+  D.UI={battleEnd(r){D.result=r;},draft(){}};
   D.Save.load();
   D.timers=timers;D.random=random;
   D.tick=(dt=DT)=>{D.Battle.step(dt);for(let i=timers.length-1;i>=0;i--)if(timers[i].at<=D.Battle.t)timers.splice(i,1)[0].fn();};
@@ -77,6 +77,22 @@ export function pickTeam(D,lv,cap){
 
 const DPS={puddle:14,double:28,frost:16,lob:13,storm:18,longbill:16,zappy:18,cocoa:12,twisty:14,boomer:18,hammer:28,sizzle:25,copycat:12,thistle:14,bubble:4,magnet:4,syrup:4,gusty:3};
 const HP=d=>Math.max(0,d.hp)+d.helmet+d.door+(d.balloon>0?d.balloon:0);
+
+/** Plays one Bad Dogs heist with a mostly random dog player. Returns true when all the bread is stolen. */
+export function playHeist(D,lv,{maxT=400,waves=1}={}){
+  const B=D.Battle;D.result=null;D.timers.length=0;B.start(lv,[]);B.speed=1;let wait=0;
+  while(!D.result&&B.t<maxT){
+    D.tick();if(B.over)continue;wait-=DT;if(wait>0)continue;
+    const live=B.dogs.filter(d=>!d.dead);
+    if(live.length>=waves+(D.random()<.4?1:0)){wait=.5;continue;}
+    const can=B.cards.filter(c=>c.t<=0&&c.cost<=B.crumbs);if(!can.length){wait=.3;continue;}
+    const open=lv.lanes.filter(r=>B.loaves[r]),busy=open.filter(r=>live.some(d=>d.lane===r));
+    const r=busy.length&&D.random()<.5?busy[Math.floor(D.random()*busy.length)]:open[Math.floor(D.random()*open.length)];
+    const c=can[Math.floor(D.random()*can.length)];
+    B.debug.place(c.id,6,r);wait=D.random()<.5?.6:2+D.random()*3;
+  }
+  return!!D.result?.win;
+}
 
 /** Plays one level to its end. Returns {win,t,goose,lost,kills,placed}. */
 export function play(D,lv,{team,maxT=900,producers=7,onTick}={}){
@@ -134,6 +150,10 @@ export function play(D,lv,{team,maxT=900,producers=7,onTick}={}){
     if(ready('snap')&&B.crumbs>250){for(const o of need){const c=slotFor('snap',o.r,[7,6]);if(c!=null&&!B.ducks.some(e=>e.r===o.r&&e.id==='snap'))return put('snap',c,o.r);}}
     return false;
   };
+  // draft like a person: an attacker while there are few, otherwise the strongest boost
+  const draftPick=()=>{const w=o=>o.duck?(DPS[o.duck]||6)+(B.cards.filter(c=>DPS[c.id]).length<4?20:0):{power:26,speed:26,cheap:16,quick:12,crumbs:18,tough:14,feather:15,goose:24}[o.perk];
+    const o=B.draftOffers,best=o.map((x,i)=>[w(x),i]).sort((a,b)=>b[0]-a[0])[0][1];B.takeDraft(best);};
+  let gateT=0;
   const belt=()=>{
     for(let i=0;i<B.belt.length;i++){
       const id=B.belt[i].id,k=D.DUCKS[id].kind;let spot=null;
@@ -147,6 +167,8 @@ export function play(D,lv,{team,maxT=900,producers=7,onTick}={}){
   while(!D.result&&B.t<maxT){
     D.tick();
     if(B.over)continue;
+    if(B.gate==='draft'){draftPick();continue;}
+    if(B.gate==='ready'){gateT+=DT;if(gateT>14||B.crumbs<75){gateT=0;B.release();}}
     think-=DT;rest-=DT;
     if(think<=0){
       think=.3;

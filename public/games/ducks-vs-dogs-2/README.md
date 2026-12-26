@@ -41,6 +41,12 @@ your last team, cosmetics, settings (music, sound, graphics, speed) and Endless 
 how often it wins and how much stronger the waves could get. Run it after changing any number in `js/data.js`,
 `js/data2.js` or `js/battle.js`. `tests/ducks-vs-dogs-2.test.mjs` checks that every level can still be won.
 
+## Modes (v1.3 — "Play It Your Way" update)
+- **Modes:** Daily Pond, Duck Draft, Last Stand, Bad Dogs (eight heists, playing as the dogs), Custom Pond, Endless Pond and Boss Rumble.
+- **Challenges:** 12 twisted fights with bronze, silver and gold medals. Rules live in `B.mods` (see `D.TWISTS`).
+- **Minigames:** Bonk Arcade, Bread Catch, Goose Bowling, Pond Dash and Quack Match.
+- The Daily Pond is built from the player's local date, so it is the same for everyone on that day.
+
 ## What's inside (since v1.1, "The Haunted Kennel")
 - **6 worlds × 8 levels** (each ending in a boss with readable, telegraphed phases) plus **6 optional bonus challenges**.
   World 6, the Haunted Kennel, adds bone piles that dogs pop out of, colour-matched portals, a Bonk-a-Pup tap level
@@ -58,7 +64,7 @@ how often it wins and how much stronger the waves could get. Run it after changi
 - **Five shops**, each unlocked at a campaign milestone: the Traveling Duck Cart (1-4), the Tinkerer's Workshop (2-4),
   the Curious Egg Emporium (3-4), **Chef Brioche's Snack Bar** (4-2: one-level snacks) and the
   **Starlight Observatory** (5-2: spends ★ stars earned from bonus objectives).
-- **Trophy Shelf** with 28 trophies that pay out coins, **Boss Rumble** (all six bosses back to back, unlocked after 6-8),
+- **Trophy Shelf** with 37 trophies that pay out coins, **Boss Rumble** (all six bosses back to back, unlocked after 6-8),
   and **Endless Pond** (unlocks after 2-8) with six arenas and a separate record for each.
 - Level variety: fog, hidden dogs, canals and currents, ice, blizzards, bone piles, portals, fixed crumb budgets,
   protecting ducklings or tiles, timed rushes, offered teams, supply belts and tap-to-bonk.
@@ -71,14 +77,18 @@ Existing saves upgrade automatically: if you already beat a level that now award
 ```
 index.html      entry point
 css/style.css   cartoon UI
+css/modes.css   title screen, mode menus and minigames
 js/data.js      ducks, dogs, bosses, worlds, levels, shops, upgrades
 js/data2.js     v1.1 expansion: new ducks, dogs, world 6, shops, snacks, trophies
 js/save.js      save system
 js/audio.js     synthesized sound effects and music
 js/gfx.js       3D renderer, toy-like models, environments, 2D effects
 js/gfx2.js      v1.1 models: new ducks and dogs, Count Barkula, new shopkeepers, haunted scenery
+js/modes.js     v1.3 modes, challenges, heists, twists and their rewards
 js/battle.js    battle engine
-js/ui.js        menus, map, team select, shops, results, guide
+js/ui.js        map, team select, shops, results, guide
+js/mini.js      the five minigames
+js/hub.js       title screen, mode menus, Duck Draft cards, results of the extra modes
 js/main.js      boot and input
 lib/three.min.js
 cover.svg, preview.png   arcade art

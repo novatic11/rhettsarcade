@@ -41,40 +41,7 @@
     return '';
   }
 
-  /* ------------------------------------------------------------ TITLE */
-  UI.title = function () {
-    B.cleanup();
-    UI.show('title');
-    G.diorama(1, { ducks: ['puddle', 'bread', 'frost', 'double'], dogs: ['mutt', 'pogo', 'helmet'] });
-    A.music(5);
-    const endless = S.endlessUnlocked();
-    S.checkTrophies(); S.save();
-    $('screen-title').innerHTML =
-      '<div class="logo"><div class="logo-top">DUCKS</div><div class="logo-vs">vs.</div><div class="logo-bot">DOGS<span class="logo-2">2</span></div><div class="logo-sub">The Great Pond Defense</div></div>' +
-      '<div class="title-btns">' +
-      '<button class="btn big primary" data-act="play">' + (Object.keys(S.data.cleared).length ? 'Continue Adventure' : 'Start Adventure') + '</button>' +
-      '<button class="btn" data-act="endless" ' + (endless ? '' : 'disabled title="Beat 2-8 to unlock"') + '>' + (endless ? '♾ Endless Pond' : '🔒 Endless Pond (beat 2-8)') + '</button>' +
-      (S.rumbleUnlocked() ? '<button class="btn" data-act="rumble">👑 Boss Rumble</button>' : '') +
-      '<div class="row"><button class="btn" data-act="guide">📖 Field Guide</button><button class="btn rel" data-act="trophies">🏆 Trophies' + trophyBadge() + '</button><button class="btn" data-act="settings">⚙ Settings</button></div>' +
-      '</div>' + coinsHtml() +
-      '<div class="title-foot">v' + D.VERSION + ' · Progress saves automatically on this browser' + (S.storageOk ? '' : ' (storage blocked: progress won\'t be kept)') + '</div>';
-    UI.whatsNew();
-  };
-  UI.whatsNew = function () {
-    const d = S.data;
-    const veteran = Object.keys(d.cleared).length > 0;
-    const seen11 = !!d.seenV11;
-    d.seenV11 = true;
-    if (!veteran || d.seenV12) { d.seenV12 = true; S.save(); return; }
-    d.seenV12 = true;
-    const got = d.updateNote || [];
-    d.updateNote = null; S.save();
-    UI.modal('<div class="burst">UPDATE 1.2!</div><h2>Fair Fights</h2>' +
-      (got.length ? '<p><b>You already beat the levels that now award these new ducks — they\'re yours:</b></p><div class="row">' + got.map(id => '<div class="mini-duck">' + portrait('duck:' + id) + '<small>' + D.DUCKS[id].name + '</small></div>').join('') + '</div>' : '') +
-      '<ul class="news"><li>⚖️ Bosses and the harshest levels are fairer; belts and Bonk-a-Pup put up more of a fight</li><li>🍞 Boss fights start with more crumbs, and ducklings are twice as sturdy</li><li>💥 Lob Mallard, Longbill and Cocoa Coot hit harder; Quackhammer and Sourdough cost a little more</li><li>🔧 Over 20 fixes: Snapshell always snaps, bombs finish off helmet dogs, and quitting keeps your coins</li></ul>' +
-      (seen11 ? '' : '<h2>The Haunted Kennel</h2><ul class="news"><li>🦆 10 new ducks (34 in all)</li><li>🏚 World 6: the Haunted Kennel — bone piles, portals, spooky pups and Count Barkula</li><li>🥐 Chef Brioche\'s Snack Bar (after 4-2) and ⭐ the Starlight Observatory (after 5-2)</li><li>🏆 Trophy Shelf, 👑 Boss Rumble, and Endless arenas</li></ul>') +
-      '<button class="btn primary" data-act="closemodal">Let\'s go!</button>');
-  };
+  /* the title screen and the mode menus live in hub.js */
 
   /* ------------------------------------------------------------ MAP */
   const NODE_POS = [[9, 74], [21, 50], [33, 72], [45, 46], [57, 70], [69, 44], [81, 66], [91, 36]];
@@ -136,8 +103,7 @@
       '<div class="map-side">' + teaser +
       '<div class="shops">' + shops + '</div>' +
       '<div class="row"><button class="btn small" data-act="guide">📖 Guide</button><button class="btn small rel" data-act="trophies">🏆' + trophyBadge() + '</button>' +
-      (S.endlessUnlocked() ? '<button class="btn small" data-act="endless">♾ Endless</button>' : '') +
-      (S.rumbleUnlocked() ? '<button class="btn small" data-act="rumble">👑 Rumble</button>' : '') +
+      '<button class="btn small" data-act="hub" data-tab="modes">🎮 More modes</button>' +
       '<button class="btn small" data-act="settings">⚙</button></div></div>';
   };
   function worldDucks(w) { const pool = [['puddle', 'bread', 'reed'], ['lantern', 'zappy', 'puddle'], ['raft', 'drum', 'boomer'], ['cocoa', 'shiny', 'syrup'], ['hammer', 'twisty', 'squeak'], ['spade', 'decoy', 'sizzle']][w - 1]; return pool.filter(id => S.owns(id)).concat(['puddle']).slice(0, 3); }
@@ -156,7 +122,12 @@
 
   /* ------------------------------------------------------------ LOADOUT */
   UI.openLevel = function (id) {
-    const lv = id === 'endless' ? UI.endlessLevel(S.data.endless.arena || 1) : id === 'rumble' ? D.RUMBLE : D.LEVEL[id];
+    UI.menuTab = id === 'endless' || id === 'rumble' ? (UI.screen === 'map' ? null : 'modes') : null;
+    openTeam(id === 'endless' ? UI.endlessLevel(S.data.endless.arena || 1) : id === 'rumble' ? D.RUMBLE : D.LEVEL[id]);
+  };
+  // an extra mode or challenge: `tab` is the menu to return to
+  UI.openSpecial = function (lv, tab) { UI.menuTab = tab; openTeam(lv); };
+  function openTeam(lv) {
     UI.lv = lv;
     UI.replaceIdx = null; UI.pendingAdd = null;
     const cap = S.capacity();
@@ -164,9 +135,11 @@
     if (!team.length) team = S.data.owned.slice(0, cap);
     team = team.slice(0, cap);
     UI.team = team;
-    UI.info = team[0] || 'puddle';
+    UI.info = (fixedTeam(lv) || team)[0] || 'puddle';
     UI.loadout();
-  };
+  }
+  // back to wherever this battle was picked
+  UI.leave = function () { if (UI.menuTab) UI.hub(UI.menuTab); else UI.map(UI.world); };
   UI.endlessLevel = function (arena) {
     const ar = D.ARENAS.find(a => a.w === arena && S.worldUnlocked(a.w)) || D.ARENAS[0];
     return { id: 'endless', arena: ar.w, w: ar.w, n: '∞', name: 'Endless Pond — ' + ar.name, mode: 'endless', lanes: [0, 1, 2, 3, 4], env: JSON.parse(JSON.stringify(ar.env)), start: 150, sky: true, obj: [], pool: { mutt: 1, helmet: 1, runner: 1, pogo: 1, door: 1, digger: 1, nurse: 1, skater: 1, tennis: 1, knight: 1, husky: 1, catapult: 1, bulldozer: 1 }, story: 'Waves never stop, and every 5th one is a huge pack. How long can your pond hold out?', rules: ['Endless waves that grow stronger.', 'Your normal loadout capacity applies.', 'Earn 10 coins per wave survived.'] };
@@ -227,14 +200,14 @@
     const info = duckInfoHtml(UI.info);
     const warns = fixed ? [] : teamWarnings(lv, team);
     const rules = lv.rules ? '<div class="rules"><b>⚠ Special rules</b><ul>' + lv.rules.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul></div>' : '';
-    const fixedNote = fixed ? '<div class="fixed-note">' + (lv.forced ? 'Training level: your team is chosen for you.' : lv.mode === 'offered' ? 'Offered team: these ducks are lent to you for this level (' + team.length + ' of your ' + cap + ' slots).' : 'Supply belt: these duck types arrive on the belt (limited to your ' + cap + '-slot capacity). Your normal loadout is not used.') + '</div>' : '';
+    const fixedNote = fixed ? '<div class="fixed-note">' + (lv.teamNote ? esc(lv.teamNote) : lv.forced ? 'Training level: your team is chosen for you.' : lv.mode === 'offered' ? 'Offered team: these ducks are lent to you for this level (' + team.length + ' of your ' + cap + ' slots).' : 'Supply belt: these duck types arrive on the belt (limited to your ' + cap + '-slot capacity). Your normal loadout is not used.') + '</div>' : '';
     const rec = S.data.cleared[lv.id];
     const objs = (lv.obj || []).map((o, k) => '<li class="' + (rec && rec.obj && rec.obj[k] ? 'done' : '') + '">' + (rec && rec.obj && rec.obj[k] ? '★' : '☆') + ' ' + esc(D.objText(o)) + ' <small>+' + D.OBJ_COINS + '</small></li>').join('');
     const rw = lv.reward || {};
-    const firstClear = rec && rec.clears ? 'Replay reward: ' + replayCoins(lv) + ' coins' :
+    const firstClear = lv.special ? UI.rewardText(lv) : rec && rec.clears ? 'Replay reward: ' + replayCoins(lv) + ' coins' :
       'First victory: ' + ((lv.coins || 0) + (rw.coins || 0)) + ' coins' + (rw.duck ? ' + <b>' + D.DUCKS[rw.duck].name + '</b>' : '') + (rw.shop ? ' + opens <b>' + D.SHOPS[rw.shop].name + '</b>' : '');
     $('screen-loadout').innerHTML =
-      '<div class="topbar"><button class="btn small" data-act="map">⟵ Map</button><div class="map-title"><b>' + (lv.bonus ? '' : lv.id === 'endless' ? '' : lv.id + ' · ') + esc(lv.name) + '</b><small>Team Huddle</small></div>' + coinsHtml() + '</div>' +
+      '<div class="topbar"><button class="btn small" data-act="leave">⟵ ' + (UI.menuTab ? 'Back' : 'Map') + '</button><div class="map-title"><b>' + (lv.bonus || lv.special || lv.rumble ? '' : lv.id === 'endless' ? '' : lv.id + ' · ') + esc(lv.name) + '</b><small>Team Huddle</small></div>' + coinsHtml() + '</div>' +
       '<div class="lo-grid">' +
       '<section class="panel lo-left"><p class="story">' + esc(lv.story || '') + '</p>' + rules +
       '<h4>Dogs spotted</h4><div class="dogprev">' + enemyPreview(lv) + '</div>' +
@@ -259,6 +232,7 @@
   function enemyPreview(lv) {
     let html = '';
     if (lv.rumble) return lv.rumble.map(id => '<div class="dp boss" title="' + esc(D.BOSSES[id].desc) + '">' + portrait('boss:' + id) + '<b>' + D.BOSSES[id].name + '</b><small>' + esc(D.BOSSES[id].title) + '</small></div>').join('');
+    if (lv.special && lv.mode === 'draft') return Object.keys(lv.pool).map(k => dogChip(k)).join('');
     if (lv.boss) {
       const b = D.BOSSES[lv.boss];
       html += '<div class="dp boss" title="' + esc(b.desc) + '">' + portrait('boss:' + lv.boss) + '<b>' + b.name + '</b><small>BOSS · ' + esc(b.desc) + '</small></div>';
@@ -346,7 +320,7 @@
         '<button class="btn" data-act="restart">↻ Restart level</button>' +
         settingsHtml(true) +
         (B.tut ? '<button class="btn small" data-act="skiptut">Skip tutorial tips</button>' : '') +
-        '<button class="btn" data-act="quit">⟵ Quit to map</button></div>';
+        '<button class="btn" data-act="quit">⟵ ' + (UI.menuTab ? 'Quit to menu' : 'Quit to map') + '</button></div>';
     }
   };
 
@@ -371,6 +345,7 @@
   UI.battleEnd = function (res) {
     const lv = res.level;
     B.hud.hide();
+    if (lv.special) { UI.specialEnd(res); return; }
     let html = '';
     const life = S.data.life;
     life.kills += res.stats.kills; life.qp += res.stats.qp; life.bonks += res.stats.bonks || 0;
@@ -386,7 +361,7 @@
       const { earned, best } = bankEndless(lv, wave, res.stats.coins);
       html = '<h1 class="res-title bad">The pond fell!</h1><p class="res-sub">You held out until <b>wave ' + wave + '</b>' + (best ? ' — <b>NEW RECORD!</b>' : '') + '</p>' +
         '<div class="res-coins">+' + earned + ' coins</div>' + trophyNote() +
-        '<div class="row"><button class="btn primary" data-act="retry">Try again</button><button class="btn" data-act="changeteam">Change team</button><button class="btn" data-act="map">Map</button></div>';
+        '<div class="row"><button class="btn primary" data-act="retry">Try again</button><button class="btn" data-act="changeteam">Change team</button><button class="btn" data-act="leave">Done</button></div>';
       UI.show('result');
       $('screen-result').innerHTML = '<div class="modal-card result">' + html + '</div>';
       return;
@@ -417,7 +392,7 @@
       }
       if (first) D.SHOP_ORDER.forEach(id => { if (D.SHOPS[id].unlock === lv.id && !(lv.reward && lv.reward.shop === id)) UI.queue.push({ type: 'shop', id }); });
       if (first && lv.id === '2-8') UI.queue.push({ type: 'endless' });
-      if (first && lv.id === '6-8') { S.data.finished = true; UI.queue.push({ type: 'finale' }); UI.queue.push({ type: 'note', title: 'Boss Rumble unlocked!', text: 'Every boss, back to back, at half strength. Find it on the map and title screen.', icon: 'boss:barkula' }); }
+      if (first && lv.id === '6-8') { S.data.finished = true; UI.queue.push({ type: 'finale' }); UI.queue.push({ type: 'note', title: 'Boss Rumble unlocked!', text: 'Every boss, back to back, at half strength. Find it under Modes, along with a new challenge: Nightmare Barkula.', icon: 'boss:barkula' }); }
       if (first && lv.boss && lv.w < 6) UI.queue.push({ type: 'world', w: lv.w + 1 });
       if (first && lv.id === '5-8') UI.queue.push({ type: 'note', title: 'A spooky howl…', text: 'The Mech is scrap — but something is howling up on Haunted Kennel hill. A sixth world has appeared!', icon: 'boss:barkula' });
       // slot availability notes
@@ -518,7 +493,7 @@
     if (q.type === 'finale') {
       UI.show('result');
       G.diorama(1, { ducks: ['puddle', 'hammer', 'storm', 'frost'], dogs: ['chihuahua'] });
-      $('screen-result').innerHTML = '<div class="modal-card result"><div class="burst">THE END?</div><h2>The pond is safe!</h2><p>Count Barkula has flapped off into the night, the Mech is scrap, and the dogs have agreed to a picnic truce (they still want the bread).</p><p>Thank you for playing Ducks vs. Dogs 2! Boss Rumble, Endless arenas, bonus challenges and the Trophy Shelf are waiting.</p><div class="row"><button class="btn big primary" data-act="nextqueue">Continue ▶</button></div></div>';
+      $('screen-result').innerHTML = '<div class="modal-card result"><div class="burst">THE END?</div><h2>The pond is safe!</h2><p>Count Barkula has flapped off into the night, the Mech is scrap, and the dogs have agreed to a picnic truce (they still want the bread).</p><p>Thank you for playing Ducks vs. Dogs 2! The Challenge ladder, Boss Rumble, Endless arenas and the Trophy Shelf are waiting.</p><div class="row"><button class="btn big primary" data-act="nextqueue">Continue ▶</button></div></div>';
       A.play('win');
       return;
     }
@@ -725,13 +700,14 @@
     A.init();
     const ds = el.dataset;
     switch (act) {
-      case 'play': A.play('click'); UI.map(); break;
       case 'title': UI.title(); break;
       case 'map': UI.closeModal(); if (UI.screen === 'shop' && UI.queue.length) UI.nextQueue(); else UI.map(UI.world); break; // finish the rewards after a shop visit
       case 'world': UI.map(+ds.w); A.play('click'); break;
       case 'level': A.play('quack'); UI.openLevel(ds.id); break;
-      case 'endless': UI.openLevel('endless'); break;
+      case 'endless': A.play('click'); UI.openLevel('endless'); break;
+      case 'leave': UI.closeModal(); UI.leave(); break;
       case 'guide': UI.guideFrom = UI.screen; UI.guide(); break;
+      default: UI.hubAct(act, ds); break;
       case 'gtab': UI.guideSel = null; UI.guide(ds.tab); break;
       case 'gsel': A.play('click'); UI.guide(UI.guideTab, ds.id); break;
       case 'settings': UI.settings(); break;
@@ -752,9 +728,9 @@
         break;
       }
       case 'back':
-        if (UI.screen === 'guide') { (UI.guideFrom === 'title' ? UI.title : UI.guideFrom === 'loadout' ? UI.loadout : () => UI.map(UI.world))(); }
-        else if (UI.screen === 'trophies') { UI.trophyFrom === 'title' ? UI.title() : UI.map(UI.world); }
-        else if (UI.screen === 'settings') { UI.prevScreen === 'title' ? UI.title() : UI.prevScreen === 'loadout' ? UI.loadout() : UI.map(UI.world); }
+        if (UI.screen === 'guide') { (UI.guideFrom === 'title' ? UI.title : UI.guideFrom === 'hub' ? () => UI.hub() : UI.guideFrom === 'loadout' ? UI.loadout : () => UI.map(UI.world))(); }
+        else if (UI.screen === 'trophies') { UI.trophyFrom === 'title' ? UI.title() : UI.trophyFrom === 'hub' ? UI.hub() : UI.map(UI.world); }
+        else if (UI.screen === 'settings') { UI.prevScreen === 'title' ? UI.title() : UI.prevScreen === 'hub' ? UI.hub() : UI.prevScreen === 'loadout' ? UI.loadout() : UI.map(UI.world); }
         break;
       case 'shop': A.play('click'); UI.shopSay = null; UI.shop(ds.shop); break;
       case 'talk': {
@@ -798,7 +774,7 @@
       case 'startbattle': A.play('honk'); UI.startBattle(); break;
       case 'resume': UI.pause(false); break;
       case 'restart': UI.pause(false); bankRun(); B.cleanup(); UI.show('battle'); B.start(UI.lv, UI.lastTeam, { snacks: UI.lastSnacks }); break;
-      case 'quit': $('pause').classList.add('hidden'); B.paused = false; bankRun(); B.cleanup(); UI.map(UI.world); break;
+      case 'quit': $('pause').classList.add('hidden'); B.paused = false; bankRun(); B.cleanup(); UI.leave(); break;
       case 'skiptut': B.skipTut(); UI.pause(false); break;
       case 'retry': UI.lastSnacks = []; UI.show('battle'); B.start(UI.lv, UI.lastTeam); break;
       case 'changeteam': UI.loadout(); break;
@@ -828,4 +804,5 @@
   };
   function syncSoundBtn() { const b = $('btn-sound'); if (b) b.textContent = S.data.settings.muted ? '🔇' : '🔊'; }
   UI.syncSoundBtn = syncSoundBtn;
+  UI.help = { esc, coinsHtml, portrait, trophyBadge, trophyNote, defeatTip };
 })(window.DVD);

@@ -19,6 +19,12 @@
       life: { wins: 0, kills: 0, qp: 0, snacks: 0, bonks: 0 },
       snacks: {},              // snack id -> count owned
       snackSel: [],            // snacks chosen for the next level
+      modes: {                 // extra modes, challenges and minigames
+        daily: { last: '', streak: 0, best: 0, wins: 0 }, draft: { best: 0, wins: 0 }, stand: { best: 0, wins: 0 }, custom: { wins: 0, w: 1, level: 1, len: 1, twists: [] },
+        heist: {},             // heist id -> true
+        challenge: {},         // challenge id -> medal (1 bronze, 2 silver, 3 gold)
+        mini: {}               // minigame id -> { best, medal, plays }
+      },
       starsSpent: 0,
       trophies: {},            // trophy id -> 'got' | 'claimed'
       updateNote: null,
@@ -78,6 +84,17 @@
       ['best', 'runs', 'arena'].forEach(k => { if (!Number.isFinite(d.endless[k])) d.endless[k] = base.endless[k]; });
       if (!isObj(d.endless.byArena)) d.endless.byArena = {};
       Object.keys(base.life).forEach(k => { if (!Number.isFinite(d.life[k])) d.life[k] = 0; });
+      Object.keys(base.modes).forEach(k => {
+        const b = base.modes[k], v = isObj(d.modes[k]) ? d.modes[k] : {};
+        d.modes[k] = Object.assign({}, b, v);
+        Object.keys(b).forEach(f => { const ok = typeof b[f] === 'number' ? Number.isFinite(d.modes[k][f]) && d.modes[k][f] >= 0 : Array.isArray(b[f]) ? Array.isArray(d.modes[k][f]) : typeof d.modes[k][f] === typeof b[f]; if (!ok) d.modes[k][f] = b[f]; });
+      });
+      Object.keys(d.modes.challenge).forEach(id => { const v = d.modes.challenge[id]; if (!(v >= 1 && v <= 3)) delete d.modes.challenge[id]; });
+      Object.keys(d.modes.mini).forEach(id => { const m = d.modes.mini[id]; if (!isObj(m)) { delete d.modes.mini[id]; return; } ['best', 'medal', 'plays'].forEach(f => { if (!Number.isFinite(m[f])) m[f] = 0; }); });
+      const cu = d.modes.custom;
+      if (!(cu.w >= 1 && cu.w <= 6) || cu.w % 1 || !this.worldUnlocked(cu.w)) cu.w = 1;
+      ['level', 'len'].forEach(k => { if ([0, 1, 2].indexOf(cu[k]) < 0) cu[k] = 1; });
+      cu.twists = cu.twists.filter((id, i) => D.TWISTS && D.TWISTS[id] && cu.twists.indexOf(id) === i).slice(0, 3);
       if (!Number.isFinite(d.starsSpent) || d.starsSpent < 0) d.starsSpent = 0;
       d.owned = d.owned.filter((id, i) => D.DUCKS[id] && d.owned.indexOf(id) === i);
       ['bread', 'puddle'].forEach(id => { if (!d.owned.includes(id)) d.owned.push(id); });

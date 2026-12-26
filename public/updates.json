@@ -1,5 +1,19 @@
 [
  {
+  "id": "ducks-vs-dogs-2-play-it-your-way",
+  "gameId": "ducks-vs-dogs-2",
+  "date": "2026-12-26T09:48:11.132Z",
+  "title": "Play it your way",
+  "summary": "Ducks vs. Dogs 2 gets a new main menu, five new modes, 12 challenges and five minigames.",
+  "changes": [
+   "New modes: Daily Pond, Duck Draft, Last Stand, Custom Pond and Bad Dogs, where you play as the dogs.",
+   "12 challenges with twisted rules, each with bronze, silver and gold medals.",
+   "Five minigames: Bonk Arcade, Bread Catch, Goose Bowling, Pond Dash and Quack Match.",
+   "A new main menu shows your next level, today’s pond and your medals.",
+   "9 new trophies."
+  ]
+ },
+ {
   "id": "ducks-vs-dogs-2-barkula",
   "gameId": "ducks-vs-dogs-2",
   "date": "2026-12-26T07:56:54.451Z",
