@@ -12,7 +12,7 @@ export class Depth extends Game{
   // A closed gate is solid for walking and for route finding.
   m.gates.forEach(g=>{g.cells??=this.gateCells(g);this.shut(g,true);});this.begin();}
  gateCells(g){const o=[],M=this.nav.M;for(let z=0;z<M;z++)for(let x=0;x<M;x++){const X=x*.5+.25,Z=z*.5+.25;if(this.nav.ok[z*M+x]&&X>g.r[0]-.42&&X<g.r[2]+.42&&Z>g.r[1]-.42&&Z<g.r[3]+.42)o.push(z*M+x);}return o;}
- shut(g,on){g.open=!on;for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)this.map.g[z*N+x]=on?1:2;for(const c of g.cells)this.nav.ok[c]=on?0:1;this.fields.clear();}
+ shut(g,on){g.open=!on;for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)this.map.g[z*(this.map.N||N)+x]=on?1:2;for(const c of g.cells)this.nav.ok[c]=on?0:1;this.fields.clear();}
  get here(){return this.map.areas[this.area];}
  get left(){return this.map.areas.length-this.area;}
  // The task is finished: the way on opens and the creature here loses interest.

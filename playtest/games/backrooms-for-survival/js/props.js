@@ -2,6 +2,7 @@
 import {Mesh,mv,rx,ry,rz} from './mesh.js';
 import {SIGN} from './signs.js';
 import {wildProps,RADIUS2,HIT2,OCC2} from './props-wild.js';
+import {BIG,RADIUS3,HIT3,OCC3} from './props-big.js';
 export const RADIUS={lantern:.22,tv:.42,chair:.34,desk:.62,cabinet:.36,boxes:.45,box:.3,sign:.26,coil:1.1,plant:.2,stool:.18,ladder:.4,batteries:.3,coilring:.35,tank:.62,table:.62,bin:.2,cooler:.26};
 // Long things block with several circles, [along, out, radius].
 const row=(w,z,r)=>{const o=[],n=Math.ceil(w/(r*1.3));for(let i=0;i<=n;i++)o.push([(i/n-.5)*w,z,r]);return o;};
@@ -63,7 +64,9 @@ function carton(m,x,y,z,w,h,d,a,open){const T=[mv(x,y,z),ry(a)];m.set({c:0x9a744
  m.set({c:0xb79a63,r:.3,surf:0});if(!open){m.box(0,h/2+.0008,0,w*.99,.001,.05,.0003);for(const s of[-1,1])m.box(s*(w/2+.0008),h*.35,0,.001,h*.3,.05,.0003);}
  else{m.set({c:0x2a1e10,r:1});m.box(0,h/2+.001,0,w-.02,.001,d-.02,.0003);m.set({c:0x9a7443,r:.85,surf:2});for(const s of[-1,1]){m.at(...T,mv(s*w/2,h/2,0),rz(s*-.5)).box(s*.09,0,0,.18,.005,d-.01,.002);m.at(...T,mv(0,h/2,s*d/2),rx(s*.9)).box(0,0,s*.07,w-.01,.005,.14,.002);}}
  m.set({c:0xd5caa6,r:.8,surf:4}).at(...T).box(w*.22,-h*.08,d/2+.001,w*.28,h*.22,.001,.0003);m.set({c:0x33291c});for(let k=0;k<3;k++)m.box(w*.2,-h*.03-k*h*.05,d/2+.0018,w*(.2-k*.03),h*.015,.0008,.0002);}
-export function buildProps(){wildProps(make);const o={};for(const k in make){const m=new Mesh();make[k](m);o[k]=m.pack();}return o;}
+export function buildProps(){wildProps(make);Object.assign(make,BIG);const o={};for(const k in make){const m=new Mesh();make[k](m);o[k]=m.pack();}return o;}
+// Plain-edged copies of the detailed props, for the big levels to draw at a distance.
+export function buildFar(full){const o={};for(const k in make)if(full[k].count>2400){const m=new Mesh(true);make[k](m);const p=m.pack();if(p.count<full[k].count*.75)o[k+'~']=p;}return o;}
 // ---- gameplay fixtures (wall-mounted ones have their back at z = 0) ----
 Object.assign(make,{
  breaker(m){const G=0x6f7768;m.set({c:0x8f9284,r:.35,surf:3});for(const x of[-.12,.12]){m.at(mv(x,1.62,.055)).lathe([[0,.019],[1.18,.019]],12,false);for(const y of[1.75,2.35]){m.at(mv(x,y,.03)).box(0,0,0,.075,.03,.06,.004);}m.at(mv(x,1.62,.055)).lathe([[-.01,.028],[.03,.028],[.03,.02]],12);}
@@ -209,4 +212,4 @@ Object.assign(make,{
  ...Object.fromEntries([20,25,30,35].map(w=>['gate'+w,m=>{const W=w/10;m.set({c:0x7d8685,r:.45,surf:3,a:12});for(let k=0;k<19;k++)m.at(mv(0,.06+k*.117,0),rx(-.12)).box(0,0,0,W,.114,.03,.005);m.set({c:0xc79a22,r:.5}).at(mv(0,.05,0)).box(0,0,0,W,.09,.06,.008);}])),
  shard(m){m.set({c:0x9c9076,r:.95,surf:5}).at().box(0,0,0,.34,.22,.05,.01);m.at(mv(.14,.1,0),rz(.6)).box(0,0,0,.2,.16,.05,.01);m.set({c:0xffffff,r:.7,surf:14}).at().box(0,0,.027,.33,.21,.006,.001);m.at(mv(.14,.1,0),rz(.6)).box(0,0,.027,.19,.15,.006,.001);}
 });
-Object.assign(RADIUS,RADIUS2);Object.assign(HIT,HIT2);Object.assign(OCC,OCC2);
+Object.assign(RADIUS,RADIUS2,RADIUS3);Object.assign(HIT,HIT2,HIT3);Object.assign(OCC,OCC2,OCC3);

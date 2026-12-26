@@ -45,16 +45,17 @@ function lights(dt){
 function brightness(){const[a,b,z]=R.light(P.x,P.z);return a*power.v+(z?b*(flick[z*4]+flick[z*4+1])*.5:0);}
 
 // ---------- player ----------
-const isWet=()=>map.wet.some(([x,z,r])=>Math.hypot(x-P.x,z-P.z)<r*.45);
+const wading=()=>P.y<=0&&map.pool?.[Math.floor(P.z*4)*(map.N||384)+Math.floor(P.x*4)]===2;
+const isWet=()=>wading()||map.wet.some(([x,z,r])=>Math.hypot(x-P.x,z-P.z)<r*.45);
 function player(dt){
  P.wake=Math.max(0,P.wake-dt/(P.lie?6.5:2.2));if(!P.wake)P.lie=0;const free=P.wake<.25&&G.phase!=='retry',slow=G.phase==='slip'?1-G.sink*.85:1;
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}if(!free)mx=mz=0;
- const crouch=!!(keys.KeyC||keys.ControlLeft),run=(keys.ShiftLeft||keys.ShiftRight||stick.run)&&mz<-.3&&!crouch,sp=(run?SPRINT:crouch?1.25:2.35)*slow,s=Math.sin(P.yaw),c=Math.cos(P.yaw),tx=(mx*c+mz*s)*sp,tz=(-mx*s+mz*c)*sp,k=damp(P.y>0?2:l>.05?9:12,dt);
+ const crouch=!!(keys.KeyC||keys.ControlLeft),run=(keys.ShiftLeft||keys.ShiftRight||stick.run)&&mz<-.3&&!crouch,sp=(run?SPRINT:crouch?1.25:2.35)*slow*(wading()?.82:1),s=Math.sin(P.yaw),c=Math.cos(P.yaw),tx=(mx*c+mz*s)*sp,tz=(-mx*s+mz*c)*sp,k=damp(P.y>0?2:l>.05?9:12,dt);
  P.vx=lerp(P.vx,tx,k);P.vz=lerp(P.vz,tz,k);P.run=lerp(P.run,run&&l>.1?1:0,damp(7,dt));
  const wish={x:P.x,z:P.z,vx:P.vx,vz:P.vz,yaw:P.yaw,torch:P.torch},n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.1));
  for(let i=0;i<n;i++){const x=P.x+P.vx*dt/n,z=P.z+P.vz*dt/n;if(!blocked(map,x,P.z,P.y))P.x=x;else P.vx*=.2;if(!blocked(map,P.x,z,P.y))P.z=z;else P.vz*=.2;}
  if(P.y>0||P.vy>0){P.vy-=13*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.dip=Math.min(.16,-P.vy*.03);P.vy=0;audio.step(true,isWet());}}else if(keys.Space&&!crouch&&free&&G.phase!=='slip')P.vy=3.7;
- P.dip=lerp(P.dip,0,damp(9,dt));P.h=lerp(P.h,crouch?1.02:1.66,damp(9,dt));const v=Math.hypot(P.vx,P.vz),g=P.y===0;P.amp=lerp(P.amp,g?cl(v/2.35,0,1.35):0,damp(8,dt));
+ P.dip=lerp(P.dip,0,damp(9,dt));P.h=lerp(P.h,(crouch?1.02:1.66)-(wading()?.34:0),damp(9,dt));const v=Math.hypot(P.vx,P.vz),g=P.y===0;P.amp=lerp(P.amp,g?cl(v/2.35,0,1.35):0,damp(8,dt));
  if(g&&v>.25){P.ph+=v*dt*(P.run>.5?.54:.70);const q=Math.floor(P.ph*2);if(q!==P.stepSide){P.stepSide=q;audio.step(P.run>.5,isWet());}}
  P.roll=lerp(P.roll,-mx*.012,damp(6,dt));if(G.phase==='slip')P.y=-.95*G.sink;return wish;}
 // In the dark level the flashlight only gives a flash, then has to charge.

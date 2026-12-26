@@ -7,19 +7,19 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)),game=path.join(root,'playtest/games/backrooms-for-survival');
-const {buildMap,buildSurfaces,propBoxes,T,N,H,LINTEL,HALF,LM,LW,SIZE,rng}=await import(pathToFileURL(path.join(game,'js/map.js')));
+const {buildMap,buildSurfaces,propBoxes,dims,topOf,T,H,LINTEL,HALF,rng}=await import(pathToFileURL(path.join(game,'js/map.js')));
 const {LEVELS,KEYS,MAT}=await import(pathToFileURL(path.join(game,'js/tree.js'))),{buildLevel}=await import(pathToFileURL(path.join(game,'js/levels.js')));
 if(isMainThread&&process.argv[3]==='tree'){const{spawnSync}=await import('node:child_process');for(const k of process.argv[4]?.split(',')||KEYS){console.log('---',k);const r=spawnSync(process.execPath,[fileURLToPath(import.meta.url),process.argv[2],k],{stdio:'inherit'});if(r.status)process.exit(r.status);}process.exit(0);}
 const which=workerData?.which||process.argv[3]||'level',W=LEVELS[which],lab=which==='lab',deep=which==='store'||which==='works',{buildStore,buildWorks}=await import(pathToFileURL(path.join(game,'js/depths.js'))),{buildLab,SUN,WIN}=await import(pathToFileURL(path.join(game,'js/lab.js'))),pre=which==='level'?'':which+'-';
-const m=W?buildLevel(which):lab?buildLab():which==='store'?buildStore():which==='works'?buildWorks():buildMap(),{S,face,LH}=buildSurfaces(m),{g}=m;
-const SKY=W?.sky||0,TOP=SKY?H+(W.tall||0)+.001:H,SKYC=W?.skyc||[0,0,0],covered=new Uint8Array(N*N).fill(SKY?0:1);if(SKY)for(const[x0,z0,x1,z1]of m.roofed)for(let z=z0*4;z<z1*4;z++)for(let x=x0*4;x<x1*4;x++)covered[z*N+x]=1;
+const m=W?buildLevel(which):lab?buildLab():which==='store'?buildStore():which==='works'?buildWorks():buildMap(),{S,face,LH}=buildSurfaces(m),{g}=m,{N,SIZE,LM,FS,LW}=dims(m),HI=m.hi&&Float32Array.from(m.hi,topOf);
+const SKY=W?.sky||0,TOP=SKY?H+(W.tall||0)+.001:HI?99:H,SKYC=W?.skyc||[0,0,0],covered=new Uint8Array(N*N).fill(SKY?0:1);if(SKY)for(const[x0,z0,x1,z1]of m.roofed)for(let z=z0*4;z<z1*4;z++)for(let x=x0*4;x<x1*4;x++)covered[z*N+x]=1;
 // Colour of wall, floor and ceiling for every zone of a level of the tree.
 const ZA=W&&[0,1,2,3].map(i=>{const z=W.zones[Math.min(i,W.zones.length-1)];return[0,2,4].map(k=>MAT[z[k]][1].map((v,c)=>Math.min(.86,v*z[k+1][c])));}),POOL=W?.water&&W.water.map(v=>Math.min(.6,v*1.6+.02));
 const ALB=W?[0,0,0,[.30,.28,.25]]:deep?(which==='store'?[[.42,.42,.40],[.30,.30,.29],[.34,.34,.33],[.26,.22,.17]]:[[.36,.31,.26],[.22,.21,.20],[.28,.26,.24],[.24,.18,.13]]):lab?[[.58,.62,.58],[.40,.43,.42],[.70,.70,.66],[.26,.28,.28]]:[[.60,.47,.19],[.36,.28,.135],[.66,.60,.43],[.25,.2,.12]],LCOL=W?W.lcol:which==='store'?[.90,.98,1]:which==='works'?[1,.78,.52]:lab?[.96,1,.93]:[1,.93,.70],DCOL=[.86,.96,1.1],SCOL=[1.12,1,.80],LE=15; // wall, carpet, ceiling, prop
 const LMAX=4,FMAX=4;
 // Job list: every texel as [atlas index, position, normal].
 const texels=[];
-for(let z=0;z<768;z++)for(let x=0;x<768;x++)if(g[(z>>1)*N+(x>>1)]!==1){texels.push([z*LW+x,(x+.5)/LM,.004,(z+.5)/LM,4]);if(g[(z>>1)*N+(x>>1)]!==2&&covered[(z>>1)*N+(x>>1)])texels.push([z*LW+x+768,(x+.5)/LM,H-.004,(z+.5)/LM,5]);}
+const tile=v=>Math.floor((v+.5)/LM/T);for(let z=0;z<FS;z++)for(let x=0;x<FS;x++){const G=tile(z)*N+tile(x);if(g[G]!==1){texels.push([z*LW+x,(x+.5)/LM,.004,(z+.5)/LM,4]);if(g[G]!==2&&covered[G])texels.push([z*LW+x+FS,(x+.5)/LM,(HI?HI[G]:H)-.004,(z+.5)/LM,5]);}}
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 for(const s of S)for(let j=0;j<s.h;j++)for(let i=0;i<s.w;i++){const a=cl(i/(s.w-1)*s.L,.03,s.L-.03),b=cl(j/(s.h-1)*s.W,.02,s.W-.02);
  texels.push([(s.ay+j)*LW+s.ax+i,s.o[0]+s.u[0]*a+s.v[0]*b+s.n[0]*.004,s.o[1]+s.v[1]*b+s.n[1]*.004,s.o[2]+s.u[2]*a+s.v[2]*b+s.n[2]*.004,s.d]);}
@@ -42,6 +42,7 @@ function trace(ox,oy,oz,dx,dy,dz,max){
    const y=oy+dy*t;
    if(c===1||(c===2&&y>LINTEL)||(c===3&&y<HALF)){hT=t;hK=1;hI=i;hD=dir;return true;}
   }
+  if(HI&&c!==1&&c!==2){if(n&&oy+dy*t>HI[i]){hT=t;hK=1;hI=i;hD=dir;return true;}if(dy>1e-9){const q=(HI[i]-oy)/dy;if(q>=t&&q<=out){hT=q;hK=3;hI=i;return true;}}}
   if(c===2&&dy>0){const q=(LINTEL-oy)/dy;if(q>t&&q<out){hT=q;hK=1;hI=i;hD=5;return true;}}
   if(c===3&&dy<0){const q=(HALF-oy)/dy;if(q>t&&q<out){hT=q;hK=1;hI=i;hD=4;return true;}}
   if(flag[i]>=0){let b=out+T;for(const o of lists[flag[i]]){const q=boxHit(o,ox,oy,oz,dx,dy,dz,b);if(q)b=q;}if(b<=out+1e-4){hT=b;hK=4;hI=i;return true;}}
@@ -52,11 +53,13 @@ function trace(ox,oy,oz,dx,dy,dz,max){
  hK=0;return false;
 }
 const NRM=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
-const bins=[];for(let j=0;j<24;j++)for(let i=0;i<24;i++)bins.push(m.lights.filter(l=>l.id!==255&&Math.hypot(l.x-i*4-2,l.z-j*4-2)<17+(l.off?0:0)));
+const bins=[];const BN=SIZE/4;for(let j=0;j<BN;j++)for(let i=0;i<BN;i++)bins.push(m.lights.filter(l=>l.id!==255&&Math.hypot(l.x-i*4-2,l.z-j*4-2)<17+(HI?Math.max(0,l.y-H)*1.6:0)));
 let seed=1;const rnd=()=>{seed=Math.imul(seed^seed>>>15,1|seed);seed=seed+Math.imul(seed^seed>>>7,61|seed)^seed;seed=seed+0x6D2B79F5|0;return((seed^seed>>>14)>>>0)/4294967296;};
 // Light arriving straight from the panels: out[0] steady, out[1] flickering. cb gets each sample's direction (for probes).
 const steady=[0,0,0];function direct(x,y,z,n,cb){let A=0,F=0,D=0,S_=0;steady.fill(0);
- for(const l of bins[Math.min(23,z>>2)*24+Math.min(23,x>>2)]){const D2=(l.x-x)**2+(l.z-z)**2;const q=D2<16?4:D2<64?3:2,area=4*Math.hypot(...l.u)*Math.hypot(...l.v),Le=LE*(l.gain||1);let sum=0;
+ for(const l of bins[Math.min(BN-1,z>>2)*BN+Math.min(BN-1,x>>2)]){const D2=(l.x-x)**2+(l.z-z)**2;let q=D2<16?4:D2<64?3:2;const area=4*Math.hypot(...l.u)*Math.hypot(...l.v),Le=LE*(l.gain||1);let sum=0;
+  // Far lamps that could only add a trace of light are skipped, and weak ones get a single ray.
+  if(D2>36){const X=l.x-x,Y=l.y-y,Z=l.z-z,q2=X*X+Y*Y+Z*Z,d=Math.sqrt(q2),c=n?Math.max(0,X*n[0]+Y*n[1]+Z*n[2])/d+.03:1,k=Math.max(0,-(X*l.n[0]+Y*l.n[1]+Z*l.n[2]))/d+.03,e=Le*c*k*area/q2/Math.PI;if(e<.0006)continue;if(e<.004)q=1;}
   for(let j=0;j<q;j++)for(let i=0;i<q;i++){const a=(i+rnd())/q*2-1,b=(j+rnd())/q*2-1;let dx=l.x+l.u[0]*a+l.v[0]*b-x,dy=l.y-.006+l.u[1]*a+l.v[1]*b-y,dz=l.z+l.u[2]*a+l.v[2]*b-z;const d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);dx/=d;dy/=d;dz/=d;
    const c=n?dx*n[0]+dy*n[1]+dz*n[2]:1,k=-(dx*l.n[0]+dy*l.n[1]+dz*l.n[2]);if(c<=0||k<=0)continue;if(trace(x,y,z,dx,dy,dz,d-.02))continue;
    const e=Le*c*k*area/(Math.max(d2,.02)*q*q)/Math.PI;sum+=e;cb?.(dx,dy,dz,e,l.id);}
@@ -69,7 +72,7 @@ if(!isMainThread){
  // Radiance leaving whatever the last trace hit.
  const out=[0,0,0,0];
  function radiance(ox,oy,oz,dx,dy,dz){if(hK===5){const u=.72+.28*dy;out[0]=SKYC[0]*u;out[1]=SKYC[1]*u;out[2]=SKYC[2]*u;out[3]=0;return;}const x=ox+dx*hT,y=oy+dy*hT,z=oz+dz*hT;let k,a,mul=1;
-  if(hK===2||hK===3||hK===4){const i=Math.min(767,Math.max(0,x*LM|0)),j=Math.min(767,Math.max(0,z*LM|0));k=j*LW+i+(hK===3?768:0);a=hK===4||!W?hK===2?ALB[1]:hK===3?ALB[2]:ALB[3]:hK===2&&m.wave?.[hI]&&POOL?POOL:ZA[m.zone[hI]][hK-1];if(hK===4)mul=.6;}
+  if(hK===2||hK===3||hK===4){const i=Math.min(FS-1,Math.max(0,x*LM|0)),j=Math.min(FS-1,Math.max(0,z*LM|0));k=j*LW+i+(hK===3?FS:0);a=hK===4||!W?hK===2?ALB[1]:hK===3?ALB[2]:ALB[3]:hK===2&&m.wave?.[hI]&&POOL?POOL:ZA[m.zone[hI]][hK-1];if(hK===4)mul=.6;}
   else{const f=face[hD][hI];if(f<0){out.fill(0);return;}const s=S[f],u=((x-s.o[0])*s.u[0]+(z-s.o[2])*s.u[2])/s.L,v=((y-s.o[1])*s.v[1]+(z-s.o[2])*s.v[2])/s.W;k=(s.ay+Math.round(cl(v,0,1)*(s.h-1)))*LW+s.ax+Math.round(cl(u,0,1)*(s.w-1));a=W?ZA[m.zone[Math.min(N-1,Math.max(0,Math.floor((z+s.n[2]*.1)/T)))*N+Math.min(N-1,Math.max(0,Math.floor((x+s.n[0]*.1)/T)))]][0]:ALB[0];}
   k*=4;out[0]=cur[k]*a[0]*mul;out[1]=cur[k+1]*a[1]*mul;out[2]=cur[k+2]*a[2]*mul;out[3]=cur[k+3]*a[1]*mul;}
  parentPort.on('message',({job,rays})=>{const list=job==='probe'?probes:texels,step=job==='probe'?64:512;
@@ -95,14 +98,14 @@ if(!isMainThread){
  const th=Array.from({length:Math.max(1,os.cpus().length-2)},()=>new Worker(fileURLToPath(import.meta.url),{workerData:{shared,pshared,count,which}}));
  const cur=new Float32Array(shared[0]),nxt=new Float32Array(shared[1]);
  const run=async(job,r)=>{const t=Date.now();new Int32Array(count)[0]=0;await Promise.all(th.map(w=>new Promise((ok,no)=>{w.once('message',ok);w.once('error',no);w.postMessage({job,rays:r});})));if(job!=='probe')cur.set(nxt);console.log(job,r,((Date.now()-t)/1000).toFixed(1)+'s');};
- await run('direct',0);for(const r of[48,48,64,96,rays])await run('gather',r);await run('probe',512);th.forEach(w=>w.terminate());
+ await run('direct',0);for(const r of rays<48?[12,16,rays]:[16,24,32,64,rays])await run('gather',r);await run('probe',rays<48?96:512);th.forEach(w=>w.terminate());
  // Fill texels inside walls from their open neighbours so filtering never pulls in black.
  const have=new Uint8Array(n);for(const t of texels)have[t[0]]=1;
- for(let pass=0;pass<2;pass++){const add=[];for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const k=y*LW+x;if(have[k])continue;const a=[0,0,0,0];let c=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j,q=Y*LW+X;if(X<0||Y<0||X>=LW||Y>=LH||!have[q]||(y<768&&(Y>=768||(X<768)!==(x<768))))continue;for(let e=0;e<4;e++)a[e]+=cur[q*4+e];c++;}if(c)add.push([k,a.map(v=>v/c)]);}for(const[k,a]of add){cur.set(a,k*4);have[k]=1;}}
+ for(let pass=0;pass<2;pass++){const add=[];for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const k=y*LW+x;if(have[k])continue;const a=[0,0,0,0];let c=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j,q=Y*LW+X;if(X<0||Y<0||X>=LW||Y>=LH||!have[q]||(y<FS&&(Y>=FS||(X<FS)!==(x<FS))))continue;for(let e=0;e<4;e++)a[e]+=cur[q*4+e];c++;}if(c)add.push([k,a.map(v=>v/c)]);}for(const[k,a]of add){cur.set(a,k*4);have[k]=1;}}
  const enc=(v,mx)=>Math.round(Math.sqrt(Math.min(1,Math.max(0,v)/mx))*255),L=Buffer.alloc(n*3),F=Buffer.alloc(n*3);
  for(let i=0;i<n;i++)for(let c=0;c<3;c++){L[i*3+c]=enc(cur[i*4+c],LMAX);F[i*3+c]=enc(cur[i*4+3],FMAX);}
  const raw={raw:{width:LW,height:LH,channels:3}};
- await sharp(L,raw).webp({quality:93,smartSubsample:true,effort:6}).toFile(path.join(game,pre+'light.webp'));await sharp(F,raw).webp({quality:88,effort:6}).toFile(path.join(game,pre+'flicker.webp'));
+ await sharp(L,raw).webp({quality:HI?(W?.exp>3.5?96:90):93,smartSubsample:true,effort:6}).toFile(path.join(game,pre+'light.webp'));await sharp(F,raw).webp({quality:88,effort:6}).toFile(path.join(game,pre+'flicker.webp'));
  const P=new Float32Array(pshared),out=Buffer.alloc(probes.length*8);
  for(let y=0;y<2;y++)for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){const i=(y*SIZE+z)*SIZE+x;let v=P.subarray(i*8,i*8+8);
   if(v[0]<0){const a=new Float32Array(8);let c=0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Z=z+j;if(X<0||Z<0||X>=SIZE||Z>=SIZE)continue;const w=P.subarray(((y*SIZE+Z)*SIZE+X)*8);if(w[0]<0)continue;for(let e=0;e<8;e++)a[e]+=w[e];c++;}if(c)for(let e=0;e<8;e++)a[e]/=c;v=a;}

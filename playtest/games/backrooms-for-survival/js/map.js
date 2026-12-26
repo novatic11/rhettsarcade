@@ -1,11 +1,12 @@
 // The Level 0 test map. Shared by the game and by scripts/survival/bake.mjs, so any change
 // here (or to OCC in props.js) needs a fresh bake: node scripts/survival/bake.mjs
 import {OCC,RADIUS,hits} from './props.js';
-export const T=.25,N=384,SIZE=96,H=2.8,LINTEL=2.2,HALF=1.05,CH=32,NC=N/CH; // tile, tiles, metres, heights, chunk
+export const T=.25,N=384,SIZE=96,H=2.8,LINTEL=2.2,HALF=1.05,CH=32,NC=N/CH; /* The size of one map. Levels of the tree set N (and lm, light texels per metre); hi holds a ceiling code per tile, see topOf. */
+export const dims=m=>{const n=m.N||N,lm=m.lm||LM,s=n*T,f=s*lm;return{N:n,SIZE:s,NC:n/CH,LM:lm,FS:f,LW:f*2,PG:Math.round(s/.6)};};
+export const topOf=c=>H+c*.8; // tile, tiles, metres, heights, chunk
 export const LM=8,LW=1536; // lightmap texels per metre, atlas width
 export const EMPTY=0,SOLID=1,LINT=2,LOW=3;
 export function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const span=[[0,0],[0,H],[LINTEL,H],[0,HALF]];
 // 0:+x 1:-x 2:+z 3:-z 4:+y 5:-y
 export const DIR=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
 
@@ -106,13 +107,15 @@ export function buildMap(seed=7){
 
 // Surfaces as rectangles, each with its own piece of the light atlas.
 export function buildSurfaces(m){
- const{at}=m,S=[],face=[0,1,2,3,4,5].map(()=>new Int32Array(N*N).fill(-1));
- let ax=0,ay=768,row=0;
+ const{N,NC,LM,FS,LW}=dims(m),hi=m.hi,{at}=m,S=[],face=[0,1,2,3,4,5].map(()=>new Int32Array(N*N).fill(-1));
+ let ax=0,ay=FS,row=0;
+ // How much of a tile is solid: [top part from here up, low part up to here]. Open tiles are solid from their ceiling up.
+ const upto=(c,i)=>c===1?0:c===2?LINTEL:hi?topOf(hi[i]):H,low=c=>c===3?HALF:0;
  const chart=(w,h)=>{if(ax+w+1>LW){ax=0;ay+=row+1;row=0;}const c=[ax,ay];ax+=w+1;row=Math.max(row,h);return c;};
  for(let d=0;d<4;d++){const[dx,,dz]=DIR[d];
   for(let a=0;a<N;a++){let run=null;
    for(let b=0;b<=N;b++){const x=dx?a:b,z=dx?b:a;let y0=0,y1=0;
-    if(b<N&&x+dx>=0&&z+dz>=0&&x+dx<N&&z+dz<N){const c=at(x,z),o=at(x+dx,z+dz);if(c&&c!==o){[y0,y1]=span[c];const[p,q]=span[o];if(o){if(p<=y0&&q>=y1)y0=y1=0;else if(p<=y0&&q>y0)y0=q;else if(q>=y1&&p<y1)y1=p;}}}
+    if(b<N&&x+dx>=0&&z+dz>=0&&x+dx<N&&z+dz<N){const c=at(x,z),o=at(x+dx,z+dz),q=upto(o,(z+dz)*N+x+dx);if(c===3){if(o!==3){y0=0;y1=Math.min(HALF,q);}}else{y0=upto(c,z*N+x);y1=q;if(o===3&&y0<HALF)y0=HALF;}}
     if(run&&(y1<=y0||y0!==run.y0||y1!==run.y1||b%CH===0)){run.L=(b-run.b)*T;S.push(run);run=null;}
     if(y1>y0){run??={d,a,b,y0,y1};face[d][z*N+x]=S.length;}
    }}}
@@ -126,13 +129,13 @@ export function buildSurfaces(m){
  return{S,face,LH:Math.ceil((ay+row+1)/64)*64};
 }
 // Which flickering source (0 = none) can reach each square metre.
-export function buildZones(m){const z=new Uint8Array(SIZE*SIZE);for(let j=0;j<SIZE;j++)for(let i=0;i<SIZE;i++){let b=1e9,k=0;m.src.forEach((s,n)=>{const d=Math.hypot(s.x-i-.5,s.z-j-.5);if(d<b){b=d;k=n+1;}});z[j*SIZE+i]=k;}return z;}
+export function buildZones(m){const{SIZE}=dims(m),z=new Uint8Array(SIZE*SIZE);for(let j=0;j<SIZE;j++)for(let i=0;i<SIZE;i++){let b=1e9,k=0;m.src.forEach((s,n)=>{const d=Math.hypot(s.x-i-.5,s.z-j-.5);if(d<b){b=d;k=n+1;}});z[j*SIZE+i]=k;}return z;}
 export function propBoxes(p){return(OCC[p.t]||[]).map(b=>({b,p,c:Math.cos(p.a),s:Math.sin(p.a)}));}
 // Walkable half-metre grid with breadth-first paths.
 export function buildNav(m){
- const M=192,ok=new Uint8Array(M*M);
+ const{N}=dims(m),M=N/2,ok=new Uint8Array(M*M);
  for(let z=1;z<M-1;z++)for(let x=1;x<M-1;x++){const X=x*.5+.25,Z=z*.5+.25;let f=1;
-  for(let a=Math.floor((X-.42)/T);a<=(X+.42)/T&&f;a++)for(let b=Math.floor((Z-.42)/T);b<=(Z+.42)/T;b++){const c=m.at(a,b);if(c===1||c===3||m.pool&&m.pool[b*N+a]){f=0;break;}}ok[z*M+x]=f;}
+  for(let a=Math.floor((X-.42)/T);a<=(X+.42)/T&&f;a++)for(let b=Math.floor((Z-.42)/T);b<=(Z+.42)/T;b++){const c=m.at(a,b);if(c===1||c===3||m.pool&&m.pool[b*N+a]===1){f=0;break;}}ok[z*M+x]=f;}
  for(const p of m.props)for(const[X,Z,r]of m.lab||m.deep?hits(p):RADIUS[p.t]?[[p.x,p.z,RADIUS[p.t]]]:[])for(let z=Math.floor((Z-r)*2)-1;z<=(Z+r)*2+1;z++)for(let x=Math.floor((X-r)*2)-1;x<=(X+r)*2+1;x++)if(Math.hypot(x*.5+.25-X,z*.5+.25-Z)<r+(m.lab||m.deep?.28:.4))ok[z*M+x]=0;
  // Nearest walkable cell on this side of any wall.
  const cell=(x,z)=>{const i=Math.floor(x*2),j=Math.floor(z*2);if(ok[j*M+i])return j*M+i;let best=-1,bd=1e9;for(let r=1;r<12;r++){for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){if(Math.max(Math.abs(a),Math.abs(b))!==r||i+a<0||j+b<0||i+a>=M||j+b>=M)continue;const k=(j+b)*M+i+a;if(!ok[k])continue;
@@ -141,7 +144,10 @@ export function buildNav(m){
  const prev=new Int32Array(M*M),q=new Int32Array(M*M);
  // Walking distance from everywhere to one point, for the hum meter and the blackout.
  const step=[[1,.5,0,0],[-1,.5,0,0],[M,.5,0,0],[-M,.5,0,0],[M+1,.7072,M,1],[M-1,.7072,M,-1],[1-M,.7072,-M,1],[-M-1,.7072,-M,-1]];
- const field=(x,z)=>{const d=new Float32Array(M*M).fill(1e9),s=cell(x,z),Q=[s];if(s<0)return d;d[s]=0;for(let i=0;i<Q.length;i++){const c=Q[i];for(const[k,w,a,b]of step){const n=c+k;if(ok[n]&&d[c]+w<d[n]-1e-4&&(!a||(ok[c+a]&&ok[c+b]))){d[n]=d[c]+w;Q.push(n);}}}return d;};
+ // Steps cost at least .5, so squares are settled half a metre at a time and each one is only worked out once.
+ const ring=[new Int32Array(M*M),new Int32Array(M*M),new Int32Array(M*M)],len=[0,0,0];
+ const field=(x,z)=>{const d=new Float32Array(M*M).fill(1e9),s=cell(x,z);if(s<0)return d;d[s]=0;len[0]=1;len[1]=len[2]=0;ring[0][0]=s;
+  for(let b=0;len[0]+len[1]+len[2];b++){const Q=ring[b%3];for(let i=0;i<len[b%3];i++){const c=Q[i],e=d[c];if(e<b*.5-1e-3)continue;for(let q=0;q<8;q++){const st=step[q],n=c+st[0];if(!ok[n])continue;const v=e+st[1];if(v>=d[n]-1e-4||q>3&&!(ok[c+st[2]]&&ok[c+st[3]]))continue;d[n]=v;const k=Math.floor(v*2+1e-3)%3;if(len[k]<M*M)ring[k][len[k]++]=n;}}len[b%3]=0;}return d;};
  return{ok,M,cell,see,field,path(x0,z0,x1,z1){
   const a=cell(x0,z0),b=cell(x1,z1);if(a<0||b<0)return[];prev.fill(-1);let h=0,t=0;q[t++]=b;prev[b]=b;
   while(h<t&&prev[a]<0){const c=q[h++];for(const d of[1,-1,M,-M])if(ok[c+d]&&prev[c+d]<0){prev[c+d]=c;q[t++]=c+d;}
@@ -154,6 +160,7 @@ export function buildNav(m){
 export const BODY=.27;
 export function blocked(m,x,z,y=0){const c=(v,a,b)=>Math.max(a,Math.min(b,v)),R=BODY;
  for(let a=Math.floor((x-R)*4);a<=(x+R)*4;a++)for(let b=Math.floor((z-R)*4);b<=(z+R)*4;b++){const t=m.at(a,b);if(t===1||(t===3&&y<.95)){const p=c(x,a/4,(a+1)/4)-x,q=c(z,b/4,(b+1)/4)-z;if(p*p+q*q<R*R-1e-6)return true;}}
- if(m.pool&&m.pool[Math.floor(z*4)*N+Math.floor(x*4)])return true;
- if(m.lab||m.deep){for(const p of m.props)if(!p.off)for(const h of p.hits??=hits(p))if(Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;return false;}
+ if(m.pool&&m.pool[Math.floor(z*4)*(m.N||N)+Math.floor(x*4)]===1)return true;
+ if(m.lab||m.deep){if(!m.near){m.near=new Map();for(const p of m.props)for(const h of hits(p)){const r=h[2]*.8+R;for(let j=Math.floor((h[1]-r)/2);j<=(h[1]+r)/2;j++)for(let i=Math.floor((h[0]-r)/2);i<=(h[0]+r)/2;i++){const k=j*999+i;if(!m.near.has(k))m.near.set(k,[]);m.near.get(k).push([p,h]);}}}
+  for(const[p,h]of m.near.get(Math.floor(z/2)*999+Math.floor(x/2))||[])if(!p.off&&Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;return false;}
  for(const p of m.props)if(RADIUS[p.t]&&Math.hypot(p.x-x,p.z-z)<R+RADIUS[p.t]*.8)return true;return false;}

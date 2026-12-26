@@ -2,16 +2,16 @@
 //   node scripts/survival/bake.mjs 256 store     node scripts/survival/bake.mjs 256 works
 // Both are a chain of areas joined by gates. Every area has one idea of its own, and quiet ones sit between tense ones.
 // gates[k] opens the way from areas[k] to areas[k+1]; creature is null where nothing hunts you.
-import {N,T,H,rng} from './map.js';
+import {N as N0,T,H,rng,topOf} from './map.js';
 const Q=Math.PI/2,P=Math.PI;
-export function base(){
+export function base(N=N0,hi=null){
  const g=new Uint8Array(N*N).fill(1),at=(x,z)=>x<0||z<0||x>=N||z>=N?1:g[z*N+x];
  const cut=(x0,z0,x1,z1,v=0)=>{for(let z=Math.round(z0*4);z<Math.round(z1*4);z++)for(let x=Math.round(x0*4);x<Math.round(x1*4);x++)g[z*N+x]=v;};
  const freeAt=(x,z,r)=>{for(let k=Math.floor((z-r)/T);k<=(z+r)/T;k++)for(let i=Math.floor((x-r)/T);i<=(x+r)/T;i++)if(at(i,k))return false;return true;};
  const props=[],add=(t,x,z,a=0,o={})=>{const p={t,x,z,a,s:(props.length*.618+.13)%1,v:0,far:1,...o};props.push(p);return p;};
  const lights=[],src=[{x:-999,z:-999,k:'none'},{x:-999,z:-999,k:'none'}],gates=[];
  // A ceiling panel, snapped to the 0.6 m grid. kind: 0 steady, 255 dead, 'tube' its own flickering source.
- const lamp=(x,z,kind=0,gain=1)=>{const cx=Math.round(x/.6-1),cz=Math.round(z/.6-.5),l={x:(cx+1)*.6,z:(cz+.5)*.6,y:H,cx,cz,n:[0,-1,0],u:[.6,0,0],v:[0,0,.3],id:0,gain};
+ const lamp=(x,z,kind=0,gain=1)=>{const cx=Math.round(x/.6-1),cz=Math.round(z/.6-.5),l={x:(cx+1)*.6,z:(cz+.5)*.6,y:hi?topOf(hi[Math.floor(cz*2.4+1.2)*N+Math.floor((cx+1)*2.4)]):H,cx,cz,n:[0,-1,0],u:[.6,0,0],v:[0,0,.3],id:0,gain};
   for(let a=Math.floor((l.x-.62)*4);a<=(l.x+.62)*4;a++)for(let b=Math.floor((l.z-.32)*4);b<=(l.z+.32)*4;b++)if(at(a,b))return null;
   if(kind==='tube'&&src.length<15){src.push({x:l.x,z:l.z,k:'tube'});l.id=src.length;}else if(kind===255)l.id=255;lights.push(l);return l;};
  // A doorway through a wall 0.25 m thick: alongX says which way the wall runs.

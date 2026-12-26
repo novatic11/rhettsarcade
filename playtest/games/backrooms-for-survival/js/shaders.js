@@ -85,7 +85,7 @@ void main(){
  vec4 m1=texture(uNoise,vU*.071),m2=texture(uNoise,vU*.31+.37);vec3 alb=A.rgb;float ao=Q.b,rough=Q.a;
  vec2 nt=(Q.rg*2.-1.)*uMisc.w;vec3 T=vM.x<2u?vec3(0,0,1):vec3(1,0,0),B=vM.x<4u?vec3(0,1,0):vec3(0,0,1);
  vec3 n=normalize(N+T*nt.x+B*nt.y);
- uint z=texelFetch(uZone,ivec2(clamp(vP.xz,0.,95.99)),0).r;
+ uint z=texelFetch(uZone,clamp(ivec2(vP.xz),ivec2(0),textureSize(uZone,0)-1),0).r;
  vec3 st=dec(texture(uLM,vL).rgb)*STEADY*POWER;vec3 irr=st+dec(texture(uLF,vL).rrr)*uFl[z].rgb;
  float wet=0.;
  if(LAB){ // clean paint, waxed vinyl, white ceiling
@@ -153,7 +153,11 @@ out vec3 vP,vN,vL;out vec4 vC;flat out vec3 vS;out vec2 vG;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
 #ifdef INST
- st=floor(aI.w);seed=aI.w-st;float t=TIME+seed*40.;uint a=aM.x;
+ st=floor(aI.w);seed=aI.w-st;
+#ifdef WILD
+ float hy=floor(st/128.);st-=hy*128.;
+#endif
+ float t=TIME+seed*40.;uint a=aM.x;
  if(a==1u||a==2u){if(a==2u){mat2 r=rot(t*27.);p.y-=.98;p.xy=r*p.xy;p.y+=.98;n.xy=r*n.xy;}mat2 r=rot(sin(t*.55)*.75);p.xz=r*p.xz;n.xz=r*n.xz;}
  else if(a==3u){p.y-=2.8;mat2 r=rot(sin(TIME*1.75)*.17+sin(TIME*.63)*.03),q=rot(sin(TIME*1.62+1.)*.07);p.xy=r*p.xy;n.xy=r*n.xy;p.yz=q*p.yz;n.yz=q*n.yz;p.y+=2.8;}
  else if(a==4u){float k=mod(TIME+seed*3.,2.6);p*=k<1.7?smoothstep(.2,1.7,k):1.;float f=max(k-1.7,0.);p.y+=2.785-4.9*f*f;if(p.y<0.)p=vec3(0,-9,0);}
@@ -175,6 +179,9 @@ void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
 #endif
  else if(a==10u){mat2 q=rot(st*.0628*2.);p.y-=1.14;p.xy=q*p.xy;n.xy=q*n.xy;p.y+=1.14;}
  mat2 r=rot(-aI.z);p.xz=r*p.xz;n.xz=r*n.xz;p.xz+=aI.xy;
+#ifdef WILD
+ p.y+=hy*.8;
+#endif
 #endif
 #ifdef VOID
  seed=fract(aI.w*7.3);p=p*aI.w;p+=2.*cross(aQ.xyz,cross(aQ.xyz,p)+aQ.w*p);n+=2.*cross(aQ.xyz,cross(aQ.xyz,n)+aQ.w*n);p+=aI.xyz;
@@ -232,7 +239,7 @@ vec3 grounds(vec3 ro,vec3 rd){
 #endif
 void main(){
  gP=mains(vP.xz);vec3 V=uCam.xyz-vP;float dist=length(V);V/=dist;vec3 n=normalize(vN);if(dot(n,V)<-.3)n=-n;vec3 alb=vC.rgb;float rough=vC.a,sf=vS.x,spec=.04;
- uint z=texelFetch(uZone,ivec2(clamp(vP.xz,0.,95.99)),0).r;
+ uint z=texelFetch(uZone,clamp(ivec2(vP.xz),ivec2(0),textureSize(uZone,0)-1),0).r;
  vec2 k=vL.xy*vec2(1.7,2.3)+vL.zx*vec2(2.1,.7)+vS.y*7.;vec4 q=texture(uNoise,k);
  alb*=.78+.44*q.r;
 #ifdef VIEW
@@ -258,10 +265,10 @@ void main(){
  bool dv=uWave.w>1.5;float dk=uDrip.x,bot=uDrip.y;if(uWave.w>.5&&!dv){dk=99.;bot=0.;}vec3 BC=dv?vec3(1.,.70,.34):vec3(.62,.86,1.);float lit=smoothstep(dk+4.,dk-6.,vP.y);if(uWave.w>.5&&!dv)lit=uFD.w*.8;float hv=dv?smoothstep(-82.,-60.,vP.y):0.;if(dv){bot*=1.7;if(uDrip.w<0.)lit*=smoothstep(-72.,-52.,vP.y);}float ao=sf==13.?1.:vG.y;vec3 side=mix(vec3(1.,.80,.42),vec3(.86,1.,.98),hv)*lit*(.30+.55*pow(abs(dot(n,normalize(vec3(vP.x,.15,vP.z)))),1.))+BC*bot*(max(-n.y,0.)*2.2+.35);if(dv)side+=vec3(.9,1.,1.05)*uDrip.z*(max(n.y,0.)*1.3+.2)*2.4/(1.+vP.y*vP.y*.05);
  vec3 c=alb*side*ao*1.5+spec*side*pow(1.-max(dot(n,V),0.),3.)*2.;if(sf==17.)c=vec3(3.4,3.1,2.4)*lit;else c+=0.;o=shade(mix(BC*bot*(dv?.25:1.4),c,exp(-dist*.022)),0.);return;
 #else
- vec3 pc=vec3(vP.xz/96.,.25+.5*clamp((vP.y-.55)/1.45,0.,1.));vec4 a=texture(uP0,pc),b=texture(uP1,pc);vec3 da=a.yzw*2.-1.,db=b.yzw*2.-1.;
+ vec3 pc=vec3(vP.xz/float(textureSize(uP0,0).x),.25+.5*clamp((vP.y-.55)/1.45,0.,1.));vec4 a=texture(uP0,pc),b=texture(uP1,pc);vec3 da=a.yzw*2.-1.,db=b.yzw*2.-1.;
  float la=a.x*a.x*4.,lb=b.x*b.x*4.;vec3 ca=(LAB?vec3(.95,1.,.98):DEEP?(WORKS?vec3(1.,.78,.54):vec3(.90,.98,1.)):vec3(1.,.90,.63))*POWER,cb=uFl[z].rgb;
 #ifdef WILD
- {vec3 f=dec(texture(uLM,vec2(clamp(vP.x*8.,.5,767.5),clamp(vP.z*8.,.5,767.5))/vec2(textureSize(uLM,0))).rgb);float l=dot(f,vec3(.3,.6,.1));ca=mix(tProbe.rgb,f/max(l,.001),.75*smoothstep(.0008,.006,l))*POWER;if(tMisc.z>.5)ca+=vec3(0);}
+ {vec3 f=dec(texture(uLM,lmAt(vP.xz)).rgb);float l=dot(f,vec3(.3,.6,.1));ca=mix(tProbe.rgb,f/max(l,.001),.75*smoothstep(.0008,.006,l))*POWER;if(tMisc.z>.5)ca+=vec3(0);}
 #endif
 #ifdef VIEW
  if(uWave.w>1.5){la=lb=1.;da=vec3(.15,.38,.12);db=vec3(0,-.42,.1);ca=mix(vec3(1.,.80,.45),vec3(.88,1.,1.),smoothstep(-82.,-60.,uCam.y))*.42*smoothstep(uDrip.x+4.,uDrip.x-6.,uCam.y)+vec3(.9,1.,1.05)*uDrip.z*.8/(1.+uCam.y*uCam.y*.04);cb=vec3(1.,.74,.42)*(.03+uDrip.y*1.9);}
@@ -313,7 +320,7 @@ void main(){
 #endif
  gP=uFD.w;float i=float(gl_VertexID);vec3 r=vec3(h11(i+.5),h11(i+77.3),h11(i+191.7));
  vec3 p=r*vec3(9.,2.8,9.)+vec3(sin(TIME*.21+i),sin(TIME*.13+i*2.)*.6-TIME*.018,cos(TIME*.17+i*1.7))*.35;p.y=mod(p.y,2.8);p.xz=uCam.xz+mod(p.xz-uCam.xz,9.)-4.5;
- float d=distance(p,uCam.xyz);float l=texture(uP0,vec3(p.xz/96.,.5)).x;l=l*l*POWER*.55;
+ float d=distance(p,uCam.xyz);float l=texture(uP0,vec3(p.xz/float(textureSize(uP0,0).x),.5)).x;l=l*l*POWER*.55;
  if(uFP.w>0.){vec3 k=p-uFP.xyz;float e=length(k);l+=smoothstep(.86,.98,dot(k/e,uFD.xyz))*uFP.w*.45/(1.+e*e*.35);}
  vA=l*smoothstep(4.5,2.5,d)*smoothstep(.25,.7,d)*(.3+.7*h11(i*3.1));gl_Position=uVP*vec4(p,1);gl_PointSize=clamp(uPx*.0032/d,1.,5.);}`;
 export const DUST_FS=HEAD+`in float vA;out vec4 o;void main(){vec2 c=gl_PointCoord-.5;o=vec4(vec3(1.,.95,.8)*vA*smoothstep(.5,.1,length(c)),0.);}`;
