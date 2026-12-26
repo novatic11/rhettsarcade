@@ -2,6 +2,7 @@
 import {createRenderer,PRESETS,m4} from './render.js';
 import {Game,SPRINT,RUNUP} from './game.js';
 import {Store,Works} from './depth.js';
+import {LINES,lineId} from './lines.js';
 import {Unlock} from './unlock.js';
 import {Prologue,JOBS} from './prologue.js';
 import {Fall,LENGTH} from './fall.js';
@@ -10,7 +11,7 @@ import {buildNav,blocked} from './map.js';
 import {mv,rx,ry,rz,mul} from './mesh.js';
 import {createAudio} from './audio.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(k,dt)=>1-Math.exp(-k*dt),KEY='backrooms-for-survival-settings-v1',SEEN='backrooms-for-survival-prologue-v1',BEST2='backrooms-for-survival-best-v2';
-const opt={quality:'high',auto:true,sens:1,fov:74,bob:!matchMedia('(prefers-reduced-motion: reduce)').matches,tape:false,vol:.7,fps:false,...(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return{};}})()};
+const opt={quality:'high',auto:true,sens:1,fov:74,bob:!matchMedia('(prefers-reduced-motion: reduce)').matches,tape:false,vol:.7,voice:true,fps:false,...(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return{};}})()};
 if(!PRESETS[opt.quality])opt.quality='high';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(opt));}catch{}};
 const canvas=$('#view'),audio=createAudio(),touch=matchMedia('(pointer:coarse)').matches;
@@ -70,7 +71,12 @@ function camera(){
  return{pos,view,fwd:f,torch:{pos:o,dir:d.map(v=>v/dl),kind:lift?'compass':'torch',bare:lift&&P.stow>=0&&G.phase==='explore',spin:P.needle||0,model:(mode==='play'||mode==='cut'||(mode==='drop'&&lift)||(mode==='menu'&&started&&panel==='pause'))&&(part!=='lab'||G.torch||lift)?M:null,power:P.tp>.02&&!lift?P.tp*4.6*(.97+.03*Math.sin(time*31))*(.55+.45*Math.min(1,G.battery*4)):0}};}
 
 // ---------- what the rules report back ----------
-let sayT=0;function say(text,hold){const e=$('#say');e.textContent=text;e.classList.add('on');sayT=hold;}
+// Voice clips: voice/index.json maps a line to its length. A line without a clip just shows its text.
+let clips={};const heard=new Map(),clip=id=>{if(!heard.has(id))heard.set(id,fetch('voice/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));return heard.get(id);};
+fetch('voice/index.json').then(r=>r.json()).then(j=>{clips=j;}).catch(()=>{});
+async function preload(k){for(const l of LINES[k]||[]){const id=lineId(l);if(clips[id])await clip(id);}}
+let lineN=0;async function speak(text){const n=++lineN,id=lineId(text),d=clips[id];if(!opt.voice||!d){audio.hush();return;}const b=await clip(id);if(b&&n===lineN)audio.speak(b.slice(0));}
+let sayT=0;function say(text,hold){speak(text);const d=opt.voice&&clips[lineId(text)];if(d){hold=Math.max(hold,d+.4);if(G)G.lineT=Math.max(G.lineT||0,d+.6);}const e=$('#say');e.textContent=text;e.classList.add('on');sayT=hold;}
 let stepT=0,heartT=0,popT=0,dripT=0,hudT=0,exitK=0,fade=0;
 function events(){for(const e of G.drain()){const p=e.x!==undefined?pan(e.x,e.z):0;
  if(e.k==='say')say(e.text,e.hold);else if(e.k==='click')audio.click();else if(e.k==='clunk')audio.clunk();else if(e.k==='pickup')audio.pickup();else if(e.k==='drawer')audio.drawer(p);
@@ -82,7 +88,7 @@ function events(){for(const e of G.drain()){const p=e.x!==undefined?pan(e.x,e.z)
  else if(e.k==='job'){if(e.n)audio.pickup();list();}else if(e.k==='step')list();else if(e.k==='slip'){audio.slip();P.show=P.showT=5.4;P.using=false;}
  else if(e.k==='grab'){audio.grab();P.dip=.07;}else if(e.k==='drop'){mode='drop';P.vy=-.6;P.show=P.showT/2;try{P.seen=localStorage.getItem(SEEN)==='1';localStorage.setItem(SEEN,'1');}catch{}ui();}
  else if(deepEvent(e,p));
- else if(e.k==='faint'){fade=1.6;const[x,z]=e.chase?G.from:G.check;P.x=x;P.z=z;P.vx=P.vz=0;P.wake=e.chase?.55:1;if(e.chase)say('The dark caught you. Again, faster.',3);}
+ else if(e.k==='faint'){fade=1.6;const[x,z]=e.chase?G.from:G.check;P.x=x;P.z=z;P.vx=P.vz=0;P.wake=e.chase?.55:1;if(e.chase)say('The dark caught me. Again, faster.',3);}
  else if(e.k==='out'){mode='fall';P.torch=false;P.out=e.time;plunge=new Fall(Math.atan2(Math.sin(P.yaw-Math.atan2(G.exit.n[0],G.exit.n[1])),Math.cos(P.yaw-Math.atan2(G.exit.n[0],G.exit.n[1]))),P.pitch,!opt.bob,1+Math.floor(Math.random()*999)).step(1e-4);audio.out();audio.hum(0);audio.rumble(0);audio.source(0,0);audio.pop(1,0);ui();}}}
 // What happens below Level 0.
 function deepEvent(e,p){switch(e.k){
@@ -152,7 +158,7 @@ function ui(p){if(p)panel=p;document.body.dataset.mode=mode;document.body.datase
 function lock(){if(!touch)try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{}}
 const deep=()=>part==='store'||part==='works';
 const HELLO={store:['Level 1','The Storehouse'],works:['Level 2','The Works']};
-function begin(k='lab',on=false){if((k==='store'||k==='works')&&!parts[k]){descend(k);return;}if(!on){P.out=0;P.full=k==='lab'||k==='level';}if(k==='level')ready('store').catch(()=>{});if(k==='store')ready('works').catch(()=>{});plunge=null;litter=null;P.lie=0;go(k);G.reset();P.stow=-1;tagT=0;$('#gear').classList.remove('new');list();[P.x,P.z]=map.spawn;Object.assign(P,{y:0,vy:0,vx:0,vz:0,show:0,showT:1,using:false,yaw:k==='lab'?.55:menuYaw,pitch:0,roll:0,h:1.66,torch:false,wake:k==='lab'?0:1,needle:0,amp:0});power.v=1;exitK=0;started=true;target=null;sayT=0;$('#say').classList.remove('on');$('#white').style.opacity=0;$('#black').style.opacity=0;if(HELLO[k]){P.stow=2;P.yaw=map.yaw;P.wake=.6;fade=1.2;}resume();$('#card b').textContent=HELLO[k]?.[0]||'Halvard Institute of Applied Physics';$('#card span').textContent=HELLO[k]?.[1]||'East wing, 17 October 1991, 10:20 in the morning';if(HELLO[k])G.talk(k==='store'?['Concrete. No carpet, no hum. I got out of there.','The compass is pulling at something. A generator, maybe.']:['Pipes. Heat. Everything down here is running, and nobody is running it.']);if(k==='lab'||HELLO[k]){const t=$('#card');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');}else arrive();}
+function begin(k='lab',on=false){if((k==='store'||k==='works')&&!parts[k]){descend(k);return;}if(!on){P.out=0;P.full=k==='lab'||k==='level';}if(k==='level')ready('store').catch(()=>{});if(k==='store')ready('works').catch(()=>{});plunge=null;litter=null;P.lie=0;lineN++;audio.hush();preload(k);go(k);G.reset();P.stow=-1;tagT=0;$('#gear').classList.remove('new');list();[P.x,P.z]=map.spawn;Object.assign(P,{y:0,vy:0,vx:0,vz:0,show:0,showT:1,using:false,yaw:k==='lab'?.55:menuYaw,pitch:0,roll:0,h:1.66,torch:false,wake:k==='lab'?0:1,needle:0,amp:0});power.v=1;exitK=0;started=true;target=null;sayT=0;$('#say').classList.remove('on');$('#white').style.opacity=0;$('#black').style.opacity=0;if(HELLO[k]){P.stow=2;P.yaw=map.yaw;P.wake=.6;fade=1.2;}resume();$('#card b').textContent=HELLO[k]?.[0]||'Halvard Institute of Applied Physics';$('#card span').textContent=HELLO[k]?.[1]||'East wing, 17 October 1991, 10:20 in the morning';if(HELLO[k])G.talk(k==='store'?['Concrete. No carpet, no hum. I got out of there.','The compass is pulling at something. A generator, maybe.']:['Pipes. Heat. Everything down here is running, and nobody is running it.']);if(k==='lab'||HELLO[k]){const t=$('#card');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');}else arrive();}
 function resume(){audio.start();audio.resume();audio.volume(opt.vol);mode='play';ui();canvas.focus();lock();}
 function pause(){if(mode!=='play')return;P.using=false;mode='menu';for(const k in keys)keys[k]=false;stick.x=stick.y=0;ui('pause');audio.quiet();document.exitPointerLock?.();}
 function use(){if(mode!=='play'||!here)return;if(here.hold){P.using=true;return;}P.reach=1;here.act();here=null;}
@@ -173,7 +179,7 @@ $('#skipFall').onclick=skipFall;$('#tTorch').onclick=toggleTorch;$('#tPause').on
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>({begin:()=>begin('lab'),level:()=>begin('level'),store:()=>begin('store'),works:()=>begin('works'),again:()=>begin(part),resume})[b.dataset.act]();
 function quality(k){opt.quality=k;R.dyn=1;R.apply(PRESETS[k]);save();ui();}
 for(const b of document.querySelectorAll('[data-quality]'))b.onclick=()=>quality(b.dataset.quality);
-for(const e of document.querySelectorAll('[data-opt]'))e.oninput=()=>{opt[e.dataset.opt]=e.type==='checkbox'?e.checked:+e.value;if(e.dataset.opt==='vol')audio.volume(opt.vol);if(e.dataset.opt==='auto'&&!opt.auto)R.dyn=1;save();ui();};
+for(const e of document.querySelectorAll('[data-opt]'))e.oninput=()=>{opt[e.dataset.opt]=e.type==='checkbox'?e.checked:+e.value;if(e.dataset.opt==='vol')audio.volume(opt.vol);if(e.dataset.opt==='voice'&&!opt.voice)audio.hush();if(e.dataset.opt==='auto'&&!opt.auto)R.dyn=1;save();ui();};
 
 // ---------- frame ----------
 const ft=[];let slow=0,fast=0,statT=0;

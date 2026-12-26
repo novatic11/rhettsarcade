@@ -3,6 +3,7 @@
 import {Game} from './game.js';
 import {N} from './map.js';
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),off=(p,x,y,z)=>{const c=Math.cos(p.a),s=Math.sin(p.a);return[p.x+c*x+s*z,y,p.z-s*x+c*z];},near=(p,d=.9)=>[p.x+Math.sin(p.a)*d,p.z+Math.cos(p.a)*d];
+export const TOP=6; // the highest number on a pump gauge
 export const QUIET=50,WARN=5; // seconds between meetings, seconds of warning
 export class Depth extends Game{
  reset(){
@@ -33,7 +34,7 @@ export class Depth extends Game{
   if(this.passing){const n=this.map.areas[this.area+1],g=this.map.gates[this.area],side=(a,b)=>g.a?Math.sign(a-g.x):Math.sign(b-g.z);if(side(p.x,p.z)===side(...n.at)&&Math.hypot(p.x-g.x,p.z-g.z)>.9&&Math.hypot(p.x-g.x,p.z-g.z)<5)this.enter();}
   this.calm=Math.max(0,this.calm-dt);if(this.mob){this.mob.t+=dt;this.mob.age+=dt;}this.run(dt,p);
   const dark=light<.045&&!this.torch;this.nerve=cl(this.nerve+(dark?-dt/(this.here.n==='dark'?150:40):this.mob?0:dt/22),0,1);
-  if(this.nerve<=0){this.falls++;this.nerve=1;this.leave();this.dark=0;this.ev('faint',{chase:false});this.pos=[...this.check];this.retry?.();this.say('You wake up where you last felt safe.');}}
+  if(this.nerve<=0){this.falls++;this.nerve=1;this.leave();this.dark=0;this.ev('faint',{chase:false});this.pos=[...this.check];this.retry?.();this.say('I blacked out. At least it is safe here.');}}
  // How squarely the player is looking at a point: 1 is dead ahead.
  facing(x,z,p){const dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz)||1;return(-Math.sin(p.yaw)*dx-Math.cos(p.yaw)*dz)/l;}
  sees(x,z,p){const a=this.nav.cell(p.x,p.z),b=this.nav.cell(x,z);return a>=0&&b>=0&&this.nav.see(a,b);}
@@ -54,7 +55,7 @@ export class Store extends Depth{
  things(){const m=this.map;
   if(this.area===0&&!this.passing){if(!this.step)this.items.push({p:[7.8,1,57.4],name:'Open the fuel line',hold:{t:1.6},act:()=>{this.step=1;this.ev('clunk');this.say('Fuel is running. Now the generator.',3);}});else this.item(m.gen,.8,.3,'Start the generator',()=>{this.ev('breaker');this.open('It catches. The gate on the far side is moving.');},{t:3});}
   if(this.area===1)m.levers.forEach((l,i)=>{if(!this.used.has(i))this.item(l,1.3,.18,'Throw the lever',()=>{this.used.add(i);l.v=100;this.ev('breaker');if(this.used.size===2)this.open('Both on. There goes the gate.');else{this.say('One. The lights did not like that.',3);this.calm=Math.min(this.calm,12);this.step=1;}});});
-  if(this.area===2){const W=['A note on the whiteboard. First dial: ','A note by the calendar. Second dial: ','A note under the clock. Third dial: '];m.clues.forEach((c,i)=>{if(!this.used.has(i))this.item(c,1.5,.1,'Read the note',()=>{this.used.add(i);this.ev('click');this.say(W[i]+this.code[i]+'.'+(this.used.size===3?' That is all three.':''),5);});});
+  if(this.area===2){const W=['A note on the whiteboard. First dial: ','A note by the calendar. Second dial: ','A note under the clock. Third dial: '];m.clues.forEach((c,i)=>{if(!this.used.has(i))this.item(c,1.5,.1,'Read the note',()=>{this.used.add(i);this.ev('click');this.say(W[i]+this.code[i]+'.',5);if(this.used.size===3)this.talk(['That is all three.']);});});
    if(!this.passing)this.items.push({p:off(m.code,.5,1.25,.1),name:this.used.size===3?'Enter the code':'Needs three numbers',act:()=>{if(this.used.size===3)this.ev('unlock');else this.say('It wants three numbers. Somebody must have written them down.',3);}});}
   if(this.area===3)m.winch.forEach((w,i)=>{if(!this.used.has(i))this.item(w,1.14,.35,'Wind the winch',()=>{this.used.add(i);this.ev('clunk');if(this.used.size===2)this.open('The gate is up. Walk. Do not run.');else{this.say('One more. Did something move?',3);this.calm=Math.min(this.calm,6);this.step=1;}},{t:4,k:'valve',o:w});});
   if(this.area===4){if(!this.step)this.item(m.call,1.4,.15,'Call the lift',()=>{this.step=1;this.wait=0;this.out=new Set();this.calm=14;this.ev('clunk');this.say('It is a long way down. Stay near a lantern until it gets here.',5);},{t:1.5});}if(this.area===5){this.item(m.lift,1.2,.3,'Get in the lift',()=>{this.leave();this.phase='down';this.ev('down',{to:'works',time:this.time});});}}
@@ -77,19 +78,23 @@ export class Store extends Depth{
 
 // Level 2. The real thing: each creature breaks a habit the last one taught.
 export class Works extends Depth{
- get goal(){return this.passing?'Go through the open gate':['Find a way through the pipes','Balance the pumps: 5, 7 and 4','Cross the live water and cut the power','Pull all three light switches','Throw three relays in the dark','Get past the blind corners','Vent all three boilers','RUN for the hatch'][this.area].replace('5, 7 and 4',(this.want||[]).join(', '));}
- begin(){const T=[['Pipes. Heat. At least it is not carpet.'],['Three pumps, three wheels. They all share the same pressure.'],['Water. And a cable in it. It pulses: wait for the dark, then go.'],['Moths. Big ones. They only care about the brightest light in the room.','So keep mine off, and give them another.'],['No lights at all. And it feels like something wants me to turn mine on.','If I see a smile, the flashlight goes off.'],['Blind corners. I can hear breathing, and it is not mine.','Crouch. Slow. It listens.'],['Boilers. Nobody home. Good.'],['Go, go, go!']];if(this.area)this.talk(T[this.area]);
-  if(this.area===1){const s=[0,0,0].map(()=>1+Math.floor(this.rand()*3));this.want=this.read(s);this.set=[0,0,0];}
+ get goal(){return this.passing?'Go through the open gate':['Find a way through the pipes','PUMPS','Cross the live water and cut the power','Pull all three light switches','Throw three relays in the dark','Get past the blind corners','Vent all three boilers','RUN for the hatch'][this.area].replace('PUMPS',()=>`Set the gauges to ${this.want.join(', ')} (now ${this.set.join(', ')})`);}
+ begin(){const T=[['Pipes. Heat. At least it is not carpet.'],['Three pumps, three wheels. Each wheel moves its own gauge.'],['Water. And a cable in it. It pulses: wait for the dark, then go.'],['Moths. Big ones. They only care about the brightest light in the room.','So keep mine off, and give them another.'],['No lights at all. And it feels like something wants me to turn mine on.','If I see a smile, the flashlight goes off.'],['Blind corners. I can hear breathing, and it is not mine.','Crouch. Slow. It listens.'],['Boilers. Nobody home. Good.'],['Go, go, go!']];if(this.area)this.talk(T[this.area]);
+  if(this.area===1){this.set=[0,0,0];this.wants();}
   if(this.area===2)this.pulse=0;if(this.area===3)this.moth=[14.5,62];if(this.area===5)this.posts=[[62,37],[80,52]];if(this.area===4)this.glow=0;
   if(this.area===7)this.chase();}
  chase(){this.calm=0;this.met2=0;this.mob=null;this.call('clump',9,[72,14]);Object.assign(this.mob,{mode:'hunt',head:2.2});}
  retry(){if(this.area===7)this.chase();}
  hot(i){return(this.pulse+i*1.7)%5.2<2.2;}
- read([a,b,c]){return[a+b,a+b+c,b+c];}
+ // One wheel, one gauge. A wheel can always reach the number it is asked for: both run from 0 to TOP.
+ wants(){const w=[];this.set.forEach(v=>{let n;do n=1+Math.floor(this.rand()*TOP);while(n===v||w.includes(n));w.push(n);});this.want=w;this.gauges();}
+ gauges(){const m=this.map;this.set.forEach((v,i)=>{m.wheels[i].v=v*16;m.gauge[i].t='gauge'+v;m.need[i].t='need'+this.want[i];});}
  aims(){const m=this.map,far=l=>l.filter((p,i)=>!this.used.has(i)).sort((a,b)=>this.dist(near(a),...this.pos)-this.dist(near(b),...this.pos))[0],a=this.area;
   if(a===0)return['Air moving',[54,74],'walk'];if(a===1)return['Pump wheels',near(m.wheels[1]),'pumps'];if(a===2)return['Cable switch',near(m.cutoff)];const L=a===3?['Light switch',far(m.switches)]:a===4?['Relay',far(m.relays)]:a===6?['Boiler vent',far(m.vents)]:null;if(L)return L[1]&&[L[0],near(L[1])];if(a===5)return['Air moving',[80,31],'walk'];return['The hatch',near(m.hatch,1.2),'hatch'];}
  things(){const m=this.map,once=(l,h,d,name,act,hold)=>l.forEach((o,i)=>{if(!this.used.has(i))this.item(o,h,d,name,()=>{this.used.add(i);act(o,i);},hold&&{...hold,o});});if(this.passing)return;
-  if(this.area===1)m.wheels.forEach((w,i)=>this.item(w,1.14,.35,`Turn wheel ${i+1} (at ${this.set[i]})`,()=>{this.set[i]=(this.set[i]+1)%4;w.v=this.set[i]*33;this.ev('squeak');const r=this.read(this.set);if(r.every((v,k)=>v===this.want[k])&&!this.step){this.step=1;const old=this.want+'';do this.want=this.read([0,0,0].map(()=>1+Math.floor(this.rand()*3)));while(this.want+''===old);this.ev('shock');this.say(`Something blew. Now the gauges want ${this.want.join(', ')}.`,5);}else if(r.every((v,k)=>v===this.want[k]))this.open('Balanced. Listen to that. The gate is lifting.');else this.say(`The gauges read ${r.join(', ')}. They need ${this.want.join(', ')}.`,4);}));
+  if(this.area===1)m.wheels.forEach((w,i)=>this.item(w,1.14,.35,`Turn wheel ${i+1} (now ${this.set[i]}, needs ${this.want[i]})`,()=>{this.set[i]=(this.set[i]+1)%(TOP+1);this.gauges();this.ev('squeak');
+   if(this.set.some((v,k)=>v!==this.want[k])){this.say(this.set[i]===this.want[i]?`Gauge ${i+1} is right.`:`Gauge ${i+1} reads ${this.set[i]}. It needs ${this.want[i]}.`,3);return;}
+   if(this.step)return this.open('Balanced. Listen to that. The gate is lifting.');this.step=1;this.wants();this.ev('shock');this.say('Something blew. The gauges want new numbers now.',5);}));
   if(this.area===2)this.item(m.cutoff,1.42,.1,'Cut the cable',()=>{this.map.strips.forEach(s=>s.fx.v=0);this.ev('breaker');this.open('Dead water. Good.');},{t:2.5});if(this.area===3)once(m.switches,1.3,.18,'Pull the switch',(o,i)=>{o.v=100;this.ev('breaker');this.moth=[[14.5,55],[14.5,70],[14.5,77]][i];this.ev('moths',{at:this.moth});if(this.used.size===3)this.open('That is the last switch. Go round them, not through them.');});
   if(this.area===4)once(m.relays,1.42,.1,'Throw the relay',()=>{this.ev('clunk');if(this.used.size===3)this.open('Three. I heard the gate.');else this.say(this.used.size===1?'One. Feel along the wall.':'Two. One to go.',3);},{t:2});
   if(this.area===6)once(m.vents,1.14,.35,'Open the vent',o=>{o.v=99;this.ev('clunk');if(this.used.size===3)this.open('That was loud. Something heard that. RUN!');else this.say('Venting. The needles are dropping.',3);},{t:4,k:'valve'});

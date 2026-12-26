@@ -18,9 +18,12 @@ function base(){
  const gate=(x,z,w,alongX)=>{const r=alongX?[x-w/2,z,x+w/2,z+.25]:[x,z-w/2,x+.25,z+w/2];cut(...r,2);gates.push({x:(r[0]+r[2])/2,z:(r[1]+r[3])/2,a:alongX?0:Q,w,r});};
  // Overhead pipes and cable tray in 2 m lengths.
  const run=new Set(),mains=(x0,z0,x1,z1)=>{const v=x0===x1,L=v?z1-z0:x1-x0;for(let k=0;k<Math.floor(L/2+.01);k++){const s=k*2+1,x=v?x0:x0+s,z=v?z0+s:z0,key=v+Math.round(x)+','+Math.round(z);if(run.has(key))continue;run.add(key);add('mains',x,z,v?Q:0);}};
+ // Where a run stops in the open, its pipes turn up into the ceiling.
+ const risers=()=>{for(const p of props.filter(p=>p.t==='mains'))for(const s of[-1,1]){const c=Math.round(Math.cos(p.a)),n=Math.round(Math.sin(p.a)),ex=p.x+c*s,ez=p.z-n*s,on=(d,o)=>at(Math.floor((ex+c*s*d+n*o)*4),Math.floor((ez-n*s*d+c*o)*4));
+  if(props.some(q=>q!==p&&q.t==='mains'&&q.a===p.a&&Math.abs(q.x-ex-c*s)<.6&&Math.abs(q.z-ez+n*s)<.6))continue;if(on(.1,.74)===1&&on(.1,.36)===1)continue;add('riser',ex,ez,s>0?p.a:p.a+Math.PI).flip=s<0;}};
  // Tunnels 2 m wide along a line of points.
  const line=(...p)=>{for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c,d]=p[i];cut(Math.min(a,c)-1,Math.min(b,d)-1,Math.max(a,c)+1,Math.max(b,d)+1);if(c!==a)mains(Math.min(a,c)-1,b,Math.max(a,c)+1,b);if(d!==b)mains(a,Math.min(b,d)-1,a,Math.max(b,d)+1);}};
- return{g,at,cut,freeAt,props,add,lights,src,lamp,gate,gates,line,mains};}
+ return{g,at,cut,freeAt,props,add,lights,src,lamp,gate,gates,line,mains,risers};}
 // A battery lantern: its own light source, so it stays on when the mains go.
 const lantern=(b,x,z)=>{b.add('lantern',x,z,x);b.src.push({x,z,k:'lantern'});b.lights.push({x,y:1.9,z,n:[0,-1,0],u:[.3,0,0],v:[0,0,.3],id:b.src.length,gain:2.6,off:1});};
 const done=(b,o)=>{for(const g of b.gates)g.prop=b.add('gate'+g.w*10,g.x,g.z,g.a);return{deep:true,g:b.g,at:b.at,freeAt:b.freeAt,props:b.props,lights:b.lights,src:b.src,gates:b.gates,rooms:[],windows:[],sites:[],exits:[],water:[],wet:[],lamp:[-99,-99],...o};};
@@ -65,8 +68,8 @@ export function buildWorks(){
  const b=base(),{cut,add,lamp,gate,line,mains}=b,R=rng(77);
  // 1 Service tunnels: only noise and heat, to learn the place.
  cut(76,79,87,90);line([76,85],[60,85],[60,74],[52.25,74]);line([68,85],[68,74],[60,74]);add('tank',85.6,80.6);add('boxes',78,88.4,1);for(const[x,z]of[[82,85],[72,85],[60,80],[64,74]])lamp(x,z,x===72?'tube':0,.75);
- // 2 Pump hall: three wheels share the pressure between the pumps.
- gate(51,74,2,false);cut(31,64,51,84);for(const x of[36,41,46]){add('pump',x,70,0);add('pump',x,78,P);}for(const z of[66,82])add('tank',32.6,z);const wheels=[36,41,46].map(x=>add('valve',x,64));add('pipes',41,84,P);for(const[x,z]of[[36,74],[46,74],[41,66.5],[41,81]])lamp(x,z,x===46?'tube':0,.9);
+ // 2 Pump hall: one wheel and one gauge for each pump.
+ gate(51,74,2,false);cut(31,64,51,84);for(const x of[36,41,46]){add('pump',x,70,0);add('pump',x,78,P);}for(const z of[66,82])add('tank',32.6,z);const wheels=[36,41,46].map(x=>add('valve',x,64)),gauge=[36,41,46].map(x=>add('gauge0',x,64)),need=[36,41,46].map(x=>add('need1',x+.36,64));add('pipes',41,84,P);for(const[x,z]of[[36,74],[46,74],[41,66.5],[41,81]])lamp(x,z,x===46?'tube':0,.9);
  // 3 Sump: knee-deep water and a live cable that pulses through it.
  gate(43.5,84,2,true);cut(12,84.25,58,92);for(const x of[20,28,36,44,52])cut(x-.3,88,x+.3,88.5,1);add('pipes',30,84.25);add('pipes',50,84.25);
  const strips=[[31,35],[24,28],[17,21]].map(([p,q])=>({x0:p,x1:q,z0:84.25,z1:92,fx:add('livewire',(p+q)/2,88)})),cutoff=add('fusebox',12,88,Q),spare=add('case',55.5,90,.4);for(const[x,z]of[[41,88],[54,88],[30,86],[22,90],[14.4,88]])lamp(x,z,x===22?'tube':0,.8);
@@ -83,6 +86,7 @@ export function buildWorks(){
  gate(61.75,14,2,false);line([60.75,14],[50,14],[50,20],[38,20],[38,10],[24,10],[24,18],[14,18]);cut(9,14,15,22);const hatch={x:9,z:18,a:Q,n:[1,0]};add('shutter',9,18,Q);for(const[x,z]of[[56,14],[44,20],[31,10],[19,18],[12,18]])lamp(x,z,0,.7);
  mains(31,67.6,51,67.6);mains(31,80.4,51,80.4);mains(9.2,52,9.2,80);mains(12,90.8,58,90.8);mains(62,14.4,90,14.4);mains(62,26,90,26);mains(76,87.4,86,87.4);
  for(const[x,z,a]of[[33,90.9,1],[57,85.4,2],[49.6,82.6,.6],[9.4,53.2,2],[63.6,27.2,1],[88.6,27,.4],[63.4,9.6,3],[77.4,80.4,1]])add('boxes',x,z,a);
- return done(b,{name:'works',spawn:[84,87],yaw:Q,wet:[[64,85,3],[41,74,4],[50,88,6],[40,88,6],[30,88,6],[20,88,6],[19,46,3],[34,33,3],[62,50,3],[76,24,4]],wheels,strips,cutoff,spare,switches,relays,refuges,vents,hatch,
+ b.risers();for(const p of b.props)if(p.flip)p.t='riserb';
+ return done(b,{name:'works',spawn:[84,87],yaw:Q,wet:[[64,85,3],[41,74,4],[50,88,6],[40,88,6],[30,88,6],[20,88,6],[19,46,3],[34,33,3],[62,50,3],[76,24,4]],wheels,gauge,need,strips,cutoff,spare,switches,relays,refuges,vents,hatch,
   areas:[{n:'tunnels',at:[60,82],creature:null},{n:'pumps',at:[43,74],creature:null},{n:'sump',at:[44,88],creature:null},{n:'gallery',at:[14.5,66],creature:'moth'},{n:'dark',at:[29,37],creature:'smiler'},{n:'bends',at:[62,44],creature:'clump'},{n:'boilers',at:[76,25],creature:null},{n:'run',at:[44,20],creature:'clump'}],dens:{dark:[[44,28],[14,28]],bends:[[62,37],[80,52]],run:[[60,14]]}});
 }

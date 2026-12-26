@@ -114,7 +114,7 @@ void main(){
   irr*=mix(1.,clamp(dot(n,normalize(vec3(.35,1,.2)))/.92,.5,1.4),.8);
  }else if(mat==2u){float s=smoothstep(.62,.80,m1.r),r=smoothstep(.60,.66,m1.r)*(1.-smoothstep(.66,.74,m1.r));alb*=mix(vec3(1),vec3(.74,.60,.38),s*.65+r*.6);vec2 tl=floor(vP.xz/.6);alb*=.93+.1*h21(tl);}
  else alb*=.82+.3*m2.r;
- vec3 c=alb*irr*ao+torch(vP,n,V,rough,alb,.035)*(DEEP?.5:1.);
+ vec3 c=alb*irr*ao+torch(vP,normalize(mix(N,n,smoothstep(.02,.45,dot(N,normalize(uFP.xyz-vP))))),V,rough,alb,.035)*(DEEP?.5:1.);
  if(LAB&&mat==1u){
 #ifdef REFLECT
   if(dist<26.){vec3 wn=normalize(vec3((m2.r-.5)*.004+n.x*.012,1.,(m2.g-.5)*.004+n.z*.012));float fr=.045+.75*pow(1.-max(dot(wn,V),0.),5.);c+=min(mirror(vP+vec3(0,.01,0),reflect(-V,wn)),vec3(3.))*fr*.8*smoothstep(26.,16.,dist)*(1.-rough*.5);}

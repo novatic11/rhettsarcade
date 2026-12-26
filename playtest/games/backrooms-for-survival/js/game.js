@@ -54,7 +54,7 @@ export class Game{
  }
  turn(k){this.dial[k]=this.dial[k]%6+1;this.map.sites.find(s=>s.kind==='code').side.v=this.dial[0]+this.dial[1]*7+this.dial[2]*49;this.ev('click');}
  fit(s){if(!this.hasFuse){this.say('The holder is empty. Somebody filed the spare fuse away in a cabinet.');this.ev('click');return;}this.hasFuse=false;s.side.v=1;this.ev('clunk');this.say('The fuse snaps in. Now the breaker.',3);}
- drink(w){w.off=true;this.nerve=1;this.ev('pickup');this.say('Almond water. Your hands stop shaking.',3);}
+ drink(w){w.off=true;this.nerve=1;this.ev('pickup');this.say('Almond water. My hands stopped shaking.',3);}
  search(c){c.open=true;this.ev('drawer',{x:c.x,z:c.z});if(c.loot==='fuse'){this.hasFuse=true;this.ev('pickup');this.say('A heavy fuse, still warm. This belongs in the second panel.');}else if(c.loot==='battery'){this.battery=Math.min(1,this.battery+.6);this.ev('pickup');this.say('Fresh batteries for the flashlight.',3);}else if(c.loot==='water'){this.nerve=1;this.ev('pickup');this.say('A bottle of almond water. That helps.',3);}else this.say('Nothing but blank forms.',2.5);}
  pull(s){
   if(s.off)return;
@@ -87,7 +87,7 @@ export class Game{
   const dark=light<.045&&!(p.torch&&this.battery>0),chase=this.phase==='chase';
   if(chase){this.front=Math.max(4,this.front-(this.t>1.5?FRONT_SPEED*dt:0));const c=this.nav.cell(p.x,p.z);this.pd=this.fieldTo(front(this.exit,RUNUP))[c]??0;const behind=this.pd-this.front;this.nerve=cl(this.nerve+(behind>0?-dt/3.2:dt/5),0,1);}
   else if(this.phase==='explore')this.nerve=cl(this.nerve+(dark?-dt/28:light>.12?dt/14:dt/60),0,1);
-  if(this.nerve<=0&&(chase||this.phase==='explore')){this.falls++;this.ev('faint',{chase});this.nerve=1;if(chase){this.phase='retry';this.t=0;}else this.say('You lost some time. Stay near the light.');}
+  if(this.nerve<=0&&(chase||this.phase==='explore')){this.falls++;this.ev('faint',{chase});this.nerve=1;if(chase){this.phase='retry';this.t=0;}else this.say('I lost some time there. Stay near the light.');}
   if(this.phase==='silence'&&this.t>3.2)this.startChase(p.x,p.z);
   if(this.phase==='retry'&&this.t>1.4)this.startChase(...this.from);
   if(chase&&this.phase==='chase'){const e=this.exit,q=(p.x-e.x)*e.n[0]+(p.z-e.z)*e.n[1],side=Math.abs((p.x-e.x)*e.n[1]-(p.z-e.z)*e.n[0]),v=-(p.vx*e.n[0]+p.vz*e.n[1]);

@@ -21,5 +21,8 @@ export function createAudio(){
   breaker(){burst(180,1.2,.9,.5);tone(120,28,.4,1.6,'sawtooth');burst(3000,3,.3,.25,0,'bandpass');},shock(){for(let i=0;i<4;i++)setTimeout(()=>burst(2800,5,.35,.06,Math.random()-.5,'bandpass'),i*45);},
   drawer(p){burst(700,1.5,.18,.32,p,'bandpass');burst(260,1,.25,.12,p);},pickup(){tone(520,780,.06,.12);tone(780,1040,.05,.16,'sine',0,.09);},heart(g){tone(62,38,.5*g,.16);tone(58,34,.38*g,.18,'sine',0,.2);},
   rise(){tone(38,150,.22,4.2,'sawtooth');tone(57,226,.10,4.2,'sine');},grab(){burst(120,1.2,.8,.5);tone(64,30,.4,.7);},seal(){burst(200,1.2,.9,.7);tone(90,26,.5,1.3);burst(1400,1,.12,.5);},
+  // The main character's voice. A new line cuts off the last one, and the hum dips a little under it.
+  async speak(data){this.hush();if(!c)return;const my=this.turn=(this.turn||0)+1;let b;try{b=await c.decodeAudioData(data);}catch{return;}if(my!==this.turn)return;const s=c.createBufferSource(),k=c.createGain();s.buffer=b;k.gain.value=1.15;s.connect(k).connect(out);s.start();this.voice=[s,k];s.onended=()=>{if(this.voice?.[0]===s)this.voice=null;};},
+  hush(){this.turn=(this.turn||0)+1;if(!this.voice)return;const[s,k]=this.voice;this.voice=null;k.gain.setTargetAtTime(0,c.currentTime,.03);s.stop(c.currentTime+.15);},
   out(){burst(900,.7,.7,1.6);for(const f of[220,277,330,440])tone(f,f*2,.06,3.2);tone(70,24,.5,2.4);},quiet(){c?.suspend();},resume(){c?.resume();}};
 }

@@ -8,11 +8,14 @@ import {Prologue,JOBS} from '../playtest/games/backrooms-for-survival/js/prologu
 import {Fall,LENGTH} from '../playtest/games/backrooms-for-survival/js/fall.js';
 import {Dive,Litter,DIVE} from '../playtest/games/backrooms-for-survival/js/dive.js';
 import {buildStore,buildWorks} from '../playtest/games/backrooms-for-survival/js/depths.js';
-import {Store,Works,QUIET} from '../playtest/games/backrooms-for-survival/js/depth.js';
+import {Store,Works,QUIET,TOP} from '../playtest/games/backrooms-for-survival/js/depth.js';
+import {LINES,SILENT,lineId} from '../playtest/games/backrooms-for-survival/js/lines.js';
 import {Unlock,UNLOCK} from '../playtest/games/backrooms-for-survival/js/unlock.js';
 import {unpack,pose,KINDS} from '../playtest/games/backrooms-for-survival/js/ents.js';
 import {buildProps} from '../playtest/games/backrooms-for-survival/js/props.js';
 const dir=new URL('../playtest/games/backrooms-for-survival/',import.meta.url),read=f=>fs.readFileSync(new URL(f,dir));
+// Every line anybody says in these runs is collected, to check that it has an entry for its voice clip.
+const spoken=new Set(),say=Game.prototype.say;Game.prototype.say=function(s,h){spoken.add(s);return say.call(this,s,h);};
 const map=buildMap(),{S,LH}=buildSurfaces(map),nav=buildNav(map);
 // The map is the same every time, because the baked light depends on it.
 assert.deepEqual(buildMap().g,map.g);
@@ -93,7 +96,7 @@ for(const[name,make,Rules]of[['store',buildStore,Store],['works',buildWorks,Work
  const h=new Rules(m,n,rng(5)),k=name==='store'?1:4;while(h.area<k){h.shut(m.gates[h.area],false);h.enter();}h.step=1;h.calm=0;const p={x:m.areas[k].at[0],z:m.areas[k].at[1],vx:0,vz:0,yaw:0,torch:name==='works'};let hit=0;for(let i=0;i<30*40;i++){h.update(1/30,p,.3);hit+=h.drain().filter(e=>e.k==='hit').length;}assert.ok(hit,name+' creature never arrives');}
 function dive(m,n,Rules,name,seed,dumb){const g=new Rules(m,n,rng(seed)),W=name==='works',p={x:m.spawn[0],z:m.spawn[1],vx:0,vz:0,yaw:0,torch:true},dt=1/30,meets=[],gone=[];let hold=0,out=0,areas=1,hits=0,busy=0;
  for(let q=0;q<30*60*15&&!out;q++){let t=g.target(),it=-1,wait=false,v=2.35;const b=g.mob,A=g.area;if(!t&&!W&&A===5)t={k:'lift',at:[88,7.2]};p.vx=p.vz=0;p.torch=true;
-  if(t?.k==='pumps'){let s;for(let i=0;i<64&&!s;i++){const z=[i&3,i>>2&3,i>>4&3];if(g.read(z).every((x,k)=>x===g.want[k]))s=z;}assert.ok(s,'the pumps can be balanced');it=s.findIndex((x,k)=>x!==g.set[k]);const w=m.wheels[it];t.at=[w.x+Math.sin(w.a)*.9,w.z+Math.cos(w.a)*.9];}
+  if(t?.k==='pumps'){assert.ok(g.want.every(n=>Number.isInteger(n)&&n>=1&&n<=TOP),'a gauge can reach its number');it=g.set.findIndex((x,k)=>x!==g.want[k]);assert.ok(it>=0);m.gauge.forEach((p,k)=>{assert.equal(p.t,'gauge'+g.set[k]);assert.equal(m.need[k].t,'need'+g.want[k]);});assert.ok(g.goal.includes(g.want.join(', ')));const w=m.wheels[it];t.at=[w.x+Math.sin(w.a)*.9,w.z+Math.cos(w.a)*.9];}
   if(W&&A===7)v=SPRINT;if(!dumb){if(W&&(A===3||b?.k==='smiler'))p.torch=false;if(W&&A===5)v=1.25;if(b&&b.mode!=='warn'&&(b.k==='duller'||b.k==='hound')&&Math.hypot(b.x-p.x,b.z-p.z)<9){wait=true;p.yaw=Math.atan2(-(b.x-p.x),-(b.z-p.z));}
    if(W&&A===2&&!g.passing){const i=m.strips.findIndex(s=>p.x>s.x1&&p.x<s.x1+1.2);if(i>=0){const c=(g.pulse+i*1.7)%5.2;if(c<2.3||c>3.2)wait=true;}}}
   if(p.kick){p.x=p.kick;p.kick=0;}
@@ -109,6 +112,13 @@ for(const make of[buildStore,buildWorks]){const q=make();for(const p of q.props)
 for(const skip of[0,1]){const m=buildStore(),u=new Unlock({x:57,h:1.66,z:50,yaw:2,pitch:0},m,[3,6,1]),e=[];let n=0;if(skip)u.skip();while(!u.done&&n++<1000){u.step(1/60);e.push(...u.drain());assert.ok(!blocked(m,u.view.x,u.view.z)||u.view.x>56.3,'camera in a wall');}e.push(...u.drain());assert.ok(u.t===UNLOCK&&e.filter(x=>x==='lift').length===1&&e.filter(x=>x==='press').length===3);assert.deepEqual(u.dial,[3,6,1]);assert.ok(!blocked(m,u.view.x,u.view.z)&&Math.abs(u.view.h-1.66)<1e-6&&Math.abs(Math.sin(u.view.yaw)-1)<.01);}
 // Creature models: sound meshes, few enough bones for the shader, and poses with sane numbers.
 for(const k of KINDS){const e=unpack(new Uint8Array(read('ent-'+k+'.bin')));assert.ok(e.bones.length<=16&&e.index.length/3<45000&&e.index.every(i=>i<e.n),k);for(let i=0;i<e.n;i++)assert.ok(e.vertices[i*18+15]<e.bones.length&&e.vertices[i*18+16]<e.bones.length);assert.ok(pose(e,k,3.3,1,.4,[5,0,6],1).every(Number.isFinite));}
+{const all=[...new Set(Object.values(LINES).flat())],known=new Set(all);assert.equal(new Set(all.map(lineId)).size,all.length,'two lines share a file name');assert.ok(spoken.size>60);
+ for(const f of['prologue.js','game.js','depth.js','main.js'])for(const m of read('js/'+f).toString().matchAll(/'((?:[^'\\\n]|\\.)*)'/g))if(/[a-zA-Z],? [a-zA-Z]/.test(m[1])&&/[.?!…”]$/.test(m[1])&&!/could not load/.test(m[1]))spoken.add(m[1]);
+ for(const s of spoken)assert.ok(known.has(s)||SILENT.test(s),'not in js/lines.js: '+s);
+ const clips=JSON.parse(read('voice/index.json')),files=fs.readdirSync(new URL('voice/',dir)).filter(f=>f.endsWith('.mp3')).map(f=>f.slice(0,-4));assert.deepEqual(Object.keys(clips).sort(),files.sort(),'run scripts/survival/voice.mjs');for(const id of files)assert.ok(clips[id]>.2&&clips[id]<20);
+ if(files.length)for(const l of all)assert.ok(clips[lineId(l)],'no recording of: '+l);}
+// The pump gauges, over many games: every number asked for is on the dial and is reached by turning that one wheel, and nothing else moves.
+for(let seed=1;seed<=400;seed++){let q=seed*7919;const m=buildWorks(),g=new Works(m,buildNav(m),()=>{q=(q*16807)%2147483647;return q/2147483647;});g.area=1;g.begin();for(let round=0;round<2;round++){assert.equal(g.step,round);const want=[...g.want];for(let i=0;i<3;i++){let n=0;while(g.set[i]!==want[i]){const before=[...g.set];g.items=[];g.things();assert.ok(g.items[i].name.includes('needs '+want[i]));g.items[i].act();assert.ok(++n<=TOP,'wheel reaches '+want[i]);if(g.step===round&&!g.passing)g.set.forEach((v,k)=>{if(k!==i)assert.equal(v,before[k]);});}if(i<2)assert.deepEqual(g.want,want);}}assert.ok(g.passing,'the gate opens');}
 const page=read('index.html').toString();for(const id of read('js/main.js').toString().matchAll(/\$\('#([\w]+)'\)/g))assert.ok(page.includes('id="'+id[1]+'"'),id[1]);
 const card=JSON.parse(fs.readFileSync(new URL('../playtest/catalog.json',import.meta.url),'utf8')).find(g=>g.id==='backrooms-for-survival');
 assert.ok(card);for(const u of[card.cover,card.url])assert.ok(fs.existsSync(new URL('../playtest/games/'+u.slice('/api/playtest/game/'.length),import.meta.url)),u);
