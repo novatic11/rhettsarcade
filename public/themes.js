@@ -5,9 +5,9 @@
   if(window.arcadeThemes)return;
   const KEY='rhetts-arcade-theme-v1',OWNED_KEY='rhetts-arcade-owned-themes-v1',DEFAULT='blue';
   const THEMES=[
-    {id:'dark',name:'Basic Dark',note:'Neutral charcoal that lets the game art do the talking.',color:'#0d0d10'},
-    {id:'blue',name:'Basic Blue',note:'Deep navy with a cool blue glow. The classic arcade look.',color:'#0a1020'},
-    {id:'purple',name:'Basic Purple',note:'Midnight violet with soft lavender highlights.',color:'#110c1e'},
+    {id:'dark',name:'Basic Dark',note:'Flat charcoal with a coral button. Lets the game art do the talking.',color:'#1a1a1c'},
+    {id:'blue',name:'Basic Blue',note:'Cabinet blue and marquee yellow. The classic arcade look.',color:'#0f1a50'},
+    {id:'purple',name:'Basic Purple',note:'Grape purple with a bright mint button.',color:'#2b1155'},
     {id:'xp',name:'Windows XP',note:'Luna blue title bars, green Play buttons and rolling hills.',color:'#0a4fd6'},
     {id:'aero',name:'Frutiger Aero',note:'Glossy glass, bright skies and floating bubbles.',color:'#3eb6f2'},
     {id:'retro',name:'Retro',note:'Neon pixels, scanlines and an 80s arcade glow.',color:'#12002a'},
@@ -309,9 +309,9 @@
 /* PACK:THEMES-END */
   ];
   const FONTS={
-    blue:'family=Bricolage+Grotesque:opsz,wght@12..96,500..800',
-    dark:'family=Bricolage+Grotesque:opsz,wght@12..96,500..800',
-    purple:'family=Bricolage+Grotesque:opsz,wght@12..96,500..800',
+    blue:'family=Rubik:wght@400..800&family=Bowlby+One',
+    dark:'family=Rubik:wght@400..800&family=Bowlby+One',
+    purple:'family=Rubik:wght@400..800&family=Bowlby+One',
     retro:'family=Press+Start+2P&family=VT323',
     liminal:'family=VT323&family=Courier+Prime:wght@400;700',
     gameboy:'family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700',
@@ -672,6 +672,9 @@
     else if(state==='show')localStorage.setItem(NEW_KEY,'seen');
   }catch{}
 })();
+
+// The shrunken menu is part of the first paint too (experience.js handles the button).
+try{if(localStorage.getItem('rhetts-arcade-rail-v1')==='1')document.documentElement.dataset.rail='';}catch{}
 
 // Apply the performance profile before first paint (hub.js keeps it current afterwards).
 (()=>{try{const s=JSON.parse(localStorage.getItem('rhetts-arcade-settings-v1')||'null'),n=navigator;if(s?.profile==='chromebook'||s?.profile!=='standard'&&(n.connection?.saveData||n.deviceMemory>0&&n.deviceMemory<=4||n.hardwareConcurrency>0&&n.hardwareConcurrency<=2))document.documentElement.dataset.profile='chromebook';}catch{}})();
