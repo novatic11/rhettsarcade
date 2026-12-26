@@ -1,5 +1,21 @@
 [
  {
+  "id": "card-trading-take-flight",
+  "gameId": null,
+  "date": "2026-12-26T05:35:38.386Z",
+  "title": "Trade cards with friends",
+  "summary": "Swap trading cards with anyone on your friends list, and open the new Take Flight Pack. There are 90 new cards in all.",
+  "changes": [
+   "Pick a friend in Trading Cards, or press Trade on the Friends page. Choose up to 12 cards from each side and send your offer.",
+   "Nothing moves until your friend accepts. They can also decline or send back a counter-offer.",
+   "Filter by the cards you’re missing, your duplicates, or the ones your friend is missing.",
+   "Take Flight Pack: 54 cards with every aircraft, the flying club crew, and the places and moments from the missions. It costs 140 Gems.",
+   "Undercroft Pack: 20 new cards from The Undercroft II.",
+   "Rustbound Pack: 9 new cards from Rustbound 2.",
+   "Arcade Pack: 7 new cards from Guanlong Rush."
+  ]
+ },
+ {
   "id": "multiplayer-page",
   "gameId": null,
   "date": "2026-12-25T01:22:51.812Z",

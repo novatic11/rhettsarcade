@@ -312,6 +312,125 @@ function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255
  for(const [game,name,tier,g,c,text,sub]of extra)add('arch',game,name,tier,{k:'gl',g,c,bg:'arch'},text,sub);
 }
 
+// ================= Added December 25, 2026 =================
+// New cards go after the older ones, so the numbers printed on cards people own never change.
+{
+ // Take Flight: every aircraft in the hangar, shaped and painted from the game's own fleet table.
+ const src=read('playtest/games/take-flight/index.html'),from=src.indexOf('const fleet=[')+12,fleet=vm.runInNewContext(src.slice(from,src.indexOf('\n]',from)+2));
+ const planes={
+  Splinter:['c','Two wings, one small engine and a lot of wood. Every pilot in the club started here.'],
+  'Barn Find':['c','Canvas, wire and somebody’s old secret. It still flies, slowly.'],
+  Pipit:['c','A patient high-wing trainer that forgives almost any landing.'],
+  Tidepool:['c','A scout on two floats, happiest when it’s low over the bay.'],
+  Kestrel:['u','A red biplane that rolls the moment you think about it.'],
+  Marlin:['c','Two propellers and long, easy legs for crossing the whole map.'],
+  'Corsair Bay':['u','Bent wings and a big propeller. It was built to win.'],
+  Firecrest:['u','Tiny wings, huge temper. Made for turning hard around pylons.'],
+  Swift:['c','An early jet with straight wings. Your first taste of real speed.'],
+  Meridian:['c','A twin business jet named after the city. Smooth, polite and quick.'],
+  Cinder:['u','Swept wings and a blue coat. The jet that teaches you to fly jets.'],
+  Halcyon:['u','The longest wings in the hangar. It would rather glide than hurry.'],
+  Slipstream:['r','The original twin jet, grey and orange, and still the one on the poster.'],
+  Razor:['r','One engine in one clean triangle. Built to prove a point.'],
+  Sundog:['r','Small wings up front, big ones behind, and a climb that won’t quit.'],
+  Manta:['r','No tail, no body, just wing.'],
+  Vector:['r','The wings point the wrong way. It turns the right way, instantly.'],
+  Obsidian:['e','A black delta with a cranked edge and an ember-red stripe.'],
+  Stratos:['e','Four engines and a needle nose, made to cross the map before your tea cools.'],
+  Nightfall:['e','A research jet the colour of the sky it belongs in.'],
+  Zenith:['l','An experimental spaceplane. The sky starts turning black before it runs out of push.'],
+  Bramble:['c','Give it a short strip of grass and it will be airborne before you finish asking.'],
+  Sandpiper:['c','Two engines, two floats, and every beach is an airport.'],
+  Comet:['u','Clipped wings and a crimson coat. Mostly seen upside down.'],
+  Petrel:['c','Fuel tanks on its wingtips, so it can stay out long after the rest go home.'],
+  Sirocco:['c','A regional transport. It carries everybody else’s luggage without complaint.'],
+  Bumblebee:['u','Two tail booms and one jet. It looks wrong and flies beautifully.'],
+  Specter:['r','A tailless diamond. By the time you hear it, it’s gone.'],
+  Solstice:['r','Curved like a sickle and painted cream and red.'],
+  Vesper:['e','Four engines, dark paint, and a cruising height most pilots never see.'],
+  Equinox:['l','The orbital testbed. Faster than anything with wings has a right to be.'],
+  Apollo:['m','The moonship. Clear all 48 missions and it’s waiting for you in the hangar.']
+ };
+ if(fleet.length!==32)throw Error('Take Flight fleet: '+fleet.length);
+ for(const [i,[name,role,,,sp,sw,ch,ta,c,a,t,n]]of fleet.entries()){
+  if(!planes[name])throw Error('Take Flight aircraft without a card: '+name);
+  add('tf','take-flight',name,planes[name][0],{k:'plane',sp,sw,ch,ta,c:'#'+c,a:'#'+a,t,n,...(i<8||i>=21&&i<=23?{p:1}:{}),bg:/^(space|apollo|long)$/.test(t)?'strato':/^(crank|pod|wing|forward)$/.test(t)?'dusk':'sky'},planes[name][1],'Aircraft · '+role);
+ }
+ const crew=[
+  ['Rosa','r',{skin:'#a86a48',hair:'#2a1a16',hs:'bun',top:'#b8236f',top2:'#6f1243',col:'jacket',acc:'headset'},'Runs the flying club, and has flown under every bridge in town. Now it’s your turn.'],
+  ['Theo','c',{skin:'#e0b08a',hair:'#8a8a8a',hs:'cap',capC:'#1c3f66',top:'#1c5f9c',top2:'#123f6a',col:'coat',acc:'radio'},'Looks after the harbour, the ferries and anyone who forgot their lunch.'],
+  ['Ines','u',{skin:'#7a4a32',hair:'#1a1412',hs:'pony',top:'#c2451f',top2:'#e8c020',col:'jacket',acc:'none'},'First on the radio when something is burning. Calm, even with five fires going.'],
+  ['Dash','e',{skin:'#c98a62',hair:'#3a2418',hs:'messy',top:'#1f8f7a',top2:'#0f5a4c',col:'jacket',acc:'none'},'Never beaten, according to Dash. Finish in front and see what the radio says.'],
+  ['Miro','u',{skin:'#f0c8a4',hair:'#5a2a7a',hs:'slick',top:'#7a45b5',top2:'#d8b040',col:'suit2',acc:'monocle'},'Wants it lower, louder and with more smoke. The crowd agrees.'],
+  ['Nadia','u',{skin:'#8a5a3c',hair:'#241812',hs:'curly',top:'#b07c12',top2:'#6a4a08',col:'vest',acc:'camcorder'},'Needs the picture by deadline, and yes, that means flying into the volcano.'],
+  ['Pike','r',{skin:'#d8a880',hair:'#2a2a2a',hs:'short',top:'#46545c',top2:'#2a343a',col:'suit2',acc:'briefcase'},'Knows which plane has no papers. Would like you to follow it, but not too closely.'],
+  ['Lou','c',{skin:'#eebd96',hair:'#a8552d',hs:'short',top:'#f4ead8',top2:'#a8552d',col:'overall',acc:'none'},'Bakes the cakes you’re about to carry through a canyon. Please don’t bank too hard.']];
+ const roles=vm.runInNewContext('('+/const people=(\{[^}]*\})/.exec(src)[1]+')');
+ for(const [name,tier,look,text]of crew){if(!roles[name])throw Error('Take Flight has no '+name);add('tf','take-flight',name,tier,{k:'per',look,bg:'sky'},text,roles[name]);}
+ const scenes=[
+  ['Beacon Tower','u','tower','sky','The tallest thing in Port Meridian, and the first place every new pilot aims for.','Port Meridian'],
+  ['Harbour Wheel','c','wheel','dusk','It turns all night over the water. Fly past slowly and wave.','Port Meridian'],
+  ['Four Bridges','r','bridge','dusk','There’s a gap under every one. The club has a tradition about that.','Meridian Bay'],
+  ['Painted Canyon','r','canyon','none','Rock arches, tight corners and walls that don’t move over for anybody.','Painted Desert'],
+  ['Mount Cinder','e','volcano','dusk','It only smokes a little. You can fly down inside, if you can also fly back out.','Southern Sea'],
+  ['Lantern Rock','c','light','dusk','A lighthouse on its own little island. The keeper loves getting mail.','Southern Sea'],
+  ['Coral Island','u','island','sky','White sand, blue water and a runway that’s shorter than you’d like.','Coral Islands'],
+  ['Summit Village','u','village','sky','High in the snow. When the pass closes, everything arrives by parachute.','Ardent Range'],
+  ['Mail Train','r','train','sky','The mail missed the train, so the mail is going to catch it. Aim for the wagons.','Special delivery'],
+  ['The Whale','e','whale','sky','She comes up for a breath, then she’s gone. Have your camera ready.','Daredevils'],
+  ['Biscuit','r','biscuit','sky','A very good dog with a radio collar and no sense of direction.','First flights'],
+  ['Unmarked Plane','u','suspect','dusk','No papers, no lights and a sudden interest in turning around. Keep your distance.','Undercover'],
+  ['The Last Flight Home','l','home','dusk','One last mission, with the whole club listening in on the radio.','Legends · Final mission'],
+  ['The Moon','s','moon','strato','Clear every mission, take Apollo up, and don’t stop when the sky does.','Apollo · Destination']];
+ for(const [name,tier,s,bg,text,sub]of scenes)add('tf','take-flight',name,tier,{k:'tf',s,bg},text,sub);
+
+ // The Undercroft II: its wardens, its four pilgrims and the creatures worth remembering.
+ const uc=read('public/games/the-undercroft-2/data.js'),u2=(name,tier,s,c,text,sub)=>{if(!uc.includes("name: '"+name+"'"))throw Error('Undercroft II has no '+name);add('ucr','the-undercroft-2',name,tier,{k:'uc2',s,c},text,'The Undercroft II · '+sub);};
+ u2('The Choir of Bones','e','choir','#efdcaa','A wall of skulls that still remembers every hymn.','Warden');
+ u2('The Gravedigger','e','digger','#b8a888','Slams, buries, then comes up right beneath you. Mind the coffins.','Warden');
+ u2('The Leviathan Bishop','e','leviathan','#2fb5a6','Arrived with the tide during vespers. Nobody has asked it to leave.','Warden');
+ u2('The Siren Abbess','e','siren','#86e3d4','Sings rings of bubbles, with a single gap in each. Find it.','Warden');
+ u2('The Astrolabe','e','astrolabe','#f4cc6e','Brass rings inside brass rings, still measuring a sky it can’t see.','Warden');
+ u2('The Carillon','e','carillon','#dd902c','A great bell hung from the vault. Every toll leaves one safe gap.','Warden');
+ u2('The Mother Bloom','e','bloom','#cf86e6','Something softer grew through the stone, and it’s protective.','Warden');
+ u2('The Moth Queen','e','moth','#e6b8ff','She shows you where she’ll be next. It doesn’t help as much as you’d think.','Warden');
+ u2('The Kiln Saint','m','kiln','#ff5d2e','The heart of the Undercroft, burning at the bottom of the world.','Final warden');
+ u2('The Forge Abbot','l','forge','#ffb347','Drops anvils, floods the floor with slag and calls it a sermon.','Final warden');
+ u2('The Lampwright','u','lamp','#ffd58a','Keeper of the last light, and the first to go down after it.','Pilgrim');
+ u2('The Tinker','u','tinker','#e0b052','Builds weapons from scrap, usually halfway through a fight.','Pilgrim');
+ u2('The Penitent','u','penitent','#b8462e','Carries the censer down. Hard to knock over, harder to stop.','Pilgrim');
+ u2('The Reliquary Thief','r','thief','#8ab0e8','Quick hands, quicker feet and very full pockets.','Pilgrim');
+ u2('Candle Wisp','c','wisp','#ffcf7a','A little flame that wandered off its candle and learned to bite.','Enemy');
+ u2('Eel Wraith','c','eel','#8ff0e0','Swims through the air as if the chapel were still full of water.','Enemy');
+ u2('Drowned Knight','u','knight','#7fb0b8','Went under in full armour. Still guarding the door.','Enemy');
+ u2('Magma Golem','r','golem','#ff7a3a','Slow, enormous and warm enough to feel from across the room.','Enemy');
+ u2('Gilded Quarry','r','quarry','#ffd34a','A golden thief on its way out. Catch it before it gets there.','Rare visitor');
+ u2('Phoenix Feather','r','feather','#ff9a50','You were going to die there. You didn’t.','Relic');
+
+ // Rustbound 2: what the 3D sequel added to the system.
+ const r2=read('public/games/rustbound-2-colonies/js/planets.js')+read('public/games/rustbound-2-colonies/js/data.js')+read('public/games/rustbound-2-colonies/js/station.js'),rb2=(name,tier,art,text,sub)=>{if(!r2.includes("name: '"+name+"'"))throw Error('Rustbound 2 has no '+name);add('rb','rustbound-2-colonies',name,tier,art,text,'Rustbound 2 · '+sub);};
+ rb2('Nix','u',{k:'pl',t:'rock',c:'#cfe9f6',c2:'#4a7a9a'},'A frozen world on the edge of the light. Something tiny is alive in the ice.','Frozen outer planet');
+ rb2('Cryo Microbe Colony','r',{k:'rb2',s:'microbes',c:'#8fe8ff',bg:'space'},'Living microbes that store energy in ice. Your batteries will never be the same.','Discovery on Nix');
+ rb2('Magmite Geode','u',{k:'rb2',s:'geode',c:'#ff7b2e',bg:'rust'},'A plain grey rock, until you crack it open.','Discovery on Ember');
+ rb2('Launchpad','u',{k:'rb2',s:'pad',c:'#d04a3a',bg:'rust'},'Pick a signal, pay for the launch and watch the whole trip.','Building');
+ rb2('Magma Drill','u',{k:'rb2',s:'magma',c:'#ff7b2e',bg:'rust'},'A regular drill, if regular drills enjoyed lava.','Building');
+ rb2('Fusion Reactor','r',{k:'rb2',s:'fusion',c:'#86c4ee',bg:'rust'},'A small star in a very strong bottle.','Building');
+ rb2('Asteroid Net','r',{k:'rb2',s:'net',c:'#84b5ac',bg:'space'},'Catches passing asteroids and sends them home to your colony.','Station module');
+ rb2('Annihilation Reactor','e',{k:'rb2',s:'annihilate',c:'#ff5fc8',bg:'space'},'Matter meets antimatter, and your station gets the electric bill to zero.','Station module');
+ rb2('Wormhole Gate','l',{k:'rb2',s:'gate',c:'#ff8ad0',bg:'space'},'Build two, link two worlds, and rockets arrive in seconds.','Station module');
+
+ // Guanlong Rush joins the Arcade Pack.
+ const gl=read('public/games/guanlong-rush/index.html'),g2=(name,tier,art,text,sub)=>{add('arc','guanlong-rush',name,tier,art,text,'Guanlong Rush · '+sub);};
+ for(const name of ['Sunken Jungle','Frost Pass','Cinder Rift','Singularity'])if(!gl.includes("'"+name+"'"))throw Error('Guanlong Rush has no '+name);
+ g2('Guanlong','e',{k:'dino',c:'#1fae9c',c2:'#ff4a2a',bg:'jungle'},'A small dinosaur with a blazing crest and somewhere to be.','You');
+ g2('Singularity','l',{k:'dino',c:'#6a43c4',c2:'#fa365a',bg:'space'},'A skin from the rarest case in the closet. The crest bends the light around it.','Skin');
+ g2('Golden Hoop','u',{k:'run',s:'hoop',bg:'jungle'},'Hit the launch pad, sail through the middle, stick the landing.','Trick');
+ g2('Stone Idol','u',{k:'run',s:'idol',bg:'jungle'},'It has stood there for a thousand years. You have a dash charged.','Obstacle');
+ g2('Sunken Jungle','c',{k:'run',s:'jungle',bg:'none'},'Follow the amber trails through the flooded ruins.','Biome');
+ g2('Frost Pass','c',{k:'run',s:'frost',bg:'none'},'Icicles at head height. Slide early and slide long.','Biome');
+ g2('Cinder Rift','r',{k:'run',s:'cinder',bg:'none'},'The floor is lava, and it’s in a hurry too.','Biome');
+}
+
 // No two cards in a rarity share a weight, so every card has its own pull rate.
 for(const c of cards){const peers=cards.filter(x=>x!==c&&x.pack===c.pack&&x.tier===c.tier);while(peers.some(x=>x.w===c.w))c.w=Math.round((c.w+0.007)*1000)/1000;}
 // Reject text that slipped through with code in it.

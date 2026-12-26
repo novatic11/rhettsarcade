@@ -27,13 +27,14 @@ export const VARIANTS={
 export const VARIANT_KEYS=['holo','full','shiny','gold'];
 
 export const PACKS=[
+ {id:'tf',name:'Take Flight Pack',price:140,games:['take-flight'],color:'#58b7f0',color2:'#f08a4b',ink:'#06233a',hero:'tf-slipstream',blurb:'All 32 aircraft, the flying club and the sights of Port Meridian from Take Flight.'},
  {id:'so2',name:'Square Off 2 Pack',price:150,games:['square-off-2'],color:'#22d3c5',color2:'#7b5cff',ink:'#06222b',hero:'so2-vortrox',blurb:'Every class, every secret character and every boss chassis from Square Off 2.'},
  {id:'bfs',name:'Backrooms Pack',price:150,games:['backrooms-for-science'],color:'#e8d56a',color2:'#8a6d1f',ink:'#231c05',hero:'bfs-smiler',blurb:'Entities, traders and the things below Rock Bottom from Backrooms: For Science.'},
- {id:'rb',name:'Rustbound Pack',price:120,games:['rustbound'],color:'#e0663a',color2:'#3a1f4a',ink:'#2a0c04',hero:'rb-helios',blurb:'Stars, worlds, ships and factory buildings from Rustbound.'},
+ {id:'rb',name:'Rustbound Pack',price:120,games:['rustbound','rustbound-2-colonies'],color:'#e0663a',color2:'#3a1f4a',ink:'#2a0c04',hero:'rb-helios',blurb:'Stars, worlds, ships and factory buildings from both Rustbound games.'},
  {id:'arc',name:'Arcade Pack',price:100,games:['car-spleef','car-spleef-3d','crazy-sort','deep-signal'],color:'#ff5bb0',color2:'#3a7bff',ink:'#2a0620',hero:'arc-blitz',blurb:'Cars and arenas from Car Spleef, blobs from Crazy Sort and the deep from Deep Signal.'},
  {id:'dvd',name:'Ducks vs. Dogs Pack',price:140,games:['ducks-vs-dogs','ducks-vs-dogs-2'],color:'#ffd84a',color2:'#5aa832',ink:'#2a2104',hero:'dvd-storm-duck',blurb:'Every duck, every dog and every boss from both Ducks vs. Dogs games.'},
  {id:'arch',name:'Archives Pack',price:120,games:['squircle-siege','the-rooms-between','switchyard','stardust-foundry','frontier','midnight-kitchen','afterimage','laserline','bridgewright','cloudkeeper','starball','rustbound-2','rustbound-2-helios'],color:'#d9b98a',color2:'#6b5338',ink:'#24190b',hero:'arch-cometcat',blurb:'Odds and ends from the games in the Archives.'},
- {id:'ucr',name:'Undercroft Pack',price:120,games:['the-undercroft'],color:'#77e8cb',color2:'#2a2340',ink:'#071f19',hero:'ucr-the-iron-warden',blurb:'Enemies, wardens, weapons and upgrades from The Undercroft.'}
+ {id:'ucr',name:'Undercroft Pack',price:120,games:['the-undercroft','the-undercroft-2'],color:'#77e8cb',color2:'#2a2340',ink:'#071f19',hero:'ucr-the-iron-warden',blurb:'Enemies, wardens, weapons and upgrades from both Undercroft games.'}
 ];
 export const PACK=Object.fromEntries(PACKS.map(p=>[p.id,p]));
 export const PACK_SIZE=6;

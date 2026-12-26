@@ -3,6 +3,7 @@ import {account} from './account.js';
 import {CARD,PACKS,PACK,TIERS,TIER_KEYS,VARIANTS,VARIANT_KEYS,GEM_CAP,MS_PER_GEM,PACK_SIZE,BINDER_MAX,gemsNow,gemsFullIn,packPrice,cardOdds,rarityScore,variantList,cardValue,tokenValue,cardNumber,packCards,GEMS_PER_TOKEN,GEM_BUNDLES} from './cards-model.js';
 import {artSVG,silhouetteSVG} from './cards-art.js';
 import {SETTINGS_KEY,readJSON} from './arcade-model.js';
+import {createTrading} from './cards-trade.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,cls,action)=>{const b=el('button',cls,text);b.type='button';if(action)b.onclick=action;return b;};
@@ -46,13 +47,30 @@ export function gemIcon(cls=''){const s=el('span','tc-gem-icon '+cls);s.setAttri
 function gemAmount(v,cls=''){const s=el('span','tc-gems '+cls);s.append(gemIcon(),el('b','',n(v)));return s;}
 
 // ---------- Data ----------
-async function load(force=false){
- if(state.status==='loading'||state.status==='ready'&&!force)return;
- state.status='loading';state.error='';
- try{const r=await account.cards();setWallet(r.wallet,r.serverNow);state.cards=r.cards;state.status='ready';}
- catch(e){state.status='error';state.error=e.message;}
- if(state.root?.isConnected)render();
+let loading=null;
+function load(force=false){
+ if(loading)return loading;if(state.status==='ready'&&!force)return Promise.resolve();
+ state.status='loading';state.error='';const who=state.who;
+ return loading=(async()=>{
+  try{const r=await account.cards();if(who!==state.who)return;setWallet(r.wallet,r.serverNow);state.cards=r.cards;trading.setMine(r.cards);state.status='ready';}
+  catch(e){if(who!==state.who)return;state.status='error';state.error=e.message;}
+ })().finally(()=>{loading=null;if(state.root?.isConnected&&!state.opening)render();});
 }
+/** Starts over when a different profile signs in. */
+function sameProfile(){
+ const who=account.state.status==='ready'&&account.state.profile?account.state.profile.username:null;
+ if(who===state.who)return;state.who=who;state.status='idle';state.cards=[];state.wallet=null;trading.reset();
+}
+/** Your cards, straight from the server, for trading. */
+async function binder(){sameProfile();if(!state.who)throw Error('Sign in and choose a username to trade.');const r=await account.cards();setWallet(r.wallet,r.serverNow);if(!state.opening){state.cards=r.cards;trading.setMine(r.cards);if(state.status!=='loading')state.status='ready';}return r.cards;}
+/** Opens the trade window, on any page. */
+export function startTrade(friend,options={}){sameProfile();return trading.build({friend,...options});}
+// A friend answered an offer, or sent one.
+addEventListener('arcade-trades-changed',e=>{
+ if(state.root?.isConnected&&state.who)trading.refresh();else trading.reset();
+ if(!e.detail?.binder)return;
+ if(state.opening)state.stale=true;else if(state.root?.isConnected&&state.who)load(true);else state.status='idle';
+});
 function stacks(){
  const map=new Map();
  for(const [uid,id,flags,at]of state.cards){const key=id+':'+flags;let s=map.get(key);if(!s){s={key,card:CARD[id],flags,uids:[],at:0};map.set(key,s);}s.uids.push(uid);s.at=Math.max(s.at,at);}
@@ -110,6 +128,7 @@ export function cardsAccountChanged(){if(state.root?.isConnected)render();}
 export function renderCards({root}){state.root=root;render();}
 function render(){
  const root=state.root;clearInterval(state.timer);root.replaceChildren();root.classList.add('cards-page');
+ sameProfile();
  const s=account.state,ready=s.status==='ready'&&s.profile;
  if(!ready){state.status='idle';state.cards=[];state.wallet=null;}
  else if(state.status==='idle')load();
@@ -120,7 +139,7 @@ function render(){
  if(state.status==='error'){const box=el('div','tc-gate');box.append(el('strong','',state.error||'Cards could not be loaded.'),btn('Try again','primary',()=>{state.status='idle';render();}));root.append(box);return;}
  root.append(shop(true));
  if(state.status!=='ready'){root.append(el('p','tc-loading','Opening your binder…'));return;}
- root.append(collection());
+ root.append(trading.section(),collection());
  tickWallet();state.timer=setInterval(tickWallet,1000);
 }
 function gate(s){
@@ -249,6 +268,7 @@ async function open(packId,variant=state.variant){
  for(const p of pulls)before.add(p.card.id);
  await stage(pack,variant,pulls);
  state.opening=false;
+ if(state.stale){state.stale=false;load(true);}
  if(state.root?.isConnected)render();
 }
 function burst(host,color,count=26,spread=1){
@@ -345,7 +365,7 @@ function collection(){
  const total=state.cards.length,unique=have.size,catalogSize=Object.keys(CARD).length,value=state.cards.reduce((a,c)=>a+cardValue(c[1],c[2]),0);
  const stats=el('div','tc-col-stats');
  for(const [k,v]of [['Cards',n(total)+' / '+n(BINDER_MAX)],['Collected',unique+' / '+catalogSize],['Binder value',null]]){const s=el('div','tc-stat');s.append(el('span','',k),v===null?gemAmount(value):el('strong','',v));stats.append(s);}
- const title=el('div');title.append(el('h2','','Your collection'),el('p','tc-section-note','Rarest first. Click a card to see its pull rate, flip it around or sell it.'));
+ const title=el('div');title.append(el('h2','','Your collection'),el('p','tc-section-note','Rarest first. Click a card to see its pull rate, trade it or sell it.'));
  head.append(title,stats);sec.append(head);
  // Per-pack completion chips double as a pack filter.
  const chips=el('div','tc-pack-chips');
@@ -424,6 +444,7 @@ function viewer(list,index){
    sell.append(one,tok);
    if(s.uids.length>1){const extra=s.uids.length-1,x=btn('','secondary-action',()=>{confirm={count:extra,currency:'gems'};draw();});x.append(document.createTextNode('Sell '+extra+' extra for '),gemIcon(),el('span','',n(value*extra)));sell.append(x);}
   }
+  if(!confirm)sell.append(btn('Trade with a friend','secondary-action',()=>{d.close();startTrade(null,{give:[s.uids[s.uids.length-1]]});}));
   info.append(sell,el('p','tc-sell-note','Gems are the good deal. Tokens pay just 1 per '+GEMS_PER_TOKEN+' Gems of value.'));
   const nav=el('div','tc-viewer-nav'),prev=btn('‹','tc-nav',()=>{i=(i-1+list.length)%list.length;confirm=null;draw();}),nxt=btn('›','tc-nav',()=>{i=(i+1)%list.length;confirm=null;draw();});
   prev.setAttribute('aria-label','Previous card');nxt.setAttribute('aria-label','Next card');prev.disabled=nxt.disabled=list.length<2;
@@ -455,4 +476,4 @@ function sellDuplicates(){
  row.append(g,t);body.append(row,el('p','tc-sell-note','Tokens pay just 1 per '+GEMS_PER_TOKEN+' Gems of value.'));d.append(head,body);
  document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();
 }
-void PACK_SIZE;
+const trading=createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,owned,changed:()=>load(true)});

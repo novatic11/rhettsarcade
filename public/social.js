@@ -2,6 +2,7 @@
 // The server (lib/social.mjs) decides who can see and message whom. This file asks it for the
 // current picture every few seconds and only redraws the parts that changed.
 import {account,avatarNode} from './account.js';
+import {startTrade} from './cards.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const button=(text,cls,action)=>{const b=el('button',cls,text);b.type='button';b.onclick=action;return b;};
@@ -83,8 +84,12 @@ function markRead(){
 }
 /** A short pop-up for new messages and requests, except the first time things load. */
 function announce(data){
- const seen=S.seen;S.seen={chats:new Map(data.chats.map(c=>[c.id,c.last?.id||0])),requests:new Set(data.incoming.map(p=>p.username))};
+ const seen=S.seen;S.seen={chats:new Map(data.chats.map(c=>[c.id,c.last?.id||0])),requests:new Set(data.incoming.map(p=>p.username)),offers:new Set(data.trades.waiting.map(t=>t.id)),answers:new Set(data.trades.answered.map(t=>t.id))};
  if(!seen)return;
+ const offer=data.trades.waiting.find(t=>!seen.offers.has(t.id)),answer=data.trades.answered.find(t=>!seen.answers.has(t.id));
+ if(offer||answer||seen.offers.size!==data.trades.waiting.length)dispatchEvent(new CustomEvent('arcade-trades-changed',{detail:{binder:answer?.status==='accepted'}}));
+ if(answer)notice(answer.with+(answer.status==='accepted'?' accepted your trade. Your new cards are in your binder.':' declined your trade.'));
+ else if(offer)notice(offer.with+' sent you a trade offer. Find it in Trading Cards.');
  const asked=data.incoming.find(p=>!seen.requests.has(p.username));
  const chat=data.chats.find(c=>c.unread&&c.last&&!c.last.mine&&['text','invite'].includes(c.last.kind)&&c.last.id>(seen.chats.get(c.id)||0));
  if(chat&&!(pageShown()&&page.view==='chats'))notice(chat.last.kind==='invite'?chat.last.from+' invited you to play '+chat.last.game.title+'.':'New message from '+chat.last.from+(chat.kind==='group'?' in '+chat.name:'')+'.');
@@ -93,6 +98,7 @@ function announce(data){
 function badge(id,count,label){const b=document.querySelector(id);if(!b)return;b.textContent=count>99?'99+':String(count);b.hidden=!count;b.setAttribute('aria-label',count+' '+label);}
 function badges(){
  badge('#friend-requests',S.data?.incoming.length||0,'friend requests');
+ badge('#trade-offers',S.data?.trades.waiting.length||0,'trade offers');
  badge('#chat-unread',(S.data?.chats||[]).reduce((n,c)=>n+c.unread,0),'unread messages');
 }
 account.subscribe(state=>{
@@ -101,6 +107,8 @@ account.subscribe(state=>{
  if(now!==who){who=now;S=blank();seq++;badges();document.querySelectorAll('dialog.social-dialog').forEach(d=>d.close());if(now)sync();}
  if(page?.node.isConnected)page.draw();
 });
+// Trading Cards just read the offers itself, so the badge doesn't have to wait for the next check.
+addEventListener('arcade-trades-read',e=>{seq++;if(S.data)S.data.trades.waiting=e.detail;badge('#trade-offers',e.detail.length,'trade offers');});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastActive=Date.now();sync();}});
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{const idle=Date.now()-lastActive>5*60*1000;lastActive=Date.now();if(idle)sync();},{passive:true});
 addEventListener('online',()=>sync());
@@ -217,9 +225,10 @@ export function renderFriends({root}){mount('friends',root,node=>{
     const li=personRow(f,line,f.online),acts=el('div','social-actions'),game=f.game&&gameFor(f.game.id);
     if(game){const play=el('a','secondary-action launch','Play it too');play.href='?play='+encodeURIComponent(game.id);play.dataset.focus='play:'+f.username;acts.append(play);}
     const chat=button('Message','secondary-action',()=>run(chat,null,()=>openChatWith(f.username))),invite=button('Invite','primary',()=>pickGame(f.username,async id=>{const {chat:to}=await act('dm',{username:f.username});await send(to,{game:id},true);notice('Invite sent to '+f.username+'.');}));
+    const trade=button('Trade','secondary-action',()=>startTrade(f.username));trade.dataset.focus='trade:'+f.username;
     const drop=iconButton('trash','Remove '+f.username,'social-icon',()=>ask('Remove '+f.username+'?','You won’t be able to message each other until you’re friends again. Your old messages stay.','Remove friend',()=>act('remove',{username:f.username})));
     chat.dataset.focus='chat:'+f.username;invite.dataset.focus='invite:'+f.username;drop.dataset.focus='drop:'+f.username;
-    acts.append(chat,invite,drop);li.append(acts);list.append(li);
+    acts.append(chat,trade,invite,drop);li.append(acts);list.append(li);
    }
    return [title,list];
   });
