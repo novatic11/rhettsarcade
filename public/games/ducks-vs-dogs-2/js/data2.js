@@ -1,7 +1,7 @@
 /* Ducks vs. Dogs 2 — Expansion 1.1 "The Haunted Kennel": new ducks, dogs, world 6, shops, snacks, stars, trophies. */
 (function (D) {
   'use strict';
-  D.VERSION = '1.2.1';
+  D.VERSION = '1.2.2';
 
   /* ------------------------------------------------------------ NEW DUCKS */
   Object.assign(D.DUCKS, {
@@ -128,13 +128,13 @@
 
   /* ------------------------------------------------------------ NEW BOSS */
   D.BOSSES.barkula = {
-    name: 'Count Barkula', title: 'Lord of the Haunted Kennel', hp: 12500, look: 'barkula', body: '#2a2230',
+    name: 'Count Barkula', title: 'Lord of the Haunted Kennel', hp: 11500, look: 'barkula', body: '#2a2230',
     desc: 'A caped vampire hound. Raises bone piles full of dogs, curses your ducks, drops strikes on marked tiles and summons phantoms.',
     funny: 'Sleeps all day in a dog bed shaped like a coffin. Has never once fetched a stick. Too dignified.',
     phases: [
-      { at: 1.0, say: 'Velcome to my kennel... BLEH!', attacks: ['graves', 'summon', 'curse'], cd: 8.5, pool: { mutt: 1, phantom: 2, helmet: 2 } },
-      { at: 0.6, say: 'Rise, my pups! RISE!', attacks: ['graves', 'strike', 'summon', 'curse', 'fog'], cd: 7.5, pool: { phantom: 2, mummy: 2, balloon: 2 } },
-      { at: 0.3, say: 'The full moon is MINE! AROOO!', attacks: ['curse', 'graves', 'laser', 'summon', 'strike'], cd: 6, pool: { werewoof: 2, phantom: 2, balloon: 1, mummy: 2 } }
+      { at: 1.0, say: 'Velcome to my kennel... BLEH!', attacks: ['graves', 'summon', 'curse'], cd: 9.5, pool: { mutt: 2, phantom: 2, helmet: 2 } },
+      { at: 0.6, say: 'Rise, my pups! RISE!', attacks: ['graves', 'strike', 'summon', 'curse', 'fog'], cd: 8, pool: { phantom: 2, mummy: 1, balloon: 2 } },
+      { at: 0.3, say: 'The full moon is MINE! AROOO!', attacks: ['curse', 'graves', 'laser', 'summon', 'strike'], cd: 6.5, pool: { werewoof: 1.5, phantom: 2, balloon: 1, mummy: 1 } }
     ]
   };
 

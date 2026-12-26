@@ -2,13 +2,13 @@
  {
   "id": "ducks-vs-dogs-2-barkula",
   "gameId": "ducks-vs-dogs-2",
-  "date": "2026-12-26T07:51:38.976Z",
+  "date": "2026-12-26T07:56:54.451Z",
   "title": "Count Barkula bites back",
-  "summary": "The final boss of Ducks vs. Dogs 2 now fights like one.",
+  "summary": "The final boss of Ducks vs. Dogs 2 is now a tougher but fair fight.",
   "changes": [
-   "Count Barkula has more health and attacks more often, faster still in his last phase.",
+   "Count Barkula has more health and attacks a little more often.",
    "He now drops strikes on marked tiles, so watch for the red warnings.",
-   "His pack brings more Mummy Mastiffs, Helmet Hounds and Werewoofs."
+   "His pack brings more Helmet Hounds and Werewoofs."
   ]
  },
  {
