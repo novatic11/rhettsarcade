@@ -1,21 +1,5 @@
 [
  {
-  "id": "arcade-redesign-2026",
-  "gameId": null,
-  "date": "2026-12-26T22:05:53.092Z",
-  "title": "A new look for the arcade",
-  "summary": "The whole site is redesigned, with faster ways to find a game and get back into one.",
-  "changes": [
-   "Jump back in: your last three games sit at the top of Home with how long you’ve played.",
-   "Search finds Archives games too, and Enter opens the top result. Press / on any page to search.",
-   "Sort by recently played or most played.",
-   "Removed a favorite by accident? Press Undo.",
-   "Shrink the menu to icons with its button or the [ key.",
-   "The Blue, Dark and Purple themes have new colors and lettering. Your other themes still work.",
-   "On phones, games show two to a row."
-  ]
- },
- {
   "id": "gacha-twice-daily",
   "gameId": null,
   "date": "2026-12-26T20:08:21.090Z",

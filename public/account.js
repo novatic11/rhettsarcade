@@ -144,7 +144,7 @@ function paintChrome(){
   pic.append(avatarNode(p),dot);copy.append(name,small);
   if(p){
    const info=levelInfo(p.xp),bar=document.createElement('span'),fill=document.createElement('i'),was=bottom.querySelector('.pc-xp')?.style.getPropertyValue('--xp')||'0%',now=Math.round(info.progress*100)+'%';
-   name.textContent=p.username;const tokens=document.createElement('span');tokens.className='pc-tokens';tokens.textContent=', '+p.tokens.toLocaleString()+' Tokens';small.append('Level '+info.level,tokens);
+   name.textContent=p.username;small.textContent='Level '+info.level+' · '+p.tokens.toLocaleString()+' Tokens';
    bar.className='pc-xp';bar.title=info.left.toLocaleString()+' XP to level '+(info.level+1);bar.style.setProperty('--xp',was);bar.append(fill);copy.append(bar);
    requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.setProperty('--xp',now)));
    bottom.setAttribute('aria-label','Your profile: '+p.username+', level '+info.level+', '+p.tokens.toLocaleString()+' Tokens');

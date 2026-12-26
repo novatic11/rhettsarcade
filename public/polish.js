@@ -1,17 +1,15 @@
 // Browsing preferences stay on this device and never replace game saves.
 const BROWSE_KEY='rhetts-arcade-browse-v1';
-function validBrowse(value){return {sort:['default','title','updated','recent','played'].includes(value?.sort)?value.sort:'default',compact:value?.compact===true};}
-function sortArcadeGames(list,order,stats={}){
+function validBrowse(value){return {sort:['default','title','updated'].includes(value?.sort)?value.sort:'default',compact:value?.compact===true};}
+function sortArcadeGames(list,order){
   const copy=[...list];
   if(order==='title')copy.sort((a,b)=>a.title.localeCompare(b.title));
   if(order==='updated')copy.sort((a,b)=>(Date.parse(b.updatedAt)||0)-(Date.parse(a.updatedAt)||0));
-  if(order==='recent')copy.sort((a,b)=>(stats[b.id]?.lastPlayed||0)-(stats[a.id]?.lastPlayed||0));
-  if(order==='played')copy.sort((a,b)=>(stats[b.id]?.seconds||0)-(stats[a.id]?.seconds||0));
   return copy;
 }
 let browse=validBrowse(null);
 try{browse=validBrowse(JSON.parse(localStorage.getItem(BROWSE_KEY)));}catch{}
-window.arcadeSortGames=list=>sortArcadeGames(list,browse.sort,window.arcadePlayStats?.());
+window.arcadeSortGames=list=>sortArcadeGames(list,browse.sort);
 function saveBrowse(){try{localStorage.setItem(BROWSE_KEY,JSON.stringify(browse));}catch{}}
 function syncBrowse(){
   document.body.classList.toggle('compact-cards',browse.compact);
@@ -28,10 +26,8 @@ $('#reset-browse').addEventListener('click',()=>{filter='All';clearSearch();});
 $('#search').addEventListener('input',syncBrowse);
 document.addEventListener('keydown',event=>{
   const editing=event.target.closest('input,textarea,select,[contenteditable="true"]');
-  if(event.key==='/'&&!editing&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!$('#library').hidden&&!document.querySelector('dialog[open]')){event.preventDefault();$('#search').focus();}
+  if(event.key==='/'&&!editing&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!$('#library').hidden&&!$('#library').classList.contains('secret-mode')&&!$('#library').classList.contains('hub-mode')&&!document.querySelector('dialog[open]')){event.preventDefault();$('#search').focus();}
   if(event.key==='Escape'&&event.target===$('#search')){clearSearch();$('#search').blur();}
-  // Enter plays the top result.
-  if(event.key==='Enter'&&event.target===$('#search')&&query){const grid=$('#library').classList.contains('junkyard-mode')?'#junkyard-grid':'#game-grid';document.querySelector(grid+' .card-art[href]')?.click();}
 });
 let returnPlace=null,loadingTimer;
 document.addEventListener('click',event=>{
