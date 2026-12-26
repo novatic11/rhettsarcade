@@ -397,3 +397,11 @@ html:has(.ga-open){overflow:hidden}
 .ga-r4 .ga-reveal-pet::before,.ga-r5 .ga-reveal-pet::before,.ga-r6 .ga-reveal-pet::before{content:'';position:absolute;inset:-4%;z-index:-1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tier) 80%,#fff),transparent 66%);animation:ga-aura 1.8s ease-in-out infinite}
 @keyframes ga-aura{0%,100%{transform:scale(.88);opacity:.45}50%{transform:scale(1.1);opacity:.8}}
 [data-motion=reduced] :is(.ga-word i,.ga-reveal-pet::before){animation:none!important}
+
+/* ---------- Selling pets ---------- */
+.ga-sell{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ga-sell>button{flex:1 1 44%;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto!important;min-height:42px}
+.ga-sell>p{flex:1 0 100%;margin:0;text-align:center;font-weight:700}
+.ga-sell .tc-gem-icon{width:17px;height:17px;flex:none}
+.ga-pets-side{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.ga-dupe-list{max-height:38dvh;overflow:auto;margin:10px 0}

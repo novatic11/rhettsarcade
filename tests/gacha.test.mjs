@@ -7,7 +7,7 @@ import {handleProfile} from '../lib/profiles.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
 import {GEM_CAP} from '../public/cards-model.js';
 import {achievementReward} from '../public/rewards-model.js';
-import {GACHA_PACKS,PETS,PET,PET_TIERS,FLAGSHIP_ODDS,GUARANTEE,PULL_PRICE,packPets,packsToday,rollPets,boosted,pullPrice} from '../public/gacha-model.js';
+import {GACHA_PACKS,PETS,PET,PET_TIERS,FLAGSHIP_ODDS,GUARANTEE,PULL_PRICE,packPets,packsToday,rollPets,boosted,pullPrice,petPrice,PET_PRICES} from '../public/gacha-model.js';
 import {petSVG,keysSVG,capsuleSVG} from '../public/pets-art.js';
 
 const origin='https://arcade.example',HOUR=3600000,DAY=24*HOUR;
@@ -28,10 +28,10 @@ async function player(){
 }
 
 test('every pack has a theme, twelve pets, two flagships and odds that add up',()=>{
- assert.equal(GACHA_PACKS.length,9);assert.deepEqual(FLAGSHIP_ODDS,[.01,.005]);
+ assert.equal(GACHA_PACKS.length,9);assert.deepEqual(FLAGSHIP_ODDS,[.002,.001]);
  assert.deepEqual(Object.values(PET_TIERS).map(t=>t.boost),[10,20,35,50,75,100,150]);
  for(const p of GACHA_PACKS){
-  const pets=packPets(p.id),flags=pets.filter(x=>x.flagship);assert.equal(pets.length,14);assert.deepEqual(flags.map(f=>f.odds),[.01,.005]);
+  const pets=packPets(p.id),flags=pets.filter(x=>x.flagship);assert.equal(pets.length,14);assert.deepEqual(flags.map(f=>f.odds),[.002,.001]);
   assert.ok(Math.abs(pets.reduce((a,x)=>a+x.odds,0)-1)<1e-9,p.id);
   assert.ok(new Set(pets.map(x=>x.game)).size>=2,p.name+' should mix games');
   assert.equal(new Set(pets.map(x=>x.name)).size,14,p.name+' has two pets with one name');
@@ -49,7 +49,7 @@ test('pull rates match the listed odds, and the guarantee always lands',()=>{
  for(const id of rollPets('blast-off',N,0,int).pets)got[id]=(got[id]||0)+1;
  for(const p of packPets('blast-off').filter(p=>!p.flagship))assert.ok(Math.abs(got[p.id]/N-p.odds)<.006,p.id);
  assert.ok(got['g-storm-duck']>got['g-apollo']);
- // Never rolling a flagship by luck: pull number 250 is one, and the count starts again.
+ // Never rolling a flagship by luck: the guaranteed pull is one, and the count starts again.
  const unlucky=rollPets('blast-off',GUARANTEE+1,0,()=>0);assert.equal(unlucky.pets.findIndex(id=>PET[id].flagship),GUARANTEE-1);assert.equal(unlucky.misses,1);
 });
 test('pulls cost Gems, land in the inventory and stack duplicates',async()=>{
@@ -102,6 +102,32 @@ test('only Legendary and rarer pets get a cutscene, and rarer means longer',asyn
  const {sceneLength}=await import('../public/gacha-scenes.js');const {PET}=await import('../public/gacha-model.js');
  const of=want=>new Set(Object.values(PET).filter(want).map(p=>sceneLength(p.id)));
  assert.deepEqual([...of(p=>['c','u','r','e'].includes(p.tier))],[0]);
- const order=[of(p=>p.tier==='l'),of(p=>p.tier==='m'),of(p=>p.tier==='g'&&p.odds>.005),of(p=>p.tier==='g'&&p.odds<=.005)].map(s=>{assert.equal(s.size,1);return [...s][0];});
+ const order=[of(p=>p.tier==='l'),of(p=>p.tier==='m'),of(p=>p.tier==='g'&&p.odds>FLAGSHIP_ODDS[1]),of(p=>p.tier==='g'&&p.odds<=FLAGSHIP_ODDS[1])].map(s=>{assert.equal(s.size,1);return [...s][0];});
  assert.ok(order.every((v,i)=>v>(order[i-1]??0)),order.join(' '));
+});
+
+test('pets sell for Gems or Tokens, and the equipped bonus leaves with the last copy',async()=>{
+ const p=await player();p.own('g-apollo');p.own('tf-pipit');p.DB.sql.prepare("UPDATE arcade_pets SET copies=4 WHERE pet_id='tf-pipit'").run();p.gems(2000);await p.ok('gacha-equip',{pet:'g-apollo'});
+ const before=(await p.ok('me')).profile.tokens,g=await p.ok('gacha-sell',{pets:[['tf-pipit',3]],currency:'gems'});
+ assert.equal(g.gems,3*petPrice('tf-pipit','gems'));assert.equal(g.wallet.now,2000+g.gems);assert.equal(g.pets.find(x=>x[0]==='tf-pipit')[1],1);assert.equal(g.equipped,'g-apollo');
+ // The 150% boost never applies to a sale.
+ const t=await p.ok('gacha-sell',{pets:[['g-apollo',1],['tf-pipit',1]],currency:'tokens'});
+ assert.equal(t.tokens,petPrice('g-apollo','tokens')+petPrice('tf-pipit','tokens'));assert.equal(t.profile.tokens-before,t.tokens);assert.equal(t.profile.pet,null);assert.equal(t.equipped,null);assert.deepEqual(t.pets,[]);
+ p.own('g-apollo');assert.equal((await p.ok('gacha')).equipped,null);
+});
+test('nothing is sold twice, and bad sales change nothing',async()=>{
+ const p=await player();p.own('tf-pipit');p.own('g-apollo');p.gems(1500);
+ for(const pets of [[],null,'tf-pipit',[['nope',1]],[['__proto__',1]],[['tf-pipit',0]],[['tf-pipit',-1]],[['tf-pipit',1.5]],[['tf-pipit','1']],[['tf-pipit',1],['tf-pipit',1]]])assert.equal((await p.call('gacha-sell',{pets,currency:'gems'})).status,400,JSON.stringify(pets));
+ assert.equal((await p.call('gacha-sell',{pets:[['tf-pipit',1]],currency:'xp'})).status,400);
+ assert.equal((await p.call('gacha-sell',{pets:[['g-apollo',1],['tf-pipit',2]],currency:'gems'})).status,409);
+ let now=await p.ok('gacha');assert.equal(now.pets.length,2);assert.equal(now.wallet.now,1500);
+ const both=await Promise.all([1,2].map(()=>p.call('gacha-sell',{pets:[['tf-pipit',1]],currency:'gems'})));assert.deepEqual(both.map(r=>r.status).sort(),[200,409]);
+ now=await p.ok('gacha');assert.equal(now.wallet.now,1500+petPrice('tf-pipit','gems'));assert.equal(now.pets.length,1);
+});
+test('pulling and reselling always loses, even with the guarantee',()=>{
+ // The most often a flagship can turn up on average, guarantee included.
+ const miss=1-PET_TIERS.g.odds,rate=PET_TIERS.g.odds/(1-miss**GUARANTEE);let gems=0,tokens=0;
+ for(const [t,[g,k]]of Object.entries(PET_PRICES)){const o=t==='g'?rate:PET_TIERS[t].odds;gems+=o*g;tokens+=o*k;}
+ // Ten Gems cost one Token.
+ assert.ok(gems<PULL_PRICE*.7,'Gems '+gems);assert.ok(tokens*10<PULL_PRICE*.5,'Tokens '+tokens);
 });

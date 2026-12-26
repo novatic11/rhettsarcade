@@ -69,6 +69,7 @@ export const account={
  gems:()=>api('gems'),
  gacha:()=>api('gacha'),
  pullPets:(pack,count)=>api('gacha-pull',{pack,count}),
+ async sellPets(pets,currency){const result=await api('gacha-sell',{pets,currency});if(result.profile)setProfile(result.profile);return result;},
  async equipPet(pet){const result=await api('gacha-equip',{pet});if(result.profile)setProfile(result.profile);return result;},
  syncRewards:()=>syncRewards()
 };

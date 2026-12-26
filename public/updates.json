@@ -1,5 +1,18 @@
 [
  {
+  "id": "gacha-rarer-flagships",
+  "gameId": null,
+  "date": "2026-12-26T19:02:59.411Z",
+  "title": "Gacha: rarer flagships, and sell your pets",
+  "summary": "Godly flagships are now five times harder to pull, and you can sell pets for Gems or Tokens.",
+  "changes": [
+   "Flagship odds are now 0.2% and 0.1%, down from 1% and 0.5%.",
+   "A flagship is now guaranteed within 500 pulls instead of 250. Your count so far carries over.",
+   "Sell any pet from My pets for Gems or Tokens. Rarer pets are worth more, from 15 Gems up to 3,000.",
+   "Sell duplicates clears out your extras in one go and keeps one of every pet."
+  ]
+ },
+ {
   "id": "ducks-vs-dogs-2-play-it-your-way",
   "gameId": "ducks-vs-dogs-2",
   "date": "2026-12-26T09:48:11.132Z",

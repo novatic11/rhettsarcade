@@ -1,6 +1,6 @@
 // Gacha page: today's three packs with their flagships, the opening show, and your pets.
 import {account} from './account.js';
-import {GACHA_PACK,GACHA_PACKS,PET,PETS,PET_TIERS,PET_TIER_KEYS,GUARANTEE,packPets,packsToday,pullPrice} from './gacha-model.js';
+import {GACHA_PACK,GACHA_PACKS,PET,PETS,PET_TIERS,PET_TIER_KEYS,GUARANTEE,packPets,packsToday,petPrice,pullPrice} from './gacha-model.js';
 import {GEM_CAP} from './cards-model.js';
 import {petSVG,keysSVG,capsuleSVG,lockSVG,bigKeySVG} from './pets-art.js';
 import {liveGems,setWallet,loadGems,gemIcon,gemCounter,walletArea,onGems,tickGems} from './gems.js';
@@ -43,6 +43,7 @@ function sound(kind,r=0){
   else if(kind==='pop'){noise(0,.3,1800,.9,'bandpass',500);tone(90,0,.35,'sine',1,40);const c=[523,659,784,1047,1319,1568,2093,2637];for(let i=0;i<=Math.min(r+1,7);i++)tone(c[i],.05+i*.055,.35+r*.09,r>=4?'triangle':'sine',.34);if(r>=3)noise(.05,.7,6200,.22,'highpass');}
   else if(kind==='godly'){noise(0,1.4,900,1,'lowpass',120);tone(55,0,1.6,'sine',1,32);[261.6,329.6,392,523.3,659.3,784].forEach((f,i)=>{tone(f,.05+i*.02,2.6,'sawtooth',.075);tone(f*2,.1+i*.09,2.2,'triangle',.2);});[1047,1319,1568,2093,2637,3136].forEach((f,i)=>tone(f,.5+i*.09,.9,'sine',.24));for(let i=0;i<16;i++)tone(3200+Math.random()*3400,.9+i*.07,.16,'triangle',.1);}
   else if(kind==='tick')tone(1100,0,.06,'triangle',.3);
+  else if(kind==='sell'){tone(1200,0,.1,'square',.16);tone(1600,.06,.12,'square',.13);noise(.02,.14,5200,.25,'highpass');}
   else if(kind==='equip'){tone(660,0,.12,'triangle',.4);tone(990,.09,.2,'triangle',.4);}
  }catch{}
 }
@@ -147,7 +148,8 @@ function petsView(view){
  if(eq){hero.style.setProperty('--tier',PET_TIERS[eq.tier].color);const c=el('div');c.append(el('small','','Equipped'),el('strong','',eq.name),el('span','','+'+eq.boost+'% Tokens from quests, achievements and bonuses'));hero.append(svg(petSVG(eq.id),'ga-hero-art'),c,btn('Unequip','ga-plain',()=>equip(null)));}
  else{const c=el('div');c.append(el('small','','No pet equipped'),el('strong','',mine.size?'Pick a pet to bring along':'Your first pet is one pull away'),el('span','','The equipped pet adds its bonus to the Tokens you earn.'));hero.append(svg(keysSVG(),'ga-hero-keys'),c);}
  const bar=el('div','ga-pets-bar');bar.append(el('strong','',mine.size+' of '+PETS.length+' pets'));
- const pick=el('div','ga-toggle');for(const [k,label]of [['mine','Mine'],['all','All pets']]){const b=btn(label,'',()=>{show=k;render();});b.setAttribute('aria-pressed',String(show===k));pick.append(b);}bar.append(pick);wrap.append(hero,bar);
+ const pick=el('div','ga-toggle');for(const [k,label]of [['mine','Mine'],['all','All pets']]){const b=btn(label,'',()=>{show=k;render();});b.setAttribute('aria-pressed',String(show===k));pick.append(b);}
+ const side=el('div','ga-pets-side');if(data.pets.some(p=>p[1]>1))side.append(btn('Sell duplicates','ga-plain',sellDuplicates));side.append(pick);bar.append(side);wrap.append(hero,bar);
  const cell=pet=>{const copies=mine.get(pet.id)||0,b=btn('','ga-cell pet-still'+(copies?'':' ga-missing')+(data.equipped===pet.id?' ga-on':'')+(pet.flagship?' ga-cell-g':''),()=>petDialog(pet.id));b.style.setProperty('--tier',PET_TIERS[pet.tier].color);
   b.append(svg(petSVG(pet.id,{shine:false}),'ga-cell-art'),el('strong','',copies?pet.name:'???'),el('small','',PET_TIERS[pet.tier].name+' · +'+pet.boost+'%'));if(copies>1)b.append(el('i','ga-count','×'+copies));if(data.equipped===pet.id)b.append(el('i','ga-eq','Equipped'));b.setAttribute('aria-label',(copies?pet.name:'Not found yet')+', '+PET_TIERS[pet.tier].name+', +'+pet.boost+'% Tokens'+(copies>1?', '+copies+' copies':'')+(data.equipped===pet.id?', equipped':''));return b;};
  const order=(a,b)=>PET_TIERS[b.tier].rank-PET_TIERS[a.tier].rank||a.name.localeCompare(b.name);
@@ -158,12 +160,39 @@ function petsView(view){
  }else for(const p of GACHA_PACKS){const list=packPets(p.id).sort(order),grid=el('div','ga-grid'),h=el('h3','ga-pack-name');h.append(el('span','',p.name),el('small','',list.filter(x=>mine.has(x.id)).length+' / '+list.length+(packs().includes(p.id)?' · in today':'')));grid.append(...list.map(cell));wrap.append(h,grid);}
  view.append(wrap);
 }
+const tokenText=v=>n(v)+(v===1?' Token':' Tokens');
 function petDialog(id){
  const pet=PET[id],tier=PET_TIERS[pet.tier],own=data.pets.find(p=>p[0]===id),d=dialog(tier.name.toUpperCase(),pet.name,'ga-pet-dialog');d.node.style.setProperty('--tier',tier.color);
  d.body.append(svg(petSVG(id),'ga-pet-big'),el('p','ga-pet-line',pet.line));
- const facts=el('div','ga-facts');for(const [k,v]of [['From',pet.game],['Pack',GACHA_PACK[pet.pack].name],['Chance',pct(pet.odds)],['Bonus','+'+pet.boost+'% Tokens'],['You have',own?'×'+own[1]:'None yet']]){const f=el('div');f.append(el('span','',k),el('b','',v));facts.append(f);}d.body.append(facts);
- if(own){const on=data.equipped===id;d.body.append(btn(on?'Unequip':'Equip','primary',async e=>{e.currentTarget.disabled=true;await equip(on?null:id);d.close();}));}
+ const facts=el('div','ga-facts');for(const [k,v]of [['From',pet.game],['Pack',GACHA_PACK[pet.pack].name],['Chance',pct(pet.odds)],['Sells for',n(petPrice(id,'gems'))+' Gems or '+tokenText(petPrice(id,'tokens'))],['Bonus','+'+pet.boost+'% Tokens'],['You have',own?'×'+own[1]:'None yet']]){const f=el('div');f.append(el('span','',k),el('b','',v));facts.append(f);}d.body.append(facts);
+ if(own){const on=data.equipped===id;d.body.append(btn(on?'Unequip':'Equip','primary',async e=>{e.currentTarget.disabled=true;await equip(on?null:id);d.close();}),sellBox(id,own[1],()=>d.close()));}
  d.open();
+}
+/** Sell buttons for one pet. Each one asks before anything is sold. */
+function sellBox(id,copies,done){
+ const box=el('div','ga-sell'),offer=(count,currency,label)=>{const total=petPrice(id,currency)*count,b=btn('','ga-plain',()=>ask(count,currency,total));b.append(document.createTextNode(label+' for '));if(currency==='gems')b.append(gemIcon(),document.createTextNode(n(total)));else b.append(document.createTextNode(tokenText(total)));b.setAttribute('aria-label',label+' for '+(currency==='gems'?n(total)+' Gems':tokenText(total)));return b;};
+ const menu=()=>{box.replaceChildren(offer(1,'gems','Sell 1'),offer(1,'tokens','Sell 1'));if(copies>2)box.append(offer(copies-1,'gems','Sell '+(copies-1)+' extra'),offer(copies-1,'tokens','Sell '+(copies-1)+' extra'));};
+ const ask=(count,currency,total)=>{
+  const last=count===copies,text='Sell '+(count===1?PET[id].name+(last?', your only copy,':''):count+' extra copies')+' for '+(currency==='gems'?n(total)+' Gems':tokenText(total))+'?'+(last&&data.equipped===id?' It’s equipped, so you’ll lose its bonus.':'');
+  const yes=btn('Yes, sell','primary',async()=>{yes.disabled=no.disabled=true;if(await sellPets([[id,count]],currency))done();else menu();}),no=btn('Cancel','ga-plain',()=>{menu();box.firstChild.focus();});
+  box.replaceChildren(el('p','',text),yes,no);no.focus();
+ };
+ menu();return box;
+}
+/** Keeps one of every pet and sells the rest. */
+function sellDuplicates(){
+ const extra=data.pets.filter(p=>p[1]>1).map(([id,copies])=>[id,copies-1]);if(!extra.length)return;
+ const total=c=>extra.reduce((a,[id,count])=>a+petPrice(id,c)*count,0),count=extra.reduce((a,p)=>a+p[1],0),d=dialog('MY PETS','Sell duplicates','ga-dupes'),row=el('div','ga-sell');
+ const go=async currency=>{for(const b of row.children)b.disabled=true;if(await sellPets(extra,currency))d.close();else for(const b of row.children)b.disabled=false;};
+ const g=btn('','primary',()=>go('gems'));g.append(document.createTextNode('Sell for '),gemIcon(),document.createTextNode(n(total('gems'))));g.setAttribute('aria-label','Sell for '+n(total('gems'))+' Gems');row.append(g,btn('Sell for '+tokenText(total('tokens')),'primary',()=>go('tokens')));
+ const list=el('div','ga-dupe-list');for(const [id,c]of extra){const r=el('div','ga-odds-row');r.append(svg(petSVG(id,{shine:false}),'pet-still'),el('span','',PET[id].name),el('b','','×'+c));list.append(r);}
+ d.body.append(el('p','ga-note','You keep one of every pet and sell the other '+(count===1?'one.':n(count)+'.')),list,row);d.open();
+}
+async function sellPets(pets,currency){
+ if(busy)return false;busy=true;
+ try{const r=await account.sellPets(pets,currency);take(r);sound('sell');const c=pets.reduce((a,p)=>a+p[1],0);notice('Sold '+(c===1?PET[pets[0][0]].name:n(c)+' pets')+' for '+(r.gems?n(r.gems)+' Gems.':tokenText(r.tokens)+'.'));return true;}
+ catch(e){notice(e.message);if(e.status===409)data.status='idle';return false;}
+ finally{busy=false;if(here())render();}
 }
 async function equip(id){
  if(busy)return false;busy=true;

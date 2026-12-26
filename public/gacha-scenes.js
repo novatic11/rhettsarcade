@@ -2,10 +2,10 @@
 //   Legendary  The Star Forge     a star is hammered together, then bursts
 //   Mythic     The Eclipse        a blood moon is covered, and the sky itself breaks
 //   Godly      The Vault          a flight through the stars to a gate only one key opens
-// Rarer is longer, and the 0.5% flagships add a whole galaxy to the Vault.
+// Rarer is longer, and each pack's rarest flagship adds a whole galaxy to the Vault.
 // Every frame is worked out from the time alone, so a scene can be skipped or jumped to safely.
 import {petSVG} from './pets-art.js';
-import {PET} from './gacha-model.js';
+import {PET,FLAGSHIP_ODDS} from './gacha-model.js';
 
 const TAU=Math.PI*2,INK='#1b1a2b';
 const clamp=v=>v<0?0:v>1?1:v,mix=(a,b,k)=>a+(b-a)*k,span=(t,a,b)=>clamp((t-a)/(b-a));
@@ -13,7 +13,7 @@ const outCubic=k=>1-(1-k)**3,inCubic=k=>k**3,smooth=k=>k*k*(3-2*k),outBack=k=>1+
 // The same "random" number for the same index every time.
 const rnd=(i,s=0)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v);};
 const LEGENDARY=3.8,MYTHIC=6.6,VAULT=9.6,GALAXY=2.4;
-export const sceneLength=id=>{const p=PET[id];return p.tier==='l'?LEGENDARY:p.tier==='m'?MYTHIC:p.tier==='g'?VAULT+(p.odds<=.005?GALAXY:0):0;};
+export const sceneLength=id=>{const p=PET[id];return p.tier==='l'?LEGENDARY:p.tier==='m'?MYTHIC:p.tier==='g'?VAULT+(p.odds<=FLAGSHIP_ODDS[1]?GALAXY:0):0;};
 
 // ---------- Drawing helpers ----------
 // Each colour of glow is painted once and then stretched, which is far quicker than a new gradient every time.
@@ -147,7 +147,7 @@ function godly({w,h,S,cx,cy,sil,pack,extra}){
   if(arrive>0){
    x.globalAlpha=arrive;for(let i=0;i<110;i++){x.fillStyle=i%5?'#fff':HUES[i%6];const b=.3+.7*Math.abs(Math.sin(t*1.7+i*2));x.globalAlpha=arrive*b;const s=S*(.002+rnd(i,2)*.004);x.fillRect(rnd(i)*w,rnd(i,1)*h,s,s);}x.globalAlpha=1;
    for(let i=0;i<5;i++)glow(x,cx+Math.cos(i*1.26+t*.16)*S*.55,cy+Math.sin(i*1.26+t*.16)*S*.34,S*.55,[pack.colors[0],pack.colors[1],...HUES][i*2%8],arrive*.24);
-   // The 0.5% flagships: a whole galaxy wakes up behind the gate.
+   // Each pack's rarest flagship: a whole galaxy wakes up behind the gate.
    if(gal>0){x.save();x.translate(cx,cy);x.scale(1,.62);x.rotate(t*.9);x.globalCompositeOperation='lighter';for(let i=0;i<1100;i++){const k=rnd(i),r=(.1+k*1.2)*S*gal,a=(i%4)*TAU/4+k*5.2+(rnd(i,1)-.5)*.55;x.globalAlpha=gal*(1-k*.4)*(.6+.4*Math.abs(Math.sin(t*3+i)));x.fillStyle=k<.25?'#fff4c8':HUES[(i+Math.floor(k*6))%6];const s=S*(.005+rnd(i,3)**2*.016);x.beginPath();x.ellipse(Math.cos(a)*r,Math.sin(a)*r,s*.5,s*.8,0,0,TAU);x.fill();}x.restore();for(let i=0;i<6;i++){const a=t*.9+i*TAU/6;glow(x,cx+Math.cos(a)*S*.5*gal,cy+Math.sin(a)*S*.3*gal,S*.36,HUES[i],gal*.4);}glow(x,cx,cy,S*.8*gal,'#ffe9b0',gal*.8);}
    const near=mix(.06,1,outCubic(arrive))*(1+inCubic(out)*1.4),apart=open*G*1.25;
    // What's behind the doors: every colour at once, and a shape.

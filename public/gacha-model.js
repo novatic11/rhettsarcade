@@ -5,20 +5,24 @@ import {questDay} from './quests-model.js';
 
 /** Pet rarities. `boost` is the extra percentage on Tokens you earn; `odds` is the chance per pull. */
 export const PET_TIERS={
- c:{name:'Common',boost:10,odds:.44,color:'#a3acb8',rank:0},
+ c:{name:'Common',boost:10,odds:.452,color:'#a3acb8',rank:0},
  u:{name:'Uncommon',boost:20,odds:.27,color:'#4cc38a',rank:1},
  r:{name:'Rare',boost:35,odds:.15,color:'#4a9dff',rank:2},
  e:{name:'Epic',boost:50,odds:.075,color:'#b26bff',rank:3},
  l:{name:'Legendary',boost:75,odds:.03,color:'#ffa53a',rank:4},
  m:{name:'Mythic',boost:100,odds:.02,color:'#ff4d7d',rank:5},
- g:{name:'Godly',boost:150,odds:.015,color:'#ffe27a',rank:6}
+ g:{name:'Godly',boost:150,odds:.003,color:'#ffe27a',rank:6}
 };
 export const PET_TIER_KEYS=['c','u','r','e','l','m','g'];
-/** A pack's first flagship is a 1% pull and its second is 0.5%. */
-export const FLAGSHIP_ODDS=[.01,.005];
+/** What one pet sells for, by rarity: [Gems, Tokens]. A 100-Gem pull is worth about 60 Gems or 2.4 Tokens
+ *  on average, so pulling and reselling always loses. */
+export const PET_PRICES={c:[15,1],u:[30,1],r:[50,2],e:[100,4],l:[250,10],m:[500,20],g:[3000,100]};
+export const petPrice=(id,currency)=>PET_PRICES[PET[id].tier][currency==='tokens'?1:0];
+/** A pack's first flagship is a 0.2% pull and its second is 0.1%. */
+export const FLAGSHIP_ODDS=[.002,.001];
 export const PULL_PRICE=100,PULL_COUNTS=[1,10];
 /** A flagship is guaranteed by this many pulls without one, across every pack. */
-export const GUARANTEE=250;
+export const GUARANTEE=500;
 export const pullPrice=count=>PULL_PRICE*count;
 
 const pack=(id,name,tag,colors,flagships,pets)=>({id,name,tag,colors,flagships,pets});
