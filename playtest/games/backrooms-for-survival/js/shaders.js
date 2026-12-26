@@ -256,7 +256,7 @@ void main(){
  vec3 dm=da*la*POWER+db*lb*dot(cb,vec3(.33));float dl=length(dm);vec3 ld=dl>1e-4?dm/dl:vec3(0,1,0);vec3 h=normalize(ld+V);float r2=max(rough*rough,.02),nh=max(dot(n,h),0.),D=r2*r2/pow(nh*nh*(r2*r2-1.)+1.,2.);
  vec3 li=ca*la+cb*lb;float fr=pow(1.-max(dot(n,V),0.),4.);
  vec3 c=alb*irr*ao+li*(spec*min(D,24.)*.35*max(dot(n,ld)+.2,0.)+fr*(1.-rough)*spec*4.)*ao;
- c+=torch(vP,n,V,rough,alb,spec*.8);
+ c+=torch(vP,n,V,rough,alb,spec*.8)*(DEEP?.5:1.);
 #ifdef VIEW
  if(sf==19.){ // light spreads under skin, red furthest, so shadows edge off warm; a soft second highlight for its oil
   vec3 k=vec3(.62,.30,.16),da2=da,na=normalize(mix(n,ng,.75));vec3 f1=max(vec3(.16,.11,.10),1.+2.*mix(vec3(dot(da,n)),vec3(dot(da,na)*.72+.10),k)),f2=max(vec3(.16,.11,.10),1.+2.*mix(vec3(dot(db,n)),vec3(dot(db,na)*.72+.10),k));

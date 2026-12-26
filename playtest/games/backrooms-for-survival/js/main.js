@@ -2,6 +2,7 @@
 import {createRenderer,PRESETS,m4} from './render.js';
 import {Game,SPRINT,RUNUP} from './game.js';
 import {Store,Works} from './depth.js';
+import {Unlock} from './unlock.js';
 import {Prologue,JOBS} from './prologue.js';
 import {Fall,LENGTH} from './fall.js';
 import {Dive,Litter,DIVE} from './dive.js';
@@ -66,7 +67,7 @@ function camera(){
  const M=model4(t),q=m4.mul(view,M),z=[-q[8],-q[9],-q[10]],o=[q[12]+z[0]*.02,q[13]+z[1]*.02,q[14]+z[2]*.02];
  // Aim the beam where the player looks, with a little of the hand's sway.
  const f=[-view[8],-view[9],-view[10]],d=[0,1,2].map(i=>lerp(f[i],z[i],.35)),dl=Math.hypot(...d);
- return{pos,view,fwd:f,torch:{pos:o,dir:d.map(v=>v/dl),kind:lift?'compass':'torch',bare:lift&&P.stow>=0&&G.phase==='explore',spin:P.needle||0,model:(mode==='play'||(mode==='drop'&&lift)||(mode==='menu'&&started&&panel==='pause'))&&(part!=='lab'||G.torch||lift)?M:null,power:P.tp>.02&&!lift?P.tp*4.6*(.97+.03*Math.sin(time*31))*(.55+.45*Math.min(1,G.battery*4)):0}};}
+ return{pos,view,fwd:f,torch:{pos:o,dir:d.map(v=>v/dl),kind:lift?'compass':'torch',bare:lift&&P.stow>=0&&G.phase==='explore',spin:P.needle||0,model:(mode==='play'||mode==='cut'||(mode==='drop'&&lift)||(mode==='menu'&&started&&panel==='pause'))&&(part!=='lab'||G.torch||lift)?M:null,power:P.tp>.02&&!lift?P.tp*4.6*(.97+.03*Math.sin(time*31))*(.55+.45*Math.min(1,G.battery*4)):0}};}
 
 // ---------- what the rules report back ----------
 let sayT=0;function say(text,hold){const e=$('#say');e.textContent=text;e.classList.add('on');sayT=hold;}
@@ -85,10 +86,17 @@ function events(){for(const e of G.drain()){const p=e.x!==undefined?pan(e.x,e.z)
  else if(e.k==='out'){mode='fall';P.torch=false;P.out=e.time;plunge=new Fall(Math.atan2(Math.sin(P.yaw-Math.atan2(G.exit.n[0],G.exit.n[1])),Math.cos(P.yaw-Math.atan2(G.exit.n[0],G.exit.n[1]))),P.pitch,!opt.bob,1+Math.floor(Math.random()*999)).step(1e-4);audio.out();audio.hum(0);audio.rumble(0);audio.source(0,0);audio.pop(1,0);ui();}}}
 // What happens below Level 0.
 function deepEvent(e,p){switch(e.k){
+ case'unlock':scene=new Unlock({x:P.x,h:P.h,z:P.z,yaw:P.yaw,pitch:P.pitch},map,G.code,innerWidth/innerHeight);P.vx=P.vz=0;P.using=false;P.run=0;$('#say').classList.remove('on');sayT=0;$('#skipFall').hidden=false;mode='cut';ui();return 1;
  case'gate':audio.drawer(p);audio.clunk();return 1;case'area':audio.pickup();return 1;case'warn':({duller:()=>{audio.zap(1,p);audio.grab();},hound:()=>audio.growl(p,.5),smiler:()=>audio.whisper(p),clump:()=>audio.breath(p)})[e.mob]?.();return 1;
  case'blackout':audio.breaker();return 1;case'lights':audio.clunk();return 1;case'gone':return 1;case'lantern':audio.pop(.5,0);say('A lantern just died.',2);return 1;
  case'hit':audio.growl(0,1);audio.shock();P.dip=.16;fade=.35;return 1;case'roar':audio.growl(p,1);return 1;case'flutter':case'moths':audio.whisper(p);return 1;case'spark':audio.zap(.8,p);return 1;case'squeak':audio.squeak();return 1;
  case'down':P.out=(P.out||0)+e.time;descend('works');return 1;case'escaped':P.out=(P.out||0)+e.time;audio.clunk();finish();return 1;}return 0;}
+// The dock door: the view is moved for the player, then handed back at the open door.
+let scene=null;
+function cut(dt){const s=scene.step(dt),v=s.view;Object.assign(P,{x:v.x,z:v.z,h:v.h,yaw:v.yaw+(opt.bob?s.shake*Math.sin(time*47):0),pitch:v.pitch+(opt.bob?s.shake*Math.sin(time*61):0)});map.code.v=s.dial[0]+s.dial[1]*7+s.dial[2]*49;
+ for(const e of s.drain()){if(e==='press'){P.reach=1;audio.click();}else if(e==='tick')audio.click();else if(e==='lock')audio.clunk();else if(e==='lift')G.unlock();else if(e==='stir')audio.growl(-.3,.16);}
+ lift(dt);events();sound(dt);if(s.done){scene=null;P.h=1.66;mode='play';ui();}}
+const lift=dt=>{for(const g of map.gates)g.prop.v=cl(g.prop.v+(g.open?55:-400)*dt,0,100);};
 // The next level loads behind a black screen.
 let moving=false;
 async function ready(k){if(parts[k])return;const m=await R.load(k),n=buildNav(m);parts[k]={map:m,nav:n,G:new(k==='store'?Store:Works)(m,n)};R.use(part);}
@@ -106,7 +114,7 @@ let litter=null;
 function dive(dt){const f=plunge,was=f.t;f.step(dt);const t=f.t;P.needle=f.spin;audio.wind(f.wind);if(f.whoosh)audio.whoosh(f.whoosh);for(const[a,go]of CUES)if(was<a&&t>=a)go();if(sayT>0&&(sayT-=dt)<=0)$('#say').classList.remove('on');
  audio.hum(t<3.6?.2*(1-t/3.6):t<8.9?0:cl((t-8.9)/3,0,1)*1.1,t<8.9?.7:.75+.25*cl((t-8.9)/3,0,1));audio.rumble(t<5.6?.35:t<8.8?0:.7);audio.source(0,0);
  if(f.done){plunge=null;$('#say').classList.remove('on');sayT=0;go('level');G.reset();[P.x,P.z]=map.spawn;Object.assign(P,{torch:false,show:0,yaw:menuYaw,pitch:f.pitch,roll:0,y:2.73-P.h,vy:-5,stow:2});mode='drop';ui();}}
-function skipFall(){if(mode==='dive'&&P.seen)plunge.t=DIVE;}
+function skipFall(){if(mode==='cut'){scene.skip();return;}if(mode==='dive'&&P.seen)plunge.t=DIVE;}
 function drop(dt){P.vy-=9.8*dt;P.y+=P.vy*dt;P.pitch=lerp(P.pitch,part==='lab'?1.15:-.75,damp(4,dt));if(part==='lab')P.show=P.showT/2;else if(opt.bob)P.roll+=dt*.35;P.vx=P.vz=P.amp=0;audio.wind(cl(-P.vy/9,0,.8));
  if(part==='lab'&&P.y+P.h<.07){plunge=new Dive(P.yaw,P.pitch,menuYaw,!opt.bob,1+Math.floor(Math.random()*999)).step(1e-4);plunge.spin=P.needle||0;$('#skipFall').hidden=!P.seen;P.show=0;sayT=0;$('#say').classList.remove('on');mode='dive';ui();}
  else if(part==='level'&&P.y+P.h<.26){audio.wind(0);audio.land();fade=1.5;P.y=0;P.vy=0;P.wake=1;P.lie=1;P.pitch=0;P.roll=0;P.needle=0;litter=new Litter(P.x,P.z);mode='play';ui();arrive(true);}}
@@ -149,7 +157,7 @@ function resume(){audio.start();audio.resume();audio.volume(opt.vol);mode='play'
 function pause(){if(mode!=='play')return;P.using=false;mode='menu';for(const k in keys)keys[k]=false;stick.x=stick.y=0;ui('pause');audio.quiet();document.exitPointerLock?.();}
 function use(){if(mode!=='play'||!here)return;if(here.hold){P.using=true;return;}P.reach=1;here.act();here=null;}
 addEventListener('keydown',e=>{if(e.target.matches?.('input,select'))return;const k=e.code;
- if(mode==='dive'){if(k==='Space'){e.preventDefault();skipFall();}return;}if(mode!=='play'){if(k==='Escape'&&mode==='menu'&&panel==='pause')resume();return;}
+ if(mode==='dive'||mode==='cut'){if(k==='Space'){e.preventDefault();skipFall();}return;}if(mode!=='play'){if(k==='Escape'&&mode==='menu'&&panel==='pause')resume();return;}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(k))e.preventDefault();if(e.repeat)return;keys[k]=true;
  if(k==='KeyE')use();else if(k==='KeyF')toggleTorch();else if(k==='KeyV'){opt.tape=!opt.tape;save();ui();}else if(k==='KeyP'||k==='Escape')pause();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE')P.using=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
@@ -181,8 +189,8 @@ function sound(dt){
  if(G.nerve<.5&&(heartT-=dt)<0){heartT=.55+G.nerve*.9;audio.heart(1-G.nerve*1.6);}
  if(chase&&G.t>1.2&&(popT-=dt)<0){popT=.12+Math.random()*.3;const gap=cl(G.front-(G.pd||0),0,30);audio.pop(.15+.85*(1-gap/30)**2,Math.random()*1.4-.7);}}
 function tick(dt){time+=dt;lights(dt);
- if(mode==='play'){const w=player(dt),was=G.phase;G.update(dt,w,G.phase==='explore'?brightness():1);if(w.kick){P.x=w.kick;P.vx=P.vz=0;P.dip=.14;}if(map.gates)for(const g of map.gates)g.prop.v=cl(g.prop.v+(g.open?55:-400)*dt,0,100);if(G.phase==='chase')exitK=Math.min(1,exitK+dt*.6);events();if(was!=='chase'&&G.phase==='chase')target=null;sound(dt);}
- else if(mode==='fall')fall(dt);else if(mode==='dive')dive(dt);else if(mode==='drop')drop(dt);if(litter&&mode==='play'&&(litter.step(dt),Math.hypot(P.x-litter.x,P.z-litter.z)>16))litter=null;
+ if(mode==='play'){const w=player(dt),was=G.phase;G.update(dt,w,G.phase==='explore'?brightness():1);if(w.kick){P.x=w.kick;P.vx=P.vz=0;P.dip=.14;}if(map.gates)lift(dt);if(G.phase==='chase')exitK=Math.min(1,exitK+dt*.6);events();if(was!=='chase'&&G.phase==='chase')target=null;sound(dt);}
+ else if(mode==='fall')fall(dt);else if(mode==='dive')dive(dt);else if(mode==='cut')cut(dt);else if(mode==='drop')drop(dt);if(litter&&mode==='play'&&(litter.step(dt),Math.hypot(P.x-litter.x,P.z-litter.z)>16))litter=null;
  hand(dt);if(mode==='menu'&&panel==='start'){P.yaw=menuYaw+Math.sin(time*.11)*.28;P.pitch=-.02+Math.sin(time*.17)*.02;}}
 // Creatures on screen: the one that is out, plus the moths in their gallery.
 let gaitP=0,gaitT=0;
@@ -202,6 +210,6 @@ function frame(now){requestAnimationFrame(frame);const raw=now-last;last=now;if(
  R=await createRenderer(canvas,async(t,p)=>{$('#loadText').textContent=t;$('#load').style.setProperty('--p',p*100+'%');await new Promise(r=>setTimeout(r));});
  for(const[k,C]of[['lab',Prologue],['level',Game]]){const a=R.maps[k],b=buildNav(a);parts[k]={map:a,nav:b,G:new C(a,b)};}({map,nav,G}=parts.level);document.body.dataset.part='level';R.apply(PRESETS[opt.quality]);[P.x,P.z]=map.spawn;
  let best=0;for(let a=0;a<6.28;a+=.1){let s=0;for(let k=-3;k<=3;k++){let d=0;while(d<34&&map.at(Math.floor((P.x-Math.sin(a+k*.13)*d)*4),Math.floor((P.z-Math.cos(a+k*.13)*d)*4))!==1)d+=.25;s+=Math.min(d,26);}s+=6*Math.cos(a+.46);if(s>best){best=s;P.yaw=menuYaw=a;}}
- lights(.01);window.__survival={R,P,get G(){return G;},get map(){return map;},get nav(){return nav;},get part(){return part;},get plunge(){return plunge;},set plunge(v){plunge=v;},go,events,opt,keys,audio,tick,draw,begin,quality,use,get here(){return here;},set mode(v){mode=v;ui();},get mode(){return mode;},step(n=1,dt=1/60){for(let i=0;i<n;i++){tick(dt);hud(dt,camera());}draw(0);}};
+ lights(.01);window.__survival={R,P,get G(){return G;},get map(){return map;},get nav(){return nav;},get part(){return part;},get plunge(){return plunge;},set plunge(v){plunge=v;},go,events,opt,keys,audio,tick,draw,begin,quality,use,get here(){return here;},get scene(){return scene;},set mode(v){mode=v;ui();},get mode(){return mode;},step(n=1,dt=1/60){for(let i=0;i<n;i++){tick(dt);hud(dt,camera());}draw(0);}};
  document.body.classList.add('ready');ui('start');requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame);});
 }catch(e){console.error(e);$('#loadText').textContent=e.message;document.body.classList.add('failed');}})();

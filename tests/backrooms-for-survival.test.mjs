@@ -9,6 +9,7 @@ import {Fall,LENGTH} from '../playtest/games/backrooms-for-survival/js/fall.js';
 import {Dive,Litter,DIVE} from '../playtest/games/backrooms-for-survival/js/dive.js';
 import {buildStore,buildWorks} from '../playtest/games/backrooms-for-survival/js/depths.js';
 import {Store,Works,QUIET} from '../playtest/games/backrooms-for-survival/js/depth.js';
+import {Unlock,UNLOCK} from '../playtest/games/backrooms-for-survival/js/unlock.js';
 import {unpack,pose,KINDS} from '../playtest/games/backrooms-for-survival/js/ents.js';
 import {buildProps} from '../playtest/games/backrooms-for-survival/js/props.js';
 const dir=new URL('../playtest/games/backrooms-for-survival/',import.meta.url),read=f=>fs.readFileSync(new URL(f,dir));
@@ -97,10 +98,15 @@ function dive(m,n,Rules,name,seed,dumb){const g=new Rules(m,n,rng(seed)),W=name=
    if(W&&A===2&&!g.passing){const i=m.strips.findIndex(s=>p.x>s.x1&&p.x<s.x1+1.2);if(i>=0){const c=(g.pulse+i*1.7)%5.2;if(c<2.3||c>3.2)wait=true;}}}
   if(p.kick){p.x=p.kick;p.kick=0;}
   if(t&&!wait){const d=g.dist(t.at,p.x,p.z);if(d>.45){const w=g.way(t.at,p.x,p.z),dx=w[0]-p.x,dz=w[1]-p.z,l=Math.hypot(dx,dz)||1,s=Math.min(v,l/dt);p.vx=dx/l*s;p.vz=dz/l*s;p.yaw=Math.atan2(-dx,-dz);for(const[a,c]of[[p.vx*dt,0],[0,p.vz*dt]])if(!blocked(m,p.x+a,p.z+c)){p.x+=a;p.z+=c;}}
-   else if(!['walk','gate','lantern'].includes(t.k)&&q%4===0){g.items=[];g.things();const i=it>=0?g.items[it]:!W&&A===2&&g.used.size===3?g.items[g.dial.findIndex((x,k)=>x!==g.code[k])]:g.items.find(i=>Math.hypot(i.p[0]-p.x,i.p[2]-p.z)<2.1);assert.ok(i,'nothing to use in '+g.here.n);const e=[p.x,1.66,p.z],k=i.p.map((x,j)=>x-e[j]),l=Math.hypot(...k),a=g.aim(e,k.map(x=>x/l));assert.ok(a,'cannot aim at '+i.name);if(!a.hold||(hold+=dt*4)>=a.hold.t){hold=0;a.act();}}}
+   else if(!['walk','gate','lantern'].includes(t.k)&&q%4===0){g.items=[];g.things();const i=it>=0?g.items[it]:g.items.find(i=>Math.hypot(i.p[0]-p.x,i.p[2]-p.z)<2.1);assert.ok(i,'nothing to use in '+g.here.n);const e=[p.x,1.66,p.z],k=i.p.map((x,j)=>x-e[j]),l=Math.hypot(...k),a=g.aim(e,k.map(x=>x/l));assert.ok(a,'cannot aim at '+i.name);if(!a.hold||(hold+=dt*4)>=a.hold.t){hold=0;a.act();}}}
   g.update(dt,p,g.dark||W&&A===4?0:.3);if(g.mob&&g.mob.mode!=='wait')busy++;
-  for(const e of g.drain()){if(e.k==='warn')meets.push([g.time,g.here.n,e.mob]);if(e.k==='gone')gone.push(g.time);if(e.k==='hit')hits++;if(e.k==='area')areas++;if(e.k==='faint')[p.x,p.z]=g.check;if(e.k==='down'||e.k==='escaped')out=e.time;}}
+  for(const e of g.drain()){if(e.k==='warn')meets.push([g.time,g.here.n,e.mob]);if(e.k==='gone')gone.push(g.time);if(e.k==='hit')hits++;if(e.k==='area')areas++;if(e.k==='unlock'){assert.equal(g.used.size,3,'the door needs all three notes');g.unlock();}if(e.k==='faint')[p.x,p.z]=g.check;if(e.k==='down'||e.k==='escaped')out=e.time;}}
  return{out,g,areas,hits,meets,gone,share:busy*dt/g.time};}
+// The dock code is written on three notes you can see, and nothing printed hangs in mid-air.
+{const m=buildStore(),n=buildNav(m);for(let s=1;s<9;s++){const g=new Store(m,n,rng(s));assert.deepEqual(m.clues.map(c=>c.t),g.code.map((v,i)=>'note'+(i+1)+v));for(const c of m.clues)assert.ok(models[c.t]&&m.props.includes(c)&&!c.off);}
+for(const make of[buildStore,buildWorks]){const q=make();for(const p of q.props)if(/^(note|poster|board|calendar|clock|breaker|fusebox|dials|valve)/.test(p.t)){const s=Math.sin(p.a),c=Math.cos(p.a),at=d=>q.at(Math.floor((p.x+s*d)*4),Math.floor((p.z+c*d)*4));assert.ok((at(-.1)===1||p.t==='dials')&&at(.1)!==1,p.t+' is not on a wall at '+p.x+', '+p.z);}}}
+// The door cutscene ends with the right code showing, faces the open door and stays inside the room, skipped or not.
+for(const skip of[0,1]){const m=buildStore(),u=new Unlock({x:57,h:1.66,z:50,yaw:2,pitch:0},m,[3,6,1]),e=[];let n=0;if(skip)u.skip();while(!u.done&&n++<1000){u.step(1/60);e.push(...u.drain());assert.ok(!blocked(m,u.view.x,u.view.z)||u.view.x>56.3,'camera in a wall');}e.push(...u.drain());assert.ok(u.t===UNLOCK&&e.filter(x=>x==='lift').length===1&&e.filter(x=>x==='press').length===3);assert.deepEqual(u.dial,[3,6,1]);assert.ok(!blocked(m,u.view.x,u.view.z)&&Math.abs(u.view.h-1.66)<1e-6&&Math.abs(Math.sin(u.view.yaw)-1)<.01);}
 // Creature models: sound meshes, few enough bones for the shader, and poses with sane numbers.
 for(const k of KINDS){const e=unpack(new Uint8Array(read('ent-'+k+'.bin')));assert.ok(e.bones.length<=16&&e.index.length/3<45000&&e.index.every(i=>i<e.n),k);for(let i=0;i<e.n;i++)assert.ok(e.vertices[i*18+15]<e.bones.length&&e.vertices[i*18+16]<e.bones.length);assert.ok(pose(e,k,3.3,1,.4,[5,0,6],1).every(Number.isFinite));}
 const page=read('index.html').toString();for(const id of read('js/main.js').toString().matchAll(/\$\('#([\w]+)'\)/g))assert.ok(page.includes('id="'+id[1]+'"'),id[1]);

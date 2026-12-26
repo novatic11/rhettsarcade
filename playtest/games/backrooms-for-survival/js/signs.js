@@ -1,7 +1,8 @@
 // Every printed thing in the lab, drawn once into one 2048 x 1024 sheet. Rectangles are in cells of 128 px.
 export const SIGN={board:[0,0,4,3],calendar:[4,0,2,3],poster:[6,0,2,3],banner:[0,3,6,1],lab:[6,3,2,1],pump:[0,4,2,1],stores:[2,4,2,1],rest:[4,4,2,1],bay:[6,4,2,1],
  vend:[0,5,2,3],crt:[2,5,2,2],notice:[4,5,2,2],label:[2,7,1,1],hazard:[3,7,1,1],dial:[4,7,1,1],rack:[6,5,2,2],pump2:[5,7,3,1],
- tape:[8,0,4,1],coilsign:[12,0,3,2],clock:[15,0,1,1],caution:[15,1,1,1],board4:[8,1,4,2],archive:[12,2,2,1],office:[14,2,2,1],logo:[8,3,6,2],main:[14,3,2,1],ring3:[14,4,2,1],scope:[8,5,3,2]};
+ tape:[8,0,4,1],coilsign:[12,0,3,2],clock:[15,0,1,1],caution:[15,1,1,1],board4:[8,1,4,2],archive:[12,2,2,1],office:[14,2,2,1],logo:[8,3,6,2],main:[14,3,2,1],ring3:[14,4,2,1],scope:[8,5,3,2],
+ num1:[8,7,1,1],num2:[9,7,1,1],num3:[10,7,1,1],num4:[11,7,1,1],num5:[12,7,1,1],num6:[13,7,1,1],ord1:[11,5,2,1],ord2:[13,5,2,1],ord3:[11,6,2,1]};
 export function drawSigns(){
  const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d'),f='"Helvetica Neue",Arial,sans-serif',hand='"Segoe Print","Bradley Hand",cursive';
  const on=(n,bg,fn)=>{const[x,y,w,h]=SIGN[n].map(v=>v*128);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.translate(x,y);g.fillStyle=bg;g.fillRect(0,0,w,h);g.textBaseline='middle';fn(w,h);g.restore();};
@@ -29,4 +30,7 @@ export function drawSigns(){
  on('logo','#24465a',(w,h)=>{g.strokeStyle='#e8ece6';g.lineWidth=9;for(const r of[30,52,74]){g.beginPath();g.arc(112,128,r,-.9,.9);g.stroke();g.beginPath();g.arc(112,128,r,Math.PI-.9,Math.PI+.9);g.stroke();}g.fillStyle='#e8ece6';g.beginPath();g.arc(112,128,13,0,7);g.fill();t('HALVARD',224,96,`800 92px ${f}`,'#f0f3ef');t('INSTITUTE OF APPLIED PHYSICS',228,170,`600 30px ${f}`,'#c4d2d4');});
  on('ring3','#8a6a3c',(w,h)=>{g.strokeStyle='#2a1d0e';g.lineWidth=6;g.strokeRect(8,8,w-16,h-16);t('RIG 4',w/2,46,`900 40px ${f}`,'#2a1d0e','center');t('RING 3 OF 3',w/2,90,`800 27px ${f}`,'#2a1d0e','center');});
  on('scope','#06201a',(w,h)=>{g.strokeStyle='#1d5a48';g.lineWidth=1;for(let i=1;i<12;i++){g.beginPath();g.moveTo(i*32,0);g.lineTo(i*32,h);g.moveTo(0,i*32);g.lineTo(w,i*32);g.stroke();}g.strokeStyle='#7dffc0';g.lineWidth=5;g.beginPath();for(let x=0;x<=w;x+=3){const y=128+Math.sin(x*.06)*70*Math.sin(x*.0082);x?g.lineTo(x,y):g.moveTo(0,y);}g.stroke();});
+ // Notes with the dock code: which dial, then its number.
+ for(let k=1;k<=3;k++)on('ord'+k,'#f4dc6a',(w,h)=>{t('DIAL '+k,w/2,74,`700 62px ${hand}`,'#1f3f77','center');});
+ for(let k=1;k<=6;k++)on('num'+k,'#f4dc6a',(w,h)=>{t(String(k),w/2,62,`700 104px ${hand}`,'#a8221a','center');});
  return c;}

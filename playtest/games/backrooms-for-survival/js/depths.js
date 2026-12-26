@@ -41,10 +41,10 @@ export function buildStore(){
  gate(80,59.75,3,true);cut(56,49,90,52);for(const[x0,x1]of[[56,64],[64.25,74],[74.25,90]])cut(x0,42,x1,48.75);for(const[x0,x1]of[[56,70],[70.25,90]])cut(x0,52.25,x1,59.75);
  for(const x of[60,69,82])cut(x-.75,48.75,x+.75,49,2);for(const x of[63,80])cut(x-.75,52,x+.75,52.25,2);
  for(const[x,z,a]of[[58,43,0],[61,43,0],[67,43,0],[72,43,0],[78,43,0],[86,43,0],[60,58.9,P],[66,58.9,P]]){add('desk',x,z,a);add('pc',x,z,a);add('chair',x+.1,z+Math.cos(a),a+P);}
- for(const z of[45,46,47])add('cabinet',89.6,z,-Q);const clues=[add('board',69,42),add('calendar',84,42),add('clock',64,59.75,P)];const code=add('dials',56,50.4,Q);
+ for(const z of[45,46,47])add('cabinet',89.6,z,-Q);add('board',69,42);add('calendar',84,42);add('clock',64,59.75,P);const clues=[add('note11',69.5,42),add('note21',84.34,42),add('note31',64,59.75,P)];const code=add('dials',56,50,Q);
  for(const[x,z]of[[60,50.4],[70,50.4],[82,50.4],[60,45],[69,45],[78,45],[86,45],[63,56],[76,56],[84,56]])lamp(x,z,0,.85);
  // 4 Loading dock: stacked freight makes lanes, and the Hound lives here. Hold its eye and it backs down.
- gate(55.75,50.5,2.5,false);cut(20,32,55.75,59.5);
+ gate(55.75,51,2,false);cut(20,32,55.75,59.5);
  for(const[x0,z0,x1,z1]of[[27,37,34,40],[40,36,43,45],[27,45,30,54],[36,49,46,52],[49,39,51,46]])cut(x0,z0,x1,z1,1);
  for(const z of[37,46,55])add('shutter',20,z,Q);for(const[x,z]of[[24,57],[47,57.6],[53,34],[37,43],[33,57],[26.3,41],[34.7,38.4],[26.3,50],[46.8,50],[39.3,42],[43.7,38],[51.8,43]])add('boxes',x,z,R()*6);
  const winch=[add('valve',38,32),add('valve',45,59.5,P)];for(const[x,z]of[[24,35],[37,34],[53,37],[24,49],[33,47],[46,48],[53,55],[40,56],[28,57]])lamp(x,z,0,1.05);
@@ -54,7 +54,7 @@ export function buildStore(){
  // 6 Cold store: walls of insulated panels, no creature, and a compass that will not settle. Posters show the way.
  gate(62,20,2.5,false);cut(62.25,6,90,41.5);const wall=(x0,z0,x1,z1)=>cut(x0,z0,x1,z1,1);
  wall(67,6,67.25,24);wall(67,28,67.25,41.5);wall(72,11,72.25,41.5);wall(77,6,77.25,31);wall(77,35,77.25,41.5);wall(82,10,82.25,41.5);wall(86.25,6,86.5,20);wall(72.25,20,74.5,20.25);wall(79.75,26,82,26.25);wall(62.25,30,65,30.25);
- const marks=[[62.6,24,Q],[72,26,-Q],[72,9,-Q],[77,14,-Q],[77.25,33,Q],[82,30,-Q],[82,8.4,-Q],[86.25,16,-Q]].map(([x,z,a])=>add('poster',x,z,a)),lift={x:88,z:6,a:0,n:[0,1]};add('shutter',88,6);for(const[x,z]of[[64.8,20],[69.6,26],[69.6,9],[74.6,9],[74.6,33],[79.6,33],[79.6,8.4],[84.2,14],[84.2,24],[88.2,24],[88.2,9]])lamp(x,z,0,.7);const last=[[31.5,27],[38.5,15],[45.5,21],[52.5,12],[57,9]];
+ const marks=[[62.25,24,Q],[72,26,-Q],[72,11.5,-Q],[77,14,-Q],[77,30.4,-Q],[82,30,-Q],[82,10.6,-Q],[86.25,16,-Q]].map(([x,z,a])=>add('poster',x,z,a)),lift={x:88,z:6,a:0,n:[0,1]};add('shutter',88,6);for(const[x,z]of[[64.8,20],[69.6,26],[69.6,9],[74.6,9],[74.6,33],[79.6,33],[79.6,8.4],[84.2,14],[84.2,24],[88.2,24],[88.2,9]])lamp(x,z,0,.7);const last=[[31.5,27],[38.5,15],[45.5,21],[52.5,12],[57,9]];
  for(const[x,z]of[[24,28],[34,20],[48,27],[58,8.4]])lamp(x,z,0,.8);
  for(const[x,z]of[...lanterns,...last])lantern(b,x,z);
  return done(b,{name:'store',spawn:[41,82],yaw:Q,wet:[[24,79,6],[36,71,4.5],[12,74,4],[66,74,3.5],[46,40,4],[38,24,5]],gen,levers,clues,code,winch,lift,call,marks,lanterns:[...lanterns,...last],
