@@ -222,7 +222,7 @@
 .ga-draw strong{font-size:18px}
 .ga-draw span{display:inline-flex;align-items:center;gap:4px}
 .ga-draw-1{background:linear-gradient(#5fd070,#23893e);box-shadow:inset 0 3px 0 #fff5,inset 0 -5px 0 #0003}
-.ga-draw-10{background:linear-gradient(#b07aff,#6a35d0);box-shadow:inset 0 3px 0 #fff5,inset 0 -5px 0 #0003}
+.ga-draw-5{background:linear-gradient(#b07aff,#6a35d0);box-shadow:inset 0 3px 0 #fff5,inset 0 -5px 0 #0003}
 .ga-draw:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-2px)}
 .ga-draw:active:not(:disabled){transform:translateY(2px) scale(.98)}
 .ga-draw:disabled,.ga-draw.ga-short{filter:saturate(.35) brightness(.8)}
@@ -335,8 +335,8 @@
 .ga-chips .ga-new,.ga-count.ga-new{background:#ff3f7e;border-color:transparent;color:#fff}
 .ga-quake{animation:ga-quake .6s}
 @keyframes ga-quake{15%{transform:translate(-14px,9px)}30%{transform:translate(12px,-11px)}45%{transform:translate(-9px,-7px)}60%{transform:translate(8px,6px)}80%{transform:translate(-3px,3px)}}
-.ga-ten{display:grid;grid-template-columns:repeat(5,minmax(0,150px));gap:16px;padding:0 16px}
-.ga-ten[hidden]{display:none}
+.ga-five{display:grid;grid-template-columns:repeat(5,minmax(0,190px));gap:20px;padding:0 16px}
+.ga-five[hidden]{display:none}
 .ga-slot{position:relative;display:grid;place-items:center;aspect-ratio:.84;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .ga-cap-small{width:86%}
 .ga-cap-small .ga-cap-light{opacity:.5;inset:-22%}
@@ -376,10 +376,10 @@
  .ga-pity{max-width:none}.ga-draws .ga-draw{flex:1;min-width:0}
  .ga-pets{max-height:none}.ga-hero{flex-wrap:wrap;gap:12px}.ga-hero-art{width:104px;height:104px}
  .ga-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.ga-cell-art{width:74px;height:74px}
- .ga-ten{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;padding:0 10px;max-width:400px}
- .ga-ten .ga-slot:last-child{grid-column:2}
- .ga-slot{aspect-ratio:auto;height:min(118px,16.5dvh)}
- .ga-cap-small{width:auto;height:92%}.ga-ten .ga-cell-art{width:58px;height:58px}
+ .ga-five{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 7px;width:100%;padding:0 10px;max-width:400px}
+ .ga-five .ga-slot{grid-column:span 2}.ga-five .ga-slot:nth-child(4){grid-column:2/span 2}
+ .ga-slot{aspect-ratio:auto;height:min(150px,22dvh)}
+ .ga-cap-small{width:min(88%,20dvh);height:auto}.ga-five .ga-cell-art{width:78px;height:78px}
  .ga-result{padding:3px}.ga-result strong{font-size:12px}
  .ga-done .ga-stage{bottom:140px}
 }

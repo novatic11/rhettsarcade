@@ -1,5 +1,16 @@
 [
  {
+  "id": "gacha-draw-five",
+  "gameId": null,
+  "date": "2026-12-26T19:29:56.931Z",
+  "title": "Gacha: Draw 5",
+  "summary": "Draw 10 is now Draw 5, so a big pull is easier to save up for.",
+  "changes": [
+   "Draw 5 opens five capsules for 1,250 Gems. Each capsule still costs 250.",
+   "The odds, the cutscenes and the flagship guarantee haven’t changed."
+  ]
+ },
+ {
   "id": "gacha-capsule-price",
   "gameId": null,
   "date": "2026-12-26T19:10:49.707Z",

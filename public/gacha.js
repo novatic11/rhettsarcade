@@ -94,7 +94,7 @@ function render(){
  machine.append(rail,view);
  const p=GACHA_PACK[tab]||{colors:['#ff7ab8','#ffd34a','#2a1236']};machine.style.setProperty('--a',p.colors[0]);machine.style.setProperty('--b',p.colors[1]);machine.style.setProperty('--c',p.colors[2]);
  const h=el('h1','ga-sr','Gacha');root.append(h,machine);
- if(!data.who)root.append(accountGate('The Gacha needs an account.','You start with '+n(GEM_CAP)+' Gems. That’s enough for a Draw 10 and two more.'));
+ if(!data.who)root.append(accountGate('The Gacha needs an account.','You start with '+n(GEM_CAP)+' Gems. That’s enough for '+Math.floor(GEM_CAP/pullPrice(1))+' capsules.'));
  else if(data.status==='error'){const e=el('div','ga-gate'),c=el('div');c.append(el('strong','',data.error||'Your pets could not be loaded.'));e.append(c,btn('Try again','primary',()=>{data.status='idle';render();}));root.append(e);}
  paintButtons();tickGems();
  timer=setInterval(()=>{if(!here()){clearInterval(timer);return;}time.lastChild.textContent=clock();if(!busy&&packs().join()!==shownDay){notice('New Gacha packs are in!');tab=tab==='pets'?tab:null;render();}},1000);
@@ -119,7 +119,7 @@ function packView(view,pack){
  pity.append(el('span','',data.who?(left<=1?'Your next pull is a flagship!':'Flagship guaranteed within '+left+' pulls'):'A flagship is guaranteed within '+GUARANTEE+' pulls'));
  const meter=el('div','ga-meter'),fill=el('i');fill.style.width=data.misses/GUARANTEE*100+'%';meter.append(fill,el('b','',data.misses+' / '+GUARANTEE));pity.append(meter);
  const draw=count=>{const b=btn('','ga-draw ga-draw-'+count,()=>pull(pack.id,count));b.dataset.price=pullPrice(count);b.append(el('strong','','Draw '+count));const c=el('span');c.append(gemIcon(),document.createTextNode(n(pullPrice(count))));b.append(c);return b;};
- const draws=el('div','ga-draws');draws.append(draw(1),draw(10));bar.append(pity,draws);
+ const draws=el('div','ga-draws');draws.append(draw(1),draw(5));bar.append(pity,draws);
  view.append(title,side,flagship(second,false),flagship(main,true),line,bar);
 }
 function paintButtons(){
@@ -139,7 +139,7 @@ function oddsDialog(pack){
   for(const p of list){const row=el('div','ga-odds-row');row.append(svg(petSVG(p.id,{shine:false}),'pet-still'),el('span','',p.name),el('b','',pct(p.odds)));box.append(row);}
   d.body.append(box);
  }
- d.body.append(el('p','ga-note','These are the odds for every single pull, in a Draw 1 or a Draw 10. If you reach '+GUARANTEE+' pulls without a flagship, that pull is one for sure. The count carries over between packs and starts again when you get one.'));d.open();
+ d.body.append(el('p','ga-note','These are the odds for every single pull, in a Draw 1 or a Draw 5. If you reach '+GUARANTEE+' pulls without a flagship, that pull is one for sure. The count carries over between packs and starts again when you get one.'));d.open();
 }
 
 // ---------- My pets ----------
@@ -274,8 +274,8 @@ function opening(pack,pulled){
   if(!skipped&&!closed){cap.classList.add('ga-charge');sound('rise');await wait(800);cap.style.setProperty('--glow',colorOf(id));cap.classList.add('ga-burst');await wait(150);}
   if(closed)return;if(skipped)say.textContent='';await reveal(id,fresh);finish();
  }
- async function ten(){
-  const grid=el('div','ga-ten');stage.append(grid);const left=new Set(pulled.keys()),cells=pulled.map((_,i)=>{const cell=el('button','ga-slot'),cap=capsule(pack,true);cell.type='button';cell.setAttribute('aria-label','Capsule '+(i+1));cap.style.animationDelay=i*70+'ms';cap.classList.add('ga-drop');cell.append(cap);grid.append(cell);setTimeout(()=>{if(!closed)sound('thud');},reduced()?0:i*70+330);return cell;});
+ async function five(){
+  const grid=el('div','ga-five');stage.append(grid);const left=new Set(pulled.keys()),cells=pulled.map((_,i)=>{const cell=el('button','ga-slot'),cap=capsule(pack,true);cell.type='button';cell.setAttribute('aria-label','Capsule '+(i+1));cap.style.animationDelay=i*70+'ms';cap.classList.add('ga-drop');cell.append(cap);grid.append(cell);setTimeout(()=>{if(!closed)sound('thud');},reduced()?0:i*70+330);return cell;});
   await wait(1350);if(closed)return;cells.forEach(c=>{const k=c.firstChild;k.classList.remove('ga-drop');k.style.animationDelay='';k.classList.add('ga-ready');});say.textContent='Tap a capsule, or open them all';
   const all=btn('Open all','ga-openall');d.append(all);let working=false;const queue=[];
   await new Promise(done=>{
@@ -303,5 +303,5 @@ function opening(pack,pulled){
   if(PET[best].boost>cur){const e=btn('Equip '+PET[best].name+' (+'+PET[best].boost+'%)','ga-plain ga-equip',async()=>{e.disabled=true;try{const r=await account.equipPet(best);data.equipped=r.equipped;sound('equip');e.textContent=PET[best].name+' equipped';}catch(err){notice(err.message);e.disabled=false;}});row.append(e);}
   row.append(more,btn('Done','ga-plain',()=>d.close()));d.append(row);row.lastChild.focus({preventScroll:true});
  }
- (pulled.length===1?single():ten()).catch(e=>{console.error(e);if(!closed)d.close();});
+ (pulled.length===1?single():five()).catch(e=>{console.error(e);if(!closed)d.close();});
 }

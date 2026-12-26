@@ -20,7 +20,7 @@ export const PET_PRICES={c:[15,1],u:[30,1],r:[50,2],e:[100,4],l:[250,10],m:[500,
 export const petPrice=(id,currency)=>PET_PRICES[PET[id].tier][currency==='tokens'?1:0];
 /** A pack's first flagship is a 0.1% pull and its second is 0.05%. */
 export const FLAGSHIP_ODDS=[.001,.0005];
-export const PULL_PRICE=250,PULL_COUNTS=[1,10];
+export const PULL_PRICE=250,PULL_COUNTS=[1,5];
 /** A flagship is guaranteed by this many pulls without one, across every pack. */
 export const GUARANTEE=1000;
 export const pullPrice=count=>PULL_PRICE*count;

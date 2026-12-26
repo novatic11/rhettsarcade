@@ -53,18 +53,18 @@ test('pull rates match the listed odds, and the guarantee always lands',()=>{
  const unlucky=rollPets('blast-off',GUARANTEE+1,0,()=>0);assert.equal(unlucky.pets.findIndex(id=>PET[id].flagship),GUARANTEE-1);assert.equal(unlucky.misses,1);
 });
 test('pulls cost Gems, land in the inventory and stack duplicates',async()=>{
- const p=await player(),pack=packsToday()[0],start=pullPrice(11)+50;p.gems(start);
+ const p=await player(),pack=packsToday()[0],start=pullPrice(6)+50;p.gems(start);
  const one=await p.ok('gacha-pull',{pack,count:1});assert.equal(one.pulled.length,1);assert.equal(one.pulled[0][1],true);assert.equal(one.wallet.now,start-PULL_PRICE);assert.equal(one.pets.length,1);
- const ten=await p.ok('gacha-pull',{pack,count:10});assert.equal(ten.pulled.length,10);assert.equal(ten.wallet.now,50);
- assert.equal(ten.pets.reduce((a,x)=>a+x[1],0),11);assert.equal(ten.pulls,11);assert.ok(ten.pulled.every(([id])=>PET[id].pack===pack));
+ const five=await p.ok('gacha-pull',{pack,count:5});assert.equal(five.pulled.length,5);assert.equal(five.wallet.now,50);
+ assert.equal(five.pets.reduce((a,x)=>a+x[1],0),6);assert.equal(five.pulls,6);assert.ok(five.pulled.every(([id])=>PET[id].pack===pack));
  // NEW is only shown the first time a pet turns up.
- const firsts=[...one.pulled,...ten.pulled].filter(x=>x[1]).map(x=>x[0]);assert.equal(firsts.length,new Set(firsts).size);assert.equal(firsts.length,ten.pets.length);
- assert.equal((await p.call('gacha-pull',{pack,count:10})).status,402);assert.deepEqual((await p.ok('gacha')).pets,ten.pets);
+ const firsts=[...one.pulled,...five.pulled].filter(x=>x[1]).map(x=>x[0]);assert.equal(firsts.length,new Set(firsts).size);assert.equal(firsts.length,five.pets.length);
+ assert.equal((await p.call('gacha-pull',{pack,count:5})).status,402);assert.deepEqual((await p.ok('gacha')).pets,five.pets);
 });
-test('only today’s packs, and only 1 or 10 at a time',async()=>{
+test('only today’s packs, and only 1 or 5 at a time',async()=>{
  const p=await player(),today=packsToday(),gone=GACHA_PACKS.find(x=>!today.includes(x.id)).id;
  assert.equal((await p.call('gacha-pull',{pack:gone,count:1})).status,410);
- for(const count of [0,-1,2,100,'1',null])assert.equal((await p.call('gacha-pull',{pack:today[0],count})).status,400);
+ for(const count of [0,-1,2,10,100,'1',null])assert.equal((await p.call('gacha-pull',{pack:today[0],count})).status,400);
  for(const pack of ['nope','__proto__','constructor',null])assert.equal((await p.call('gacha-pull',{pack,count:1})).status,404);
  assert.equal((await p.ok('gems')).wallet.now,GEM_CAP);
 });
