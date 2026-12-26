@@ -1,7 +1,7 @@
 /* Ducks vs. Dogs 2 — Expansion 1.1 "The Haunted Kennel": new ducks, dogs, world 6, shops, snacks, stars, trophies. */
 (function (D) {
   'use strict';
-  D.VERSION = '1.2.0';
+  D.VERSION = '1.2.1';
 
   /* ------------------------------------------------------------ NEW DUCKS */
   Object.assign(D.DUCKS, {
@@ -128,13 +128,13 @@
 
   /* ------------------------------------------------------------ NEW BOSS */
   D.BOSSES.barkula = {
-    name: 'Count Barkula', title: 'Lord of the Haunted Kennel', hp: 11000, look: 'barkula', body: '#2a2230',
-    desc: 'A caped vampire hound. Raises bone piles full of dogs, curses your ducks and summons phantoms.',
+    name: 'Count Barkula', title: 'Lord of the Haunted Kennel', hp: 12500, look: 'barkula', body: '#2a2230',
+    desc: 'A caped vampire hound. Raises bone piles full of dogs, curses your ducks, drops strikes on marked tiles and summons phantoms.',
     funny: 'Sleeps all day in a dog bed shaped like a coffin. Has never once fetched a stick. Too dignified.',
     phases: [
-      { at: 1.0, say: 'Velcome to my kennel... BLEH!', attacks: ['graves', 'summon', 'curse'], cd: 10, pool: { mutt: 2, phantom: 2, helmet: 1 } },
-      { at: 0.6, say: 'Rise, my pups! RISE!', attacks: ['graves', 'curse', 'summon', 'fog'], cd: 8.5, pool: { phantom: 2, mummy: 1, balloon: 2 } },
-      { at: 0.3, say: 'The full moon is MINE! AROOO!', attacks: ['curse', 'graves', 'laser', 'summon', 'graves'], cd: 7, pool: { werewoof: 1, phantom: 2, balloon: 1, mummy: 1 } }
+      { at: 1.0, say: 'Velcome to my kennel... BLEH!', attacks: ['graves', 'summon', 'curse'], cd: 8.5, pool: { mutt: 1, phantom: 2, helmet: 2 } },
+      { at: 0.6, say: 'Rise, my pups! RISE!', attacks: ['graves', 'strike', 'summon', 'curse', 'fog'], cd: 7.5, pool: { phantom: 2, mummy: 2, balloon: 2 } },
+      { at: 0.3, say: 'The full moon is MINE! AROOO!', attacks: ['curse', 'graves', 'laser', 'summon', 'strike'], cd: 6, pool: { werewoof: 2, phantom: 2, balloon: 1, mummy: 2 } }
     ]
   };
 
@@ -176,7 +176,7 @@
   lv({ id: '6-7', w: 6, n: 7, name: 'Up, Up and Away', env: { portals: [[[7, 1], [4, 3]]], graves: [[8, 4], [6, 0]], graveRise: true }, waves: 12,
     pool: { mutt: 3, balloon: 1.2, helmet: 2, werewoof: 0.7, phantom: 0.8, catapult: 0.5 }, newDog: 'balloon', base: 4.1, grow: 1, flags: [5, 11], reward: { coins: 280 }, coins: 240,
     story: 'Balloon Beagles float over your defences. Pop those balloons!' });
-  lv({ id: '6-8', w: 6, n: 8, name: 'Count Barkula\'s Castle', boss: 'barkula', env: { graves: [[8, 0], [8, 4]] }, pool: { mutt: 3, phantom: 1, balloon: 1 }, start: 1200,
+  lv({ id: '6-8', w: 6, n: 8, name: 'Count Barkula\'s Castle', boss: 'barkula', env: { graves: [[8, 0], [8, 4]] }, pool: { mutt: 2, helmet: 1, phantom: 1.5, balloon: 1, mummy: 1 }, start: 1200,
     reward: { coins: 1500 }, coins: 300, obj: ['noGoose', 'keepAll'], story: 'The Count rules the Haunted Kennel. End this spooky siege once and for all!' });
   lv({ id: 'B6', w: 6, n: 'B', bonus: true, after: '6-4', name: 'Bonus: Midnight Hallway', mode: 'protect', protect: { tiles: [[1, 0], [1, 4], [2, 2]] },
     env: { portals: [[[7, 2], [5, 0]], [[7, 4], [5, 3]]] }, start: 250, waves: 10, pool: { mutt: 3, phantom: 1, runner: 2, mummy: 0.7 }, base: 4.2, grow: 1.1, flags: [4, 9],
