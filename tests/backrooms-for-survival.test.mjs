@@ -7,6 +7,9 @@ import {buildLab} from '../playtest/games/backrooms-for-survival/js/lab.js';
 import {Prologue,JOBS} from '../playtest/games/backrooms-for-survival/js/prologue.js';
 import {Fall,LENGTH} from '../playtest/games/backrooms-for-survival/js/fall.js';
 import {Dive,Litter,DIVE} from '../playtest/games/backrooms-for-survival/js/dive.js';
+import {buildStore,buildWorks} from '../playtest/games/backrooms-for-survival/js/depths.js';
+import {Store,Works,QUIET} from '../playtest/games/backrooms-for-survival/js/depth.js';
+import {unpack,pose,KINDS} from '../playtest/games/backrooms-for-survival/js/ents.js';
 import {buildProps} from '../playtest/games/backrooms-for-survival/js/props.js';
 const dir=new URL('../playtest/games/backrooms-for-survival/',import.meta.url),read=f=>fs.readFileSync(new URL(f,dir));
 const map=buildMap(),{S,LH}=buildSurfaces(map),nav=buildNav(map);
@@ -76,8 +79,32 @@ for(const calm of[false,true])for(let seed=1;seed<=8;seed++){const f=new Fall(se
 for(const calm of[false,true])for(let seed=1;seed<=8;seed++){const f=new Dive(seed,.3,2,calm,seed);let n=0,seen=new Set();while(!f.done&&n++<2000){f.step(1/60);assert.ok([...f.pos,f.yaw,f.pitch,f.roll,f.dark,f.glow,f.open,f.hand,f.spin].every(Number.isFinite)&&f.items.length<=400);assert.ok(f.pos[1]>-f.bottom,'stays above the ceiling');for(const i of f.items){assert.ok(models[i.t],i.t);seen.add(i.t);}if(calm)assert.equal(f.roll,0);}
  assert.ok(f.t===DIVE&&f.bottom+f.pos[1]<.5&&seen.has('coil'));assert.ok(Math.abs(Math.sin((f.yaw-2)/2))<1e-6,'faces the way you wake up');}
 {const l=new Litter(5,6);for(let i=0;i<60*20;i++)l.step(1/60);assert.ok(l.items.length===14&&l.items.every(i=>i.p[1]<.05&&Math.hypot(i.p[0]-5,i.p[2]-6)<3&&Math.abs(Math.hypot(...i.q)-1)<1e-6));}
+// Levels 1 and 2: baked light matches, areas open strictly in order, and everything needed can be walked to.
+for(const[name,make,Rules]of[['store',buildStore,Store],['works',buildWorks,Works]]){const m=make(),{S:ds,LH:dh}=buildSurfaces(m),n=buildNav(m);assert.deepEqual(make().g,m.g);assert.ok(ds.every(s=>s.ax+s.w<=LW&&s.ay+s.h<=dh)&&m.src.length<=15&&m.props.length<=400);
+ for(const f of['light','flicker']){const b=read(name+'-'+f+'.webp'),i=b.indexOf('VP8 ');assert.equal(b.readUInt16LE(i+14)&0x3fff,LW);assert.equal(b.readUInt16LE(i+16)&0x3fff,dh,name+' light is from an older map: run scripts/survival/bake.mjs 256 '+name);}
+ assert.equal(read(name+'-probes.bin').length,SIZE*SIZE*2*8);for(const p of m.props)assert.ok(models[p.t],'model '+p.t);assert.equal(m.gates.length,m.areas.length-1);
+ const g=new Rules(m,n,rng(1));for(let k=0;k<m.areas.length;k++){const d=n.field(...m.spawn);m.areas.forEach((a,i)=>assert.equal(d[n.cell(...a.at)]<900,i<=k,name+' '+a.n+' with '+k+' gates open'));if(k<m.gates.length)g.shut(m.gates[k],false);}
+ // A bot plays both levels. The careful one obeys each creature's rule, the careless one ignores them all.
+ for(const[seed,dumb]of[[1,0],[2,0],[3,0],[4,1]]){const r=dive(m,n,Rules,name,seed,dumb);assert.ok(r.out,name+' '+seed+' stopped in '+r.g.here.n);assert.equal(r.areas,m.areas.length);if(!dumb)assert.equal(r.hits+r.g.falls,0,'following the rules is always enough');
+  // Meetings stay rare: never two at once, each with a warning, and a long gap within an area.
+  assert.ok(r.meets.length<=4&&r.share<.25,'too many meetings');for(let i=1;i<r.meets.length;i++)if(r.meets[i][1]===r.meets[i-1][1])assert.ok(r.meets[i][0]-r.gone[i-1]>=QUIET-1);if(seed===1)console.log(name,Math.round(r.out)+'s, meetings:',r.meets.map(q=>q[2]+' '+Math.round(q[0])+'s').join(', '));}
+ // Doing nothing gets you caught, so the creatures are a real threat.
+ const h=new Rules(m,n,rng(5)),k=name==='store'?1:4;while(h.area<k){h.shut(m.gates[h.area],false);h.enter();}h.step=1;h.calm=0;const p={x:m.areas[k].at[0],z:m.areas[k].at[1],vx:0,vz:0,yaw:0,torch:name==='works'};let hit=0;for(let i=0;i<30*40;i++){h.update(1/30,p,.3);hit+=h.drain().filter(e=>e.k==='hit').length;}assert.ok(hit,name+' creature never arrives');}
+function dive(m,n,Rules,name,seed,dumb){const g=new Rules(m,n,rng(seed)),W=name==='works',p={x:m.spawn[0],z:m.spawn[1],vx:0,vz:0,yaw:0,torch:true},dt=1/30,meets=[],gone=[];let hold=0,out=0,areas=1,hits=0,busy=0;
+ for(let q=0;q<30*60*15&&!out;q++){let t=g.target(),it=-1,wait=false,v=2.35;const b=g.mob,A=g.area;if(!t&&!W&&A===5)t={k:'lift',at:[88,7.2]};p.vx=p.vz=0;p.torch=true;
+  if(t?.k==='pumps'){let s;for(let i=0;i<64&&!s;i++){const z=[i&3,i>>2&3,i>>4&3];if(g.read(z).every((x,k)=>x===g.want[k]))s=z;}assert.ok(s,'the pumps can be balanced');it=s.findIndex((x,k)=>x!==g.set[k]);const w=m.wheels[it];t.at=[w.x+Math.sin(w.a)*.9,w.z+Math.cos(w.a)*.9];}
+  if(W&&A===7)v=SPRINT;if(!dumb){if(W&&(A===3||b?.k==='smiler'))p.torch=false;if(W&&A===5)v=1.25;if(b&&b.mode!=='warn'&&(b.k==='duller'||b.k==='hound')&&Math.hypot(b.x-p.x,b.z-p.z)<9){wait=true;p.yaw=Math.atan2(-(b.x-p.x),-(b.z-p.z));}
+   if(W&&A===2&&!g.passing){const i=m.strips.findIndex(s=>p.x>s.x1&&p.x<s.x1+1.2);if(i>=0){const c=(g.pulse+i*1.7)%5.2;if(c<2.3||c>3.2)wait=true;}}}
+  if(p.kick){p.x=p.kick;p.kick=0;}
+  if(t&&!wait){const d=g.dist(t.at,p.x,p.z);if(d>.45){const w=g.way(t.at,p.x,p.z),dx=w[0]-p.x,dz=w[1]-p.z,l=Math.hypot(dx,dz)||1,s=Math.min(v,l/dt);p.vx=dx/l*s;p.vz=dz/l*s;p.yaw=Math.atan2(-dx,-dz);for(const[a,c]of[[p.vx*dt,0],[0,p.vz*dt]])if(!blocked(m,p.x+a,p.z+c)){p.x+=a;p.z+=c;}}
+   else if(!['walk','gate','lantern'].includes(t.k)&&q%4===0){g.items=[];g.things();const i=it>=0?g.items[it]:!W&&A===2&&g.used.size===3?g.items[g.dial.findIndex((x,k)=>x!==g.code[k])]:g.items.find(i=>Math.hypot(i.p[0]-p.x,i.p[2]-p.z)<2.1);assert.ok(i,'nothing to use in '+g.here.n);const e=[p.x,1.66,p.z],k=i.p.map((x,j)=>x-e[j]),l=Math.hypot(...k),a=g.aim(e,k.map(x=>x/l));assert.ok(a,'cannot aim at '+i.name);if(!a.hold||(hold+=dt*4)>=a.hold.t){hold=0;a.act();}}}
+  g.update(dt,p,g.dark||W&&A===4?0:.3);if(g.mob&&g.mob.mode!=='wait')busy++;
+  for(const e of g.drain()){if(e.k==='warn')meets.push([g.time,g.here.n,e.mob]);if(e.k==='gone')gone.push(g.time);if(e.k==='hit')hits++;if(e.k==='area')areas++;if(e.k==='faint')[p.x,p.z]=g.check;if(e.k==='down'||e.k==='escaped')out=e.time;}}
+ return{out,g,areas,hits,meets,gone,share:busy*dt/g.time};}
+// Creature models: sound meshes, few enough bones for the shader, and poses with sane numbers.
+for(const k of KINDS){const e=unpack(new Uint8Array(read('ent-'+k+'.bin')));assert.ok(e.bones.length<=16&&e.index.length/3<45000&&e.index.every(i=>i<e.n),k);for(let i=0;i<e.n;i++)assert.ok(e.vertices[i*18+15]<e.bones.length&&e.vertices[i*18+16]<e.bones.length);assert.ok(pose(e,k,3.3,1,.4,[5,0,6],1).every(Number.isFinite));}
 const page=read('index.html').toString();for(const id of read('js/main.js').toString().matchAll(/\$\('#([\w]+)'\)/g))assert.ok(page.includes('id="'+id[1]+'"'),id[1]);
 const card=JSON.parse(fs.readFileSync(new URL('../playtest/catalog.json',import.meta.url),'utf8')).find(g=>g.id==='backrooms-for-survival');
 assert.ok(card);for(const u of[card.cover,card.url])assert.ok(fs.existsSync(new URL('../playtest/games/'+u.slice('/api/playtest/game/'.length),import.meta.url)),u);
-for(const f of fs.readdirSync(new URL('js/',dir)))assert.ok(!/creature|bench/i.test(read('js/'+f).toString()),f+' has leftovers');
+for(const f of fs.readdirSync(new URL('js/',dir)))assert.ok(!/benchmark/i.test(read('js/'+f).toString()),f+' has leftovers');
 console.log('Backrooms: For Survival checks passed');

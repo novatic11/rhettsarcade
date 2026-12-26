@@ -2,6 +2,8 @@
 import * as S from './shaders.js';
 import {buildMap,buildSurfaces,buildZones,N,T,NC,CH,LW,SIZE,H,DIR} from './map.js';
 import {buildLab} from './lab.js';
+import {buildStore,buildWorks} from './depths.js';
+import {unpack,pose} from './ents.js';
 import {drawSigns} from './signs.js';
 import {buildProps,compassBody,torchBody,RADIUS} from './props.js';
 import {Mesh,mv,rx,ry,rz} from './mesh.js';
@@ -33,6 +35,7 @@ export async function createRenderer(canvas,progress){
  const HANDS={torch:16,compass:18};
  const P={world:program(S.WORLD_VS,S.WORLD_FS,'#define REFLECT\n'),worldLite:program(S.WORLD_VS,S.WORLD_FS),worldS:program(S.WORLD_VS,S.EMPTY_FS,'#define SHADOW\n'),
   prop:program(S.DYN_VS,S.DYN_FS,'#define INST\n'),propS:program(S.DYN_VS,S.EMPTY_FS,'#define INST\n#define SHADOW\n'),view:program(S.DYN_VS,S.DYN_FS,'#define VIEW\n'),
+  ent:program(S.ENT_VS,S.DYN_FS),entS:program(S.ENT_VS,S.EMPTY_FS,'#define SHADOW\n'),
   shaft:program(S.FULL_VS,S.SHAFT_FS),loose:program(S.DYN_VS,S.DYN_FS,'#define VOID\n'),motes:program(S.DUST_VS,S.DUST_FS,'#define VOID\n'),
   dust:program(S.DUST_VS,S.DUST_FS),down:program(S.FULL_VS,S.DOWN_FS),up:program(S.FULL_VS,S.UP_FS),post:program(S.FULL_VS,S.POST_FS),alb:program(S.FULL_VS,S.ALB_FS),nrm:program(S.FULL_VS,S.NRM_FS),noise:program(S.FULL_VS,S.NOISE_FS)};
  await progress('Compiling shaders',.3);for(const o of progs)o.ready();
@@ -49,8 +52,8 @@ export async function createRenderer(canvas,progress){
  let mats=[],matSize=0;
  function materials(size,aniso){
   if(size!==matSize){matSize=size;mats.forEach(t=>gl.deleteTexture(t));mats=[];
-   for(const[name,pr,fmt]of[['uAlb',P.alb,gl.SRGB8_ALPHA8],['uNrm',P.nrm,gl.RGBA8]]){const t=gl.createTexture();mats.push(t);bind(name,t,gl.TEXTURE_2D_ARRAY);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(size)+1,fmt,size,size,7);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.useProgram(pr.p);gl.viewport(0,0,size,size);
-    for(let l=0;l<7;l++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,l);gl.uniform1i(pr.u.uL,l);full();}
+   for(const[name,pr,fmt]of[['uAlb',P.alb,gl.SRGB8_ALPHA8],['uNrm',P.nrm,gl.RGBA8]]){const t=gl.createTexture();mats.push(t);bind(name,t,gl.TEXTURE_2D_ARRAY);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(size)+1,fmt,size,size,9);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.useProgram(pr.p);gl.viewport(0,0,size,size);
+    for(let l=0;l<9;l++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,l);gl.uniform1i(pr.u.uL,l);full();}
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);para(gl.TEXTURE_2D_ARRAY,gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR,gl.REPEAT);}}
   if(ext.aniso)for(const[i,n]of['uAlb','uNrm'].entries()){bind(n,mats[i],gl.TEXTURE_2D_ARRAY);gl.texParameterf(gl.TEXTURE_2D_ARRAY,ext.aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(aniso,gl.getParameter(ext.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));}}
  await progress('Loading baked light',.55);
@@ -84,7 +87,7 @@ export async function createRenderer(canvas,progress){
  const buf=(t,d,u=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u);return b;};
  await progress('Opening the lab',.65);const places={lab:place(buildLab(),baked.slice(3))};await progress('Placing walls',.75);places.level=place(buildMap(),baked.slice(0,3));let here=places.level;
  function use(k){here=places[k];for(const[n,t,g]of here.tex)bind(n,t,g);frame+=60;}
- const instBuf=gl.createBuffer(),INST=Math.max(...Object.values(places).map(p=>p.map.props.length));gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,INST*16,gl.DYNAMIC_DRAW);const instData=new Float32Array(INST*4);
+ const instBuf=gl.createBuffer(),INST=400;gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,INST*16,gl.DYNAMIC_DRAW);const instData=new Float32Array(INST*4);
  function model(p,inst){const vao=gl.createVertexArray();gl.bindVertexArray(vao);buf(gl.ARRAY_BUFFER,p.data);buf(gl.ELEMENT_ARRAY_BUFFER,p.index);
   for(let i=0;i<5;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,3,gl.BYTE,true,28,12);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,28,16);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,28,20);gl.vertexAttribPointer(4,4,gl.UNSIGNED_BYTE,true,28,24);
   if(inst){gl.enableVertexAttribArray(5);gl.vertexAttribDivisor(5,1);}return{vao,count:p.count,type:p.big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,n:0,first:0};}
@@ -94,6 +97,14 @@ export async function createRenderer(canvas,progress){
  for(const[k,o]of[['torch',6],['compass',9]]){const b=baked[o],d=new DataView(b.buffer,b.byteOffset),n=d.getUint32(0,true),c=d.getUint32(4,true),data=new ArrayBuffer(n*28),f=new Float32Array(data),u=new Uint8Array(data),index=new Uint16Array(c);
   for(let i=0;i<n;i++){const a=8+i*14,q=i*28;[-.25,-.35,-.15].forEach((l,e)=>{f[i*7+e]=l+d.getUint16(a+e*2,true)/65535*.6;});u.set(b.subarray(a+6,a+9),q+12);u.set([b[a+11],b[a+10],b[a+13],b[a+12],0,0,0,255,0,0,19,0],q+16);}for(let i=0;i<c;i++)index[i]=d.getUint16(8+n*14+i*2,true);hands[k]=model({data,index,count:c,big:false});
   for(const e of[0,1]){gl.activeTexture(gl.TEXTURE0+HANDS[k]+e);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,baked[o+1+e]);gl.generateMipmap(gl.TEXTURE_2D);para(gl.TEXTURE_2D,gl.LINEAR_MIPMAP_LINEAR,gl.LINEAR,gl.CLAMP_TO_EDGE);if(ext.aniso)gl.texParameterf(gl.TEXTURE_2D,ext.aniso.TEXTURE_MAX_ANISOTROPY_EXT,4);}}gl.bindVertexArray(null);
+ // Creatures and the deeper levels load the first time they are needed.
+ const ents={};
+ function creature(k,b){const e=unpack(b),vao=gl.createVertexArray();gl.bindVertexArray(vao);buf(gl.ARRAY_BUFFER,e.vertices);buf(gl.ELEMENT_ARRAY_BUFFER,e.index);for(let i=0;i<6;i++)gl.enableVertexAttribArray(i);
+  gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,18,0);gl.vertexAttribPointer(1,3,gl.BYTE,true,18,6);gl.vertexAttribPointer(2,3,gl.UNSIGNED_BYTE,true,18,9);gl.vertexAttribPointer(3,3,gl.UNSIGNED_BYTE,true,18,12);gl.vertexAttribIPointer(4,2,gl.UNSIGNED_BYTE,18,15);gl.vertexAttribPointer(5,1,gl.UNSIGNED_BYTE,true,18,17);gl.bindVertexArray(null);ents[k]={vao,count:e.index.length,lo:e.lo,sz:e.sz,bones:e.bones};}
+ const DEEP={store:[buildStore,['duller','hound']],works:[buildWorks,['smiler','clump','moth']]},pending={};
+ const load=k=>places[k]?Promise.resolve(places[k].map):pending[k]??=(async()=>{const[make,who]=DEEP[k],get=async f=>{const r=await fetch(f);if(!r.ok)throw new Error('Could not load '+f);return f.endsWith('bin')?new Uint8Array(await r.arrayBuffer()):createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});};
+  const got=await Promise.all([k+'-light.webp',k+'-flicker.webp',k+'-probes.bin',...who.map(n=>'ent-'+n+'.bin')].map(get)),was=Object.keys(places).find(n=>places[n]===here);places[k]=place(make(),got.slice(0,3));who.forEach((n,i)=>creature(n,got[3+i]));use(was);return places[k].map;})().catch(e=>{delete pending[k];throw e;});
+ function drawMobs(pr,list){gl.useProgram(pr.p);for(const m of list){const e=ents[m.k];if(!e)continue;gl.uniformMatrix4fv(pr.u.uBone,false,m.B??=pose(e,m.k,m.t,m.w,m.ph,m.at,m.yaw,m.scale));gl.uniform3fv(pr.u.uLo,e.lo);gl.uniform3fv(pr.u.uSz,e.sz);if(pr.u.uTint)gl.uniform4f(pr.u.uTint,...(m.tint||[1,1,1,0]));gl.bindVertexArray(e.vao);gl.drawElements(gl.TRIANGLES,e.count,gl.UNSIGNED_SHORT,0);stats.calls++;stats.tris+=e.count/3;}}
  const looseBuf=gl.createBuffer(),looseData=new Float32Array(8*400);gl.bindBuffer(gl.ARRAY_BUFFER,looseBuf);gl.bufferData(gl.ARRAY_BUFFER,looseData.byteLength,gl.DYNAMIC_DRAW);
  const ubo=gl.createBuffer(),U=new Float32Array(128);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);
  // ---- render targets ----
@@ -136,12 +147,12 @@ export async function createRenderer(canvas,progress){
   U.set(vp,0);const L=f.torch;let sm=null;
   if(L.power>0){const yaw=Math.atan2(-L.dir[0],-L.dir[2]),pt=Math.asin(L.dir[1]);sm=m4.mul(m4.persp(1.30,1,.08,36),m4.inv(m4.cam(L.pos,yaw,pt,0)));U.set(sm,16);}
   U.set([...f.cam,f.time%1000,...L.pos,L.power,...L.dir,f.power],32);U.set(f.flick,44);U.set([0,1.3/q.shadow,f.exposure,q.detail],108);
-  U.set([f.front||0,f.chase?1:0,here.map.lab?1:0,f.dive?2:f.loose?1:0],116);if(f.exit)U.set([f.exit.x,f.exit.floor?0:1.25,f.exit.z,f.exit.k,f.exit.n[0],f.exit.floor?1:0,f.exit.n[1],0],120);else U.fill(0,120,128);
+  U.set([f.front||0,f.chase?1:0,here.map.lab?1:here.map.name==='store'?2:here.map.name==='works'?3:0,f.dive?2:f.loose?1:0],116);if(f.exit)U.set([f.exit.x,f.exit.floor?0:1.25,f.exit.z,f.exit.k,f.exit.n[0],f.exit.floor?1:0,f.exit.n[1],0],120);else U.fill(0,120,128);
   let bd=1e9,drip=[0,0,-1,0];for(const p of here.map.props)if(p.t==='drip'){const d=Math.hypot(p.x-f.cam[0],p.z-f.cam[2]);if(d<bd){bd=d;const k=(f.time%1000+p.s*.99*3)%2.6,land=1.7+Math.sqrt(2.785/4.9);drip=[p.x,p.z,(k-land+2.6)%2.6,0];}}if(f.fall)drip=[f.fall.dark,f.fall.glow,f.dive?f.fall.open:0,f.dive?f.fall.bottom*(f.fall.asleep?-1:1):0];U.set(drip,112);
   gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,U);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
-  if(sm&&!f.fall){gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.f);gl.viewport(0,0,q.shadow,q.shadow);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2);const near=list.filter(c=>c.d<30);gl.useProgram(P.worldS.p);drawWorld(near,true);gl.useProgram(P.propS.p);drawProps(true);gl.disable(gl.POLYGON_OFFSET_FILL);}
-  const out=scene.mf||scene.f;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,W,Ht);gl.clearColor(.30*f.power,.27*f.power,.17*f.power,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(sm&&!f.fall){gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.f);gl.viewport(0,0,q.shadow,q.shadow);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2);const near=list.filter(c=>c.d<30);gl.useProgram(P.worldS.p);drawWorld(near,true);gl.useProgram(P.propS.p);drawProps(true);if(f.mobs)drawMobs(P.entS,f.mobs.filter(m=>m.k!=='smiler'));gl.disable(gl.POLYGON_OFFSET_FILL);}
+  const out=scene.mf||scene.f;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,W,Ht);here.map.deep?gl.clearColor(.05,.05,.05,0):gl.clearColor(.30*f.power,.27*f.power,.17*f.power,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const inHand=()=>{const p=P.view,h=held[L.kind],s=hands[L.kind];gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.uModel,false,L.model);gl.uniformMatrix4fv(p.u.uInv,false,f.view);gl.uniformMatrix4fv(p.u.uProj,false,m4.persp(.86,as,.02,4));gl.uniform4f(p.u.uTint,1,.95,.84,L.power>0?7:0);gl.uniform1f(p.u.uSpin,L.spin||0);if(!L.bare){gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.count,h.type,0);}gl.uniform1i(p.u.uSkin,HANDS[L.kind]);gl.uniform1i(p.u.uSkinN,HANDS[L.kind]+1);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.count,s.type,0);stats.calls+=2;stats.tris+=(h.count+s.count)/3;};if(L.model&&!f.fall)inHand();
   const loose=items=>{
    const by={};for(const i of items)(by[i.t]??=[]).push(i);let n=0;for(const t in by)for(const i of by[t])if(n<400)looseData.set([...i.p,i.s,...i.q],8*n++);gl.bindBuffer(gl.ARRAY_BUFFER,looseBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,looseData,0,n*8);gl.useProgram(P.loose.p);n=0;
@@ -149,7 +160,7 @@ export async function createRenderer(canvas,progress){
   if(f.fall){ // the shaft fills the screen, then everything that is falling with you
    const s=P.shaft,k=Math.tan(f.fov/2);gl.useProgram(s.p);gl.uniformMatrix4fv(s.u.uView,false,f.view);gl.uniform3f(s.u.uLens,k*as,k,q.tex/1.4*2*k/Ht);gl.disable(gl.DEPTH_TEST);full();gl.enable(gl.DEPTH_TEST);stats.calls++;
    loose(f.fall.items);if(L.model)inHand();
-  }else{gl.useProgram(P.prop.p);drawProps(false);gl.useProgram((q.reflect?P.world:P.worldLite).p);drawWorld(list);if(f.loose)loose(f.loose);}
+  }else{gl.useProgram(P.prop.p);drawProps(false);if(f.mobs)drawMobs(P.ent,f.mobs);gl.useProgram((q.reflect?P.world:P.worldLite).p);drawWorld(list);if(f.loose)loose(f.loose);}
   const dp=f.fall?P.motes:P.dust;if(q.dust){gl.useProgram(dp.p);gl.uniform1f(dp.u.uPx,Ht);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.bindVertexArray(quadVAO);gl.drawArrays(gl.POINTS,0,q.dust);gl.depthMask(true);gl.disable(gl.BLEND);stats.calls++;}
   if(scene.mf){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,scene.mf);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,scene.f);gl.blitFramebuffer(0,0,W,Ht,0,0,W,Ht,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);}
   gl.disable(gl.DEPTH_TEST);
@@ -160,6 +171,6 @@ export async function createRenderer(canvas,progress){
   if(qy){gl.endQuery(ext.timer.TIME_ELAPSED_EXT);queries.push(qy);}
   while(queries.length&&gl.getQueryParameter(queries[0],gl.QUERY_RESULT_AVAILABLE)){const k=queries.shift();if(!gl.getParameter(ext.timer.GPU_DISJOINT_EXT))stats.gpu=stats.gpu*.9+gl.getQueryParameter(k,gl.QUERY_RESULT)/1e6*.1;gl.deleteQuery(k);}
  }
- return{gl,maps:{lab:places.lab.map,level:places.level.map},use,render,apply,stats,light:(x,z)=>here.light(x,z),
+ return{gl,maps:{lab:places.lab.map,level:places.level.map},load,use,render,apply,stats,light:(x,z)=>here.light(x,z),
   distances(d){bind('uDist',distTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,SIZE,SIZE,gl.RED,gl.UNSIGNED_BYTE,d);},get q(){return q;},hasTimer:!!ext.timer,get dyn(){return dyn;},set dyn(v){dyn=Math.max(.5,Math.min(1,Math.round(v*20)/20));},gpuName:ext.info?gl.getParameter(ext.info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)};
 }

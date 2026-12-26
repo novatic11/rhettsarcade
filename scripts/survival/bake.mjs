@@ -1,15 +1,15 @@
 // Path-traces the lighting for Backrooms: For Survival and writes light.webp, flicker.webp and probes.bin.
-// Run after changing js/map.js or the shading boxes in js/props.js:  node scripts/survival/bake.mjs [rays] [lab]
-// With "lab" it bakes the 1991 prologue (js/lab.js) into lab-light.webp, lab-flicker.webp and lab-probes.bin instead.
+// Run after changing js/map.js or the shading boxes in js/props.js:  node scripts/survival/bake.mjs [rays] [lab|store|works]
+// "store" and "works" are Levels 1 and 2 (js/depths.js). With "lab" it bakes the 1991 prologue (js/lab.js) into lab-light.webp, lab-flicker.webp and lab-probes.bin instead.
 import {Worker,isMainThread,workerData,parentPort} from 'node:worker_threads';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)),game=path.join(root,'playtest/games/backrooms-for-survival');
 const {buildMap,buildSurfaces,propBoxes,T,N,H,LINTEL,HALF,LM,LW,SIZE,rng}=await import(pathToFileURL(path.join(game,'js/map.js')));
-const lab=process.argv[3]==='lab'||workerData?.lab,{buildLab,SUN,WIN}=await import(pathToFileURL(path.join(game,'js/lab.js'))),pre=lab?'lab-':'';
-const m=lab?buildLab():buildMap(),{S,face,LH}=buildSurfaces(m),{g}=m;
-const ALB=lab?[[.58,.62,.58],[.40,.43,.42],[.70,.70,.66],[.26,.28,.28]]:[[.60,.47,.19],[.36,.28,.135],[.66,.60,.43],[.25,.2,.12]],LCOL=lab?[.96,1,.93]:[1,.93,.70],DCOL=[.86,.96,1.1],SCOL=[1.12,1,.80],LE=15; // wall, carpet, ceiling, prop
+const which=workerData?.which||process.argv[3]||'level',lab=which==='lab',deep=which==='store'||which==='works',{buildStore,buildWorks}=await import(pathToFileURL(path.join(game,'js/depths.js'))),{buildLab,SUN,WIN}=await import(pathToFileURL(path.join(game,'js/lab.js'))),pre=which==='level'?'':which+'-';
+const m=lab?buildLab():which==='store'?buildStore():which==='works'?buildWorks():buildMap(),{S,face,LH}=buildSurfaces(m),{g}=m;
+const ALB=deep?(which==='store'?[[.42,.42,.40],[.30,.30,.29],[.34,.34,.33],[.26,.22,.17]]:[[.36,.31,.26],[.22,.21,.20],[.28,.26,.24],[.24,.18,.13]]):lab?[[.58,.62,.58],[.40,.43,.42],[.70,.70,.66],[.26,.28,.28]]:[[.60,.47,.19],[.36,.28,.135],[.66,.60,.43],[.25,.2,.12]],LCOL=which==='store'?[.90,.98,1]:which==='works'?[1,.78,.52]:lab?[.96,1,.93]:[1,.93,.70],DCOL=[.86,.96,1.1],SCOL=[1.12,1,.80],LE=15; // wall, carpet, ceiling, prop
 const LMAX=4,FMAX=4;
 // Job list: every texel as [atlas index, position, normal].
 const texels=[];
@@ -85,7 +85,7 @@ if(!isMainThread){
  const {default:sharp}=await import('sharp'),fs=await import('node:fs');
  const rays=+process.argv[2]||384,n=LW*LH,shared=[new SharedArrayBuffer(n*16),new SharedArrayBuffer(n*16),new SharedArrayBuffer(n*16)],pshared=new SharedArrayBuffer(probes.length*32),count=new SharedArrayBuffer(4);
  console.log(texels.length,'texels',LW+'x'+LH,probes.length,'probes');
- const th=Array.from({length:Math.max(1,os.cpus().length-2)},()=>new Worker(fileURLToPath(import.meta.url),{workerData:{shared,pshared,count,lab}}));
+ const th=Array.from({length:Math.max(1,os.cpus().length-2)},()=>new Worker(fileURLToPath(import.meta.url),{workerData:{shared,pshared,count,which}}));
  const cur=new Float32Array(shared[0]),nxt=new Float32Array(shared[1]);
  const run=async(job,r)=>{const t=Date.now();new Int32Array(count)[0]=0;await Promise.all(th.map(w=>new Promise((ok,no)=>{w.once('message',ok);w.once('error',no);w.postMessage({job,rays:r});})));if(job!=='probe')cur.set(nxt);console.log(job,r,((Date.now()-t)/1000).toFixed(1)+'s');};
  await run('direct',0);for(const r of[48,48,64,96,rays])await run('gather',r);await run('probe',512);th.forEach(w=>w.terminate());
