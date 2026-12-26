@@ -196,8 +196,9 @@ function particles(host){
   keys(count=46){if(reduced())return;for(let i=0;i<count;i++)add({x:Math.random()*innerWidth,y:-40-Math.random()*innerHeight*.9,vx:(Math.random()-.5)*60,vy:240+Math.random()*200,g:260,r:Math.random()*6,vr:(Math.random()-.5)*9,s:9+Math.random()*9,life:4.5,c:['#ffd34a','#fff2b0','#ff5bb0','#d8e2ee'][i%4],k:'key'});},
   stop(){cancelAnimationFrame(raf);removeEventListener('resize',size);c.remove();}};
 }
-function capsule(pack,id,small){
- const c=el('div','ga-cap'+(small?' ga-cap-small':''));c.style.setProperty('--tier',PET_TIERS[PET[id].tier].color);if(PET[id].tier==='g')c.classList.add('ga-cap-g');
+// Every closed capsule looks the same: nothing about it may hint at the pet inside.
+function capsule(pack,small){
+ const c=el('div','ga-cap'+(small?' ga-cap-small':''));
  c.append(el('i','ga-cap-light'),svg(capsuleSVG('bottom',pack.colors),'ga-cap-bottom'),svg(capsuleSVG('top',pack.colors),'ga-cap-top'),svg(lockSVG(),'ga-cap-lockbox'),el('i','ga-cap-crack'));return c;
 }
 /** The opening show. `pulled` is [[petId,isNew],…]. */
@@ -234,26 +235,25 @@ function opening(pack,pulled){
   await wait([520,520,520,520,900,1300,2000][r]);
  }
  async function single(){
-  const [id,fresh]=pulled[0],r=rank(id),cap=capsule(pack,id),key=svg(bigKeySVG(),'ga-key');cap.append(key);cap.style.setProperty('--glow','#fff');stage.append(cap);cap.classList.add('ga-drop');sound('drop');await wait(850);cap.classList.remove('ga-drop');cap.classList.add('ga-ready');
-  // The glow climbs through the rarities as the key turns, and stops at the one inside.
-  const steps=r>=5?4:3;say.textContent='Tap to turn the key';
+  const [id,fresh]=pulled[0],cap=capsule(pack),key=svg(bigKeySVG(),'ga-key');cap.append(key);stage.append(cap);cap.classList.add('ga-drop');sound('drop');await wait(850);cap.classList.remove('ga-drop');cap.classList.add('ga-ready');
+  const steps=3;say.textContent='Tap to turn the key';
   for(let i=0;i<steps&&!skipped;i++){
    await nextTap();if(skipped||closed)break;
-   const show=Math.min(r,i===steps-1?r:Math.floor(i*r/(steps-1)+.0001));cap.style.setProperty('--glow',PET_TIERS[PET_TIER_KEYS[show]].color);cap.style.setProperty('--turn',(i+1)*90+'deg');cap.style.setProperty('--crack',(i+1)/steps);cap.classList.remove('ga-turn');void cap.offsetWidth;cap.classList.add('ga-turn');sound('turn',i+show);const [x,y]=middle(cap);fx.burst(x,y,[PET_TIERS[PET_TIER_KEYS[show]].color,'#fff'],8+i*7,.55);
+   cap.style.setProperty('--turn',(i+1)*90+'deg');cap.style.setProperty('--crack',(i+1)/steps);cap.classList.remove('ga-turn');void cap.offsetWidth;cap.classList.add('ga-turn');sound('turn',i*2);const [x,y]=middle(cap);fx.burst(x,y,['#ffe9a8','#fff'],8+i*7,.55);
    say.textContent=['Again!','Almost…','One more!'][i]||'';if(i===steps-2)say.textContent='One more!';if(i===steps-1)say.textContent='';await wait(230);
   }
-  if(!skipped&&!closed){cap.classList.add('ga-charge');sound('rise');await wait(r>=4?980:640);cap.classList.add('ga-burst');await wait(150);}
+  if(!skipped&&!closed){cap.classList.add('ga-charge');sound('rise');await wait(800);cap.style.setProperty('--glow',colorOf(id));cap.classList.add('ga-burst');await wait(150);}
   if(closed)return;if(skipped)say.textContent='';await reveal(id,fresh);finish();
  }
  async function ten(){
-  const grid=el('div','ga-ten');stage.append(grid);const left=new Set(pulled.keys()),cells=pulled.map(([id],i)=>{const cell=el('button','ga-slot'),cap=capsule(pack,id,true);cell.type='button';cell.setAttribute('aria-label','Capsule '+(i+1));cap.style.setProperty('--glow',colorOf(id));cap.style.animationDelay=i*70+'ms';cap.classList.add('ga-drop');cell.append(cap);grid.append(cell);setTimeout(()=>{if(!closed)sound('thud');},reduced()?0:i*70+330);return cell;});
+  const grid=el('div','ga-ten');stage.append(grid);const left=new Set(pulled.keys()),cells=pulled.map((_,i)=>{const cell=el('button','ga-slot'),cap=capsule(pack,true);cell.type='button';cell.setAttribute('aria-label','Capsule '+(i+1));cap.style.animationDelay=i*70+'ms';cap.classList.add('ga-drop');cell.append(cap);grid.append(cell);setTimeout(()=>{if(!closed)sound('thud');},reduced()?0:i*70+330);return cell;});
   await wait(1350);if(closed)return;cells.forEach(c=>{const k=c.firstChild;k.classList.remove('ga-drop');k.style.animationDelay='';k.classList.add('ga-ready');});say.textContent='Tap a capsule, or open them all';
   const all=btn('Open all','ga-openall');d.append(all);let working=false;const queue=[];
   await new Promise(done=>{
    const open=async i=>{
     const [id,fresh]=pulled[i],r=rank(id),cell=cells[i],cap=cell.firstChild;if(!left.delete(i))return;cell.disabled=true;
     if(!skipped){cap.classList.add('ga-charge');if(r>=4){sound('rise');await wait(700);}else{sound('turn',r);await wait(190);}}
-    if(closed)return;cap.classList.add('ga-burst');const [x,y]=middle(cell);
+    if(closed)return;cap.style.setProperty('--glow',colorOf(id));cap.classList.add('ga-burst');const [x,y]=middle(cell);
     if(r>=4&&!(skipped&&r<6)){grid.hidden=true;all.hidden=true;await reveal(id,fresh);say.textContent='Tap to continue';await nextTap(skipped?1400:6000);if(closed)return;stage.replaceChildren(grid);grid.hidden=false;all.hidden=!left.size;say.textContent='';}
     else{if(!skipped){sound('pop',r);fx.burst(x,y,[colorOf(id),'#fff'],10+r*8,.6);}}
     const won=result(id,fresh);won.classList.add('ga-pop');cell.replaceChildren(won);cell.classList.add('ga-opened');cell.setAttribute('aria-label',PET[id].name+', '+PET_TIERS[PET[id].tier].name);

@@ -25,7 +25,7 @@ const pack=(id,name,tag,colors,flagships,pets)=>({id,name,tag,colors,flagships,p
 const flag=(id,name,game,line,like)=>({id,name,game,line,like});
 export const GACHA_PACKS=[
  pack('boss-rush','Boss Rush','The ones at the end of the level, finally on your side.',['#ff5a5a','#ffb03a','#3a0a14'],
-  [flag('g-iron-warden','The Iron Warden','The Undercroft','Nobody gets past. Except you.','ucr-the-iron-warden'),flag('g-the-boss','The Boss, Fully Upgraded','Square Off 2','Every cannon, every module, every upgrade.','so2-the-boss')],
+  [flag('g-iron-warden','The Iron Warden','The Undercroft','Nobody gets past. Except you.','ucr-the-iron-warden'),flag('g-the-boss','Overkill','Square Off 2','The Boss with every cannon, every module, every upgrade.','so2-the-boss')],
   {c:['so2-prototype','so2-pogo-hopper','so2-modular-construct'],u:['so2-iron-strider','so2-pendulum','dvd-big-bark'],r:['ucr-the-gravedigger','arc-the-big-square'],e:['so2-juggernaut','ucr-the-carillon'],l:['dvd-big-barkley'],m:['ucr-the-forge-abbot']}),
  pack('blast-off','Blast Off','Anything that leaves the ground. Seatbelts optional.',['#4ac8ff','#ffe27a','#07224a'],
   [flag('g-storm-duck','Storm Duck','Ducks vs. Dogs 2','Brings its own weather.','dvd-storm-duck'),flag('g-apollo','Apollo','Take Flight','The moonship. No 48 missions required.','tf-apollo')],

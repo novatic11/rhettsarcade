@@ -290,7 +290,7 @@
 .ga-say{position:absolute;z-index:5;left:0;right:0;bottom:max(12dvh,84px);text-align:center;font:800 22px/1.2 var(--font-display);text-shadow:0 2px 8px #000;pointer-events:none}
 .ga-say:empty{display:none}
 .ga-skip{position:absolute;z-index:8;right:18px;top:18px;padding:9px 18px;border:2px solid #fff6;border-radius:99px;background:#0007;color:#fff;font:700 14px var(--font-body);cursor:pointer}
-.ga-cap{position:relative;width:min(300px,62vw,46dvh);aspect-ratio:1;--glow:var(--tier)}
+.ga-cap{position:relative;width:min(300px,62vw,46dvh);aspect-ratio:1;--glow:#ffe9a8}
 .ga-cap>span{position:absolute;inset:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s}
 .ga-cap>span svg{display:block;width:100%;height:100%;overflow:visible}
 .cap-band{fill:#f4f0ff}.cap-lock{fill:var(--glow);transition:fill .2s}
@@ -340,8 +340,6 @@
 .ga-slot{position:relative;display:grid;place-items:center;aspect-ratio:.84;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .ga-cap-small{width:86%}
 .ga-cap-small .ga-cap-light{opacity:.5;inset:-22%}
-.ga-cap-small .cap-band{fill:var(--tier)}
-.ga-cap-g .cap-band{animation:ga-hue 1.2s linear infinite}
 @keyframes ga-hue{to{filter:hue-rotate(360deg)}}
 .ga-slot:hover:not(:disabled) .ga-ready{animation-duration:.35s}
 .ga-slot:disabled{opacity:1}
