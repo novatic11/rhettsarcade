@@ -73,7 +73,7 @@ function camera(){
 // ---------- what the rules report back ----------
 // Voice clips: voice/index.json maps a line to its length. A line without a clip just shows its text.
 let clips={};const heard=new Map(),clip=id=>{if(!heard.has(id))heard.set(id,fetch('voice/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));return heard.get(id);};
-fetch('voice/index.json').then(r=>r.json()).then(j=>{clips=j;}).catch(()=>{});
+fetch('voice/index.json').then(r=>r.json()).then(j=>{clips=j;if(Object.keys(j).length){const o=$('#voiceOpt');o.hidden=false;o.style.display='';}}).catch(()=>{});
 async function preload(k){for(const l of LINES[k]||[]){const id=lineId(l);if(clips[id])await clip(id);}}
 let lineN=0;async function speak(text){const n=++lineN,id=lineId(text),d=clips[id];if(!opt.voice||!d){audio.hush();return;}const b=await clip(id);if(b&&n===lineN)audio.speak(b.slice(0));}
 let sayT=0;function say(text,hold){speak(text);const d=opt.voice&&clips[lineId(text)];if(d){hold=Math.max(hold,d+.4);if(G)G.lineT=Math.max(G.lineT||0,d+.6);}const e=$('#say');e.textContent=text;e.classList.add('on');sayT=hold;}
