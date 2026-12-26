@@ -1,5 +1,16 @@
 [
  {
+  "id": "gacha-capsule-price",
+  "gameId": null,
+  "date": "2026-12-26T19:10:49.707Z",
+  "title": "Gacha: new capsule price",
+  "summary": "Opening a Gacha capsule now costs 250 Gems.",
+  "changes": [
+   "Draw 1 costs 250 Gems and Draw 10 costs 2,500.",
+   "Free Gems stop refilling at 1,200, so save up for a Draw 10 by selling pets and cards or buying Gems with Tokens."
+  ]
+ },
+ {
   "id": "gacha-rarer-pets",
   "gameId": null,
   "date": "2026-12-26T19:07:07.769Z",

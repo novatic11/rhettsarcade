@@ -53,9 +53,9 @@ test('pull rates match the listed odds, and the guarantee always lands',()=>{
  const unlucky=rollPets('blast-off',GUARANTEE+1,0,()=>0);assert.equal(unlucky.pets.findIndex(id=>PET[id].flagship),GUARANTEE-1);assert.equal(unlucky.misses,1);
 });
 test('pulls cost Gems, land in the inventory and stack duplicates',async()=>{
- const p=await player(),pack=packsToday()[0];
- const one=await p.ok('gacha-pull',{pack,count:1});assert.equal(one.pulled.length,1);assert.equal(one.pulled[0][1],true);assert.equal(one.wallet.now,GEM_CAP-PULL_PRICE);assert.equal(one.pets.length,1);
- const ten=await p.ok('gacha-pull',{pack,count:10});assert.equal(ten.pulled.length,10);assert.equal(ten.wallet.now,GEM_CAP-pullPrice(11));
+ const p=await player(),pack=packsToday()[0],start=pullPrice(11)+50;p.gems(start);
+ const one=await p.ok('gacha-pull',{pack,count:1});assert.equal(one.pulled.length,1);assert.equal(one.pulled[0][1],true);assert.equal(one.wallet.now,start-PULL_PRICE);assert.equal(one.pets.length,1);
+ const ten=await p.ok('gacha-pull',{pack,count:10});assert.equal(ten.pulled.length,10);assert.equal(ten.wallet.now,50);
  assert.equal(ten.pets.reduce((a,x)=>a+x[1],0),11);assert.equal(ten.pulls,11);assert.ok(ten.pulled.every(([id])=>PET[id].pack===pack));
  // NEW is only shown the first time a pet turns up.
  const firsts=[...one.pulled,...ten.pulled].filter(x=>x[1]).map(x=>x[0]);assert.equal(firsts.length,new Set(firsts).size);assert.equal(firsts.length,ten.pets.length);
@@ -69,9 +69,9 @@ test('only today’s packs, and only 1 or 10 at a time',async()=>{
  assert.equal((await p.ok('gems')).wallet.now,GEM_CAP);
 });
 test('two pulls at once can’t spend the same Gems',async()=>{
- const p=await player(),pack=packsToday()[0];p.gems(150);
+ const p=await player(),pack=packsToday()[0];p.gems(PULL_PRICE*1.5);
  const both=await Promise.all([p.call('gacha-pull',{pack,count:1}),p.call('gacha-pull',{pack,count:1})]);
- const won=both.filter(r=>r.status===200).length;assert.equal(won,1);const after=await p.ok('gacha');assert.equal(after.pets.reduce((a,x)=>a+x[1],0),1);assert.ok(after.wallet.now>=50&&after.wallet.now<=51);
+ const won=both.filter(r=>r.status===200).length;assert.equal(won,1);const after=await p.ok('gacha');assert.equal(after.pets.reduce((a,x)=>a+x[1],0),1);assert.ok(after.wallet.now>=PULL_PRICE/2&&after.wallet.now<=PULL_PRICE/2+1);
 });
 test('the flagship guarantee is kept by the server',async()=>{
  const p=await player(),pack=packsToday()[0];await p.ok('gacha-pull',{pack,count:1});

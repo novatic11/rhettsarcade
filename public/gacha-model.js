@@ -14,13 +14,13 @@ export const PET_TIERS={
  g:{name:'Godly',boost:150,odds:.0015,color:'#ffe27a',rank:6}
 };
 export const PET_TIER_KEYS=['c','u','r','e','l','m','g'];
-/** What one pet sells for, by rarity: [Gems, Tokens]. A 100-Gem pull is worth about 37 Gems or 1.6 Tokens
+/** What one pet sells for, by rarity: [Gems, Tokens]. A 250-Gem pull is worth about 37 Gems or 1.6 Tokens
  *  on average, so pulling and reselling always loses. */
 export const PET_PRICES={c:[15,1],u:[30,1],r:[50,2],e:[100,4],l:[250,10],m:[500,20],g:[3000,100]};
 export const petPrice=(id,currency)=>PET_PRICES[PET[id].tier][currency==='tokens'?1:0];
 /** A pack's first flagship is a 0.1% pull and its second is 0.05%. */
 export const FLAGSHIP_ODDS=[.001,.0005];
-export const PULL_PRICE=100,PULL_COUNTS=[1,10];
+export const PULL_PRICE=250,PULL_COUNTS=[1,10];
 /** A flagship is guaranteed by this many pulls without one, across every pack. */
 export const GUARANTEE=1000;
 export const pullPrice=count=>PULL_PRICE*count;
