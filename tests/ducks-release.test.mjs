@@ -15,8 +15,8 @@ test('DVD lives in Archives with its quote, release date, Strategy genre and its
  const registered=json('game-sources.json').find(g=>g.id===dvd.id);assert.equal(registered.mode,'bundled');assert(registered.source.endsWith('/public/games/ducks-vs-dogs'));assert(fs.existsSync(new URL('public/'+dvd.cover,root)));
 });
 
-test('Rhett’s Choice never picks DVD now that it is in Archives',()=>{
- const {choices,pick}=dailyChoice(json('public/games.json'));for(let i=0;i<choices.length*2;i++)assert(!pick(i).id.startsWith('ducks-vs-dogs'));
+test('Rhett’s Choice never picks the archived Ducks vs Dogs',()=>{
+ const {choices,pick}=dailyChoice(json('public/games.json'));for(let i=0;i<choices.length*2;i++)assert.notEqual(pick(i).id,'ducks-vs-dogs');
 });
 
 test('pack scouting counts active and arriving dogs without modifying the schedule, RNG or save',()=>{

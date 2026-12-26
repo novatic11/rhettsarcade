@@ -63,13 +63,16 @@
   UI.whatsNew = function () {
     const d = S.data;
     const veteran = Object.keys(d.cleared).length > 0;
-    if (!veteran || d.seenV11) { d.seenV11 = true; S.save(); return; }
+    const seen11 = !!d.seenV11;
     d.seenV11 = true;
+    if (!veteran || d.seenV12) { d.seenV12 = true; S.save(); return; }
+    d.seenV12 = true;
     const got = d.updateNote || [];
     d.updateNote = null; S.save();
-    UI.modal('<div class="burst">UPDATE 1.1!</div><h2>The Haunted Kennel</h2>' +
+    UI.modal('<div class="burst">UPDATE 1.2!</div><h2>Fair Fights</h2>' +
       (got.length ? '<p><b>You already beat the levels that now award these new ducks — they\'re yours:</b></p><div class="row">' + got.map(id => '<div class="mini-duck">' + portrait('duck:' + id) + '<small>' + D.DUCKS[id].name + '</small></div>').join('') + '</div>' : '') +
-      '<ul class="news"><li>🦆 10 new ducks (34 in all)</li><li>🏚 World 6: the Haunted Kennel — bone piles, portals, spooky pups and Count Barkula</li><li>🥐 Chef Brioche\'s Snack Bar (after 4-2) and ⭐ the Starlight Observatory (after 5-2)</li><li>🏆 Trophy Shelf, 👑 Boss Rumble, and Endless arenas</li></ul>' +
+      '<ul class="news"><li>⚖️ Bosses and the harshest levels are fairer; belts and Bonk-a-Pup put up more of a fight</li><li>🍞 Boss fights start with more crumbs, and ducklings are twice as sturdy</li><li>💥 Lob Mallard, Longbill and Cocoa Coot hit harder; Quackhammer and Sourdough cost a little more</li><li>🔧 Over 20 fixes: Snapshell always snaps, bombs finish off helmet dogs, and quitting keeps your coins</li></ul>' +
+      (seen11 ? '' : '<h2>The Haunted Kennel</h2><ul class="news"><li>🦆 10 new ducks (34 in all)</li><li>🏚 World 6: the Haunted Kennel — bone piles, portals, spooky pups and Count Barkula</li><li>🥐 Chef Brioche\'s Snack Bar (after 4-2) and ⭐ the Starlight Observatory (after 5-2)</li><li>🏆 Trophy Shelf, 👑 Boss Rumble, and Endless arenas</li></ul>') +
       '<button class="btn primary" data-act="closemodal">Let\'s go!</button>');
   };
 
@@ -323,6 +326,7 @@
     UI.lastTeam = fixed || UI.team.slice();
     const snacks = S.data.snackSel.filter(id => (S.data.snacks[id] || 0) > 0).slice(0, S.snackSlots());
     snacks.forEach(id => { S.data.snacks[id]--; });
+    UI.lastSnacks = snacks;
     S.data.life.snacks += snacks.length;
     S.data.snackSel = snacks.filter(id => S.data.snacks[id] > 0);
     S.save();
@@ -346,6 +350,24 @@
     }
   };
 
+  function bankEndless(lv, wave, coins) {
+    const E = S.data.endless, earned = Math.max(0, wave - 1) * 10 + coins, best = wave > E.best;
+    if (best) E.best = wave;
+    if (wave > (E.byArena[lv.arena] || 0)) E.byArena[lv.arena] = wave;
+    E.runs++;
+    S.addCoins(earned);
+    S.save();
+    return { earned, best };
+  }
+  // leaving a battle early keeps what it already earned
+  function bankRun() {
+    if (!B.active || B.over) return;
+    S.data.life.kills += B.stats.kills; S.data.life.qp += B.stats.qp; S.data.life.bonks += B.stats.bonks;
+    if (B.endless) bankEndless(B.lv, B.endlessWave, B.stats.coins);
+    else S.addCoins(B.stats.coins);
+    S.save();
+  }
+
   UI.battleEnd = function (res) {
     const lv = res.level;
     B.hud.hide();
@@ -361,13 +383,7 @@
     }
     if (lv.mode === 'endless') {
       const wave = res.wave || 0;
-      const earned = Math.max(0, wave - 1) * 10 + res.stats.coins;
-      const best = wave > S.data.endless.best;
-      if (best) S.data.endless.best = wave;
-      const ba = S.data.endless.byArena; if (wave > (ba[lv.arena] || 0)) ba[lv.arena] = wave;
-      S.data.endless.runs++;
-      S.addCoins(earned);
-      S.save();
+      const { earned, best } = bankEndless(lv, wave, res.stats.coins);
       html = '<h1 class="res-title bad">The pond fell!</h1><p class="res-sub">You held out until <b>wave ' + wave + '</b>' + (best ? ' — <b>NEW RECORD!</b>' : '') + '</p>' +
         '<div class="res-coins">+' + earned + ' coins</div>' + trophyNote() +
         '<div class="row"><button class="btn primary" data-act="retry">Try again</button><button class="btn" data-act="changeteam">Change team</button><button class="btn" data-act="map">Map</button></div>';
@@ -399,6 +415,7 @@
         if (lv.reward.shop) UI.queue.push({ type: 'shop', id: lv.reward.shop });
         if (lv.reward.unlock) UI.queue.push({ type: 'unlock', id: lv.reward.unlock });
       }
+      if (first) D.SHOP_ORDER.forEach(id => { if (D.SHOPS[id].unlock === lv.id && !(lv.reward && lv.reward.shop === id)) UI.queue.push({ type: 'shop', id }); });
       if (first && lv.id === '2-8') UI.queue.push({ type: 'endless' });
       if (first && lv.id === '6-8') { S.data.finished = true; UI.queue.push({ type: 'finale' }); UI.queue.push({ type: 'note', title: 'Boss Rumble unlocked!', text: 'Every boss, back to back, at half strength. Find it on the map and title screen.', icon: 'boss:barkula' }); }
       if (first && lv.boss && lv.w < 6) UI.queue.push({ type: 'world', w: lv.w + 1 });
@@ -601,14 +618,14 @@
     if (D.SHOPS[it.shop].currency === 'stars') S.data.starsSpent += it.price; else S.data.coins -= it.price;
     if (it.type === 'snack') S.data.snacks[it.snack] = (S.data.snacks[it.snack] || 0) + 1;
     else S.data.items[it.id] = true;
-    S.checkTrophies();
     if (it.type === 'duck') S.grantDuck(it.duck);
+    S.checkTrophies();
     if (it.hat) S.data.hat = it.hat;
     S.save();
     A.play('buy');
     const sh = D.SHOPS[UI.shopId];
     UI.shopSay = 'Pleasure doing business! ' + sh.bye;
-    if (it.type === 'duck') { UI.queue = []; UI.afterQueue = () => { UI.afterQueue = () => UI.map(UI.world); UI.shop(UI.shopId); }; UI.reveal(it.duck); return; }
+    if (it.type === 'duck') { const rest = UI.queue; UI.queue = []; UI.afterQueue = () => { UI.afterQueue = () => UI.map(UI.world); UI.queue = rest; UI.shop(UI.shopId); }; UI.reveal(it.duck); return; }
     if (it.type === 'slot') UI.modal('<div class="burst">LOADOUT EXPANDED!</div><h2>Capacity: ' + S.capacity() + ' duck types</h2><p>Your Team Huddle now shows ' + S.capacity() + ' open slots' + (S.capacity() >= D.MAX_SLOTS ? ' — that\'s the maximum!' : '.') + '</p><button class="btn primary" data-act="closemodal">Great!</button>');
     UI.renderShop();
   };
@@ -663,7 +680,7 @@
       '<div class="guide-grid"><div class="panel coll">' + list + '</div><div class="panel">' + detail + '</div></div>';
   };
   function speedWord(s) { return s >= 0.5 ? 'Very fast' : s >= 0.3 ? 'Quick' : s >= 0.21 ? 'Normal' : 'Slow'; }
-  function attackName(a) { return { summon: 'summons dogs', roll: 'rolls objects down a lane', bark: 'stuns a lane', strike: 'strikes marked tiles', fog: 'summons fog', freeze: 'freezes a column', laser: 'lane laser' }[a] || a; }
+  function attackName(a) { return { summon: 'summons dogs', roll: 'rolls objects down a lane', bark: 'stuns a lane', strike: 'strikes marked tiles', fog: 'summons fog', freeze: 'freezes a column', laser: 'fires a laser down a lane', curse: 'curses ducks to sleep', graves: 'raises dogs from bone piles' }[a] || a; }
 
   /* ------------------------------------------------------------ TROPHIES */
   UI.trophies = function () {
@@ -710,7 +727,7 @@
     switch (act) {
       case 'play': A.play('click'); UI.map(); break;
       case 'title': UI.title(); break;
-      case 'map': UI.closeModal(); UI.map(UI.world); break;
+      case 'map': UI.closeModal(); if (UI.screen === 'shop' && UI.queue.length) UI.nextQueue(); else UI.map(UI.world); break; // finish the rewards after a shop visit
       case 'world': UI.map(+ds.w); A.play('click'); break;
       case 'level': A.play('quack'); UI.openLevel(ds.id); break;
       case 'endless': UI.openLevel('endless'); break;
@@ -757,7 +774,7 @@
       case 'closemodal': UI.closeModal(); break;
       case 'slot': {
         const i = +ds.i;
-        if (fixedTeam(UI.lv)) { UI.info = UI.team[i]; break; }
+        if (fixedTeam(UI.lv)) { UI.info = fixedTeam(UI.lv)[i]; A.play('click'); UI.loadout(); break; }
         if (UI.replaceIdx === 'pick' && UI.pendingAdd) { UI.team[i] = UI.pendingAdd; UI.info = UI.pendingAdd; UI.pendingAdd = null; UI.replaceIdx = null; A.play('quack'); }
         else { UI.info = UI.team[i]; UI.team.splice(i, 1); A.play('click'); }
         UI.loadout();
@@ -780,10 +797,10 @@
       case 'clearteam': UI.team = []; UI.pendingAdd = null; UI.replaceIdx = null; UI.loadout(); break;
       case 'startbattle': A.play('honk'); UI.startBattle(); break;
       case 'resume': UI.pause(false); break;
-      case 'restart': UI.pause(false); B.cleanup(); UI.show('battle'); B.start(UI.lv, UI.lastTeam); break;
-      case 'quit': $('pause').classList.add('hidden'); B.paused = false; B.cleanup(); UI.map(UI.world); break;
+      case 'restart': UI.pause(false); bankRun(); B.cleanup(); UI.show('battle'); B.start(UI.lv, UI.lastTeam, { snacks: UI.lastSnacks }); break;
+      case 'quit': $('pause').classList.add('hidden'); B.paused = false; bankRun(); B.cleanup(); UI.map(UI.world); break;
       case 'skiptut': B.skipTut(); UI.pause(false); break;
-      case 'retry': UI.show('battle'); B.start(UI.lv, UI.lastTeam); break;
+      case 'retry': UI.lastSnacks = []; UI.show('battle'); B.start(UI.lv, UI.lastTeam); break;
       case 'changeteam': UI.loadout(); break;
       case 'nextlevel': UI.openLevel(UI.nextId); break;
       case 'nextqueue': UI.nextQueue(); break;

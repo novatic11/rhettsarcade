@@ -36,7 +36,12 @@ Progress saves automatically in the browser's `localStorage` under its own key,
 Saved: campaign progress, objectives, coins, owned ducks, shop purchases, duck upgrades, loadout capacity,
 your last team, cosmetics, settings (music, sound, graphics, speed) and Endless records.
 
-## What's inside (v1.1 — "The Haunted Kennel" update)
+## Balance (v1.2 — "Fair Fights" update)
+`node scripts/ducks-2/balance.mjs [level ids…]` plays every level with a bot on the real battle engine and reports
+how often it wins and how much stronger the waves could get. Run it after changing any number in `js/data.js`,
+`js/data2.js` or `js/battle.js`. `tests/ducks-vs-dogs-2.test.mjs` checks that every level can still be won.
+
+## What's inside (since v1.1, "The Haunted Kennel")
 - **6 worlds × 8 levels** (each ending in a boss with readable, telegraphed phases) plus **6 optional bonus challenges**.
   World 6, the Haunted Kennel, adds bone piles that dogs pop out of, colour-matched portals, a Bonk-a-Pup tap level
   and the vampire boss Count Barkula.

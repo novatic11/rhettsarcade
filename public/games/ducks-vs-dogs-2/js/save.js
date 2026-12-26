@@ -68,10 +68,20 @@
     },
 
     sanitize() {
-      const d = this.data;
-      d.owned = (d.owned || []).filter(id => D.DUCKS[id]);
+      const d = this.data, base = defaults();
+      const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+      // a damaged save keeps everything that still makes sense
+      Object.keys(base).forEach(k => {
+        if (Array.isArray(base[k]) ? !Array.isArray(d[k]) : isObj(base[k]) && !isObj(d[k])) d[k] = base[k];
+      });
+      Object.keys(d.cleared).forEach(id => { const r = d.cleared[id]; if (!isObj(r)) delete d.cleared[id]; else if (!Array.isArray(r.obj)) r.obj = []; });
+      ['best', 'runs', 'arena'].forEach(k => { if (!Number.isFinite(d.endless[k])) d.endless[k] = base.endless[k]; });
+      if (!isObj(d.endless.byArena)) d.endless.byArena = {};
+      Object.keys(base.life).forEach(k => { if (!Number.isFinite(d.life[k])) d.life[k] = 0; });
+      if (!Number.isFinite(d.starsSpent) || d.starsSpent < 0) d.starsSpent = 0;
+      d.owned = d.owned.filter((id, i) => D.DUCKS[id] && d.owned.indexOf(id) === i);
       ['bread', 'puddle'].forEach(id => { if (!d.owned.includes(id)) d.owned.push(id); });
-      d.loadout = (d.loadout || []).filter(id => d.owned.includes(id)).slice(0, this.capacity());
+      d.loadout = d.loadout.filter((id, i) => d.owned.includes(id) && d.loadout.indexOf(id) === i).slice(0, this.capacity());
       if (!Number.isFinite(d.coins) || d.coins < 0) d.coins = 0;
       // expansion: levels you already beat now award new ducks
       const granted = [];

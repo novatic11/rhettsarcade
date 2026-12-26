@@ -1,7 +1,7 @@
 /* Ducks vs. Dogs 2 — Expansion 1.1 "The Haunted Kennel": new ducks, dogs, world 6, shops, snacks, stars, trophies. */
 (function (D) {
   'use strict';
-  D.VERSION = '1.1.0';
+  D.VERSION = '1.2.0';
 
   /* ------------------------------------------------------------ NEW DUCKS */
   Object.assign(D.DUCKS, {
@@ -128,7 +128,7 @@
 
   /* ------------------------------------------------------------ NEW BOSS */
   D.BOSSES.barkula = {
-    name: 'Count Barkula', title: 'Lord of the Haunted Kennel', hp: 9500, look: 'barkula', body: '#2a2230',
+    name: 'Count Barkula', title: 'Lord of the Haunted Kennel', hp: 11000, look: 'barkula', body: '#2a2230',
     desc: 'A caped vampire hound. Raises bone piles full of dogs, curses your ducks and summons phantoms.',
     funny: 'Sleeps all day in a dog bed shaped like a coffin. Has never once fetched a stick. Too dignified.',
     phases: [
@@ -161,22 +161,22 @@
     pool: { mutt: 3, helmet: 2, phantom: 1.4, sneaky: 0.8 }, newDog: 'phantom', base: 4.2, grow: 1.1, flags: [4, 9], reward: { coins: 240 }, coins: 220,
     story: 'Phantom Pups float straight through your ducks. Only damage will stop them!' });
   lv({ id: '6-3', w: 6, n: 3, name: 'Portal Panic', env: { portals: [[[7, 0], [4, 2]], [[6, 4], [3, 1]]] }, waves: 10,
-    pool: { mutt: 3, helmet: 2, phantom: 1, skater: 1, runner: 1 }, base: 4.3, grow: 1.1, flags: [4, 9], tut: 'portals', reward: { coins: 240 }, coins: 225,
+    pool: { mutt: 3, helmet: 2, phantom: 1, skater: 1, runner: 1 }, base: 3.7, grow: 0.9, flags: [4, 9], tut: 'portals', reward: { coins: 240 }, coins: 225,
     story: 'Spooky portals zap dogs from one tile to another. Match the colours to see where they come out.' });
   lv({ id: '6-4', w: 6, n: 4, name: 'Wrapped Up', env: { graves: [[7, 0], [6, 2], [8, 3]], graveRise: true }, waves: 11,
     pool: { mutt: 3, mummy: 1.4, helmet: 1.5, nurse: 0.7, phantom: 0.6 }, newDog: 'mummy', base: 4.4, grow: 1.15, flags: [5, 10], reward: { duck: 'decoy' }, coins: 230,
     story: 'Mummy Mastiffs shrug off water. Bring fire, lobs or lightning!' });
   lv({ id: '6-5', w: 6, n: 5, name: 'Bonk-a-Pup', mode: 'whack', env: { graves: [[4, 0], [5, 2], [4, 4], [6, 1], [6, 3], [7, 0], [7, 4]], graveRise: 'every' }, start: 150, waves: 10,
-    pool: { mutt: 3, runner: 2, helmet: 1, chihuahua: 1.5 }, base: 3.6, grow: 1.0, flags: [4, 9], tut: 'whack', reward: { coins: 260 }, coins: 230, obj: ['noGoose', 'max10'],
+    pool: { mutt: 3, runner: 2, helmet: 1, chihuahua: 1.5 }, base: 6.5, grow: 2.1, flags: [4, 9], tut: 'whack', reward: { coins: 260 }, coins: 230, obj: ['noGoose', 'max10'],
     story: 'A kennel carnival game! Dogs pop out of the bone piles every wave. Tap them to BONK them!',
     rules: ['Tap or click a dog to bonk it for 60 damage.', 'Dogs pop out of bone piles every wave.', 'Your ducks still help!'] });
   lv({ id: '6-6', w: 6, n: 6, name: 'Full Moon', env: { fog: [7, 8], graves: [[8, 0], [7, 3]], graveRise: true }, waves: 11,
     pool: { mutt: 3, werewoof: 1.2, helmet: 2, phantom: 1, mummy: 0.7 }, newDog: 'werewoof', base: 4.5, grow: 1.15, flags: [5, 10], reward: { coins: 260 }, coins: 235,
     story: 'It\'s a full moon. Werewoofs transform at half health — finish them fast!' });
   lv({ id: '6-7', w: 6, n: 7, name: 'Up, Up and Away', env: { portals: [[[7, 1], [4, 3]]], graves: [[8, 4], [6, 0]], graveRise: true }, waves: 12,
-    pool: { mutt: 3, balloon: 1.5, helmet: 2, werewoof: 0.7, phantom: 0.8, catapult: 0.5 }, newDog: 'balloon', base: 4.6, grow: 1.2, flags: [5, 11], reward: { coins: 280 }, coins: 240,
+    pool: { mutt: 3, balloon: 1.2, helmet: 2, werewoof: 0.7, phantom: 0.8, catapult: 0.5 }, newDog: 'balloon', base: 4.1, grow: 1, flags: [5, 11], reward: { coins: 280 }, coins: 240,
     story: 'Balloon Beagles float over your defences. Pop those balloons!' });
-  lv({ id: '6-8', w: 6, n: 8, name: 'Count Barkula\'s Castle', boss: 'barkula', env: { graves: [[8, 0], [8, 4]] }, pool: { mutt: 3, phantom: 1, balloon: 1 }, start: 1300,
+  lv({ id: '6-8', w: 6, n: 8, name: 'Count Barkula\'s Castle', boss: 'barkula', env: { graves: [[8, 0], [8, 4]] }, pool: { mutt: 3, phantom: 1, balloon: 1 }, start: 1200,
     reward: { coins: 1500 }, coins: 300, obj: ['noGoose', 'keepAll'], story: 'The Count rules the Haunted Kennel. End this spooky siege once and for all!' });
   lv({ id: 'B6', w: 6, n: 'B', bonus: true, after: '6-4', name: 'Bonus: Midnight Hallway', mode: 'protect', protect: { tiles: [[1, 0], [1, 4], [2, 2]] },
     env: { portals: [[[7, 2], [5, 0]], [[7, 4], [5, 3]]] }, start: 250, waves: 10, pool: { mutt: 3, phantom: 1, runner: 2, mummy: 0.7 }, base: 4.2, grow: 1.1, flags: [4, 9],
@@ -188,7 +188,7 @@
 
   // Boss Rumble: all six bosses back to back
   D.RUMBLE = {
-    id: 'rumble', w: 5, n: '★', name: 'Boss Rumble', mode: 'rumble', boss: 'barkley', rumble: ['barkley', 'countess', 'salty', 'frostfang', 'mech', 'barkula'], bossHpK: 0.5,
+    id: 'rumble', tut: 'rumble', w: 5, n: '★', name: 'Boss Rumble', mode: 'rumble', boss: 'barkley', rumble: ['barkley', 'countess', 'salty', 'frostfang', 'mech', 'barkula'], bossHpK: 0.5,
     lanes: [0, 1, 2, 3, 4], env: {}, start: 1500, sky: true, obj: ['noGoose', 'keepAll'], pool: { mutt: 3, helmet: 2, runner: 1 },
     story: 'Every boss you\'ve beaten wants a rematch — one after another, at half strength. Between bouts you get +400 crumbs and a Quack Power charge.',
     rules: ['Six bosses in a row at half health.', '+400 crumbs and +1 Quack Power after each boss.', 'Your normal loadout capacity applies.'],

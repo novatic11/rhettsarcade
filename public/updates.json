@@ -1,5 +1,19 @@
 [
  {
+  "id": "ducks-vs-dogs-2-fair-fights",
+  "gameId": "ducks-vs-dogs-2",
+  "date": "2026-12-26T07:18:09.280Z",
+  "title": "Ducks vs. Dogs 2 returns: Fair Fights",
+  "summary": "Ducks vs. Dogs 2 is back in the main library with a full rebalance and more than twenty bug fixes.",
+  "changes": [
+   "Boss fights are fairer: you start with more crumbs, and bosses stop calling for backup when the field is already full.",
+   "Difficulty now climbs smoothly. The harshest levels are easier, and the supply belts and Bonk-a-Pup put up a real fight.",
+   "Snapshell snaps properly, bombs finish off helmet dogs, and Double Quack and storms respect pause and 2× speed.",
+   "Lob Mallard, Longbill and Cocoa Coot hit harder. Quackhammer and Sourdough Starter cost a little more.",
+   "Its daily and weekly quests are back, and your save carries over."
+  ]
+ },
+ {
   "id": "stellar-forge-2-release",
   "gameId": "stellar-forge-2",
   "date": "2026-12-26T07:06:21.725Z",

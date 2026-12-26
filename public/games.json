@@ -290,6 +290,24 @@
     "mobileFriendly": true
   },
   {
+    "id": "ducks-vs-dogs-2",
+    "title": "Ducks vs. Dogs 2",
+    "genre": "Strategy",
+    "status": "released",
+    "description": "Defend the pond in cartoony 3D. Collect 34 ducks, unlock five shops, and choose your flock across six worlds.",
+    "choiceQuote": "A game where ducks must defend against dogs, in 3D!",
+    "controls": "Mouse: choose & place ducks · 1–8 cards · Q Quack Power · R remove · Space pause",
+    "color": "#9ed4c7",
+    "accent": "#a9d8f1",
+    "url": "games/ducks-vs-dogs-2/",
+    "cover": "covers/ducks-vs-dogs-2.webp",
+    "coverAlt": "A duck in a police cap faces a huge crowned bulldog boss beside a pond, with more ducks and floating islands around them.",
+    "number": "17",
+    "buildSha256": "786d3dbfc789095802371ae98cec02b788f309000dff1d563025c986c7bf8d19",
+    "updatedAt": "2026-12-26T07:18:09.280Z",
+    "releasedAt": "2026-11-01T20:41:34.606Z"
+  },
+  {
     "id": "deep-signal",
     "title": "Deep Signal",
     "genre": "Exploration",
@@ -303,7 +321,7 @@
     "buildSha256": "b448acabd464195fa5c4d6b378d5046351c68ba2adabd59f9c13b7494f391643",
     "updatedAt": "2026-10-19T04:40:43.314Z",
     "choiceQuote": "Dive deeper and deeper to discover new artifacts with mysterious creatures along the way.",
-    "number": "17",
+    "number": "18",
     "accent": "#cfc5a2",
     "releasedAt": "2026-10-19T04:40:43.314Z"
   },
@@ -322,7 +340,7 @@
     "updatedAt": "2026-12-10T22:36:21.505Z",
     "choiceQuote": "Stack up cargo on a ship, but don't let it fall!",
     "accent": "#efd5a4",
-    "number": "18",
+    "number": "19",
     "releasedAt": "2026-10-19T06:10:04.382Z"
   },
   {
@@ -340,7 +358,7 @@
     "updatedAt": "2026-11-20T18:00:00.000Z",
     "choiceQuote": "Quietly sneak around cops while grabbing precious loot.",
     "accent": "#9dbabd",
-    "number": "19",
+    "number": "20",
     "releasedAt": "2026-10-19T06:10:04.818Z"
   },
   {
@@ -351,7 +369,7 @@
     "status": "released",
     "description": "Eight clubs, 80 tables, then endless. Bank a marble off rails, bumpers, glass, portals, gravity wells and switches to collect every star.",
     "controls": "Drag to aim & set power, release to shoot · arrows aim · Space shoots",
-    "number": "20",
+    "number": "21",
     "color": "#e6b59a",
     "accent": "#e6b59a",
     "url": "games/ricochet-club/",
@@ -370,7 +388,7 @@
     "status": "released",
     "description": "Pack parcels into the van and dispatch full rows and columns. Endless Classic, 60 delivery routes with goals, and a Daily route — no timer.",
     "controls": "Drag or click parcels · R / right-click rotates · H, B, N tools",
-    "number": "21",
+    "number": "22",
     "color": "#e1c49c",
     "accent": "#e1c49c",
     "url": "games/parcel-panic/",
@@ -389,7 +407,7 @@
     "status": "released",
     "description": "Eight cameras, seven nights and endless Overtime. Spot missing, moved, extra and altered objects — and things that should not be there — then file the right report.",
     "controls": "1–8 cameras · Space archive photo · M V X A I L W report",
-    "number": "22",
+    "number": "23",
     "color": "#9acbbd",
     "accent": "#9acbbd",
     "url": "games/odd-hours/",
@@ -408,7 +426,7 @@
     "status": "released",
     "description": "Ride launch pads through golden hoops, chain perfect amber trails and smash stone idols across three shifting biomes.",
     "controls": "Arrows or WASD to dodge, jump and slide · Shift to dash · P to pause · Swipe or tap on mobile",
-    "number": "23",
+    "number": "24",
     "color": "#55ded0",
     "accent": "#ffbf39",
     "url": "games/guanlong-rush/",

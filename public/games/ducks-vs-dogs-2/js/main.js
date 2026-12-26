@@ -77,6 +77,7 @@
 
     window.addEventListener('keydown', e => {
       if (!B.active || UI.screen !== 'battle') return;
+      if (e.repeat) { if (e.key === ' ') e.preventDefault(); return; }
       const k = e.key.toLowerCase();
       if (k === ' ' || k === 'p') { e.preventDefault(); UI.pause(!B.paused); return; }
       if (k === 'escape') { if (B.sel) B.select(null); else UI.pause(!B.paused); return; }

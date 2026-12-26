@@ -25,6 +25,15 @@
   const B = D.Battle = { active: false };
   B.genWaves = lv => genWaves(lv);
 
+  // Delayed effects run on battle time, so they stop with pause, follow the 2x speed and end with the level.
+  B.timers = [];
+  function later(sec, fn) { B.timers.push({ at: B.t + sec, fn }); }
+  function runTimers() {
+    for (let i = 0; i < B.timers.length; i++) if (B.t >= B.timers[i].at) { const tm = B.timers.splice(i--, 1)[0]; tm.fn(); }
+  }
+  // A raft with a duck standing on it is out of reach: hits land on the duck.
+  function covered(e) { const g = B.grid[e.c][e.r]; return g.raft === e && !!g.duck; }
+
   /* ============================================================ WAVES */
   function genWaves(lv) {
     const rnd = seeded(lv.id + ':waves');
@@ -77,7 +86,7 @@
     B.endless = lv.mode === 'endless';
     B.env = lv.env || {};
     B.t = 0; B.speed = S.data.settings.speed || 1; B.paused = false; B.over = false; B.endT = 0;
-    B.active = true;
+    B.active = true; B.timers = []; B.shake = 0;
     B.capacity = S.capacity();
     B.crumbBased = lv.mode !== 'belt';
     B.crumbs = B.crumbBased ? (lv.start + (S.hasItem('crumbjar') ? 50 : 0)) : 0;
@@ -116,7 +125,7 @@
     B.cards = team.map(id => ({ id, cost: duckCost(id), cdMax: duckCd(id), t: snack('espresso') ? 0 : (D.DUCKS[id].startCd || 0) }));
     B.belt = [];
     B.beltTypes = lv.mode === 'belt' ? lv.belt.slice(0, Math.min(D.MAX_SLOTS, B.capacity)) : [];
-    B.beltT = 1.0; B.beltCount = 0;
+    B.beltT = 1.0; B.beltCount = 0; B.beltBag = [];
 
     // waves
     if (B.endless) { B.waves = []; B.endlessWave = 0; }
@@ -222,7 +231,7 @@
 
   /* ============================================================ ENTITIES */
   function makeDuckEntity(id, c, r) {
-    if (id === 'duckling') return { id, def: { name: 'Duckling', kind: 'duckling', hp: 300 }, c, r, x: c, hp: 300, maxHp: 300, t: 0, alive: true, blocker: true, duckling: true, shield: 0, frozen: 0, stun: 0, invuln: 0, armor: 0, armorT: 0 };
+    if (id === 'duckling') return { id, def: { name: 'Duckling', kind: 'duckling', hp: 600 }, c, r, x: c, hp: 600, maxHp: 600, t: 0, alive: true, blocker: true, duckling: true, shield: 0, frozen: 0, stun: 0, invuln: 0, armor: 0, armorT: 0 };
     const def = D.DUCKS[id];
     let hp = def.hp;
     if ((id === 'reed' || id === 'tall') && S.hasItem('sturdy')) hp = Math.round(hp * 1.25);
@@ -313,7 +322,7 @@
   B.removeDuck = removeDuck;
 
   function damageDuck(e, dmg) {
-    if (!e.alive || e.invuln > 0) return;
+    if (!e.alive || e.invuln > 0 || covered(e)) return;
     if (e.armor > 0) { const a = Math.min(e.armor, dmg); e.armor -= a; dmg -= a; }
     if (e.shield > 0) { const s = Math.min(e.shield, dmg); e.shield -= s; dmg -= s; if (e.shield <= 0 && e.bubbleS) { e.m.remove(e.bubbleS); e.bubbleS = null; G.fx('bubble', e.x, 0.5, G.laneZ(e.r)); } }
     if (dmg <= 0) return;
@@ -380,6 +389,7 @@
     o = o || {};
     if (d.isBoss) { hurtBoss(dmg); return; }
     if (d.dead) return;
+    const tick = dmg < 5; // damage dealt every frame: no sound or word per hit
     if (d.dazzled) dmg *= 1.15;
     if (o.zap && d.soak > 0) dmg *= 2;
     // elements: bandages soak water, fire burns them off; ghosts hate fire
@@ -392,26 +402,32 @@
     if (d.flying && d.balloon > 0) {
       d.balloon -= dmg;
       d.m.userData.hurt = 0.3;
-      if (d.balloon <= 0) popBalloon(d);
-      return;
+      if (d.balloon > 0) return;
+      dmg = -d.balloon;
+      popBalloon(d);
+      if (dmg <= 0) return;
     }
     if (d.door > 0 && !o.lob && !o.pierce && !o.area) {
-      d.door -= dmg; A.play('armor');
-      if (d.door <= 0) dropArmor(d, 'CLANG!');
+      d.door -= dmg; if (!tick) A.play('armor');
       d.m.userData.hurt = 0.4;
-      return;
+      if (d.door > 0) return;
+      dmg = -d.door;
+      dropArmor(d, 'CLANG!');
+      if (dmg <= 0) return;
     }
     if (d.helmet > 0) {
-      d.helmet -= dmg; A.play('armor');
+      d.helmet -= dmg; if (!tick) A.play('armor');
       d.m.userData.hurt = 0.5;
-      if (d.helmet <= 0) { const left = -d.helmet; d.helmet = 0; dropArmor(d, 'CLONK!'); if (left > 0) d.hp -= left; }
-      return;
+      if (d.helmet > 0) return;
+      dmg = -d.helmet;
+      dropArmor(d, 'CLONK!');
+      if (dmg <= 0) return;
     }
     d.hp -= dmg;
     d.m.userData.hurt = 1;
-    A.play('hit');
-    if (Math.random() < 0.06) B.word(pick(['YIP!', 'OOF!', 'ARF?!', 'BONK!']), d.x, 1.1, d.z, 'hit');
-    if (d.hp <= d.maxHp * 0.5 && d.type === 'bulldozer' && !d.thrown) throwChihuahua(d);
+    if (!tick) A.play('hit');
+    if (!tick && Math.random() < 0.06) B.word(pick(['YIP!', 'OOF!', 'ARF?!', 'BONK!']), d.x, 1.1, d.z, 'hit');
+    if (d.hp > 0 && d.hp <= d.maxHp * 0.5 && d.type === 'bulldozer' && !d.thrown) throwChihuahua(d);
     if (d.were === 0 && d.hp > 0 && d.hp <= d.maxHp * 0.5) startTransform(d);
     if (d.hp <= 0) killDog(d);
   }
@@ -546,6 +562,9 @@
       A.play('yelp', 0.5); A.play('boom');
       G.fx('star', 9.6, 2, 0, { n: 14 });
       B.dogs.forEach(d => { if (!d.dead) killDog(d, 'run'); });
+      B.spawnQueue = [];
+      B.hazards.forEach(h => { (h.quads || []).forEach(q => B.root.remove(q)); (h.targets || []).forEach(tg => B.root.remove(tg.q)); });
+      B.hazards = [];
     }
   }
   B.bossTarget = { isBoss: true, x: 9.6 };
@@ -553,10 +572,13 @@
   function bossAttack() {
     const b = B.boss;
     const ph = b.def.phases[b.phase];
+    // a boss with a full pack already on the field attacks some other way
+    const crowded = B.dogs.filter(d => !d.dead).length + B.spawnQueue.length >= 9;
+    if (crowded && ph.attacks[b.atkIdx % ph.attacks.length] === 'summon') b.atkIdx++;
     const kind = ph.attacks[b.atkIdx % ph.attacks.length];
     b.atkIdx++;
     b.anim = 0.8;
-    const laneScore = r => B.ducks.filter(e => e.r === r && !e.duckling).length + Math.random() * 0.5;
+    const laneScore = r => B.ducks.filter(e => e.r === r && !e.duckling && !covered(e)).length + Math.random() * 0.5;
     const lanes = B.lv.lanes.slice();
     if (kind === 'summon') {
       const n = 2 + b.phase + (B.lv.w > 3 ? 1 : 0);
@@ -572,8 +594,8 @@
       A.play('warn');
     } else if (kind === 'strike') {
       const targets = [];
-      const withDucks = B.ducks.filter(e => !e.duckling && e.c >= 1);
-      for (let k = 0; k < 3; k++) {
+      const withDucks = B.ducks.filter(e => !e.duckling && e.c >= 1 && !covered(e));
+      for (let k = 0; k < (b.phase + 1 < b.def.phases.length ? 2 : 3); k++) {
         let c, r;
         if (withDucks.length && Math.random() < 0.8) { const e = pick(withDucks); c = e.c; r = e.r; }
         else { c = Math.floor(rand(1, 8)); r = pick(lanes); }
@@ -595,7 +617,7 @@
       addTempFog(4, 14);
       B.word('MIST!', 6, 1.6, 0, 'warn');
     } else if (kind === 'curse') {
-      const victims = B.ducks.filter(e => !e.duckling && e.alive).sort(() => Math.random() - 0.5).slice(0, 3);
+      const victims = B.ducks.filter(e => !e.duckling && e.alive && !covered(e)).sort(() => Math.random() - 0.5).slice(0, 3);
       const quads = victims.map(e => { const q = G.tileQuad('warn', 0xb070ff, 0.9); q.position.set(e.c, 0.1, G.laneZ(e.r)); B.root.add(q); return q; });
       B.hazards.push({ kind, t: 1.8, quads, victims });
       B.word('BLEH!', 9.4, 2.6, 0, 'warn');
@@ -646,7 +668,7 @@
     } else if (h.kind === 'laser') {
       G.beam(new T.Vector3(9.4, 0.5, z), new T.Vector3(-0.8, 0.4, z), 0xff3b3b, 0.18, 0.6);
       G.beam(new T.Vector3(9.4, 0.5, z), new T.Vector3(-0.8, 0.4, z), 0xffffff, 0.07, 0.6);
-      B.ducks.filter(e => e.r === h.r).forEach(e => { damageDuck(e, 400); G.fx('star', e.x, 0.5, z, { n: 2 }); });
+      B.ducks.filter(e => e.r === h.r).forEach(e => { damageDuck(e, 250); G.fx('star', e.x, 0.5, z, { n: 2 }); });
       B.word('ZZZAP!', 4, 1.2, z, 'big');
       A.play('zap'); A.play('boom');
     } else if (h.kind === 'curse') {
@@ -736,7 +758,7 @@
       let hit = null, hd = Math.max(46, window.innerWidth / 26);
       B.dogs.forEach(d => { if (d.dead || d.burrow) return; const s2 = G.toScreen(d.x, 0.55 + (d.y || 0), d.z); const dd = Math.hypot(s2.x - sx, s2.y - sy); if (dd < hd) { hd = dd; hit = d; } });
       if (hit && B.bonkCd <= 0) {
-        B.bonkCd = 0.12;
+        B.bonkCd = 0.22;
         hurtDog(hit, 60, { area: true });
         hit.stun = Math.max(hit.stun, 0.25);
         B.stats.bonks++;
@@ -835,7 +857,7 @@
       case 'lob': {
         const targets = B.dogs.filter(d => dogTargetable(d, 'lob')).sort((a, b) => (b.hp + b.helmet + b.door) - (a.hp + a.helmet + a.door)).slice(0, 6);
         if (B.boss && !B.boss.dead && targets.length < 6) targets.push(B.boss);
-        targets.forEach((d, k) => setTimeout(() => lob(e, d, 120, { big: true }), k * 120));
+        targets.forEach((d, k) => later(k * 0.12, () => lob(e, d, 120, { big: true })));
         break;
       }
       case 'gusty':
@@ -862,8 +884,7 @@
       }
       case 'thistle': e.bramble = 4; break;
       case 'storm': {
-        for (let k = 0; k < 8; k++) setTimeout(() => {
-          if (!B.active) return;
+        for (let k = 0; k < 8; k++) later(k * 0.22, () => {
           const cands = B.dogs.filter(d => !d.dead && d.x < 10.2);
           let x, zz;
           if (cands.length) { const d = pick(cands); x = d.x; zz = d.z; } else if (B.boss && !B.boss.dead) { x = 9.6; zz = rand(-2, 2); } else return;
@@ -871,7 +892,7 @@
           areaDamage(x, zz, 1.0, 250, { area: true });
           G.fx('ring', x, 0.2, zz, { size: 2, color: 0xfff27a });
           A.play('zap'); A.play('boom');
-        }, k * 220);
+        });
         break;
       }
       case 'longbill':
@@ -901,7 +922,7 @@
         B.ducks.forEach(o => { o.frozen = 0; if (o.iceBlock) { o.m.remove(o.iceBlock); o.iceBlock = null; } });
         const targets = B.dogs.filter(d => dogTargetable(d, 'lob')).sort((a, b) => a.x - b.x).slice(0, 5);
         if (B.boss && !B.boss.dead && targets.length < 5) targets.push(B.boss);
-        targets.forEach((d, k) => setTimeout(() => lob(e, d, 200, { cocoa: true, big: true }), k * 150));
+        targets.forEach((d, k) => later(k * 0.15, () => lob(e, d, 200, { cocoa: true, big: true })));
         break;
       }
       case 'magnet':
@@ -971,7 +992,7 @@
 
   function lureDog(d, r) {
     if (d.laneTarget != null || d.laneMove > 0 || d.biting) return false;
-    d.laneFrom = d.lane; d.laneTarget = r; d.laneMove = 0.6; d.laneTravel = 0;
+    d.laneFrom = d.lane; d.laneTarget = r; d.laneMove = 0.5; d.laneTravel = 0;
     B.word('?!', d.x, 1.3, d.z, 'hit');
     return true;
   }
@@ -1097,7 +1118,7 @@
   function snapMine(e, target) {
     const big = up('snap', 'B');
     const z = G.laneZ(e.r);
-    B.dogs.forEach(d => { if (!d.dead && d.lane === e.r && Math.abs(d.x - e.x) <= (big ? 1.3 : 0.6) && !d.burrow) hurtDog(d, e.def.dmg, { area: true }); });
+    B.dogs.forEach(d => { if (!d.dead && d.lane === e.r && Math.abs(d.x - e.x) <= (big ? 1.3 : 0.7) && !d.burrow) hurtDog(d, e.def.dmg, { area: true }); });
     if (target && target.sled) target.sled = false;
     G.fx('star', e.x, 0.5, z, { n: 8 });
     G.fx('puff', e.x, 0.4, z, { n: 3, spread: 0.6 });
@@ -1117,13 +1138,14 @@
     G.beamUpdate(rawDt * steps);
     B.updateHover();
     B.hud.update();
-    B.updateWords();
+    B.updateWords(rawDt);
   };
 
   B.step = function (dt) {
     B.t += dt;
     if (B.gridDirty) recomputeGrid();
     if (B.over) { stepEnd(dt); return; }
+    runTimers();
     B.drumSolo = Math.max(0, B.drumSolo - dt);
     B.flare = Math.max(0, B.flare - dt);
     B.mirror = Math.max(0, B.mirror - dt);
@@ -1186,7 +1208,7 @@
     stepHazards(dt);
     // protected tiles
     if (B.protTiles.length) B.dogs.forEach(d => {
-      if (d.dead || d.burrow || (d.jump && d.jump.h > 0.5)) return;
+      if (d.dead || d.burrow || d.flying || (d.jump && d.jump.h > 0.5)) return;
       if (B.protTiles.some(p => p[1] === d.lane && Math.abs(d.x - p[0]) < 0.3)) B.lose('A dog trampled a protected tile!');
     });
     checkVictory();
@@ -1277,7 +1299,7 @@
           const dmg = e.id === 'frost' && up('frost', 'B') ? 30 : def.dmg;
           for (let s = 0; s < shots + extra; s++) {
             if (s === 0) shoot(e, type, dmg);
-            else setTimeout(() => { if (e.alive && B.active) shoot(e, type, dmg); }, s * 140 / B.speed);
+            else later(s * 0.14, () => { if (e.alive) shoot(e, type, dmg); });
           }
           e.m.userData.puff = 1;
           A.play('shoot');
@@ -1292,7 +1314,7 @@
             e.t = def.interval;
             e.lobs = (e.lobs || 0) + 1;
             let dmg = def.dmg;
-            if (e.id === 'lob' && up('lob', 'B')) dmg = 50;
+            if (e.id === 'lob' && up('lob', 'B')) dmg = 55;
             lob(e, target, dmg);
             e.m.userData.puff = 1;
           }
@@ -1424,13 +1446,13 @@
       }
       case 'mine': {
         if (e.t > 0) { e.t -= dt; if (e.t <= 0) { G.fx('sparkle', e.x, 0.5, z, { n: 3 }); B.word('ARMED!', e.x, 0.9, z, 'power'); } break; }
-        const victim = B.dogs.find(d => !d.dead && d.lane === e.r && Math.abs(d.x - e.x) < 0.4 && !d.burrow && !(d.jump && d.jump.h > 0.6));
+        const victim = B.dogs.find(d => !d.dead && d.lane === e.r && Math.abs(d.x - e.x) < 0.62 && !d.burrow && !d.flying && !(d.jump && d.jump.h > 0.6));
         if (victim) snapMine(e, victim);
         break;
       }
       case 'spikes': {
         B.dogs.forEach(d => {
-          if (d.dead || d.lane !== e.r || Math.abs(d.x - e.x) > 0.5 || (d.jump && d.jump.h > 0.4)) return;
+          if (d.dead || d.lane !== e.r || Math.abs(d.x - e.x) > 0.5 || d.flying || (d.jump && d.jump.h > 0.4)) return;
           if (d.burrow) surface(d);
           if (d.sled) { d.sled = false; dropArmor(d, 'CRASH!'); d.speed = d.def.speed * 0.45; A.play('smash'); }
           hurtDog(d, def.dps * dt, { area: true, trap: true });
@@ -1692,7 +1714,7 @@
         if (!frozen && !stunned) {
           d.throwT -= dt;
           if (d.throwT <= 0) {
-            const inLane = B.ducks.filter(e => e.alive && e.r === d.lane && e.x < d.x);
+            const inLane = B.ducks.filter(e => e.alive && e.r === d.lane && e.x < d.x && !covered(e));
             let target = null;
             if (inLane.length) {
               target = d.def.ranged === 'bone' ? inLane.reduce((a, b) => a.x < b.x ? a : b) : inLane.reduce((a, b) => a.x > b.x ? a : b);
@@ -1834,9 +1856,9 @@
     if (b.atkT <= 0 && !B.over) { b.atkT = b.def.phases[b.phase].cd; bossAttack(); }
     b.ambT -= dt;
     if (b.ambT <= 0) {
-      b.ambT = 22 - b.phase * 3;
+      b.ambT = 27 - b.phase * 3;
       const pool = Object.assign({}, B.lv.pool);
-      let pts = 2 + b.phase * 1.5 + (B.lv.w - 1) * 0.8;
+      let pts = 1.8 + b.phase * 1.2 + (B.lv.w - 1) * 0.5;
       while (pts > 0.5) { const k = weightedPick(pool, Math.random, d => D.DOGS[d].pts <= pts + 0.5); if (!k) break; B.spawnQueue.push({ type: k, at: B.t + Math.random() * 3 }); pts -= D.DOGS[k].pts; }
     }
   }
@@ -1876,9 +1898,9 @@
         if (hit) {
           hurtDog(hit, p.dmg, { water: p.type === 'water' });
           const src = p.src;
-          if (src && src.id === 'frost') {
+          if (p.type === 'ice') {
             if (hit.soak > 0) { hit.freeze = Math.max(hit.freeze, 1); }
-            hit.slow = src.def.slowTime; hit.slowK = up('frost', 'A') ? 0.35 : 0.5;
+            hit.slow = D.DUCKS.frost.slowTime; hit.slowK = up('frost', 'A') ? 0.35 : 0.5;
             G.fx('snow', p.x, 0.6, p.z, { n: 2 });
           } else {
             hit.soak = Math.max(hit.soak, src && src.id === 'puddle' && up('puddle', 'A') ? 6 : 3);
@@ -1985,7 +2007,7 @@
           done = true;
           const g = B.grid[p.c][p.r];
           if (B.mirror > 0) { B.word('PING!', p.c, 1.1, G.laneZ(p.r), 'hit'); A.play('ping'); }
-          else [g.duck, g.raft].forEach(e => { if (e && e.alive) damageDuck(e, 600); });
+          else { const e = g.duck || g.raft; if (e && e.alive) damageDuck(e, 600); }
           G.fx('dust', p.c, 0.3, G.laneZ(p.r), { n: 6, spread: 0.8 }); G.fx('star', p.c, 0.5, G.laneZ(p.r), { n: 4 });
           B.word('BOOM!', p.c, 1.1, G.laneZ(p.r), 'big');
           A.play('boom'); B.shake = 0.25;
@@ -2077,13 +2099,28 @@
     }
   }
 
+  // Belts deal from a shuffled bag: every type turns up, attackers twice as often, and rafts only while there is water to fill.
+  const BELT_ATTACK = ['shooter', 'lobber', 'warmer', 'chain', 'piercer', 'melee', 'flamer', 'rang', 'twoway'];
+  function nextBeltDuck() {
+    let freeWater = 0;
+    B.lv.lanes.forEach(r => { if (B.water[r]) for (let c = 0; c < D.COLS; c++) if (!B.grid[c][r].raft) freeWater++; });
+    freeWater -= B.belt.filter(k => k.id === 'raft').length;
+    const ok = id => id !== 'raft' || (freeWater > 0 && B.belt.filter(k => k.id === 'raft').length < 2);
+    for (let tries = 0; tries < 2; tries++) {
+      const i = B.beltBag.findIndex(ok);
+      if (i >= 0) return B.beltBag.splice(i, 1)[0];
+      B.beltBag = [];
+      B.beltTypes.forEach(id => { B.beltBag.push(id); if (id === 'raft' || BELT_ATTACK.indexOf(D.DUCKS[id].kind) >= 0) B.beltBag.push(id); });
+      for (let k = B.beltBag.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); const t = B.beltBag[k]; B.beltBag[k] = B.beltBag[j]; B.beltBag[j] = t; }
+    }
+    return pick(B.beltTypes);
+  }
   function stepBelt(dt) {
     B.beltT -= dt;
     if (B.beltT <= 0 && B.belt.length < 8 && B.beltTypes.length) {
       B.beltCount++;
-      B.beltT = B.beltCount < 4 ? 2.2 : rand(4.2, 5.6);
-      // weighted so that cheap utility cards come a bit more often
-      B.belt.push({ id: pick(B.beltTypes), x: 1 });
+      B.beltT = B.beltCount < 4 ? 2.2 : (B.lv.beltGap || 4.9) * rand(0.86, 1.14);
+      B.belt.push({ id: nextBeltDuck(), x: 1 });
       B.hud.dirty = true;
     }
     // slide left
@@ -2119,6 +2156,7 @@
     if (!B.over) { B.over = true; B.overWin = true; B.endT = 0; }
     if (B.trophy && !B.trophy.done) { B.trophy.done = true; B.root.remove(B.trophy.s); }
     B.trophyTaken = true;
+    B.pickups.slice().forEach(p => { if (!p.done && (p.type === 'silver' || p.type === 'gold')) collectPickup(p, true); });
     if (!B.winSounded) { B.winSounded = true; A.play('win'); B.banner('POND SAVED!', 2.5, 'win'); for (let k = 0; k < (G.high() ? 40 : 18); k++) G.fx('confetti', rand(0, 8), 3, rand(-2, 2)); if (S.hasItem('confetti')) for (let k = 0; k < 40; k++) G.fx('confetti', rand(-1, 9), 4, rand(-2, 2)); }
   };
   function stepEnd(dt) {
@@ -2138,7 +2176,7 @@
   }
 
   B.cleanup = function () {
-    B.active = false;
+    B.active = false; B.timers = []; B.shake = 0;
     B.over = false; B.endDone = false; B.trophy = null; B.trophyTaken = false; B.winSounded = false; B.reason = null;
     if (B.hud && B.hud.hide) B.hud.hide();
     const w = $('words'); if (w) w.innerHTML = '';
@@ -2201,8 +2239,7 @@
     const s = G.toScreen(w.x, w.y + w.t * 0.6, w.z);
     w.el.style.transform = 'translate(' + s.x.toFixed(0) + 'px,' + s.y.toFixed(0) + 'px) translate(-50%,-50%) rotate(var(--rot))';
   };
-  B.updateWords = function () {
-    const dt = 1 / 60;
+  B.updateWords = function (dt) {
     for (let i = B.wordsLive.length - 1; i >= 0; i--) {
       const w = B.wordsLive[i];
       w.t += dt;
@@ -2212,7 +2249,7 @@
     }
     // camera shake
     if (B.shake > 0) {
-      B.shake = Math.max(0, B.shake - 1 / 60);
+      B.shake = Math.max(0, B.shake - dt);
       G.camera.position.x += (Math.random() - 0.5) * B.shake * 0.3;
       G.camera.position.y += (Math.random() - 0.5) * B.shake * 0.3;
       if (B.shake <= 0) fitCamera();
@@ -2382,6 +2419,7 @@
 
   // small hooks used by automated playtests
   B.debug = {
+    collect(p) { collectPickup(p); },
     collectAll() { B.pickups.slice().forEach(p => { if (!p.done && p.type !== 'trophy') collectPickup(p); }); },
     tileOk, place(id, c, r) { const card = B.cards.find(k => k.id === id); if (!card || card.t > 0 || B.crumbs < card.cost || tileOk(id, c, r)) return false; B.crumbs -= card.cost; card.t = card.cdMax; placeDuck(id, c, r); return true; },
     placeFree(id, c, r) { if (tileOk(id, c, r)) return false; placeDuck(id, c, r); return true; },

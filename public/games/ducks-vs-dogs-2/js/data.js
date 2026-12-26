@@ -64,9 +64,9 @@ window.DVD = window.DVD || {};
     },
     lob: {
       name: 'Lob Mallard', role: 'Lobber', kind: 'lobber', cost: 125, cd: 7.5, startCd: 0, hp: 300,
-      dmg: 35, interval: 2.8,
+      dmg: 40, interval: 2.8,
       body: '#c9a26b', accent: '#2f9e5a', look: 'mallard',
-      desc: 'Lobs bread-bombs (35 damage) in an arc, over Screen-Door shields and straight onto the dog.',
+      desc: 'Lobs bread-bombs (40 damage) in an arc, over Screen-Door shields and straight onto the dog.',
       tip: 'Your answer to shield carriers. Also hits dogs hiding behind walls.',
       funny: 'Played catcher in the Pond Little League. Still can\'t throw straight, so it throws up.',
       qp: { name: 'Loaf Storm', desc: 'Lobs 6 giant loaves at the 6 toughest dogs on screen (120 each).' },
@@ -193,9 +193,9 @@ window.DVD = window.DVD || {};
     },
     longbill: {
       name: 'Longbill', role: 'Piercer', kind: 'piercer', cost: 150, cd: 7.5, startCd: 0, hp: 300,
-      dmg: 30, interval: 2.6,
+      dmg: 35, interval: 2.6,
       body: '#e8dcc0', accent: '#5a3d2b', look: 'long',
-      desc: 'Fires a piercing beak-beam down the lane: 30 damage to EVERY dog in it, straight through shields.',
+      desc: 'Fires a piercing beak-beam down the lane: 35 damage to EVERY dog in it, straight through shields.',
       tip: 'Great vs. long lines of dogs and Screen-Door Shepherds.',
       funny: 'Its beak is 40% of its body length. Reads the newspaper from across the room.',
       qp: { name: 'Mega Beam', desc: 'A 400-damage beam through its lane and both neighbour lanes.' },
@@ -203,9 +203,9 @@ window.DVD = window.DVD || {};
     },
     cocoa: {
       name: 'Cocoa Coot', role: 'Warmer', kind: 'warmer', cost: 150, cd: 7.5, startCd: 0, hp: 300,
-      dmg: 30, interval: 3, splash: 0.6,
+      dmg: 35, interval: 3, splash: 0.6,
       body: '#6b4a3a', accent: '#ffffff', look: 'cocoa',
-      desc: 'Lobs hot cocoa (30 splash) and keeps the 3×3 area warm: those ducks can\'t be frozen and thaw instantly.',
+      desc: 'Lobs hot cocoa (35 splash) and keeps the 3×3 area warm: those ducks can\'t be frozen and thaw instantly.',
       tip: 'Essential in the Snowy Gardens when blizzards and snowballs fly.',
       funny: 'Always has a mug. Nobody has seen it drink from the mug. The mug is always full.',
       qp: { name: 'Cocoa Geyser', desc: 'Thaws every duck and lobs 5 cocoa blasts (200 each).' },
@@ -231,17 +231,17 @@ window.DVD = window.DVD || {};
       source: 'shop:emporium'
     },
     sour: {
-      name: 'Sourdough Starter', role: 'Grower', kind: 'grower', cost: 25, cd: 7.5, startCd: 0, hp: 300,
-      prod: 15, bigProd: 40, interval: 20, grow: 60,
+      name: 'Sourdough Starter', role: 'Grower', kind: 'grower', cost: 50, cd: 7.5, startCd: 0, hp: 300,
+      prod: 15, bigProd: 35, interval: 22, grow: 75,
       body: '#fff0d6', accent: '#d8a05a', look: 'sour',
-      desc: 'Bakes 15 crumbs every 20s. After 60 seconds it rises into a Loaf Duck baking 40 crumbs instead.',
+      desc: 'Bakes 15 crumbs every 22s. After 75 seconds it rises into a Loaf Duck baking 35 crumbs instead.',
       tip: 'Cheap but slow. Plant it early and protect it.',
       funny: 'Is technically a living yeast culture shaped like a duck. Is very proud of its bubbles.',
       qp: { name: 'Rise & Shine', desc: 'Instantly grows into a Loaf Duck and bakes 75 crumbs.' },
       source: 'shop:emporium'
     },
     hammer: {
-      name: 'Quackhammer', role: 'Melee', kind: 'melee', cost: 125, cd: 7.5, startCd: 0, hp: 1000,
+      name: 'Quackhammer', role: 'Melee', kind: 'melee', cost: 150, cd: 7.5, startCd: 0, hp: 1000,
       dmg: 60, interval: 1.6, range: 1.3,
       body: '#ffcf5a', accent: '#7b7f8c', look: 'hammer',
       desc: 'Sturdy (1000 health). Bonks every dog within 1.3 tiles ahead for 60 damage each 1.6s.',
@@ -329,7 +329,7 @@ window.DVD = window.DVD || {};
       ]
     },
     countess: {
-      name: 'Countess Howlsworth', title: 'Mistress of the Mist', hp: 5200, look: 'countess', body: '#8c8fa8',
+      name: 'Countess Howlsworth', title: 'Mistress of the Mist', hp: 4600, look: 'countess', body: '#8c8fa8',
       desc: 'An elegant wolfhound who summons fog, sneaks dogs in and howls ducks to sleep.',
       funny: 'Howls at the moon every night. The moon has filed a noise complaint.',
       phases: [
@@ -339,13 +339,13 @@ window.DVD = window.DVD || {};
       ]
     },
     salty: {
-      name: 'Captain Salty', title: 'Seadog of the Seven Canals', hp: 6000, look: 'salty', body: '#4a6fa5',
+      name: 'Captain Salty', title: 'Seadog of the Seven Canals', hp: 4800, look: 'salty', body: '#4a6fa5',
       desc: 'A pirate seadog on a tugboat. Fires cannonballs at marked tiles and rolls barrels down lanes.',
       funny: 'Has sailed the seven canals. All seven are behind the same strip mall.',
       phases: [
         { at: 1.0, say: 'Arr! Fire the cannons!', attacks: ['strike', 'summon'], cd: 10, pool: { mutt: 2, snorkel: 2, helmet: 1 } },
         { at: 0.6, say: 'All paws on deck!', attacks: ['strike', 'roll', 'summon'], cd: 8.5, pool: { snorkel: 2, skater: 2, tennis: 1 } },
-        { at: 0.3, say: 'Abandon... NOTHING! FIRE!', attacks: ['strike', 'strike', 'roll', 'summon'], cd: 7, pool: { tennis: 1, skater: 2, door: 1, snorkel: 2 } }
+        { at: 0.3, say: 'Abandon... NOTHING! FIRE!', attacks: ['strike', 'roll', 'strike', 'summon'], cd: 8, pool: { tennis: 1, skater: 2, door: 1, snorkel: 2 } }
       ]
     },
     frostfang: {
@@ -359,13 +359,13 @@ window.DVD = window.DVD || {};
       ]
     },
     mech: {
-      name: 'Dr. Woofenstein\'s Mega-Mutt Mech', title: 'The Final Fetch', hp: 9000, look: 'mech', body: '#7d8796',
+      name: 'Dr. Woofenstein\'s Mega-Mutt Mech', title: 'The Final Fetch', hp: 7500, look: 'mech', body: '#7d8796',
       desc: 'The dogs\' ultimate machine. Fires laser lanes, rocket strikes and drops Bulldozers.',
       funny: 'Took nine years to build. Steered by a Dachshund on a Labrador\'s shoulders on a Chihuahua\'s shoulders.',
       phases: [
         { at: 1.0, say: 'MEGA-MUTT ONLINE.', attacks: ['laser', 'strike', 'summon'], cd: 9, pool: { helmet: 2, catapult: 1, door: 1, runner: 1 } },
-        { at: 0.66, say: 'DEPLOYING HEAVY UNITS.', attacks: ['summon', 'laser', 'roll', 'strike'], cd: 8, pool: { bulldozer: 1, knight: 1, skater: 2 } },
-        { at: 0.33, say: 'MAXIMUM WOOF!!!', attacks: ['laser', 'strike', 'roll', 'summon', 'freeze'], cd: 6.5, pool: { bulldozer: 1, knight: 1, catapult: 1, chihuahua: 3, sneaky: 1 } }
+        { at: 0.66, say: 'DEPLOYING HEAVY UNITS.', attacks: ['summon', 'laser', 'roll', 'strike'], cd: 8.5, pool: { bulldozer: 0.5, knight: 1, skater: 2, helmet: 2 } },
+        { at: 0.33, say: 'MAXIMUM WOOF!!!', attacks: ['laser', 'strike', 'roll', 'summon', 'freeze'], cd: 7, pool: { bulldozer: 0.5, knight: 1, catapult: 1, chihuahua: 3, sneaky: 1 } }
       ]
     }
   };
@@ -403,26 +403,26 @@ window.DVD = window.DVD || {};
     tut: 'quack', reward: { coins: 150, shop: 'cart' }, coins: 120, story: 'Something is zooming across the lawn... and it smells like Quack Power.' });
   lv({ id: '1-5', w: 1, n: 5, name: 'Bounce House', waves: 9, pool: { mutt: 3, helmet: 1.5, runner: 1, pogo: 1.2 }, newDog: 'pogo', base: 1.5, grow: 0.7, flags: [4, 8],
     reward: { duck: 'double' }, coins: 120, obj: ['noGoose', 'max14'], story: 'Pogo Poodles bounce over the first duck in their way. Keep a second line!' });
-  lv({ id: '1-6', w: 1, n: 6, name: 'Picnic Budget', mode: 'budget', start: 1300, sky: false, waves: 8, pool: { mutt: 3, helmet: 1.5, runner: 1, pogo: 1 }, base: 2, grow: 0.65, flags: [7],
+  lv({ id: '1-6', w: 1, n: 6, name: 'Picnic Budget', mode: 'budget', start: 1300, sky: false, waves: 8, pool: { mutt: 3, helmet: 1.5, runner: 1, pogo: 1 }, base: 2.7, grow: 0.95, flags: [7],
     reward: { coins: 200 }, coins: 120, obj: ['noGoose', 'noShovel'], story: 'The picnic basket is all you get: 1300 crumbs, no crumbs from the sky, no baking.',
     rules: ['You start with 1300 crumbs.', 'No crumbs fall from the sky.', 'Producers (Breadwinner, Sourdough) do not bake here.'] });
   lv({ id: '1-7', w: 1, n: 7, name: 'Door-to-Door', waves: 10, pool: { mutt: 3, helmet: 1.5, runner: 1, pogo: 1, door: 1.2 }, newDog: 'door', base: 2, grow: 0.75, flags: [4, 9],
     reward: { duck: 'patch' }, coins: 130, story: 'Screen-Door Shepherds block straight shots. Lob over, pierce through, or out-damage the door.' });
-  lv({ id: '1-8', w: 1, n: 8, name: 'Big Barkley\'s Picnic Raid', boss: 'barkley', pool: { mutt: 3, helmet: 1, runner: 1 }, start: 600, tut: 'boss',
+  lv({ id: '1-8', w: 1, n: 8, name: 'Big Barkley\'s Picnic Raid', boss: 'barkley', pool: { mutt: 3, helmet: 1, runner: 1 }, start: 750, tut: 'boss',
     reward: { coins: 300 }, coins: 150, obj: ['noGoose', 'keepAll'], story: 'The biggest dog in the park wants ALL the bread. Beat Big Barkley to finish Sunny Park!' });
-  lv({ id: 'B1', w: 1, n: 'B', bonus: true, after: '1-4', name: 'Bonus: Zoomie Rush', mode: 'rush', time: 120, start: 600, sky: true, waves: 6, pool: { runner: 3, mutt: 1 }, base: 3, grow: 0.9, flags: [5],
-    waveGap: 12, reward: { coins: 300 }, coins: 0, obj: ['noGoose', 'max12'], story: 'A timed rush! Defeat every Zoomie before the 120-second timer runs out.',
-    rules: ['Defeat every dog within 120 seconds.', 'You start with 600 crumbs.', 'Dogs arrive quickly.'] });
+  lv({ id: 'B1', w: 1, n: 'B', bonus: true, after: '1-4', name: 'Bonus: Zoomie Rush', mode: 'rush', time: 135, start: 600, sky: true, waves: 6, pool: { runner: 3, mutt: 1 }, base: 3, grow: 0.9, flags: [5],
+    waveGap: 12, reward: { coins: 300 }, coins: 0, obj: ['noGoose', 'max12'], story: 'A timed rush! Defeat every Zoomie before the 135-second timer runs out.',
+    rules: ['Defeat every dog within 135 seconds.', 'You start with 600 crumbs.', 'Dogs arrive quickly.'] });
 
   // World 2 — Moonlit Marsh
   lv({ id: '2-1', w: 2, n: 1, name: 'Fog on the Bog', env: { fog: [6, 7, 8] }, waves: 9, pool: { mutt: 3, helmet: 1.5, runner: 1, pogo: 0.8 }, base: 2, grow: 0.7, flags: [4, 8],
     tut: 'fog', reward: { duck: 'lantern' }, coins: 125, story: 'A thick fog rolls over the marsh. You can\'t see what\'s coming — but your ducks still shoot.' });
   lv({ id: '2-2', w: 2, n: 2, name: 'Now You See Me', env: { fog: [6, 7, 8] }, waves: 9, pool: { mutt: 3, helmet: 1, sneaky: 1.5, door: 0.6 }, newDog: 'sneaky', base: 2, grow: 0.75, flags: [4, 8],
     tut: 'sneaky', reward: { duck: 'zappy' }, coins: 125, story: 'Sneaky Spaniels are camouflaged. Bring your new Lantern Loon to reveal them!' });
-  lv({ id: '2-3', w: 2, n: 3, name: 'Tunnel Trouble', waves: 10, pool: { mutt: 3, helmet: 1.5, digger: 1.3, runner: 1 }, newDog: 'digger', base: 2.2, grow: 0.8, flags: [4, 9],
+  lv({ id: '2-3', w: 2, n: 3, name: 'Tunnel Trouble', waves: 10, pool: { mutt: 3, helmet: 1.5, digger: 1.1, runner: 1 }, newDog: 'digger', base: 2, grow: 0.74, flags: [4, 9],
     reward: { duck: 'thistle' }, coins: 125, story: 'Digger Dachshunds tunnel under your ducks and pop up near the pond.' });
-  lv({ id: '2-4', w: 2, n: 4, name: 'Duckling Daycare', mode: 'protect', protect: { ducklings: [[1, 0], [1, 2], [1, 4]] }, start: 200, waves: 9, pool: { mutt: 3, helmet: 1.5, sneaky: 1, digger: 1, pogo: 1 },
-    base: 2.2, grow: 0.8, flags: [4, 8], reward: { coins: 150, shop: 'workshop' }, coins: 140, story: 'Three ducklings are napping by the reeds. If a single one is eaten, the level is lost!',
+  lv({ id: '2-4', w: 2, n: 4, name: 'Duckling Daycare', mode: 'protect', protect: { ducklings: [[1, 0], [1, 2], [1, 4]] }, start: 200, waves: 9, pool: { mutt: 3, helmet: 1.5, sneaky: 0.7, digger: 0.6, pogo: 1 },
+    base: 2, grow: 0.65, flags: [4, 8], reward: { coins: 150, shop: 'workshop' }, coins: 140, story: 'Three ducklings are napping by the reeds. If a single one is eaten, the level is lost!',
     rules: ['Protect the 3 sleeping ducklings in column 2.', 'If any duckling is eaten, you lose.', 'Ducklings cannot be removed.'] });
   lv({ id: '2-5', w: 2, n: 5, name: 'Night Shift', env: { fog: [5, 6, 7, 8] }, waves: 10, pool: { mutt: 3, helmet: 1.5, nurse: 1, sneaky: 1, door: 1 }, newDog: 'nurse', base: 2.4, grow: 0.85, flags: [4, 9],
     reward: { duck: 'boom' }, coins: 130, story: 'Nurse Newfies patch up the pack. Take them out first!' });
@@ -432,11 +432,11 @@ window.DVD = window.DVD || {};
     rules: ['Your team is fixed to the 5 offered ducks.', 'Uses 5 of your loadout slots.'] });
   lv({ id: '2-7', w: 2, n: 7, name: 'Marsh Madness', env: { fog: [5, 6, 7, 8] }, waves: 12, pool: { mutt: 3, helmet: 2, sneaky: 1, digger: 1, nurse: 0.8, door: 1, pogo: 1 },
     base: 2.6, grow: 0.9, flags: [5, 11], reward: { duck: 'storm' }, coins: 140, story: 'Everything the marsh can throw at you. Fog, sneaks, diggers and nurses.' });
-  lv({ id: '2-8', w: 2, n: 8, name: 'Howl at the Moon', boss: 'countess', env: { fog: [7, 8] }, pool: { mutt: 3, helmet: 1, sneaky: 1 }, start: 800,
+  lv({ id: '2-8', w: 2, n: 8, name: 'Howl at the Moon', boss: 'countess', env: { fog: [7, 8] }, pool: { mutt: 3, helmet: 1, sneaky: 1 }, start: 1000,
     reward: { duck: 'raft', coins: 400 }, coins: 150, obj: ['noGoose', 'keepAll'], story: 'Countess Howlsworth rules the marsh. Defeat her to reach the Boardwalk!' });
-  lv({ id: 'B2', w: 2, n: 'B', bonus: true, after: '2-4', name: 'Bonus: Bubble Trouble', mode: 'offered', offered: ['bread', 'double', 'reed', 'bubble'], waves: 9,
-    pool: { runner: 2, pogo: 2, mutt: 2, helmet: 1 }, base: 2.5, grow: 0.85, flags: [4, 8], reward: { duck: 'bubble', coins: 150 }, coins: 0, obj: ['noGoose', 'keepAll'],
-    story: 'A mysterious pink duck offers to help. Win with its bubbles and it will join you!', rules: ['Your team is fixed to the 4 offered ducks.', 'Bubbler is on loan for this level.'] });
+  lv({ id: 'B2', w: 2, n: 'B', bonus: true, after: '2-4', name: 'Bonus: Bubble Trouble', mode: 'offered', offered: ['bread', 'puddle', 'double', 'reed', 'bubble'], waves: 9,
+    pool: { runner: 2, pogo: 2, mutt: 2, helmet: 1 }, start: 250, base: 2.5, grow: 0.8, flags: [4, 8], reward: { duck: 'bubble', coins: 150 }, coins: 0, obj: ['noGoose', 'keepAll'],
+    story: 'A mysterious pink duck offers to help. Win with its bubbles and it will join you!', rules: ['Your team is fixed to the 5 offered ducks.', 'Bubbler is on loan for this level.'] });
 
   // World 3 — Boardwalk Canals
   lv({ id: '3-1', w: 3, n: 1, name: 'Splash Zone', env: { water: [1, 3] }, waves: 9, pool: { mutt: 3, helmet: 2, runner: 1, pogo: 1 }, base: 2.4, grow: 0.8, flags: [4, 8],
@@ -446,7 +446,7 @@ window.DVD = window.DVD || {};
   lv({ id: '3-3', w: 3, n: 3, name: 'Snorkel Season', env: { water: [1, 3] }, waves: 10, pool: { mutt: 3, helmet: 1.5, snorkel: 1.6, door: 1 }, newDog: 'snorkel', base: 2.6, grow: 0.9, flags: [4, 9],
     reward: { duck: 'shield' }, coins: 150, story: 'Snorkel Labs swim under the surface. Lobs and traps will get them.' });
   lv({ id: '3-4', w: 3, n: 4, name: 'Conveyor Boardwalk', mode: 'belt', belt: ['puddle', 'reed', 'lob', 'raft', 'boom'], env: { water: [2] }, sky: false, start: 0, waves: 9,
-    pool: { mutt: 3, helmet: 2, snorkel: 1, runner: 1, door: 1 }, base: 2.6, grow: 0.85, flags: [4, 8], tut: 'belt', reward: { coins: 200, shop: 'emporium' }, coins: 150,
+    pool: { mutt: 3, helmet: 2, snorkel: 1, runner: 1, door: 1 }, beltGap: 7, base: 4.6, grow: 1.6, flags: [4, 8], tut: 'belt', reward: { coins: 200, shop: 'emporium' }, coins: 150,
     obj: ['noGoose', 'keepAll'], story: 'The boardwalk fish-market belt delivers free duck cards. No crumbs needed!',
     rules: ['A supply belt delivers free duck cards.', 'No crumbs: ducks from the belt cost nothing.', 'Belt card types are limited by your loadout capacity.'] });
   lv({ id: '3-5', w: 3, n: 5, name: 'Skate Park', env: { water: [1, 3] }, waves: 10, pool: { mutt: 3, helmet: 1.5, skater: 1.5, snorkel: 1, pogo: 1 }, newDog: 'skater', base: 2.8, grow: 0.9, flags: [4, 9],
@@ -454,9 +454,9 @@ window.DVD = window.DVD || {};
   lv({ id: '3-6', w: 3, n: 6, name: 'Tennis Match', env: { water: [2], current: [2] }, waves: 10, pool: { mutt: 3, helmet: 2, tennis: 1.2, skater: 1, door: 1 }, newDog: 'tennis', base: 3, grow: 0.9, flags: [4, 9],
     reward: { duck: 'longbill' }, coins: 155, story: 'Tennis Terriers serve from long range. Protect your ducks or out-range them.' });
   lv({ id: '3-7', w: 3, n: 7, name: 'Rush Hour Ferry', mode: 'rush', time: 180, start: 900, env: { water: [1, 3] }, waves: 8, pool: { runner: 2, mutt: 2, snorkel: 1, skater: 1, helmet: 1 },
-    base: 3.6, grow: 1, flags: [7], waveGap: 14, reward: { coins: 220 }, coins: 155, obj: ['noGoose', 'noQP'], story: 'The ferry unloads a rush of dogs. Clear them all before 180 seconds!',
+    base: 4.4, grow: 1.25, flags: [7], waveGap: 14, reward: { coins: 220 }, coins: 155, obj: ['noGoose', 'noQP'], story: 'The ferry unloads a rush of dogs. Clear them all before 180 seconds!',
     rules: ['Defeat every dog within 180 seconds.', 'You start with 900 crumbs.'] });
-  lv({ id: '3-8', w: 3, n: 8, name: 'Captain Salty\'s Tugboat', boss: 'salty', env: { water: [1, 3] }, pool: { mutt: 3, snorkel: 1, helmet: 1 }, start: 900,
+  lv({ id: '3-8', w: 3, n: 8, name: 'Captain Salty\'s Tugboat', boss: 'salty', env: { water: [1, 3] }, pool: { mutt: 3, snorkel: 1, helmet: 1 }, start: 1400,
     reward: { coins: 500 }, coins: 160, obj: ['noGoose', 'keepAll'], story: 'A pirate seadog blocks the canal. Sink his schemes!' });
   lv({ id: 'B3', w: 3, n: 'B', bonus: true, after: '3-4', name: 'Bonus: Sandcastle Guard', mode: 'protect', protect: { tiles: [[1, 1], [1, 3], [2, 2]] }, env: { water: [0, 4] }, start: 200, waves: 9,
     pool: { mutt: 3, runner: 2, skater: 1, helmet: 1 }, base: 3, grow: 0.9, flags: [4, 8], reward: { coins: 350, unlock: 'goldgoose' }, coins: 0, obj: ['noGoose', 'max14'],
@@ -472,17 +472,17 @@ window.DVD = window.DVD || {};
   lv({ id: '4-4', w: 4, n: 4, name: 'Mush!', env: { ice: [0, 1, 2, 3, 4] }, waves: 10, pool: { mutt: 3, helmet: 2, husky: 1.4, samoyed: 0.8 }, newDog: 'husky', base: 3.2, grow: 1, flags: [4, 9],
     reward: { duck: 'tall' }, coins: 180, story: 'Sled Huskies flatten the first duck they hit. Trap the sled!' });
   lv({ id: '4-5', w: 4, n: 5, name: 'Frozen Pantry', mode: 'budget', start: 1600, sky: false, env: { ice: [2], blizzard: 38 }, waves: 9, pool: { mutt: 3, helmet: 2, husky: 1, samoyed: 1, door: 1 },
-    base: 3.2, grow: 0.95, flags: [4, 8], reward: { coins: 220 }, coins: 180, obj: ['noGoose', 'noShovel'], story: 'The pantry is frozen shut. 1600 crumbs is all you get.',
+    base: 3.8, grow: 1.15, flags: [4, 8], reward: { coins: 220 }, coins: 180, obj: ['noGoose', 'noShovel'], story: 'The pantry is frozen shut. 1600 crumbs is all you get.',
     rules: ['You start with 1600 crumbs.', 'No crumbs fall from the sky.', 'Producers do not bake here.'] });
   lv({ id: '4-6', w: 4, n: 6, name: 'Knight Shift', env: { ice: [0, 4], blizzard: 36 }, waves: 11, pool: { mutt: 3, helmet: 2, knight: 1, husky: 1, samoyed: 1, pogo: 1 }, newDog: 'knight', base: 3.4, grow: 1, flags: [5, 10],
     reward: { coins: 200 }, coins: 180, story: 'Knight Mastiffs are armored head to tail. Magnets and Firecrackers help!' });
   lv({ id: '4-7', w: 4, n: 7, name: 'Flowerbed Frost', mode: 'protect', protect: { tiles: [[1, 0], [1, 4], [2, 2]] }, env: { ice: [1, 3], blizzard: 40 }, start: 200, waves: 10,
     pool: { mutt: 3, helmet: 2, knight: 0.7, husky: 1, samoyed: 1, runner: 1 }, base: 3.4, grow: 1, flags: [4, 9], reward: { coins: 220 }, coins: 185,
     story: 'Prize winter roses grow in the garden. Not one paw may touch them!', rules: ['Don\'t let any dog step on a flowerbed tile.', 'Ducks can\'t be placed on flowerbeds.'] });
-  lv({ id: '4-8', w: 4, n: 8, name: 'Frostfang\'s Lair', boss: 'frostfang', env: { ice: [0, 4] }, pool: { mutt: 3, husky: 1, helmet: 1 }, start: 1000,
+  lv({ id: '4-8', w: 4, n: 8, name: 'Frostfang\'s Lair', boss: 'frostfang', env: { ice: [0, 4] }, pool: { mutt: 3, husky: 1, helmet: 1 }, start: 1300,
     reward: { coins: 600 }, coins: 180, obj: ['noGoose', 'keepAll'], story: 'A giant snow pup guards the path to the dogs\' fortress.' });
   lv({ id: 'B4', w: 4, n: 'B', bonus: true, after: '4-4', name: 'Bonus: Duckling Ice Rink', mode: 'protect', protect: { ducklings: [[2, 1], [2, 3]] }, env: { ice: [0, 1, 2, 3, 4] }, start: 200, waves: 10,
-    pool: { runner: 2, husky: 1.5, mutt: 2, samoyed: 1 }, base: 3.4, grow: 1, flags: [4, 9], reward: { coins: 400, unlock: 'crown' }, coins: 0, obj: ['noGoose', 'keepAll'],
+    pool: { runner: 2, husky: 1.5, mutt: 2, samoyed: 1 }, base: 3.1, grow: 0.9, flags: [4, 9], reward: { coins: 400, unlock: 'crown' }, coins: 0, obj: ['noGoose', 'keepAll'],
     story: 'Two ducklings are learning to skate. Keep the huskies away from them!', rules: ['Protect the 2 skating ducklings.', 'If any duckling is eaten, you lose.'] });
 
   // World 5 — Backyard Fortress
@@ -491,22 +491,22 @@ window.DVD = window.DVD || {};
   lv({ id: '5-2', w: 5, n: 2, name: 'Big Dog Energy', waves: 11, pool: { mutt: 3, helmet: 2, bulldozer: 0.5, chihuahua: 1, door: 1, pogo: 1 }, newDog: 'bulldozer', base: 3.8, grow: 1.1, flags: [5, 10],
     reward: { duck: 'hammer' }, coins: 200, story: 'The Bulldozer Bulldog is coming. Save your Firecrackers!' });
   lv({ id: '5-3', w: 5, n: 3, name: 'Moat & Mist', env: { water: [1, 3], fog: [5, 6, 7, 8] }, waves: 11, pool: { mutt: 3, helmet: 2, sneaky: 1, snorkel: 1, digger: 1, nurse: 1, catapult: 0.5 },
-    base: 3.8, grow: 1.1, flags: [5, 10], reward: { coins: 220 }, coins: 200, story: 'The fortress moat is shrouded in mist.' });
+    base: 3.7, grow: 1, flags: [5, 10], reward: { coins: 220 }, coins: 200, story: 'The fortress moat is shrouded in mist.' });
   lv({ id: '5-4', w: 5, n: 4, name: 'Assembly Line', mode: 'belt', belt: ['double', 'tall', 'zappy', 'boom', 'frost', 'magnet', 'storm', 'hammer'], sky: false, start: 0, waves: 10,
-    pool: { mutt: 3, helmet: 2, knight: 1, catapult: 1, pogo: 1, bulldozer: 0.3 }, base: 4, grow: 1.1, flags: [4, 9], reward: { coins: 240 }, coins: 200, obj: ['noGoose', 'keepAll'],
+    pool: { mutt: 3, helmet: 2, knight: 1, catapult: 1, pogo: 1, bulldozer: 0.3 }, beltGap: 12, base: 7, grow: 2.2, flags: [4, 9], reward: { coins: 240 }, coins: 200, obj: ['noGoose', 'keepAll'],
     story: 'A dog-factory conveyor belt — now delivering YOUR ducks. Up to your loadout capacity in types.',
     rules: ['A supply belt delivers free duck cards.', 'No crumbs: belt ducks cost nothing.', 'Belt card types are limited by your loadout capacity.'] });
   lv({ id: '5-5', w: 5, n: 5, name: 'Ice Bastion', env: { ice: [0, 2, 4], blizzard: 34 }, waves: 11, pool: { mutt: 3, helmet: 2, husky: 1, samoyed: 1, knight: 1, catapult: 0.7, skater: 1 },
     base: 4, grow: 1.15, flags: [5, 10], reward: { coins: 240 }, coins: 210, story: 'A frozen bastion with blizzard cannons.' });
   lv({ id: '5-6', w: 5, n: 6, name: 'Fortress Dash', mode: 'rush', time: 190, start: 1100, waves: 9, pool: { runner: 2, chihuahua: 2, skater: 1, helmet: 1, husky: 1 },
-    base: 4.5, grow: 1.1, flags: [8], waveGap: 14, reward: { coins: 260 }, coins: 210, obj: ['noGoose', 'noQP'], story: 'A dash through the courtyard: clear the pack within 190 seconds.',
+    base: 5.4, grow: 1.4, flags: [8], waveGap: 14, reward: { coins: 260 }, coins: 210, obj: ['noGoose', 'noQP'], story: 'A dash through the courtyard: clear the pack within 190 seconds.',
     rules: ['Defeat every dog within 190 seconds.', 'You start with 1100 crumbs.'] });
   lv({ id: '5-7', w: 5, n: 7, name: 'The Last Gate', env: { water: [2], fog: [6, 7, 8], ice: [0, 4] }, waves: 13, pool: { mutt: 3, helmet: 2, knight: 1, door: 1, catapult: 1, bulldozer: 0.4, sneaky: 1, tennis: 1, nurse: 1 },
-    base: 4.2, grow: 1.15, flags: [6, 12], reward: { coins: 280 }, coins: 220, story: 'Every trick in the dog book, at once. One gate left!' });
-  lv({ id: '5-8', w: 5, n: 8, name: 'The Final Fetch', boss: 'mech', pool: { mutt: 3, helmet: 2, runner: 1 }, start: 1200,
+    base: 4.1, grow: 1.05, flags: [6, 12], reward: { coins: 280 }, coins: 220, story: 'Every trick in the dog book, at once. One gate left!' });
+  lv({ id: '5-8', w: 5, n: 8, name: 'The Final Fetch', boss: 'mech', pool: { mutt: 3, helmet: 2, runner: 1 }, start: 2000,
     reward: { coins: 1000 }, coins: 250, obj: ['noGoose', 'keepAll'], story: 'Dr. Woofenstein\'s Mega-Mutt Mech is the dogs\' last stand. Save the pond for good!' });
   lv({ id: 'B5', w: 5, n: 'B', bonus: true, after: '5-4', name: 'Bonus: Dogpile', mode: 'offered', offered: ['sour', 'longbill', 'tall', 'zappy', 'storm'], waves: 12,
-    pool: { mutt: 3, knight: 1, door: 1, nurse: 1, catapult: 1, bulldozer: 0.4, chihuahua: 1 }, base: 4.5, grow: 1.15, flags: [5, 11], reward: { coins: 500, unlock: 'confetti' }, coins: 0, obj: ['noGoose', 'noQP'],
+    pool: { mutt: 3, knight: 1, door: 1, nurse: 1, catapult: 1, bulldozer: 0.4, chihuahua: 1 }, start: 400, base: 3.9, grow: 0.95, flags: [5, 11], reward: { coins: 500, unlock: 'confetti' }, coins: 0, obj: ['noGoose', 'noQP'],
     story: 'The ultimate challenge with a strange borrowed squad.', rules: ['Your team is fixed to the 5 offered ducks.'] });
 
   D.LEVELS = L;
@@ -561,7 +561,7 @@ window.DVD = window.DVD || {};
   D.ITEMS = [
     // Traveling Duck Cart
     { id: 'duck_lob', shop: 'cart', type: 'duck', duck: 'lob', price: 250, req: '1-4', title: 'Lob Mallard',
-      change: 'Adds Lob Mallard to your collection: lobs 35-damage bread-bombs over shields.' },
+      change: 'Adds Lob Mallard to your collection: lobs 40-damage bread-bombs over shields.' },
     { id: 'duck_gusty', shop: 'cart', type: 'duck', duck: 'gusty', price: 400, req: '1-6', title: 'Gusty Goldeneye',
       change: 'Adds Gusty Goldeneye: pushes dogs within 4 tiles back 1 tile every 6s.' },
     { id: 'slot6', shop: 'cart', type: 'slot', slot: 6, price: 600, req: '1-8', title: 'Bigger Team Bag',
@@ -585,7 +585,7 @@ window.DVD = window.DVD || {};
     { id: 'duck_magnet', shop: 'emporium', type: 'duck', duck: 'magnet', price: 700, req: '3-4', title: 'Magnet Mallard',
       change: 'Adds Magnet Mallard: rips helmets, doors and armor off dogs every 12s.' },
     { id: 'duck_sour', shop: 'emporium', type: 'duck', duck: 'sour', price: 600, req: '3-6', title: 'Sourdough Starter',
-      change: 'Adds Sourdough Starter: a 25-crumb producer that grows into a 40-crumb Loaf Duck.' },
+      change: 'Adds Sourdough Starter: a slow starter that grows into a Loaf Duck, out-baking a Breadwinner after 75 seconds.' },
     { id: 'luckyegg', shop: 'emporium', type: 'perk', price: 500, req: 'B2', title: 'Lucky Egg (challenge reward)',
       change: 'Quack Power feathers drop from defeated dogs 4% → 7% of the time.' },
     { id: 'goldgoose', shop: 'emporium', type: 'cosmetic', price: 300, req: 'B3', title: 'Golden Goose Patrol (challenge reward)',
@@ -607,7 +607,7 @@ window.DVD = window.DVD || {};
     reed: { price: 300, A: { name: 'Thorny Reeds', desc: 'Dogs biting it take 15 damage per second.' }, B: { name: 'Quick Weave', desc: 'Card cooldown 20s → 14s.' } },
     snap: { price: 300, A: { name: 'Quick Arm', desc: 'Arms in 8s instead of 14s.' }, B: { name: 'Big Snap', desc: 'Also hits dogs one tile ahead and behind.' } },
     frost: { price: 450, A: { name: 'Deep Chill', desc: 'Slow 50% → 65%.' }, B: { name: 'Ice Shards', desc: 'Damage 20 → 30.' } },
-    lob: { price: 400, A: { name: 'Butter Bombs', desc: 'Every 3rd lob stuns the dog for 1s.' }, B: { name: 'Heavy Loaf', desc: 'Damage 35 → 50.' } },
+    lob: { price: 400, A: { name: 'Butter Bombs', desc: 'Every 3rd lob stuns the dog for 1s.' }, B: { name: 'Heavy Loaf', desc: 'Damage 40 → 55.' } },
     double: { price: 500, A: { name: 'Triple Threat', desc: 'Every 4th volley fires 3 blobs.' }, B: { name: 'Bargain Bill', desc: 'Cost 200 → 175 crumbs.' } },
     gusty: { price: 400, A: { name: 'Gale Force', desc: 'Push 1 → 1.5 tiles.' }, B: { name: 'Chill Wind', desc: 'Pushed dogs are slowed 30% for 3s.' } },
     patch: { price: 350, A: { name: 'Bandage Burst', desc: 'Heal 40 → 60 per pulse.' }, B: { name: 'Wide Wings', desc: 'Heals a 5×3 area (2 columns each side).' } },
