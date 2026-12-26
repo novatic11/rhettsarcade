@@ -223,6 +223,7 @@ html[data-theme=win95] .main-shell>main::before{content:'C:\\ARCADE\\LIBRARY.EXE
 html[data-theme=win95] .hub-mode .main-shell>main::before{content:'C:\\ARCADE\\HUB.EXE'}
 html[data-theme=win95] :is(.page-heading,.hub-heading,.secret-heading,.sd-heading,.choice-header){max-width:none;padding:16px 18px;background:#ffffff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf}
 html[data-theme=win95] .choice-header{padding:6px 10px;margin-bottom:0;background:linear-gradient(90deg,#000080,#1084d0);box-shadow:none}
+html[data-theme=win95] .choice-next{color:#fff}
 html[data-theme=win95] .choice-heading{color:#fff;font-size:15px}
 html[data-theme=win95] .choice-heading>span{color:#ffff80}
 html[data-theme=win95] .featured{border:0;box-shadow:var(--bevel);padding:3px}
@@ -589,3 +590,4 @@ html[data-theme=newspaper] .game-card:hover .card-art img{filter:none}
 html[data-theme=newspaper] #toast{background:#1a1a1a;color:#f3efe4;border-radius:0;font-family:var(--font-display);font-weight:700}
 html[data-theme=newspaper] ::selection{background:#1a1a1a;color:#f3efe4}
 html[data-profile=chromebook][data-theme=vaporwave] body::after{display:none}
+@media (max-width:900px){html[data-theme=win95] .tabbar :is(.nav-active,.tab-active) svg{color:var(--topbar-text)}}

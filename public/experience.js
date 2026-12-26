@@ -13,7 +13,6 @@ const html=document.documentElement,library=q('#library');
 const catalog=()=>window.arcadeCatalog?.()||[];
 const plainClick=e=>e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey;
 const moving=()=>html.dataset.motion!=='reduced'&&html.dataset.profile!=='chromebook';
-const finePointer=matchMedia('(hover:hover) and (pointer:fine)');
 const narrow=matchMedia('(max-width:900px)');
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const onHome=()=>!library.hidden&&!['hub-mode','junkyard-mode','secret-mode'].some(c=>library.classList.contains(c));
@@ -41,18 +40,34 @@ q('#library-nav').addEventListener('click',e=>{if(!plainClick(e))return;e.preven
 q('[data-tab-home]')?.addEventListener('click',e=>{if(!plainClick(e))return;e.preventDefault();q('#library-nav').click();});
 q('.topbar-brand')?.addEventListener('click',e=>{if(!plainClick(e)||q('#player').hidden===false)return;e.preventDefault();q('#library-nav').click();});
 
-// ---------- Sliding nav marker and the tab bar's Home ----------
-const glider=q('.nav-glider'),scroller=q('.sidebar-scroll');
-function placeGlider(){
- if(!glider)return;const active=q('nav .nav-active',scroller);
- if(!active||!active.offsetHeight){glider.style.opacity='0';return;}
- glider.style.height=Math.max(16,active.offsetHeight-14)+'px';glider.style.transform='translateY('+(active.offsetTop+7)+'px)';glider.style.opacity='1';
-}
+// ---------- The tab bar's Home ----------
 function syncTabs(){q('[data-tab-home]')?.classList.toggle('tab-active',q('#library-nav').classList.contains('nav-active')&&onHome());}
-new MutationObserver(()=>{placeGlider();syncTabs();}).observe(sidebar,{subtree:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(syncTabs).observe(sidebar,{subtree:true,attributes:true,attributeFilter:['class']});
 new MutationObserver(syncTabs).observe(library,{attributes:true,attributeFilter:['class']});
-addEventListener('resize',placeGlider,{passive:true});
-document.fonts?.ready.then(placeGlider);placeGlider();syncTabs();
+syncTabs();
+
+// ---------- Shrink the menu to icons (the button beside search, or the [ key) ----------
+const RAIL_KEY='rhetts-arcade-rail-v1',railButton=q('.rail-toggle');
+function paintRail(){
+ const rail='rail' in html.dataset;
+ railButton.setAttribute('aria-expanded',String(!rail));railButton.setAttribute('aria-label',rail?'Expand menu':'Shrink menu');railButton.title=(rail?'Expand menu':'Shrink menu')+' ( [ )';
+ // With the names hidden, each icon needs a tooltip and an accessible name.
+ for(const link of qa('.sidebar nav a,.sidebar nav button')){link.dataset.name??=[...link.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();if(rail)link.title=link.dataset.name;else link.removeAttribute('title');}
+}
+function setRail(on){if(on)html.dataset.rail='';else delete html.dataset.rail;try{localStorage.setItem(RAIL_KEY,on?'1':'0');}catch{}paintRail();}
+railButton.addEventListener('click',()=>setRail(!('rail' in html.dataset)));
+document.addEventListener('keydown',e=>{if(e.key!=='['||e.ctrlKey||e.metaKey||e.altKey||narrow.matches||library.hidden||e.target.closest('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open],.tour'))return;setRail(!('rail' in html.dataset));});
+paintRail();
+
+// ---------- One search box: it filters games on Home and Archives, and opens Jump to elsewhere ----------
+const searchBox=q('#search'),searchesHere=()=>!library.classList.contains('hub-mode')&&!library.classList.contains('secret-mode');
+function syncSearch(){
+ const here=searchesHere();searchBox.placeholder=here?(library.classList.contains('junkyard-mode')?'Search Archives':'Search games'):'Search games and pages';
+ if(!here&&searchBox.value){searchBox.value='';searchBox.dispatchEvent(new Event('input',{bubbles:true}));}
+}
+new MutationObserver(syncSearch).observe(library,{attributes:true,attributeFilter:['class']});syncSearch();
+q('.search').addEventListener('pointerdown',e=>{if(!searchesHere()){e.preventDefault();openPalette();}});
+searchBox.addEventListener('focus',()=>{if(!searchesHere()){searchBox.blur();openPalette();}});
 
 // ---------- Top bar: a line and shadow once the page scrolls ----------
 const topbar=q('.topbar');let scrolled=false;
@@ -77,7 +92,7 @@ function paintAccount(state=account.state){
 account.subscribe(paintAccount);
 // The profile can arrive before this file has loaded, so paint what's already known too.
 queueMicrotask(()=>paintAccount());
-onGems((g,ready)=>{if(ready&&onHome())setText('arcade',g.toLocaleString()+' Gems');});
+onGems((g,ready)=>{if(ready&&onHome()&&Number.isFinite(g))setText('arcade',g.toLocaleString()+' Gems');});
 
 // ---------- Today in the arcade ----------
 let updates=null,todayTimer=0;
@@ -91,24 +106,22 @@ function paintToday(){
  try{
   const rows=questRows(localStorage,games).rows,done=rows.filter(r=>r.done).length,week=weeklyRows(localStorage,games).rows,weekDone=week.filter(r=>r.done).length;
   const ring=q('[data-today-ring]');ring.style.setProperty('--p',rows.length?done/rows.length:0);ring.classList.toggle('done',rows.length>0&&done===rows.length);
-  setText('quests',rows.length&&done===rows.length?'All done for today!':done+' of '+rows.length+' done');
-  setText('quests-note',(week.length?'Weekly: '+weekDone+' of '+week.length+'. ':'')+'New quests in '+countdown(nextQuestReset(now)-now)+'.');
+  setText('quests',rows.length&&done===rows.length?'All done for today!':rows.length?done+' of '+rows.length+' done':'New goals daily');
+  setText('quests-note',(week.length?'Weekly '+weekDone+' of '+week.length+', ':'')+'resets in '+countdown(nextQuestReset(now)-now));
  }catch{}
  // Shop
  try{
-  const stock=dailyStock(),themes=window.arcadeThemes?.list()||[],swatches=q('[data-today="swatches"]');
-  setText('shop',stock.themes.length+' themes · '+stock.pfps.length+' pictures');
-  setText('shop-note','New stock in '+countdown(nextRestock(now)-now)+'.');
-  const colors=stock.themes.map(id=>themes.find(t=>t.id===id)?.color).filter(Boolean);
-  if(swatches.dataset.colors!==colors.join()){swatches.dataset.colors=colors.join();swatches.replaceChildren(...colors.map(c=>{const i=el('i');i.style.setProperty('--c',c);return i;}));}
+  const stock=dailyStock();
+  setText('shop',stock.themes.length+' themes, '+stock.pfps.length+' pictures');
+  setText('shop-note','New stock in '+countdown(nextRestock(now)-now));
  }catch{}
  // Token Arcade: the Gem count once it's loaded, and the Gacha packs on sale
  const p=account.state.profile;
  if(p&&onHome())loadGems();
  setText('arcade',p&&hasWallet()?liveGems().toLocaleString()+' Gems':'Pets, cards and prizes');
- setText('arcade-note','Gacha now: '+packsNow(now).map(id=>GACHA_PACK[id].name).join(', ')+'.');
+ setText('arcade-note','Gacha: '+packsNow(now).map(id=>GACHA_PACK[id].name).join(', '));
  // Latest update
- if(updates){const latest=publicUpdateFeed(updates,games)[0];if(latest){const game=games.find(g=>g.id===latest.gameId);setText('update',latest.title);setText('update-note',(game?game.title+' · ':'Launcher · ')+ago(latest.date));}}
+ if(updates){const latest=publicUpdateFeed(updates,games)[0];if(latest){const game=games.find(g=>g.id===latest.gameId);setText('update',latest.title);setText('update-note',(game?game.title:'Launcher')+', '+ago(latest.date));}}
  // Rhett's Choice: next pick at midnight Central, same clock as the Shop.
  const next=q('#choice-next');if(next)next.textContent='Next pick in '+countdown(nextRestock(now)-now);
 }
@@ -118,74 +131,26 @@ addEventListener('arcade-family-changed',paintToday);
 addEventListener('arcade-themes-owned',paintToday);
 addEventListener('storage',e=>{if(/quest/.test(e.key||''))paintToday();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintToday();});
-// Who's online mirrors the sidebar's live count.
-const onlineCount=q('#online-count');
-const mirrorOnline=()=>setText('online',onlineCount.textContent.replace('Checking who’s online…','Checking who’s here…'));
-new MutationObserver(mirrorOnline).observe(onlineCount,{childList:true,characterData:true,subtree:true});mirrorOnline();
-document.addEventListener('click',e=>{const b=e.target.closest('[data-open-online]');if(!b)return;if(narrow.matches)setDrawer(true);const t=q('#online-toggle');if(t.getAttribute('aria-expanded')!=='true')setTimeout(()=>t.click(),narrow.matches?320:0);});
 
 // ---------- Page entrances ----------
 const main=q('.main-shell>main');let routeKey=null;
 function viewKey(){const u=new URL(location.href),v=u.searchParams;if(v.has('play'))return 'play';return [v.get('view')==='prize-arcade'?'casino':v.get('view')||'',v.has('junkyard'),v.has('workshop')].join('|');}
 function enterPage(){
- const key=viewKey();if(key===routeKey)return;const first=routeKey===null;routeKey=key;
+ const key=viewKey();if(key===routeKey)return;routeKey=key;
  if(key==='play'||!moving())return;
  main.classList.remove('page-enter');void main.offsetWidth;main.classList.add('page-enter');
- clearTimeout(enterPage.timer);enterPage.timer=setTimeout(()=>main.classList.remove('page-enter'),first?1400:1100);
+ clearTimeout(enterPage.timer);enterPage.timer=setTimeout(()=>main.classList.remove('page-enter'),300);
 }
 for(const name of ['pushState','replaceState']){const original=history[name];history[name]=function(...args){const result=original.apply(this,args);queueMicrotask(enterPage);return result;};}
 addEventListener('popstate',()=>queueMicrotask(enterPage));
 addEventListener('arcade-library-ready',()=>queueMicrotask(enterPage),{once:true});
 
-// ---------- Cards: reveal as they scroll in, then tilt under the pointer ----------
-const seen=new Set();
-const io='IntersectionObserver' in window?new IntersectionObserver(entries=>{
- let i=0;for(const entry of entries){if(!entry.isIntersecting)continue;const node=entry.target;io.unobserve(node);node.style.setProperty('--d',Math.min(i++,7)*55+'ms');node.classList.add('in');node.addEventListener('transitionend',function done(ev){if(ev.propertyName!=='transform')return;node.classList.remove('reveal','in');node.style.removeProperty('--d');node.removeEventListener('transitionend',done);});}
-},{rootMargin:'0px 0px -6% 0px'}):null;
-function cardKey(card){return (card.querySelector('[data-favorite-id]')?.dataset.favoriteId)||card.querySelector('h3')?.textContent||'';}
-function watchGrid(grid){
- new MutationObserver(()=>{
-    for(const card of qa(':scope>.game-card',grid)){
-   const key=grid.id+':'+cardKey(card);if(seen.has(key))continue;seen.add(key);
-   if(!io||!moving()||library.hidden)continue;
-   card.classList.add('reveal');io.observe(card);
-   setTimeout(()=>{if(card.isConnected&&card.classList.contains('reveal')&&!card.classList.contains('in')&&isOnScreen(card))card.classList.add('in');},1600);
-  }
- }).observe(grid,{childList:true});
-}
-function isOnScreen(node){const r=node.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;}
-qa('#game-grid,#junkyard-grid').forEach(watchGrid);
-// Safety net: never leave a card invisible (for example after the tab was hidden).
-setInterval(()=>{for(const card of qa('.game-card.reveal:not(.in)'))if(isOnScreen(card)){card.classList.add('in');}},2000);
-
-const todayGrid=q('.today-grid');
-if(todayGrid&&io&&moving()){
- todayGrid.classList.add('reveal-group');
- const tio=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)return;tio.disconnect();todayGrid.classList.add('in');setTimeout(()=>todayGrid.classList.add('settled'),1100);},{rootMargin:'0px 0px -8% 0px'});
- tio.observe(todayGrid);setTimeout(()=>{todayGrid.classList.add('in','settled');},4000);
-}
-
-function tiltOn(){return finePointer.matches&&html.dataset.motion==='full'&&html.dataset.profile!=='chromebook';}
-document.addEventListener('pointermove',e=>{
- if(e.pointerType!=='mouse'||!tiltOn())return;
- const card=e.target.closest?.('.game-card');
- if(card&&!card.classList.contains('reveal')){
-  if(!card.classList.contains('tilting')){card.classList.add('tilting');if(!q(':scope>.glare',card)){const glare=el('span','glare');glare.setAttribute('aria-hidden','true');card.append(glare);}}
-  const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  card.style.setProperty('--ry',((x-.5)*7).toFixed(2)+'deg');card.style.setProperty('--rx',((.5-y)*6).toFixed(2)+'deg');
-  card.style.setProperty('--mx',(x*100).toFixed(1)+'%');card.style.setProperty('--my',(y*100).toFixed(1)+'%');
- }
- const hero=e.target.closest?.('.featured');
- if(hero){const r=hero.getBoundingClientRect();hero.style.setProperty('--px',((e.clientX-r.left)/r.width-.5).toFixed(3));hero.style.setProperty('--py',((e.clientY-r.top)/r.height-.5).toFixed(3));}
-},{passive:true});
-document.addEventListener('pointerout',e=>{
- const card=e.target.closest?.('.game-card');if(card&&!card.contains(e.relatedTarget)){card.classList.remove('tilting');card.style.removeProperty('--rx');card.style.removeProperty('--ry');}
- const hero=e.target.closest?.('.featured');if(hero&&!hero.contains(e.relatedTarget)){hero.style.setProperty('--px','0');hero.style.setProperty('--py','0');}
-},{passive:true});
-
 // Rhett's Choice: a fresh entrance whenever the pick changes.
 const heroImage=q('.feature-background'),hero=q('.featured');
-new MutationObserver(()=>{if(!moving())return;hero.classList.remove('swapping');void hero.offsetWidth;hero.classList.add('swapping');clearTimeout(hero.swapTimer);hero.swapTimer=setTimeout(()=>hero.classList.remove('swapping'),1300);}).observe(heroImage,{attributes:true,attributeFilter:['src']});
+new MutationObserver(()=>{if(!moving())return;hero.classList.remove('swapping');void hero.offsetWidth;hero.classList.add('swapping');clearTimeout(hero.swapTimer);hero.swapTimer=setTimeout(()=>hero.classList.remove('swapping'),400);}).observe(heroImage,{attributes:true,attributeFilter:['src']});
+
+// Details for today's pick.
+q('.feature-details').addEventListener('click',()=>{const id=new URL(q('.feature-actions .primary').href).searchParams.get('play');if(id)window.arcadeHub?.details(id);});
 
 // Favorites: a little burst when a heart fills in.
 document.addEventListener('click',e=>{
@@ -196,14 +161,14 @@ document.addEventListener('click',e=>{
 // Game launch: the cover art grows into the player.
 document.addEventListener('click',e=>{
  const link=e.target.closest('a.launch');if(!link||!plainClick(e)||!moving()||library.hidden)return;
- const host=link.closest('.game-card,.featured,.tile-continue');if(!host)return;
- const image=host.matches('.featured')?q('.feature-background',host):host.matches('.tile-continue')?q('#continue-cover'):q('.card-art img',host);
+ const host=link.closest('.game-card,.featured,.continue-game');if(!host)return;
+ const image=host.matches('.featured')?q('.feature-background',host):host.matches('.continue-game')?q('img',host):q('.card-art img',host);
  if(!image?.currentSrc&&!image?.src)return;const r=image.getBoundingClientRect();if(!r.width||!r.height)return;
  const ghost=el('img','launch-zoom');ghost.src=image.currentSrc||image.src;ghost.alt='';
  Object.assign(ghost.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
  document.body.append(ghost);
- const grow=ghost.animate([{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(ghost).borderRadius},{left:'0px',top:'0px',width:innerWidth+'px',height:innerHeight+'px',borderRadius:'0px'}],{duration:520,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});
- grow.finished.then(()=>ghost.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(12px)'}],{duration:420,delay:120,easing:'ease-out',fill:'forwards'}).finished).finally(()=>ghost.remove());
+ const grow=ghost.animate([{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(ghost).borderRadius},{left:'0px',top:'0px',width:innerWidth+'px',height:innerHeight+'px',borderRadius:'0px'}],{duration:320,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});
+ grow.finished.then(()=>ghost.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(12px)'}],{duration:220,delay:40,easing:'ease-out',fill:'forwards'}).finished).finally(()=>ghost.remove());
 },true);
 
 // ---------- Jump to (Ctrl K) ----------
@@ -225,7 +190,7 @@ function arcadeEntries(icon){
 }
 function pageEntries(){
  const label=link=>link.textContent.replace(/\s+/g,' ').replace(/\bNEW\b/,'').replace(/\d+$/,'').trim();
- const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Token Arcade':'Gacha, Trading Cards and the Casino','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
+ const notes={'Home':'Rhett’s Choice, recent games and the whole library','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Token Arcade':'Gacha, Trading Cards and the Casino','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
  return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};}).flatMap(e=>e.title==='Token Arcade'?[e,...arcadeEntries(e.icon)]:[e]);
 }
 function actionEntries(query){
@@ -235,6 +200,7 @@ function actionEntries(query){
   {group:'Actions',title:'Switch card size',note:'Roomy or compact game cards',icon:svg(ICON.rows),hint:'Run',run:()=>q('[data-compact]')?.click(),words:'compact cards view layout'}
  ];
  if(!q('#save-now').hidden)list.push({group:'Actions',title:'Save now',note:'Upload your progress to your save password',icon:svg(ICON.save),hint:'Run',run:()=>q('#save-now').click(),words:'save sync upload'});
+ list.push({group:'Actions',title:'rail' in html.dataset?'Expand menu':'Shrink menu',note:'Make more room for games. Press [ any time',icon:svg(ICON.rows),hint:'Run',run:()=>setRail(!('rail' in html.dataset)),words:'sidebar menu collapse hide rail'});
  if(query)list.unshift({group:'Actions',title:'Search the library for “'+query+'”',note:'Filter your collection',icon:svg(ICON.search),hint:'Search',run:()=>{q('#library-nav').click();const input=q('#search');input.value=query;input.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>q('#collection').scrollIntoView({behavior:moving()?'smooth':'auto'}),60);},words:query,always:true});
  return list;
 }
