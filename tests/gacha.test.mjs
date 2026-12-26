@@ -28,10 +28,10 @@ async function player(){
 }
 
 test('every pack has a theme, twelve pets, two flagships and odds that add up',()=>{
- assert.equal(GACHA_PACKS.length,9);assert.deepEqual(FLAGSHIP_ODDS,[.002,.001]);
+ assert.equal(GACHA_PACKS.length,9);assert.deepEqual(FLAGSHIP_ODDS,[.001,.0005]);
  assert.deepEqual(Object.values(PET_TIERS).map(t=>t.boost),[10,20,35,50,75,100,150]);
  for(const p of GACHA_PACKS){
-  const pets=packPets(p.id),flags=pets.filter(x=>x.flagship);assert.equal(pets.length,14);assert.deepEqual(flags.map(f=>f.odds),[.002,.001]);
+  const pets=packPets(p.id),flags=pets.filter(x=>x.flagship);assert.equal(pets.length,14);assert.deepEqual(flags.map(f=>f.odds),[.001,.0005]);
   assert.ok(Math.abs(pets.reduce((a,x)=>a+x.odds,0)-1)<1e-9,p.id);
   assert.ok(new Set(pets.map(x=>x.game)).size>=2,p.name+' should mix games');
   assert.equal(new Set(pets.map(x=>x.name)).size,14,p.name+' has two pets with one name');
