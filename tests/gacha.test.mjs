@@ -7,7 +7,7 @@ import {handleProfile} from '../lib/profiles.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
 import {GEM_CAP} from '../public/cards-model.js';
 import {achievementReward} from '../public/rewards-model.js';
-import {GACHA_PACKS,PETS,PET,PET_TIERS,FLAGSHIP_ODDS,GUARANTEE,PULL_PRICE,packPets,packsToday,rollPets,boosted,pullPrice,petPrice,PET_PRICES} from '../public/gacha-model.js';
+import {GACHA_PACKS,PETS,PET,PET_TIERS,FLAGSHIP_ODDS,GUARANTEE,PULL_PRICE,packPets,packsNow,nextPackChange,rollPets,boosted,pullPrice,petPrice,PET_PRICES} from '../public/gacha-model.js';
 import {petSVG,keysSVG,capsuleSVG} from '../public/pets-art.js';
 
 const origin='https://arcade.example',HOUR=3600000,DAY=24*HOUR;
@@ -38,11 +38,17 @@ test('every pack has a theme, twelve pets, two flagships and odds that add up',(
  }
  assert.equal(new Set(PETS.map(p=>p.id)).size,126);
 });
-test('three packs a day on Central Time, all nine every three days, never two days running',()=>{
- const start=Date.UTC(2026,11,25,18);let last=[];
- for(let d=0;d<240;d+=3){const seen=[];for(let i=0;i<3;i++){const t=packsToday(start+(d+i)*DAY);assert.equal(t.length,3);assert.ok(!t.some(x=>last.includes(x)));last=t;seen.push(...t);}assert.equal(new Set(seen).size,9);}
- // Midnight in Chicago on 10 January 2027 is 06:00 UTC.
- const midnight=Date.UTC(2027,0,10,6);assert.notDeepEqual(packsToday(midnight-1000),packsToday(midnight));assert.deepEqual(packsToday(midnight),packsToday(midnight+23*HOUR));
+test('three packs at a time, all nine every three turns, never two turns running',()=>{
+ let at=Date.UTC(2026,11,26,6),last=[];
+ for(let i=0;i<1500;i+=3){const seen=[];for(let j=0;j<3;j++){const t=packsNow(at);assert.equal(t.length,3);assert.ok(!t.some(x=>last.includes(x)));last=t;seen.push(...t);at=nextPackChange(at);}assert.equal(new Set(seen).size,9);}
+});
+test('packs change at noon and midnight Central Time, daylight saving included',()=>{
+ const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ // Two years of changes, which covers four clock changes. Each one lands exactly on 00:00:00 or 12:00:00.
+ let at=Date.UTC(2026,11,26,20),want='00:00:00';
+ for(let i=0;i<1460;i++){const next=nextPackChange(at);assert.equal(clock.format(next),want);assert.deepEqual(packsNow(next-1),packsNow(at));assert.notDeepEqual(packsNow(next),packsNow(at));assert.ok(next-at<=13*HOUR);at=next;want=want==='00:00:00'?'12:00:00':'00:00:00';}
+ // Noon in Oklahoma is 18:00 UTC in winter and 17:00 UTC in summer.
+ assert.equal(nextPackChange(Date.UTC(2027,0,10,17)),Date.UTC(2027,0,10,18));assert.equal(nextPackChange(Date.UTC(2027,6,10,16)),Date.UTC(2027,6,10,17));
 });
 test('pull rates match the listed odds, and the guarantee always lands',()=>{
  let seed=7;const int=n=>{seed=(seed*48271)%2147483647;return Math.floor(seed/2147483647*n);},N=200000,got={};
@@ -53,7 +59,7 @@ test('pull rates match the listed odds, and the guarantee always lands',()=>{
  const unlucky=rollPets('blast-off',GUARANTEE+1,0,()=>0);assert.equal(unlucky.pets.findIndex(id=>PET[id].flagship),GUARANTEE-1);assert.equal(unlucky.misses,1);
 });
 test('pulls cost Gems, land in the inventory and stack duplicates',async()=>{
- const p=await player(),pack=packsToday()[0],start=pullPrice(6)+50;p.gems(start);
+ const p=await player(),pack=packsNow()[0],start=pullPrice(6)+50;p.gems(start);
  const one=await p.ok('gacha-pull',{pack,count:1});assert.equal(one.pulled.length,1);assert.equal(one.pulled[0][1],true);assert.equal(one.wallet.now,start-PULL_PRICE);assert.equal(one.pets.length,1);
  const five=await p.ok('gacha-pull',{pack,count:5});assert.equal(five.pulled.length,5);assert.equal(five.wallet.now,50);
  assert.equal(five.pets.reduce((a,x)=>a+x[1],0),6);assert.equal(five.pulls,6);assert.ok(five.pulled.every(([id])=>PET[id].pack===pack));
@@ -61,20 +67,20 @@ test('pulls cost Gems, land in the inventory and stack duplicates',async()=>{
  const firsts=[...one.pulled,...five.pulled].filter(x=>x[1]).map(x=>x[0]);assert.equal(firsts.length,new Set(firsts).size);assert.equal(firsts.length,five.pets.length);
  assert.equal((await p.call('gacha-pull',{pack,count:5})).status,402);assert.deepEqual((await p.ok('gacha')).pets,five.pets);
 });
-test('only today’s packs, and only 1 or 5 at a time',async()=>{
- const p=await player(),today=packsToday(),gone=GACHA_PACKS.find(x=>!today.includes(x.id)).id;
+test('only packs on sale, and only 1 or 5 at a time',async()=>{
+ const p=await player(),today=packsNow(),gone=GACHA_PACKS.find(x=>!today.includes(x.id)).id;
  assert.equal((await p.call('gacha-pull',{pack:gone,count:1})).status,410);
  for(const count of [0,-1,2,10,100,'1',null])assert.equal((await p.call('gacha-pull',{pack:today[0],count})).status,400);
  for(const pack of ['nope','__proto__','constructor',null])assert.equal((await p.call('gacha-pull',{pack,count:1})).status,404);
  assert.equal((await p.ok('gems')).wallet.now,GEM_CAP);
 });
 test('two pulls at once can’t spend the same Gems',async()=>{
- const p=await player(),pack=packsToday()[0];p.gems(PULL_PRICE*1.5);
+ const p=await player(),pack=packsNow()[0];p.gems(PULL_PRICE*1.5);
  const both=await Promise.all([p.call('gacha-pull',{pack,count:1}),p.call('gacha-pull',{pack,count:1})]);
  const won=both.filter(r=>r.status===200).length;assert.equal(won,1);const after=await p.ok('gacha');assert.equal(after.pets.reduce((a,x)=>a+x[1],0),1);assert.ok(after.wallet.now>=PULL_PRICE/2&&after.wallet.now<=PULL_PRICE/2+1);
 });
 test('the flagship guarantee is kept by the server',async()=>{
- const p=await player(),pack=packsToday()[0];await p.ok('gacha-pull',{pack,count:1});
+ const p=await player(),pack=packsNow()[0];await p.ok('gacha-pull',{pack,count:1});
  p.DB.sql.prepare('UPDATE arcade_pet_state SET misses=?').run(GUARANTEE-1);const r=await p.ok('gacha-pull',{pack,count:1});
  assert.ok(PET[r.pulled[0][0]].flagship);assert.equal(r.misses,0);
 });
@@ -134,5 +140,5 @@ test('pulling and reselling always loses, even with the guarantee',()=>{
 
 test('a full wallet of free Gems pays for exactly one Draw 5',async()=>{
  const p=await player();assert.equal(GEM_CAP,pullPrice(5));
- const r=await p.ok('gacha-pull',{pack:packsToday()[0],count:5});assert.equal(r.pulled.length,5);assert.equal(r.wallet.now,0);
+ const r=await p.ok('gacha-pull',{pack:packsNow()[0],count:5});assert.equal(r.pulled.length,5);assert.equal(r.wallet.now,0);
 });

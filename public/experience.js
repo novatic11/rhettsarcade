@@ -3,7 +3,7 @@
 // Nothing here changes saves, scores or rewards. It only reads them to show them.
 import {account} from './account.js';
 import {liveGems,hasWallet,loadGems,onGems} from './gems.js';
-import {packsToday,GACHA_PACK} from './gacha-model.js';
+import {packsNow,GACHA_PACK} from './gacha-model.js';
 import {nextRestock,dailyStock} from './rewards-model.js';
 import {questRows,weeklyRows,nextQuestReset} from './quests-model.js';
 import {publicUpdateFeed} from './arcade-model.js';
@@ -102,11 +102,11 @@ function paintToday(){
   const colors=stock.themes.map(id=>themes.find(t=>t.id===id)?.color).filter(Boolean);
   if(swatches.dataset.colors!==colors.join()){swatches.dataset.colors=colors.join();swatches.replaceChildren(...colors.map(c=>{const i=el('i');i.style.setProperty('--c',c);return i;}));}
  }catch{}
- // Token Arcade: the Gem count once it's loaded, and today's Gacha packs
+ // Token Arcade: the Gem count once it's loaded, and the Gacha packs on sale
  const p=account.state.profile;
  if(p&&onHome())loadGems();
  setText('arcade',p&&hasWallet()?liveGems().toLocaleString()+' Gems':'Pets, cards and prizes');
- setText('arcade-note','Gacha today: '+packsToday(now).map(id=>GACHA_PACK[id].name).join(', ')+'.');
+ setText('arcade-note','Gacha now: '+packsNow(now).map(id=>GACHA_PACK[id].name).join(', ')+'.');
  // Latest update
  if(updates){const latest=publicUpdateFeed(updates,games)[0];if(latest){const game=games.find(g=>g.id===latest.gameId);setText('update',latest.title);setText('update-note',(game?game.title+' · ':'Launcher · ')+ago(latest.date));}}
  // Rhett's Choice: next pick at midnight Central, same clock as the Shop.

@@ -1,5 +1,17 @@
 [
  {
+  "id": "gacha-twice-daily",
+  "gameId": null,
+  "date": "2026-12-26T20:08:21.090Z",
+  "title": "Gacha: new packs twice a day",
+  "summary": "The three Gacha packs now change every 12 hours, at noon and midnight Central Time.",
+  "changes": [
+   "All nine packs come around every day and a half.",
+   "No pack is on sale twice in a row.",
+   "The countdown on the Gacha page shows when the next packs arrive."
+  ]
+ },
+ {
   "id": "gem-limit-1250",
   "gameId": null,
   "date": "2026-12-26T19:34:42.414Z",

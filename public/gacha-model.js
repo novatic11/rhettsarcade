@@ -1,7 +1,7 @@
 // Gacha: themed pet packs, their odds, the daily line-up and what each pet adds to Tokens you earn.
 // Shared by the launcher and the server, so both agree on odds, prices and today's packs.
 import {CARD} from './cards-model.js';
-import {questDay} from './quests-model.js';
+import {questDay,QUEST_ZONE} from './quests-model.js';
 
 /** Pet rarities. `boost` is the extra percentage on Tokens you earn; `odds` is the chance per pull. */
 export const PET_TIERS={
@@ -70,22 +70,28 @@ for(const p of GACHA_PACKS){
 export const PETS=Object.values(PET);
 export const packPets=id=>PETS.filter(p=>p.pack===id);
 
-// ---------- Today's packs ----------
-// Nine packs make a three-day block: every pack appears once in each block, three a day, and no
-// pack is on two days running. The order comes from the block's number, so everyone sees the same.
-export const PACKS_PER_DAY=3;
-const FIRST_DAY=Date.UTC(2026,11,25)/86400000,DAYS=GACHA_PACKS.length/PACKS_PER_DAY,blocks=[];
+// ---------- The packs on sale ----------
+// They change twice a day, at midnight and noon Central Time (Oklahoma).
+// Nine packs make a block of three turns: every pack appears once in each block, three a turn, and no
+// pack is on two turns running. The order comes from the block's number, so everyone sees the same.
+export const PACKS_PER_TURN=3;
+const FIRST_DAY=Date.UTC(2026,11,26)/86400000,TURNS=GACHA_PACKS.length/PACKS_PER_TURN,hourFormat=new Intl.DateTimeFormat('en-US',{timeZone:QUEST_ZONE,hour:'numeric',hourCycle:'h23'}),blocks=[];
 function shuffled(seed){let h=2166136261;for(const c of seed){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}
  const next=()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return h>>>0;},list=GACHA_PACKS.map(p=>p.id);
  for(let i=list.length-1;i>0;i--){const j=next()%(i+1);[list[i],list[j]]=[list[j],list[i]];}return list;}
 function block(n){
- for(let i=blocks.length;i<=n;i++){const last=i?blocks[i-1].slice(-PACKS_PER_DAY):[];let list,k=0;do list=shuffled('gacha:'+i+':'+k++);while(list.slice(0,PACKS_PER_DAY).some(id=>last.includes(id)));blocks.push(list);}
+ for(let i=blocks.length;i<=n;i++){const last=i?blocks[i-1].slice(-PACKS_PER_TURN):[];let list,k=0;do list=shuffled('gacha:'+i+':'+k++);while(list.slice(0,PACKS_PER_TURN).some(id=>last.includes(id)));blocks.push(list);}
  return blocks[n];
 }
-/** The three pack ids on sale on the Central Time day that `now` falls in. */
-export function packsToday(now=Date.now()){
- const [y,m,d]=questDay(now).split('-').map(Number),day=Math.max(0,Date.UTC(y,m-1,d)/86400000-FIRST_DAY),at=day%DAYS*PACKS_PER_DAY;
- return block(Math.floor(day/DAYS)).slice(at,at+PACKS_PER_DAY);
+/** Which half-day `now` falls in, counting on from midnight Central Time on 26 December 2026. */
+function turnAt(now){const [y,m,d]=questDay(now).split('-').map(Number);return Math.max(0,(Date.UTC(y,m-1,d)/86400000-FIRST_DAY)*2+(+hourFormat.format(now)>=12?1:0));}
+/** The three pack ids on sale at `now`. */
+export function packsNow(now=Date.now()){const turn=turnAt(now),at=turn%TURNS*PACKS_PER_TURN;return block(Math.floor(turn/TURNS)).slice(at,at+PACKS_PER_TURN);}
+/** Timestamp of the next change: noon or midnight Central Time, daylight saving included. */
+export function nextPackChange(now=Date.now()){
+ const turn=turnAt(now);let lo=now,hi=now+14*3600e3;
+ while(hi-lo>1){const mid=Math.floor((lo+hi)/2);if(turnAt(mid)===turn)lo=mid;else hi=mid;}
+ return hi;
 }
 
 // ---------- Pulling ----------

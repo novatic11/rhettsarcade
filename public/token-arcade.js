@@ -2,7 +2,7 @@
 import {account} from './account.js';
 import {CARD} from './cards-model.js';
 import {cardNode} from './cards.js';
-import {PET,PET_TIERS,GACHA_PACK,packPets,packsToday} from './gacha-model.js';
+import {PET,PET_TIERS,GACHA_PACK,packPets,packsNow} from './gacha-model.js';
 import {petSVG,keysSVG} from './pets-art.js';
 import {walletArea,loadGems,tickGems,gemCounter} from './gems.js';
 import {accountGate} from './gacha.js';
@@ -30,12 +30,12 @@ function render(){
  copy.append(el('p','eyebrow','GEMS IN, GOOD STUFF OUT'),el('h1','','Token Arcade'),el('p','hub-description','Gems refill on their own. Spend them on pets and cards. Your equipped pet adds extra Tokens to every quest and achievement.'));
  head.append(copy,p?walletArea():el('span'));root.append(head);
  if(!p)root.append(accountGate('The Token Arcade needs an account.','You start with a full wallet of Gems, and it refills over five hours.'));
- const today=packsToday(),lead=GACHA_PACK[today[0]],[a,b]=packPets(lead.id).filter(x=>x.flagship);
+ const today=packsNow(),lead=GACHA_PACK[today[0]],[a,b]=packPets(lead.id).filter(x=>x.flagship);
  const fan=['ucr-the-iron-warden','rb-helios','dvd-count-barkula'].filter(id=>CARD[id]).map((id,i)=>{const node=cardNode(CARD[id],[0,8,1][i]);node.style.setProperty('--i',i-1);return node;});
  const grid=el('div','ta-grid');
- const gacha=game('gacha','Gacha','Three themed packs a day. Pull pets from every game, chase the two flagships, and equip your favorite.','gems',[art(petSVG(a.id,{shine:false})),art(keysSVG(lead.colors[0])),art(petSVG(b.id))]);
+ const gacha=game('gacha','Gacha','Three themed packs, new at noon and midnight. Pull pets from every game, chase the two flagships, and equip your favorite.','gems',[art(petSVG(a.id,{shine:false})),art(keysSVG(lead.colors[0])),art(petSVG(b.id))]);
  gacha.style.setProperty('--a',lead.colors[0]);gacha.style.setProperty('--b',lead.colors[1]);gacha.style.setProperty('--c',lead.colors[2]);
- gacha.querySelector('.ta-text').after(el('span','ta-today','Today: '+today.map(id=>GACHA_PACK[id].name).join(' · ')));
+ gacha.querySelector('.ta-text').after(el('span','ta-today','Now: '+today.map(id=>GACHA_PACK[id].name).join(' · ')));
  const cards=game('cards','Trading Cards','Open packs, fill your binder, and trade with friends.','gems',fan);
  const badge=document.querySelector('#trade-offers');if(badge&&!badge.hidden&&badge.textContent.trim())cards.append(el('span','ta-badge',badge.textContent.trim()+(badge.textContent.trim()==='1'?' trade offer':' trade offers')));
  const casino=game('casino',family()?'Prize Arcade':'Casino',family()?'Spin, scoop and race for more Tokens.':'Slots, roulette, a horse race and more.','tokens',[art(die(5,'#ff5d6e')),art(die(6,'#ffd34a')),art(die(3,'#5ab8ff'))],family()?'?view=prize-arcade':'?view=casino');

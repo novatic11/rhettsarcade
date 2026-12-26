@@ -1,11 +1,10 @@
-// Gacha page: today's three packs with their flagships, the opening show, and your pets.
+// Gacha page: the three packs on sale with their flagships, the opening show, and your pets.
 import {account} from './account.js';
-import {GACHA_PACK,GACHA_PACKS,PET,PETS,PET_TIERS,PET_TIER_KEYS,GUARANTEE,packPets,packsToday,petPrice,pullPrice} from './gacha-model.js';
+import {GACHA_PACK,GACHA_PACKS,PET,PETS,PET_TIERS,PET_TIER_KEYS,GUARANTEE,packPets,packsNow,petPrice,pullPrice,nextPackChange} from './gacha-model.js';
 import {GEM_CAP} from './cards-model.js';
 import {petSVG,keysSVG,capsuleSVG,lockSVG,bigKeySVG} from './pets-art.js';
 import {liveGems,setWallet,loadGems,gemIcon,gemCounter,walletArea,onGems,tickGems} from './gems.js';
 import {playScene} from './gacha-scenes.js';
-import {nextQuestReset} from './quests-model.js';
 import {SETTINGS_KEY,readJSON} from './arcade-model.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -23,7 +22,7 @@ let root=null,timer=0,loading=null,busy=false,tab=null,show='mine';
 let data={who:null,status:'idle',pets:[],equipped:null,misses:0,packs:null,error:''},skew=0;
 const now=()=>Date.now()+skew;
 const here=()=>!!root?.classList.contains('gacha-page');
-const packs=()=>packsToday(now());
+const packs=()=>packsNow(now());
 
 // ---------- Sound (synthesized, follows the arcade master volume) ----------
 let audio=null;
@@ -70,14 +69,14 @@ export function accountGate(title,text){
 }
 
 // ---------- Page ----------
-function clock(){const s=Math.max(0,Math.ceil((nextQuestReset(now())-now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' hr '+m+' min':m?m+' min '+s%60+' s':s+' s';}
+function clock(){const s=Math.max(0,Math.ceil((nextPackChange(now())-now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' hr '+m+' min':m?m+' min '+s%60+' s':s+' s';}
 let shownDay='';
 function render(){
  clearInterval(timer);root.replaceChildren();root.classList.add('gacha-page');sameProfile();
  if(data.who&&data.status==='idle')load();
  const today=packs();shownDay=today.join();if(tab!=='pets'&&!today.includes(tab))tab=today[0];
  const machine=el('section','ga-machine');machine.setAttribute('aria-label','Gacha');
- const rail=el('div','ga-rail');rail.setAttribute('role','tablist');rail.setAttribute('aria-label','Today’s packs and your pets');
+ const rail=el('div','ga-rail');rail.setAttribute('role','tablist');rail.setAttribute('aria-label','Packs on sale and your pets');
  const go=id=>{if(tab===id)return;tab=id;sound('tick');render();root.querySelector('.ga-tab[aria-selected=true]')?.focus({preventScroll:true});};
  for(const id of [...today,'pets']){
   const p=GACHA_PACK[id],b=btn('','ga-tab'+(p?'':' ga-tab-pets'),()=>go(id));b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===id));b.tabIndex=tab===id?0:-1;
@@ -87,7 +86,7 @@ function render(){
  }
  rail.onkeydown=e=>{const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!step)return;e.preventDefault();const all=[...today,'pets'];go(all[(all.indexOf(tab)+step+all.length)%all.length]);};
  const view=el('div','ga-view');view.setAttribute('role','tabpanel');
- const top=el('div','ga-top'),time=el('span','ga-clock');time.append(svg('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5.400l3.400 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'.replace('5.400','5.4').replace('3.400','3.4')),el('b','',clock()));time.title='New packs at midnight Central Time';
+ const top=el('div','ga-top'),time=el('span','ga-clock');time.append(svg('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5.400l3.400 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'.replace('5.400','5.4').replace('3.400','3.4')),el('b','',clock()));time.title='New packs at noon and midnight Central Time';
  top.append(time);
  if(data.who){const purse=btn('','ga-purse',gemDialog);purse.append(gemCounter(),el('i','','+'));purse.setAttribute('aria-label','Your Gems. Get more');top.append(purse);}
  view.append(top);tab==='pets'?petsView(view):packView(view,GACHA_PACK[tab]);
@@ -157,7 +156,7 @@ function petsView(view){
  else if(show==='mine'){
   if(!mine.size)wrap.append(el('p','ga-note','Nobody here yet. Choose a pack on the left and draw.'));
   else{const grid=el('div','ga-grid');grid.append(...[...mine.keys()].map(id=>PET[id]).sort(order).map(cell));wrap.append(grid);}
- }else for(const p of GACHA_PACKS){const list=packPets(p.id).sort(order),grid=el('div','ga-grid'),h=el('h3','ga-pack-name');h.append(el('span','',p.name),el('small','',list.filter(x=>mine.has(x.id)).length+' / '+list.length+(packs().includes(p.id)?' · in today':'')));grid.append(...list.map(cell));wrap.append(h,grid);}
+ }else for(const p of GACHA_PACKS){const list=packPets(p.id).sort(order),grid=el('div','ga-grid'),h=el('h3','ga-pack-name');h.append(el('span','',p.name),el('small','',list.filter(x=>mine.has(x.id)).length+' / '+list.length+(packs().includes(p.id)?' · here now':'')));grid.append(...list.map(cell));wrap.append(h,grid);}
  view.append(wrap);
 }
 const tokenText=v=>n(v)+(v===1?' Token':' Tokens');
