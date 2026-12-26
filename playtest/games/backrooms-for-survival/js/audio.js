@@ -17,7 +17,24 @@ export function createAudio(){
   for(const m of[1,1.07,1.43,2.02,2.9]){const o=c.createOscillator(),v=c.createOscillator(),vg=c.createGain(),og=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*m*.6,t);o.frequency.exponentialRampToValueAtTime(f*m*1.25,t+.12);o.frequency.exponentialRampToValueAtTime(f*m*.8,t+len);v.frequency.value=23+m*9;vg.gain.value=f*m*.12;og.gain.value=.10/m;v.connect(vg).connect(o.frequency);o.connect(og).connect(k);o.start(t);v.start(t);o.stop(t+len);v.stop(t+len);}
   burst(f*4,1.2,.5*g,len*.9,p,'bandpass');burst(f*8,2,.3*g,len*.7,p,'bandpass');burst(150,.8,.9*g,.5,p);};
  const later=(n,gap,fn)=>{for(let i=0;i<n;i++)setTimeout(()=>fn(i),i*gap+Math.random()*gap*.5);};
- return{start,scream,dread(v){set(dr,v,.35);},
+ // The small sounds of a place, played now and then: g is the volume of each.
+ const amb={},due=(k,dt,gap)=>{amb[k]=(amb[k]??gap*.4)-dt;if(amb[k]<0){amb[k]=gap;return true;}return false;},hz=n=>440*2**((n-69)/12);let bar=0;
+ function ambience(dt,s,on=true){if(!live())return;
+  if(s.crickets&&due('c',dt,.55+Math.random()*.5)){const p=Math.random()*1.6-.8,f=4100+Math.random()*500;for(let i=0;i<4;i++)tone(f,f*.98,.010,.05,'sine',p,i*.065);}
+  if(s.birds&&due('b',dt,3+Math.random()*6)){const p=Math.random()*1.6-.8;if(Math.random()<.4)for(let i=0;i<2;i++)setTimeout(()=>{tone(620,430,.018,.28,'sawtooth',p);burst(1300,3,.05,.26,p,'bandpass');},i*420);else for(let i=0;i<5;i++)tone(2300+Math.random()*900,1900+Math.random()*900,.010,.11,'sine',p,i*.14);}
+  if(s.lap&&due('l',dt,1.6+Math.random()*2)){const p=Math.random()*1.4-.7;burst(620,1.4,.07,.5,p,'bandpass');tone(410,250,.012,.2,'sine',p,.1);}
+  if(s.waves&&due('w',dt,5.5+Math.random()*2.5)){const k=s.waves,p=Math.random()-.5;burst(260,.6,.30*k,3.6,p);setTimeout(()=>burst(1100,.5,.09*k,2.8,-p,'bandpass'),900);}
+  if(s.blips&&due('p',dt,.7+Math.random()*1.6)){const p=Math.random()*1.4-.7,b=62+Math.floor(Math.random()*12);[0,4,7,12].slice(0,2+Math.random()*3).forEach((n,i)=>tone(hz(b+n),hz(b+n),.010,.08,'square',p,i*.085));}
+  // An old organ going round a rink; the same tune, slower and thinner, over a shopping centre.
+  if((s.music||s.muzak)&&on){const slow=s.music?.30:.52,g=s.music?1:.45*s.muzak;if(due('m',dt,slow)){const C=[[60,64,67],[57,60,64],[65,69,72],[55,59,62]][Math.floor(bar/8)%4],i=bar%8,T=[2,1,0,1,2,0,1,2];bar++;if(i%4===0)tone(hz(C[0]-24),hz(C[0]-24),.10*g,slow*2.2,'triangle');if(i%2===1&&s.music)for(const n of C)tone(hz(n),hz(n),.012*g,slow*.7,'square',.2);if(!s.muzak||i%2===0){const n=C[T[(i+(bar>>4)*3)%8]]+12;tone(hz(n),hz(n)*.997,.035*g,slow*1.8,'sine',-.2);tone(hz(n)*2,hz(n)*2,.010*g,slow*1.2,'sine',-.2);}}}}
+ return{start,scream,ambience,
+  tune(p){burst(2600,1,.28,.5,p,'bandpass');tone(1000,1004,.03,.45,'sine',p);},phone(p,g){for(let i=0;i<14;i++){tone(1180,1180,.05*g,.05,'triangle',p,i*.055);tone(940,940,.05*g,.05,'triangle',p,i*.055+.027);}},
+  flame(){burst(500,.7,.4,.8);later(7,90,()=>burst(1800+Math.random()*1500,3,.12,.05,0,'bandpass'));},swell(){burst(190,.7,.7,3.4);tone(46,30,.35,3);},flush(){burst(420,.6,.9,4.6);burst(140,.8,1,5);burst(1600,.6,.25,4.2,0,'bandpass');},
+  alarm(){for(let i=0;i<16;i++)tone(2050,2050,.05,.05,'square',0,i*.09);},crackle(){later(6,80,()=>burst(700+Math.random()*900,2,.5,.09));burst(180,1,.6,.3);},creak(){tone(190+Math.random()*60,120,.07,.35,'sawtooth',Math.random()-.5);burst(500,3,.10,.25,0,'bandpass');},
+  chime(){[72,76,79,84].forEach((n,i)=>tone(hz(n),hz(n),.05,.7,'sine',0,i*.09));},note(n){const f=hz([60,64,67,72][n]);tone(f,f,.10,.32,'triangle');tone(f*2,f*2,.03,.25,'square');},stopMusic(){tone(330,40,.12,.9,'sawtooth');burst(1500,1,.2,.5,0,'bandpass');},
+  bell(){for(const[r,g,l]of[[.5,.10,5],[1,.13,4.4],[1.19,.07,3.4],[2,.05,2.6],[2.74,.03,1.8]])tone(294*r,293*r,g,l);},rustle(){later(14,90,()=>burst(2200+Math.random()*2000,.8,.16,.22,Math.random()*1.6-.8,'bandpass'));},chirp(p,g){for(const i of[0,.17])tone(1650,1650,.07*g,.08,'square',p,i);},
+  skitter(p,g){later(8,48,()=>burst(2600+Math.random()*1500,6,.28*g,.018,p,'bandpass'));},rats(p,g){later(6,70,()=>tone(2600+Math.random()*1400,1900,.022*g,.07,'triangle',p+(Math.random()-.5)*.3));},broom(p,g){burst(1700,.9,.14*g,.42,p,'bandpass');},
+  flash(){burst(3600,2,.35,.05,.2,'bandpass');tone(2400,9000,.018,1.9,'sine',.2,.2);},arrive(){burst(300,.8,.35,.9);tone(98,65,.18,1.6);},dread(v){set(dr,v,.35);},
   // Something steps into view.
   sting(){tone(58,29,.55,1.9,'sine');burst(110,1,.6,.7);for(const f of[622,659,711])tone(f,f*.985,.035,2.1,'sine');},
   crack(p,g){later(3+Math.floor(Math.random()*4),70,()=>{burst(1700+Math.random()*1500,5,.5*g,.035,p,'bandpass');burst(420,3,.35*g,.05,p,'bandpass');});},

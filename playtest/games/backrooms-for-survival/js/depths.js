@@ -4,7 +4,7 @@
 // gates[k] opens the way from areas[k] to areas[k+1]; creature is null where nothing hunts you.
 import {N,T,H,rng} from './map.js';
 const Q=Math.PI/2,P=Math.PI;
-function base(){
+export function base(){
  const g=new Uint8Array(N*N).fill(1),at=(x,z)=>x<0||z<0||x>=N||z>=N?1:g[z*N+x];
  const cut=(x0,z0,x1,z1,v=0)=>{for(let z=Math.round(z0*4);z<Math.round(z1*4);z++)for(let x=Math.round(x0*4);x<Math.round(x1*4);x++)g[z*N+x]=v;};
  const freeAt=(x,z,r)=>{for(let k=Math.floor((z-r)/T);k<=(z+r)/T;k++)for(let i=Math.floor((x-r)/T);i<=(x+r)/T;i++)if(at(i,k))return false;return true;};
@@ -25,8 +25,8 @@ function base(){
  const line=(...p)=>{for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c,d]=p[i];cut(Math.min(a,c)-1,Math.min(b,d)-1,Math.max(a,c)+1,Math.max(b,d)+1);if(c!==a)mains(Math.min(a,c)-1,b,Math.max(a,c)+1,b);if(d!==b)mains(a,Math.min(b,d)-1,a,Math.max(b,d)+1);}};
  return{g,at,cut,freeAt,props,add,lights,src,lamp,gate,gates,line,mains,risers};}
 // A battery lantern: its own light source, so it stays on when the mains go.
-const lantern=(b,x,z)=>{b.add('lantern',x,z,x);b.src.push({x,z,k:'lantern'});b.lights.push({x,y:1.9,z,n:[0,-1,0],u:[.3,0,0],v:[0,0,.3],id:b.src.length,gain:2.6,off:1});};
-const done=(b,o)=>{for(const g of b.gates)g.prop=b.add('gate'+g.w*10,g.x,g.z,g.a);return{deep:true,g:b.g,at:b.at,freeAt:b.freeAt,props:b.props,lights:b.lights,src:b.src,gates:b.gates,rooms:[],windows:[],sites:[],exits:[],water:[],wet:[],lamp:[-99,-99],...o};};
+export const lantern=(b,x,z)=>{b.add('lantern',x,z,x);b.src.push({x,z,k:'lantern'});b.lights.push({x,y:1.9,z,n:[0,-1,0],u:[.3,0,0],v:[0,0,.3],id:b.src.length,gain:2.6,off:1});};
+export const done=(b,o)=>{for(const g of b.gates)g.prop=b.add(g.t||'gate'+g.w*10,g.x,g.z,g.a);return{deep:true,g:b.g,at:b.at,freeAt:b.freeAt,props:b.props,lights:b.lights,src:b.src,gates:b.gates,rooms:[],windows:[],sites:[],exits:[],water:[],wet:[],lamp:[-99,-99],...o};};
 
 export function buildStore(){
  const b=base(),{cut,add,lamp,gate,freeAt}=b,R=rng(41);

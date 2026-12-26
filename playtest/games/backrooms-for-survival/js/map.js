@@ -132,7 +132,7 @@ export function propBoxes(p){return(OCC[p.t]||[]).map(b=>({b,p,c:Math.cos(p.a),s
 export function buildNav(m){
  const M=192,ok=new Uint8Array(M*M);
  for(let z=1;z<M-1;z++)for(let x=1;x<M-1;x++){const X=x*.5+.25,Z=z*.5+.25;let f=1;
-  for(let a=Math.floor((X-.42)/T);a<=(X+.42)/T&&f;a++)for(let b=Math.floor((Z-.42)/T);b<=(Z+.42)/T;b++){const c=m.at(a,b);if(c===1||c===3){f=0;break;}}ok[z*M+x]=f;}
+  for(let a=Math.floor((X-.42)/T);a<=(X+.42)/T&&f;a++)for(let b=Math.floor((Z-.42)/T);b<=(Z+.42)/T;b++){const c=m.at(a,b);if(c===1||c===3||m.pool&&m.pool[b*N+a]){f=0;break;}}ok[z*M+x]=f;}
  for(const p of m.props)for(const[X,Z,r]of m.lab||m.deep?hits(p):RADIUS[p.t]?[[p.x,p.z,RADIUS[p.t]]]:[])for(let z=Math.floor((Z-r)*2)-1;z<=(Z+r)*2+1;z++)for(let x=Math.floor((X-r)*2)-1;x<=(X+r)*2+1;x++)if(Math.hypot(x*.5+.25-X,z*.5+.25-Z)<r+(m.lab||m.deep?.28:.4))ok[z*M+x]=0;
  // Nearest walkable cell on this side of any wall.
  const cell=(x,z)=>{const i=Math.floor(x*2),j=Math.floor(z*2);if(ok[j*M+i])return j*M+i;let best=-1,bd=1e9;for(let r=1;r<12;r++){for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){if(Math.max(Math.abs(a),Math.abs(b))!==r||i+a<0||j+b<0||i+a>=M||j+b>=M)continue;const k=(j+b)*M+i+a;if(!ok[k])continue;
@@ -154,5 +154,6 @@ export function buildNav(m){
 export const BODY=.27;
 export function blocked(m,x,z,y=0){const c=(v,a,b)=>Math.max(a,Math.min(b,v)),R=BODY;
  for(let a=Math.floor((x-R)*4);a<=(x+R)*4;a++)for(let b=Math.floor((z-R)*4);b<=(z+R)*4;b++){const t=m.at(a,b);if(t===1||(t===3&&y<.95)){const p=c(x,a/4,(a+1)/4)-x,q=c(z,b/4,(b+1)/4)-z;if(p*p+q*q<R*R-1e-6)return true;}}
+ if(m.pool&&m.pool[Math.floor(z*4)*N+Math.floor(x*4)])return true;
  if(m.lab||m.deep){for(const p of m.props)if(!p.off)for(const h of p.hits??=hits(p))if(Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;return false;}
  for(const p of m.props)if(RADIUS[p.t]&&Math.hypot(p.x-x,p.z-z)<R+RADIUS[p.t]*.8)return true;return false;}

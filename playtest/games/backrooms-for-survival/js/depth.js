@@ -34,7 +34,7 @@ export class Depth extends Game{
  away(p,dt){const b=this.mob;if(b.mode==='grab'){b.speed=0;if(b.t>GRAB){const{cost,text}=b;this.nerve=Math.max(0,this.nerve-cost);this.ev('released');this.vanish(true);if(this.nerve>0&&text)this.say(text);}return true;}
   if(b.mode!=='flee')return false;const d=Math.hypot(b.x-p.x,b.z-p.z);if((!this.shown(b.x,b.z)&&d>3)||b.t>40){this.vanish();return true;}
   if((b.think-=dt)<=0){b.think=1;if(!b.goal||this.shown(...b.goal)||Math.hypot(b.goal[0]-b.x,b.goal[1]-b.z)<.8){const f=this.nav.field(b.x,b.z);b.goal=this.hide((q,c)=>f[c]+(q<f[c]+1?60:0),300)||b.goal;}}
-  if(b.goal)this.walk(b.goal,{duller:5.6,hound:6.4,smiler:3.4,clump:5}[b.k],dt);return true;}
+  if(b.goal)this.walk(b.goal,{duller:5.6,hound:6.4,smiler:3.4,clump:5,tv:4.4,keeper:3.6,wraith:4,spider:6,rat:6.5,dummy:4}[b.k],dt);return true;}
  walk(to,v,dt){const b=this.mob,w=this.way(to,b.x,b.z),dx=w[0]-b.x,dz=w[1]-b.z,l=Math.hypot(dx,dz);b.speed=v;if(l<.05)return;const s=Math.min(1,v*dt/l);b.x+=dx*s;b.z+=dz*s;b.yaw=Math.atan2(dx,dz);}
  // It has you: face to face for a moment, then black.
  hit(cost,text){const b=this.mob;if(!b||b.mode==='grab')return;Object.assign(b,{mode:'grab',t:0,cost,text,still:false,speed:0});this.ev('hit',{mob:b.k,x:b.x,z:b.z});}

@@ -33,7 +33,7 @@ export class Game{
   if(best.met&&best.kind==='fuse'&&!this.hasFuse&&best.side.v===0){const c=this.fuseCab;return{k:'fuse',name:'Spare fuse',at:[c.x+Math.sin(c.a)*.8,c.z+Math.cos(c.a)*.8]};}
   return{k:'breaker',name:'Breaker',at:front(best,.7)};
  }
- fieldTo(p){const k=this.nav.cell(...p);let f=this.fields.get(k);if(!f){if(this.fields.size>12)this.fields.delete(this.fields.keys().next().value);f=this.nav.field(...p);this.fields.set(k,f);}return f;}
+ fieldTo(p){const k=this.nav.cell(...p);let f=this.fields.get(k);if(!f){if(this.fields.size>32)this.fields.delete(this.fields.keys().next().value);f=this.nav.field(...p);this.fields.set(k,f);}return f;}
  dist(p,x,z){const c=this.nav.cell(x,z);return c<0?1e9:this.fieldTo(p)[c];}
  // The next spot to walk to on the way to p: as far down the route as you can see.
  way(p,x,z){const f=this.fieldTo(p),M=this.nav.M,a=this.nav.cell(x,z);if(a<0)return p;let c=a,out=a;for(let i=0;i<26;i++){let b=c;for(const k of[1,-1,M,-M,M+1,M-1,1-M,-1-M])if(f[c+k]<f[b])b=c+k;if(b===c)break;c=b;if(!i||this.nav.see(a,c))out=c;else break;}
