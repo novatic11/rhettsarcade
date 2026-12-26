@@ -47,7 +47,7 @@ export const cardNumber=card=>packCards(card.pack).indexOf(card)+1;
 // ---------- Gems ----------
 // Gems refill from empty to the cap over five hours. Selling cards can push you past the cap;
 // the refill simply waits until you spend back under it.
-export const GEM_CAP=1200,GEM_REFILL_MS=5*60*60*1000,BINDER_MAX=3000;
+export const GEM_CAP=1250,GEM_REFILL_MS=5*60*60*1000,BINDER_MAX=3000;
 /** Gems right now, from the stored amount and when it was stored. */
 export function gemsNow(gems,at,now=Date.now()){
  if(!Number.isFinite(gems))return GEM_CAP;

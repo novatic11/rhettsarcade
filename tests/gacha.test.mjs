@@ -131,3 +131,8 @@ test('pulling and reselling always loses, even with the guarantee',()=>{
  // Ten Gems cost one Token.
  assert.ok(gems<PULL_PRICE*.7,'Gems '+gems);assert.ok(tokens*10<PULL_PRICE*.5,'Tokens '+tokens);
 });
+
+test('a full wallet of free Gems pays for exactly one Draw 5',async()=>{
+ const p=await player();assert.equal(GEM_CAP,pullPrice(5));
+ const r=await p.ok('gacha-pull',{pack:packsToday()[0],count:5});assert.equal(r.pulled.length,5);assert.equal(r.wallet.now,0);
+});

@@ -1,5 +1,16 @@
 [
  {
+  "id": "gem-limit-1250",
+  "gameId": null,
+  "date": "2026-12-26T19:34:42.414Z",
+  "title": "More free Gems",
+  "summary": "Free Gems now refill up to 1,250, exactly enough for a Draw 5.",
+  "changes": [
+   "The free Gem limit is 1,250, up from 1,200.",
+   "A full refill still takes five hours, so Gems come in a little faster."
+  ]
+ },
+ {
   "id": "gacha-draw-five",
   "gameId": null,
   "date": "2026-12-26T19:29:56.931Z",
