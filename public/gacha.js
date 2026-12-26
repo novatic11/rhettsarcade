@@ -4,6 +4,7 @@ import {GACHA_PACK,GACHA_PACKS,PET,PETS,PET_TIERS,PET_TIER_KEYS,GUARANTEE,packPe
 import {GEM_CAP} from './cards-model.js';
 import {petSVG,keysSVG,capsuleSVG,lockSVG,bigKeySVG} from './pets-art.js';
 import {liveGems,setWallet,loadGems,gemIcon,gemCounter,walletArea,onGems,tickGems} from './gems.js';
+import {playScene} from './gacha-scenes.js';
 import {nextQuestReset} from './quests-model.js';
 import {SETTINGS_KEY,readJSON} from './arcade-model.js';
 
@@ -33,7 +34,8 @@ function sound(kind,r=0){
   const t=audio.currentTime,out=audio.createGain();out.gain.value=vol;out.connect(audio.destination);
   const tone=(f,at,len,type='sine',g=.5,to=0)=>{const o=audio.createOscillator(),e=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t+at);if(to)o.frequency.exponentialRampToValueAtTime(to,t+at+len);e.gain.setValueAtTime(0,t+at);e.gain.linearRampToValueAtTime(g,t+at+.008);e.gain.exponentialRampToValueAtTime(.001,t+at+len);o.connect(e);e.connect(out);o.start(t+at);o.stop(t+at+len+.05);};
   const noise=(at,len,freq,g,type='bandpass',to=0)=>{const b=audio.createBuffer(1,Math.ceil(audio.sampleRate*len),audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**1.6;const s=audio.createBufferSource(),f=audio.createBiquadFilter(),e=audio.createGain();f.type=type;f.frequency.setValueAtTime(freq,t+at);if(to)f.frequency.exponentialRampToValueAtTime(to,t+at+len);e.gain.value=g;s.buffer=b;s.connect(f);f.connect(e);e.connect(out);s.start(t+at);};
-  if(kind==='keys')for(let i=0;i<9;i++)tone(3000+Math.random()*3600,i*.055+Math.random()*.03,.09+Math.random()*.12,'triangle',.13+Math.random()*.1);
+  if(typeof kind==='function')kind(tone,noise);
+  else if(kind==='keys')for(let i=0;i<9;i++)tone(3000+Math.random()*3600,i*.055+Math.random()*.03,.09+Math.random()*.12,'triangle',.13+Math.random()*.1);
   else if(kind==='drop'){tone(700,0,.28,'sine',.16,180);noise(.26,.16,260,.9,'lowpass');tone(110,.26,.22,'sine',.9,55);tone(130,.5,.12,'sine',.4,70);}
   else if(kind==='thud'){noise(0,.1,340,.6,'lowpass');tone(150+Math.random()*50,0,.13,'sine',.6,70);}
   else if(kind==='turn'){for(let i=0;i<4;i++)noise(i*.045,.03,2600+r*300,.8);tone(200+r*70,.02,.2,'square',.12,300+r*110);tone(520*2**(r/6),.1,.3,'triangle',.35);}
@@ -202,30 +204,34 @@ function capsule(pack,id,small){
 function opening(pack,pulled){
  const d=el('dialog','ga-open'),stage=el('div','ga-stage'),say=el('p','ga-say'),skip=btn('Skip','ga-skip');d.setAttribute('aria-label','Opening '+pack.name);say.setAttribute('role','status');
  d.style.setProperty('--a',pack.colors[0]);d.style.setProperty('--b',pack.colors[1]);d.style.setProperty('--c',pack.colors[2]);d.append(el('i','ga-open-bg'),stage,say,skip);document.body.append(d);
- const fx=particles(d);let tap=null,skipped=false,closed=false,again=0;
+ const fx=particles(d);let tap=null,skipped=false,closed=false,again=0,scene=null;
  // A click anywhere, Space or Enter all count as a tap.
  const nextTap=(auto=0)=>new Promise(r=>{if(skipped||closed)return r();const t=auto?setTimeout(()=>done(),auto):0,done=()=>{clearTimeout(t);tap=null;r();};tap=done;});
  const press=()=>{const f=tap;if(f)f();};
  d.addEventListener('click',e=>{if(!e.target.closest('button'))press();});
  d.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();press();}});
  d.addEventListener('cancel',e=>{e.preventDefault();if(d.classList.contains('ga-done'))d.close();else skip.click();});
- d.addEventListener('close',()=>{closed=true;fx.stop();d.remove();busy=false;if(here())render();if(again)pull(pack.id,again);});
- skip.onclick=()=>{skipped=true;press();};d.tabIndex=-1;d.showModal();d.focus();
+ d.addEventListener('close',()=>{closed=true;scene?.skip();fx.stop();d.remove();busy=false;if(here())render();if(again)pull(pack.id,again);});
+ // During a cutscene, Skip only ends that cutscene.
+ skip.onclick=()=>{if(scene){scene.skip();return;}skipped=true;press();};d.tabIndex=-1;d.showModal();d.focus();
  const middle=node=>{const r=node.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
  const colorOf=id=>PET_TIERS[PET[id].tier].color;
 
  /** Full-screen reveal of one pet. */
  async function reveal(id,fresh){
   const pet=PET[id],tier=PET_TIERS[pet.tier],r=tier.rank,box=el('div','ga-reveal ga-r'+r);box.style.setProperty('--tier',tier.color);
-  if(r===6){
-   // Flagships get their own scene: lights out, a shape in the dark, then everything at once.
-   const dark=el('div','ga-dark');dark.append(svg(petSVG(id,{shine:false}),'ga-shadowpet'));d.append(dark);say.textContent='';sound('rise');await wait(420);sound('keys');await wait(1050);sound('godly');d.classList.add('ga-quake');setTimeout(()=>d.classList.remove('ga-quake'),700);fx.keys(60);dark.classList.add('ga-out');setTimeout(()=>dark.remove(),500);
+  // Legendary and up get a cutscene first. The rarer the pet, the longer it runs.
+  if(r>=4){
+   say.textContent='';d.classList.add('ga-in-scene');
+   if(!reduced()){scene=playScene(d,id,pack,sound);skip.textContent='Skip scene';await scene.done;const old=scene;scene=null;skip.textContent='Skip';setTimeout(()=>old.remove(),60);if(closed)return;}
+   d.classList.remove('ga-in-scene');sound(r===6?'godly':'pop',r);if(r>=5){d.classList.add('ga-quake');setTimeout(()=>d.classList.remove('ga-quake'),700);}if(r===6)fx.keys(70);
   }else sound('pop',r);
-  const name=el('div','ga-reveal-copy');name.append(el('span','ga-tier',tier.name),el('strong','',pet.name),el('small','',pet.game));
+  const name=el('div','ga-reveal-copy');const big=el('strong','',r>=5?'':pet.name);if(r>=5){big.setAttribute('aria-label',pet.name);let i=0;for(const word of pet.name.split(' ')){const g=el('span','ga-word');for(const c of word){const l=el('i','',c);l.style.setProperty('--i',i++);l.setAttribute('aria-hidden','true');g.append(l);}big.append(g,' ');}}
+  name.append(el('span','ga-tier',tier.name),big,el('small','',pet.game));
   const chips=el('div','ga-chips');if(fresh)chips.append(el('b','ga-new','New!'));chips.append(el('b','','+'+pet.boost+'% Tokens'));if(pet.flagship)chips.append(el('b','ga-rate',pct(pet.odds)+' pull'));name.append(chips);
   box.append(el('i','ga-rays'),el('i','ga-ring'),svg(petSVG(id),'ga-reveal-pet'),name);stage.replaceChildren(box);d.classList.remove('ga-flash');void d.offsetWidth;d.classList.add('ga-flash');
-  const [x,y]=middle(stage);fx.burst(x,y-60,[tier.color,'#fff',pack.colors[0],pack.colors[1]],26+r*26,1+r*.12);if(r===6){setTimeout(()=>fx.burst(x-240,y,['#ffe27a','#ff5bb0','#fff'],70,1),380);setTimeout(()=>fx.burst(x+240,y,['#ffe27a','#5af0ff','#fff'],70,1),640);}
-  await wait(r===6?1900:520);
+  const [x,y]=middle(stage);fx.burst(x,y-60,[tier.color,'#fff',pack.colors[0],pack.colors[1]],26+r*26,1+r*.12);if(r===4)setTimeout(()=>{if(!closed)fx.burst(x,y-60,['#ffe27a','#ffa53a','#fff'],60,1.3);},420);if(r===5)for(let i=0;i<3;i++)setTimeout(()=>{if(!closed)fx.burst(x+(i-1)*220,y-40,['#ff4d7d','#ffd3e0','#fff'],50,1.1);},300+i*260);if(r===6){setTimeout(()=>fx.burst(x-240,y,['#ffe27a','#ff5bb0','#fff'],70,1),380);setTimeout(()=>fx.burst(x+240,y,['#ffe27a','#5af0ff','#fff'],70,1),640);}
+  await wait([520,520,520,520,900,1300,2000][r]);
  }
  async function single(){
   const [id,fresh]=pulled[0],r=rank(id),cap=capsule(pack,id),key=svg(bigKeySVG(),'ga-key');cap.append(key);cap.style.setProperty('--glow','#fff');stage.append(cap);cap.classList.add('ga-drop');sound('drop');await wait(850);cap.classList.remove('ga-drop');cap.classList.add('ga-ready');
@@ -246,7 +252,7 @@ function opening(pack,pulled){
   await new Promise(done=>{
    const open=async i=>{
     const [id,fresh]=pulled[i],r=rank(id),cell=cells[i],cap=cell.firstChild;if(!left.delete(i))return;cell.disabled=true;
-    if(!skipped){cap.classList.add('ga-charge');if(r>=4){sound('rise');await wait(820);}else{sound('turn',r);await wait(190);}}
+    if(!skipped){cap.classList.add('ga-charge');if(r>=4){sound('rise');await wait(700);}else{sound('turn',r);await wait(190);}}
     if(closed)return;cap.classList.add('ga-burst');const [x,y]=middle(cell);
     if(r>=4&&!(skipped&&r<6)){grid.hidden=true;all.hidden=true;await reveal(id,fresh);say.textContent='Tap to continue';await nextTap(skipped?1400:6000);if(closed)return;stage.replaceChildren(grid);grid.hidden=false;all.hidden=!left.size;say.textContent='';}
     else{if(!skipped){sound('pop',r);fx.burst(x,y,[colorOf(id),'#fff'],10+r*8,.6);}}
@@ -255,7 +261,7 @@ function opening(pack,pulled){
    const run=async()=>{if(working)return;working=true;while(queue.length&&!closed)await open(queue.shift());working=false;if(!left.size||closed)done();};
    cells.forEach((c,i)=>c.onclick=()=>{if(left.has(i)&&!queue.includes(i)){queue.push(i);run();}});
    // "Open all" goes commons first, so the best pull is last.
-   const rest=()=>{all.hidden=true;say.textContent='';queue.push(...[...left].filter(i=>!queue.includes(i)).sort((a,b)=>rank(pulled[a][0])-rank(pulled[b][0])));run();};all.onclick=rest;skip.onclick=()=>{skipped=true;press();rest();};if(skipped)rest();
+   const rest=()=>{all.hidden=true;say.textContent='';queue.push(...[...left].filter(i=>!queue.includes(i)).sort((a,b)=>rank(pulled[a][0])-rank(pulled[b][0])));run();};all.onclick=rest;skip.onclick=()=>{if(scene){scene.skip();return;}skipped=true;press();rest();};if(skipped)rest();
   });
   all.remove();if(!closed){await wait(500);finish();}
  }

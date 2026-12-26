@@ -1,5 +1,18 @@
 [
  {
+  "id": "gacha-cutscenes",
+  "gameId": null,
+  "date": "2026-12-26T06:46:04.690Z",
+  "title": "Gacha: cutscenes for the rarest pets",
+  "summary": "Legendary, Mythic and Godly pets now arrive with their own animated scenes. The rarer the pet, the bigger and longer the scene.",
+  "changes": [
+   "Legendary: a star is hammered together in the forge, then bursts open.",
+   "Mythic: a blood moon is eclipsed, and then the sky shatters.",
+   "Godly: fly through the stars to a golden vault that only one key can open. The 0.5% flagships wake up a whole galaxy, too.",
+   "The scenes play in Draw 1 and Draw 10. Skip scene jumps straight to the pet."
+  ]
+ },
+ {
   "id": "token-arcade-gacha",
   "gameId": null,
   "date": "2026-12-26T05:54:50.219Z",

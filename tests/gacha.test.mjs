@@ -97,3 +97,11 @@ test('every pet, key and capsule draws cleanly, and each flagship has moving par
  // Every animation the art asks for exists in the stylesheet.
  const css=fs.readFileSync(new URL('../public/gacha.css',import.meta.url),'utf8');for(const p of PETS.filter(p=>p.flagship))for(const [,m]of petSVG(p.id).matchAll(/class="pa pa-(\w+)/g))assert.ok(css.includes('.pa-'+m+'{'),p.id+' uses pa-'+m);
 });
+
+test('only Legendary and rarer pets get a cutscene, and rarer means longer',async()=>{
+ const {sceneLength}=await import('../public/gacha-scenes.js');const {PET}=await import('../public/gacha-model.js');
+ const of=want=>new Set(Object.values(PET).filter(want).map(p=>sceneLength(p.id)));
+ assert.deepEqual([...of(p=>['c','u','r','e'].includes(p.tier))],[0]);
+ const order=[of(p=>p.tier==='l'),of(p=>p.tier==='m'),of(p=>p.tier==='g'&&p.odds>.005),of(p=>p.tier==='g'&&p.odds<=.005)].map(s=>{assert.equal(s.size,1);return [...s][0];});
+ assert.ok(order.every((v,i)=>v>(order[i-1]??0)),order.join(' '));
+});

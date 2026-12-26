@@ -333,10 +333,6 @@
 .ga-chips{display:flex;gap:8px;margin-top:6px}
 .ga-chips b{padding:5px 13px;border-radius:99px;background:#0b0914b0;border:1.5px solid #fff5;font-size:14px}
 .ga-chips .ga-new,.ga-count.ga-new{background:#ff3f7e;border-color:transparent;color:#fff}
-.ga-dark{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#000;animation:ga-in .25s both}
-.ga-shadowpet{width:min(460px,86vw,56dvh);height:min(460px,86vw,56dvh);filter:brightness(0) drop-shadow(0 0 5px #fff) drop-shadow(0 0 22px #ffe27a);animation:ga-loom 1.5s ease-in both}
-@keyframes ga-loom{from{transform:scale(.45);opacity:0}40%{opacity:1}}
-.ga-out{opacity:0;transition:opacity .35s}
 .ga-quake{animation:ga-quake .6s}
 @keyframes ga-quake{15%{transform:translate(-14px,9px)}30%{transform:translate(12px,-11px)}45%{transform:translate(-9px,-7px)}60%{transform:translate(8px,6px)}80%{transform:translate(-3px,3px)}}
 .ga-ten{display:grid;grid-template-columns:repeat(5,minmax(0,150px));gap:16px;padding:0 16px}
@@ -393,3 +389,13 @@
 [data-motion=reduced] .ga-flash::after{display:none}
 .ga-stage:has(.ga-reveal)~.ga-say{bottom:max(2.5dvh,14px);font-size:17px}
 html:has(.ga-open){overflow:hidden}
+
+/* ---------- Cutscenes (gacha-scenes.js draws them) ---------- */
+.ga-scene{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+.ga-in-scene .ga-stage,.ga-in-scene .ga-openall{visibility:hidden}
+.ga-word{display:inline-block;white-space:nowrap}
+.ga-word i{display:inline-block;font-style:normal;animation:ga-letter .55s calc(.5s + var(--i)*.045s) var(--ease-spring) both}
+@keyframes ga-letter{from{transform:translateY(-70px) scale(2.2) rotate(-14deg);opacity:0}}
+.ga-r4 .ga-reveal-pet::before,.ga-r5 .ga-reveal-pet::before,.ga-r6 .ga-reveal-pet::before{content:'';position:absolute;inset:-4%;z-index:-1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tier) 80%,#fff),transparent 66%);animation:ga-aura 1.8s ease-in-out infinite}
+@keyframes ga-aura{0%,100%{transform:scale(.88);opacity:.45}50%{transform:scale(1.1);opacity:.8}}
+[data-motion=reduced] :is(.ga-word i,.ga-reveal-pet::before){animation:none!important}
