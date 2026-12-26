@@ -11,16 +11,6 @@
     "url": "/api/playtest/game/take-flight/index.html"
   },
   {
-    "id": "stellar-forge-2",
-    "title": "Stellar Forge 2",
-    "genre": "Idle clicker",
-    "description": "The forge is back in full 3D. Smash glowing planets for Stardust, build machines that land on the surface, and grow a forge across the stars. Discover 13 worlds across Ignis, Vigil and the black hole Gargantuo, with 104 machines, 20 tools and hundreds of upgrades. Crack capsules for 48 relics and build your loadout, raise orbiting stations, then collapse it all into Starlight and light up the Galaxy, a 3D tree of 82 permanent upgrades.",
-    "controls": "Click or Space to mine · Hold to keep buying · 1–5 shop tabs · M map · G Galaxy · C relics · Drag to spin the planet",
-    "cover": "/api/playtest/game/stellar-forge-2/cover.webp",
-    "coverAlt": "A giant hammer strikes sparks from a green and blue planet covered in machines, with a ringed world, a lava world and an ice world nearby.",
-    "url": "/api/playtest/game/stellar-forge-2/index.html"
-  },
-  {
     "id": "backrooms-for-survival",
     "title": "Backrooms: For Survival",
     "genre": "Survival escape",

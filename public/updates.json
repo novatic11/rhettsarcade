@@ -1,5 +1,18 @@
 [
  {
+  "id": "stellar-forge-2-release",
+  "gameId": "stellar-forge-2",
+  "date": "2026-12-26T07:06:21.725Z",
+  "title": "Stellar Forge 2 is here",
+  "summary": "Stellar Forge 2 has left Playtest and joined the main library, right next to the original.",
+  "changes": [
+   "Mine planets in full 3D, build 104 machines and discover 13 worlds, all the way to the black hole Gargantuo.",
+   "Crack capsules for 48 relics and light 82 stars in the Galaxy.",
+   "Ten new achievements earn Tokens.",
+   "Your Playtest progress carries over."
+  ]
+ },
+ {
   "id": "gacha-mystery-capsules",
   "gameId": null,
   "date": "2026-12-26T06:52:03.776Z",

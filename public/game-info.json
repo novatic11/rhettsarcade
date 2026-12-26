@@ -495,5 +495,18 @@
       "Hold to aim, then release to close the triangle with your last two pins.",
       "Aim past the moths: a pin placed on top of one won’t catch it."
     ]
+  },
+  "stellar-forge-2": {
+    "session": "10+ min",
+    "features": [
+      "Smash planets for Stardust and build machines that keep earning while you are away.",
+      "Discover 13 worlds in three systems, crack capsules for 48 relics and choose a loadout.",
+      "Collapse your forge into Starlight to light up the Galaxy, a 3D tree of 82 permanent upgrades."
+    ],
+    "controls": [
+      "Click the planet or press Space to mine. Drag to spin it.",
+      "Press 1–5 for the shop tabs, and hold a buy button to keep buying.",
+      "M opens the map, G opens the Galaxy and C opens your relics."
+    ]
   }
 }

@@ -50,6 +50,12 @@ export function gameRecord(id,storage){
   const colonies=Object.values(state.worlds||{}).filter(w=>w?.colony===true).length;
   return {label:'Worlds settled',value:String(colonies),extra:n(state.stats?.launches).toLocaleString()+' rockets launched'};
  }
+ if(id==='stellar-forge-2'){
+  const save=readJSON(storage,'stellar-forge-2-save-v1');
+  if(!save||save.v!==1)return null;
+  const worlds=Array.isArray(save.unlocked)?save.unlocked.length:0;
+  return {label:'Worlds discovered',value:String(worlds),extra:(Array.isArray(save.trophies)?save.trophies.length:0)+' trophies · forge level '+n(save.level)};
+ }
  if(id==='guanlong-rush'){
   const best=storage.getItem('guanlongBest'),closet=readJSON(storage,'guanlongCloset');
   if(best===null&&!closet)return null;

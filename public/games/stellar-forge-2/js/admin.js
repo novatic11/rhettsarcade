@@ -100,7 +100,8 @@ export function createAdmin(api) {
     const head = box.querySelector('header'); head.onpointerdown = e => { if (e.target.closest('button')) return; const r = box.getBoundingClientRect(); drag = {x: e.clientX - r.left, y: e.clientY - r.top}; head.setPointerCapture(e.pointerId); }; head.onpointermove = e => { if (drag) { box.style.left = Math.max(0, Math.min(innerWidth - 120, e.clientX - drag.x)) + 'px'; box.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.y)) + 'px'; } }; head.onpointerup = head.onpointercancel = () => { drag = null; };
     draw(); live = 0;
   }
-  addEventListener('keydown', e => { if (e.key !== 'F2') return; e.preventDefault(); if (!e.repeat) toggle(); });
+  // The released game keeps the panel out of players' way: open it with ?test in the address.
+  if (new URLSearchParams(location.search).has('test')) addEventListener('keydown', e => { if (e.key !== 'F2') return; e.preventDefault(); if (!e.repeat) toggle(); });
   return {st, toggle, draw, open: () => !!box, frame(gap) {
     if (gap > 0) fps += (1 / gap - fps) * .05; if (st.free) for (const k of Object.values(S().sys)) k.res = 1e60;
     // Each click carries the moment it was due, so slow frames don't disturb the rhythm being tested.

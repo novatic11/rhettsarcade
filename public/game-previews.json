@@ -166,5 +166,9 @@
   "mothwire": {
     "src": "previews/mothwire.webp",
     "alt": "Mothwire gameplay: glowing triangles closing around moths beside a guarded lantern, and a choice of three gifts after night 1."
+  },
+  "stellar-forge-2": {
+    "src": "previews/stellar-forge-2.webp",
+    "alt": "Stellar Forge 2 gameplay: a glowing planet covered in machines, with the shop, goals and Stardust counter around it."
   }
 }

@@ -316,5 +316,12 @@
     "mode": "bundled",
     "source": "public/games/mothwire",
     "collection": "junkyard"
+  },
+  {
+    "id": "stellar-forge-2",
+    "title": "Stellar Forge 2",
+    "mode": "bundled",
+    "source": "public/games/stellar-forge-2",
+    "originalSource": "Playtest build playtest/games/stellar-forge-2"
   }
 ]

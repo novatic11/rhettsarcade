@@ -34,6 +34,11 @@ const rb2c=s=>obj(s.obj('rustbound2-colonies-save-v1').state);
 const rb2cStat=k=>s=>num(obj(rb2c(s).stats)[k]);
 const rb2cMade=k=>s=>num(obj(obj(rb2c(s).stats).produced)[k]);
 const rb2cWorlds=k=>s=>vals(rb2c(s).worlds).filter(w=>obj(w)[k]===true).length;
+const sf2=s=>s.obj('stellar-forge-2-save-v1');
+const sf2Stat=k=>s=>num(obj(sf2(s).stats)[k]);
+// Worlds and levels can reset with a new galaxy, so these read the trophies, which never do.
+const sf2Trophy=id=>s=>list(sf2(s).trophies).includes(id);
+const sf2Stars=s=>Object.keys(obj(obj(sf2(s).gal).own)).length;
 const uc2=s=>s.obj('undercroft2-save-v1');
 const UC2_CHARS=['lampwright','tinker','penitent','thief'];
 const UC2_WARDENS=['choir','bishop','astrolabe','bloom','saint','digger','siren','carillon','mothqueen','abbot','rival'];
@@ -170,6 +175,18 @@ export const GAME_ACHIEVEMENTS={
   ['tycoon','Export Empire','Earn 100,000 credits in one colony save.',200,s=>[num(rb2c(s).earned),100000]],
   ['lightning','Bottled Lightning','Make 10 antimatter.',220,s=>[rb2cMade('antimatter')(s),10]],
   ['wormhole','The Short Way Round','Build two Wormhole Gates.',300,s=>[vals(rb2c(s).stations).filter(q=>obj(q).gate).length,2]]
+ ],
+ 'stellar-forge-2':[
+  ['first-taps','Strike While It’s Hot','Tap planets 100 times.',20,s=>[sf2Stat('taps')(s),100]],
+  ['new-horizons','New Horizons','Discover a second world.',40,sf2Trophy('worlds2')],
+  ['red-hot','Red Hot','Hit Overdrive 25 times.',80,s=>[sf2Stat('overs')(s),25]],
+  ['golden','Golden Touch','Catch 20 golden asteroids.',120,s=>[sf2Stat('golds')(s),20]],
+  ['journeyman','Journeyman','Reach forge level 20.',100,sf2Trophy('level20')],
+  ['curator','Curator','Find 12 different relics.',150,s=>[Object.keys(obj(sf2(s).relics)).length,12]],
+  ['new-galaxy','Let There Be Light','Begin a new galaxy.',120,s=>[num(obj(sf2(s).gal).n),1]],
+  ['milky-way','Milky Way','Light 20 stars in your Galaxy.',200,s=>[sf2Stars(s),20]],
+  ['every-world','Every World There Is','Discover all 13 worlds.',300,sf2Trophy('worlds13')],
+  ['every-star','Every Star in the Sky','Light all 82 stars in your Galaxy.',400,s=>[sf2Stars(s),82]]
  ],
  'the-undercroft-2':[
   ['descent','Into the Crypt','Begin your first descent.',20,s=>[num(uc2(s).runs),1]],
