@@ -306,6 +306,7 @@ void main(){
  else if(sf==18.){vec3 g=grounds(uCam.xyz,-V)*.72;float fr=pow(1.-abs(dot(n,V)),4.);c=g*(1.-.5*fr)+irr*.10*fr+vec3(.03);}
  else if(sf==8.)c+=uFl[2].rgb*5.;
 #ifdef WILD
+ else if(sf==25.)c=vC.rgb*vG.x*(.55+1.15*max(dot(n,V),0.))*1.5/uMisc.z+c*.10;// keeps its colour whatever the exposure
  else if(sf==21.)c=vC.rgb*vG.x*6.+c*.25;
  else if(sf==22.)c+=vC.rgb*vG.x*6.*step(98.,vS.z);
  else if(sf==23.)c+=vC.rgb*vG.x*6.*step(vS.z,1.);

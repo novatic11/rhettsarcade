@@ -83,6 +83,9 @@ void main(){
   vec3 lit=id==255u?vec3(0):panel(id),amb=lmFloor(vP.xz,1.,fz(vP.xz)),ch=lmFloor(vP.xz,0.,fz(vP.xz));if(id==1u){float l=dot(ch,vec3(.3,.6,.1));if(l>.002)lit*=mix(vec3(1),ch/l,.8);}
   vec3 c=lit*(.62+.75*tube*ends)*lens*smoothstep(.02,.05,edge)+amb*(id==255u?vec3(.42,.41,.38)*(1.-.35*tube)*lens:vec3(.5));if(edge<.022)c=amb*vec3(.72,.71,.66)*(edge<.004?.35:1.)+lit*.05;c+=torch(vP,N,V,.35,vec3(.55),.05);o=shade(c,dist);return;}
  uint kd=kind(vP.xz+N.xz*.1),w=mat==1u?1u:mat==2u?2u:0u;int zi=int(kd&3u);
+ // Nothing there: cloud, a long way down, and the edge of whatever is being stood on.
+ if(mat==1u&&(kd&8u)!=0u&&tWater.a>1.5){vec2 k=V.xz/max(V.y,.05);for(int i=1;i<7;i++)if((kind(vP.xz-k*float(i)*.09)&8u)==0u){o=shade(vec3(.30,.13,.08)*(lmFloor(vP.xz-k*float(i)*.1,0.,fz(vP.xz))+tSky.rgb*.4)*(1.15-.12*float(i)),dist);return;}
+  vec2 q=vP.xz-k*46.;float c=texture(uNoise,q*.0052+TIME*.0009).r*.6+texture(uNoise,q*.017-TIME*.0016).g*.4;vec3 d=mix(tWater.rgb,tSky.rgb*.62,smoothstep(.40,.66,c));o=vec4(shade(mix(d,tFog.rgb,smoothstep(70.,420.,length(k)*46.)),0.).rgb,1.);return;}
  if(mat==1u&&(kd&8u)!=0u&&tWater.a>.5){o=shade(water(vP,V,dist,0.),dist);return;}
  if(mat==3u&&vM.x>3u)kd=kind(vP.xz);
  vec4 A,Q;vec2 uv=vU;layer(tZ[int(kd&3u)*3+int(w)],uv,A,Q);vec4 m1=texture(uNoise,vU*.071),m2=texture(uNoise,vU*.31+.37);vec3 alb=A.rgb;float ao=Q.b,rough=Q.a,id=tAvg[int(kd&3u)*3+int(w)].w;

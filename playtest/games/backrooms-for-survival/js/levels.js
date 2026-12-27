@@ -8,6 +8,8 @@ import {KIND} from './props-exits.js';
 import {EXTRA,more} from './extras.js';
 import {BUILD2} from './levels2.js';
 import {BUILD3} from './levels3.js';
+import {BUILD4} from './levels4.js';
+import {UPS} from './props-wild.js';
 import {NEEDS} from './twists.js';
 const Q=Math.PI/2,P=Math.PI;
 let N=384,SIZE=96; // of the level being built
@@ -64,9 +66,13 @@ function start(k,seed){
  b.blob=(x,z,r,zone=0,rough=.25,c=-1)=>{const s=R()*9;for(let j=Math.floor((z-r*1.4)*4);j<=(z+r*1.4)*4;j++)for(let i=Math.floor((x-r*1.4)*4);i<=(x+r*1.4)*4;i++){if(i<6||j<6||i>N-7||j>N-7)continue;const dx=i/4+.125-x,dz=j/4+.125-z,a=Math.atan2(dz,dx);if(Math.hypot(dx,dz)<r*(1+rough*(.5*Math.sin(a*3+s)+.35*Math.sin(a*5+s*2)+.2*Math.sin(a*9+s*3)))){b.g[j*N+i]=0;b.zone[j*N+i]=zone;if(c>=0)hi[j*N+i]=c;}}};
  b.trail=(p,q,w=1.4,bend=3,zone=0)=>{const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.7),s=R()*6,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=-(q[1]-p[1])/l,nz=(q[0]-p[0])/l;for(let i=0;i<=n;i++){const t=i/n,o=Math.sin(t*P)*Math.sin(t*5+s)*bend;b.blob(p[0]+(q[0]-p[0])*t+nx*o,p[1]+(q[1]-p[1])*t+nz*o,w,zone,.12);}};
  b.scatter=(ts,n,r,[x0,z0,x1,z1]=[3,3,SIZE-3,SIZE-3],zone=-1)=>{for(let q=0,c=0;q<n*60&&c<n;q++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0),i=Math.floor(z*4)*N+Math.floor(x*4);if(!b.freeAt(x,z,r+.1)||b.pool[i]||zone>=0&&b.zone[i]!==zone||b.props.some(p=>Math.hypot(p.x-x,p.z-z)<r+(p.way?2.6:p.wall?1.3:p.t==="paper"?.3:1.25)))continue;b.add(typeof ts==='string'?ts:ts[Math.floor(R()*ts.length)],x,z,R()*6.28);c++;}};
+ b.moves=p=>{p.mv=1;p.home={x:p.x,z:p.z,a:p.a,v:0};return p;};b.mover=(t,x,z,a=0)=>{const p=b.moves(b.add(t,x,z,a));p.off=true;return p;};
  return b;}
 // Every space that can be stood in needs to be found by the compass, so the finished map says where the arriving player stands.
-const finish=(b,o)=>{b.moves=p=>{p.mv=1;p.home={x:p.x,z:p.z,a:p.a,v:0};return p;};b.mover=(t,x,z,a=0)=>{const p=b.moves(b.add(t,x,z,a));p.off=true;return p;};Object.assign(o,EXTRA[b.k]?.(b,o));more(b);const L=LEVELS[b.sub||b.k],w=b.ways[0],wave=b.pool.slice();for(const q of b.ways){const u=Math.max(q.out,.12)+(q.kind==='wardrobe'?.62:/curtain|ladder|lift|bed/.test(q.kind)?.34:.06);q.shut=b.mover('outsign',q.x+Math.sin(q.a)*u,q.z+Math.cos(q.a)*u,q.a);}if(L.twist){o.folk=[];o.kit={};for(const[t,n]of NEEDS[L.twist])o.kit[t]=Array.from({length:n},()=>b.mover(t,w.x,w.z));}for(const g of b.gates)if(g.pool)for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)b.pool[z*N+x]=0;for(let i=0;i<N;i++)for(let j=0;j<2;j++)b.g[j*N+i]=b.g[(N-1-j)*N+i]=b.g[i*N+j]=b.g[i*N+N-1-j]=1;
+// Pipes, wires and stalactites are made for a 2.8 m ceiling: carry them up to a higher one, or move them there.
+const reach=b=>{for(const p of[...b.props]){const c=b.hi[Math.floor((p.z+Math.cos(p.a)*.15)*4)*N+Math.floor((p.x+Math.sin(p.a)*.15)*4)];if(p.way){const q=b.ways.find(w=>w.prop===p),n=Math.round(q.out*10);if(n>0)b.add('signarm'+Math.min(16,n),q.sign.x-Math.sin(p.a)*q.out,q.sign.z-Math.cos(p.a)*q.out,p.a);}
+ if(!c||p.off)continue;if(UPS[p.t]){for(let h=0,n=3;n>=0;n--)while(c-h>=1<<n){b.add('up_'+p.t+n,p.x,p.z,p.a).hy=h;h+=1<<n;}}else if(p.t==='stalag'||p.t==='tile'){p.t+='floor';b.add(p.t==='tilefloor'?'tilehole':'stalac',p.x,p.z,p.a).hy=c;}else if(p.t==='drip')b.props.splice(b.props.indexOf(p),1);}};
+const finish=(b,o)=>{Object.assign(o,EXTRA[b.k]?.(b,o));more(b);reach(b);const L=LEVELS[b.sub||b.k],w=b.ways[0],wave=b.pool.slice();for(const q of b.ways){const u=Math.max(q.out,.12)+(q.kind==='wardrobe'?.62:/curtain|ladder|lift|bed/.test(q.kind)?.34:.06);q.shut=b.mover('outsign',q.x+Math.sin(q.a)*u,q.z+Math.cos(q.a)*u,q.a);}if(L.twist){o.folk=[];o.kit={};for(const[t,n]of NEEDS[L.twist])o.kit[t]=Array.from({length:n},()=>b.mover(t,w.x,w.z));}for(const g of b.gates)if(g.pool)for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)b.pool[z*N+x]=0;for(let i=0;i<N;i++)for(let j=0;j<2;j++)b.g[j*N+i]=b.g[(N-1-j)*N+i]=b.g[i*N+j]=b.g[i*N+N-1-j]=1;
  const m=done(b,{movers:b.props.filter(p=>p.mv),name:L.k,wild:L,N,lm:L.lm,hi:b.hi.some(v=>v)?b.hi:null,zone:b.zone,pool:b.pool.some(v=>v)?b.pool:null,ways:b.ways,roofed:b.roofed,roofs:b.roofs,sky:L.sky,wave:b.pool.some(v=>v)?wave:null,areas:[{n:L.k,at:[w.x,w.z],creature:L.who[0]||null}],dens:{},wet:[],folk:[],...o});
  m.arrive=from=>{const e=b.ways.find(q=>q.to===from)||b.ways[0];const s=Math.sin(e.a),c=Math.cos(e.a),free=(d,o,n)=>{for(let q=0;q<=n;q+=.25)if(blocked(m,e.x+s*(d+q)+c*o,e.z+c*(d+q)-s*o))return false;return true;};
   // Step out into clear floor, a little to the side if something stands in the way.
@@ -336,5 +342,5 @@ const BUILD={
   const g=at(14,14);for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4]])b.add('statue',g.x+x,g.z+z,R()*6);const f=at(15,3);for(const[x,z]of[[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4],[3.4,3.4]])b.add('planter',f.x+x,f.z+z);const h=at(2,15);b.add('swing',h.x-2.8,h.z+3,0);for(const[i,j]of[[9,1],[1,9]]){const q=at(i,j);b.add('statue',q.x,q.z,1);b.add('bench',q.x+2.6,q.z+2.8,P);}for(const[i,j,r]of big)b.glow('gardenlamp',at(i,j).x+r-1.1,at(i,j).z-r+1.1,0,{y:1.9,gain:7});
   const edge=(to,i,j,a)=>{const q=at(i,j);b.way(to,q.x,q.z,a);};edge('wheat',5,0,0);edge('pools',n-1,9,-Q);edge('works',7,n-1,P);return finish(b,{bells,dens:{hedge:[[130,12]]}});},
 };
-Object.assign(BUILD,BUILD2(finish),BUILD3(finish));
+Object.assign(BUILD,BUILD2(finish),BUILD3(finish),BUILD4(finish));
 export const buildLevel=k=>{const s=LEVELS[k].plan||k,b=start(s,LEVELS[s].n*131+17);if(s!==k)b.sub=k;return BUILD[s](b);};

@@ -11,7 +11,7 @@ export const lvlProps=print=>{
  const N={
  stamper(m){iron(m,0x7a2a22).at().lathe([[0,.30],[.05,.32],[.10,.12],[.92,.10],[.98,.26],[1.16,.28],[1.20,.0001]],20,false);iron(m,0xd9b45a).at(mv(0,1.28,0)).lathe([[-.10,.05],[.06,.05],[.10,.10],[.20,.10],[.24,.0001]],16,false);lit(m,0xffffff,.0,11).at(mv(0,1.08,.275),rx(Q)).lathe([[0,.05],[.02,.04],[.026,.0001]],14,false);},
  linemap(m){iron(m,0x2b3134);for(const s of[-1,1])m.at(mv(s*.86,1.05,0)).lathe([[-1.05,.05],[1.15,.05]],12,false);m.at(mv(0,1.45,0)).box(0,0,0,1.80,1.36,.09,.012);m.at();for(const f of[0,1]){m.at(ry(f*P));print(m,'lines',0,1.45,.05,1.60,1.28,28);}},
- bars(m){iron(m,0xc9a24a);for(const y of[.10,1.35,2.6])m.at(mv(0,y,0)).box(0,0,0,2.0,.07,.07,.01);for(let k=0;k<9;k++)m.at(mv(-.92+k*.23,1.35,0)).lathe([[-1.3,.017],[1.3,.017]],8,false);},
+ bars(m){iron(m,0xc9a24a);for(const y of[.10,1.35,2.6])m.at(mv(0,y,0)).box(0,0,0,2.0,.07,.07,.01);for(let k=0;k<9;k++)m.at(mv(-.92+k*.23,1.35,0)).lathe([[-1.35,.017],[1.45,.017]],8,false);},
  // ---- chess ----
  c_pawn(m){base(m,0x26221f,.62);m.set({c:0x26221f,r:.22,surf:7}).at().lathe([[.46,.21],[.8,.14],[.96,.13],[.98,.24],[1.02,.24],[1.05,.12]],24,false);m.at(mv(0,1.22,0)).ball(.21,20);},
  c_rook(m){base(m,0x26221f,.8);m.set({c:0x26221f,r:.22,surf:7}).at().lathe([[.46,.27],[1.2,.23],[1.32,.36],[1.62,.36],[1.62,.26],[1.5,.26],[1.5,.0001]],28,false);for(let k=0;k<6;k++)m.at(ry(k*P/3),mv(0,1.70,.31)).box(0,0,0,.17,.18,.10,.01);},
@@ -23,7 +23,7 @@ export const lvlProps=print=>{
  home(m){lit(m,0xffc46a,.5);for(const a of[0,1,2,3])m.at(ry(a*Q),mv(0,.012,1.55)).box(0,0,0,3.1,.02,.05,.004);},
  // ---- toys ----
  rail(m){wood(m,0x8a5a32);for(const z of[-.66,0,.66])m.at(mv(0,.03,z)).box(0,0,0,1.5,.06,.22,.01);iron(m,0xb9bdbf);for(const s of[-1,1]){m.at(mv(s*.5,.09,0)).box(0,0,0,.07,.07,2.0,.008);m.at(mv(s*.5,.135,0)).box(0,0,0,.10,.03,2.0,.006);}},
- railbend(m){wood(m,0x8a5a32).at().lathe([[0,1.02],[.05,1.0],[.055,.0001]],32,false);iron(m,0xb9bdbf);for(const r of[.5,1.5])m.at(mv(1,.12,1)).tube(ring(r,0,14,Q,P),.045,6);},
+ railbend(m){wood(m,0x8a5a32).at().lathe([[0,1.02],[.05,1.0],[.055,.0001]],32,false);iron(m,0xb9bdbf);for(const r of[.5,1.5])m.at(mv(1,.12,1)).tube(ring(r,0,14,Q,P),.045,6);wood(m,0x553c28);for(const q of[.2,.5,.8]){const t=P+Q*q;m.at(mv(1+C(t),.05,1+S(t)),ry(-t)).box(0,0,0,1.25,.07,.14,.01);}},
  turntable(m){iron(m,0x4a5256).at().lathe([[0,1.02],[.07,.98],[.075,.0001]],32,false);iron(m,0xb9bdbf);for(const a of[0,Q])for(const s of[-1,1])m.at(ry(a),mv(s*.5,.11,0)).box(0,0,0,.08,.05,2.0,.008);iron(m,0xe8b23a).at().lathe([[.075,.16],[.12,.13],[.125,.0001]],16,false);},
  switch(m){dull(m,0x2b57a8,.3).at().lathe([[0,.24],[.08,.26],[.14,.14],[.9,.11],[.96,.18],[1.02,.0001]],20,false);
   // The arm shows which way the points are set.
@@ -42,7 +42,7 @@ export const lvlProps=print=>{
  crate(m){wood(m,0x8a6a42).at(mv(0,1.0,0)).box(0,0,0,1.86,1.9,1.86,.02);wood(m,0x6a4a2c);for(const s of[-1,1])for(const a of[0,Q]){for(const y of[.13,1.87])m.at(ry(a),mv(0,y,s*.94)).box(0,0,0,1.92,.20,.07,.01);for(const x of[-.86,.86])m.at(ry(a),mv(x,1.0,s*.94)).box(0,0,0,.20,1.6,.07,.01);m.at(ry(a),mv(0,1.0,s*.94),rz(.78*s)).box(0,0,0,.16,2.1,.05,.01);}},
  helm(m){wood(m,0x5a3a20).at(mv(0,.5,-.1)).box(0,0,0,.44,1.0,.34,.04);iron(m,0xc9a24a).at(mv(0,1.05,-.1)).lathe([[-.05,.20],[.05,.20],[.08,.0001]],20,false);},
  helmwheel(m){wood(m,0x7a4a26).at(mv(0,1.22,.16)).tube(Array.from({length:33},(_,k)=>[C(k/16*P)*.46,S(k/16*P)*.46,0]),.035,8);for(let k=0;k<8;k++)m.at(mv(0,1.22,.16),rz(k*P/4)).box(0,.32,0,.045,.62,.04,.012);iron(m,0xc9a24a).at(mv(0,1.22,.18),rx(Q)).lathe([[-.05,.09],[.05,.09],[.07,.0001]],16,false);},
- porthole(m){iron(m,0xb08a42).at(mv(0,1.65,.02),rx(Q)).lathe([[0,.36],[.06,.34],[.07,.27],[.02,.26]],28,false);lit(m,0x2f6f86,.10).at(mv(0,1.65,.022),rx(Q)).lathe([[0,.27],[.004,.0001]],28,false);iron(m,0xb08a42);for(let k=0;k<8;k++)m.at(mv(C(k*P/4)*.31,1.65+S(k*P/4)*.31,.08)).ball(.022,6);},
+ porthole(m){iron(m,0xb08a42).at(mv(0,1.65,.02),rx(Q)).lathe([[-.02,.36],[0,.36],[.06,.34],[.07,.27],[.02,.26]],28,false);lit(m,0x2f6f86,.10).at(mv(0,1.65,.022),rx(Q)).lathe([[0,.27],[.004,.0001]],28,false);iron(m,0xb08a42);for(let k=0;k<8;k++)m.at(mv(C(k*P/4)*.31,1.65+S(k*P/4)*.31,.08)).ball(.022,6);},
  // ---- gallery ----
  mirrorstand(m){iron(m,0xc9a24a).at().lathe([[0,.36],[.05,.38],[.10,.10],[.85,.06],[.9,.0001]],20,false);},
  mirrorhead(m){iron(m,0xc9a24a).at(mv(0,1.32,0)).box(0,0,0,1.16,.92,.05,.012);for(const s of[-1,1])m.set({c:0xe6f2f4,r:.03,surf:7}).at(mv(0,1.32,s*.03)).box(0,0,0,1.02,.78,.012,.003);},
@@ -62,7 +62,7 @@ export const lvlProps=print=>{
  bubble(m){iron(m,0x3a5a62).at().lathe([[0,.62],[.07,.64],[.12,.56],[.13,.0001]],28,false);lit(m,0x7fe8ff,.8);for(const y of[.14,1.2,2.3])m.at().tube(ring(.6-.08*Math.abs(y-1.2),y,32),.022,6);iron(m,0x3a5a62);for(let k=0;k<4;k++){const a=k*Q;m.at(mv(C(a)*.6,1.2,S(a)*.6)).lathe([[-1.15,.018],[1.15,.018]],6,false);}},
  lost(m){dull(m,0x2b2d33,.5).at(mv(0,.12,0)).box(0,0,0,.46,.24,.32,.03);iron(m,0xc9a24a);for(const s of[-1,1])m.at(mv(s*.14,.12,.165)).box(0,0,0,.05,.09,.02,.006);m.at(mv(0,.27,0)).tube([[-.09,0,0],[-.07,.07,0],[.07,.07,0],[.09,0,0]],.014,6);lit(m,0xffe08a,.9).at(mv(0,.255,0)).box(0,0,0,.10,.012,.06,.003);},
  token(m){iron(m,0xe8c23a).at(mv(0,1.15,0),rx(Q)).lathe([[-.03,.0001],[-.03,.22],[-.015,.25],[.015,.25],[.03,.22],[.03,.0001]],28,false);lit(m,0xffe08a,.7).at(mv(0,1.15,0)).tube(Array.from({length:25},(_,k)=>[C(k/12*P)*.31,S(k/12*P)*.31,0]),.016,6);lit(m,0xffe08a,.35).at(mv(0,.02,0)).tube(ring(.3,0,24),.014,5);},
- orb(m){lit(m,0xffb0e8,.9).at().ball(.22,18);iron(m,0xe8e4d6).at().tube(ring(.36,0,30),.014,6);m.at(rx(Q)).tube(ring(.36,0,30),.014,6);},
+ orb(m){lit(m,0xff7ad8,1,25).at().ball(.22,18);iron(m,0xe8e4d6).at().tube(ring(.36,0,30),.014,6);m.at(rx(Q)).tube(ring(.36,0,30),.014,6);},
  outsign(m){ // hung across a way out that goes nowhere any more
   dull(m,0xf2c21d,.6);for(const s of[-1,1])m.at(mv(0,1.18+s*.42,.0),rz(s*.24)).box(0,0,0,1.9,.10,.012,.002);dull(m,0x17150e,.6);for(const s of[-1,1])for(let k=0;k<6;k++)m.at(mv(0,1.18+s*.42,.0),rz(s*.24),mv(-.8+k*.32,0,.005),rz(-.6)).box(0,0,0,.09,.11,.008,.002);
   dull(m,0x3a3f42,.5).at(mv(0,1.24,.03)).box(0,0,0,1.06,.44,.03,.008);m.at();print(m,'outsign',0,1.24,.047,1.0,.375,28);}};

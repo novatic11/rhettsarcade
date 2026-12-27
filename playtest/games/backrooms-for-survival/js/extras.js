@@ -8,7 +8,7 @@ export function clearSpot(b,x,z,r,ok=()=>true){for(let q=0;q<900;q++){const X=x+
 const many=(b,t,n)=>Array.from({length:n},()=>b.mover(t,b.ways[0].x,b.ways[0].z));
 const hoops=b=>[b.mover('hoop',60,60),b.mover('hoop',60,60)];
 // Ways out that were added once a level's light was finished: put on the nearest wall with clear floor in front of it.
-const MORE={city:[['train',84,84],['stacks',120,40]],air:[['train',84,130],['freight',120,30]],hotel:[['mirror',72,40],['snow',120,72]],doors:[['mirror',20,60],['chess',100,60],['minute',60,110]],attic:[['toy',60,100]],arcade:[['toy',100,76],['phase',20,40]],elec:[['moon',72,20]],pools:[['moon',84,150],['ship',20,60]],ocean:[['ship',72,100]],mall:[['gallery',84,30],['fair',30,84]],office:[['school',72,20]],rink:[['school',60,100]],gallery:[['stacks',84,40]],suburb:[['golf',100,100]],park:[['golf',72,20]],wheat:[['fair',110,40]],toy:[['fair',60,14]],ship:[['freight',24,48]],sewer:[['freight',72,30]],hedge:[['reserve',40,120]],snow:[['reserve',120,130]],caves:[['reserve',100,100]],moon:[['phase',90,60]],train:[['minute',84,20]]};
+const MORE={city:[['train',84,84],['stacks',120,40],['beams',40,130]],air:[['train',84,130],['freight',120,30],['beams',40,30]],hotel:[['mirror',72,40],['snow',120,72],['loop',30,110]],doors:[['mirror',20,60],['chess',100,60],['minute',60,110]],attic:[['toy',60,100]],arcade:[['toy',100,76],['phase',20,40]],elec:[['moon',72,20],['core',110,120]],pools:[['moon',84,150],['ship',20,60]],ocean:[['ship',72,100]],mall:[['gallery',84,30],['fair',30,84]],office:[['school',72,20],['loop',20,120]],rink:[['school',60,100],['diner',20,60]],gallery:[['stacks',84,40]],suburb:[['golf',100,100],['diner',40,40]],park:[['golf',72,20],['yard',72,120]],wheat:[['fair',110,40]],toy:[['fair',60,14],['line',100,100]],ship:[['freight',24,48]],sewer:[['freight',72,30],['mine',30,80]],hedge:[['reserve',40,120]],snow:[['reserve',120,130],['ice',30,120]],caves:[['reserve',100,100],['mine',40,110]],freight:[['ice',70,20],['line',24,30]],reserve:[['yard',120,72]],moon:[['phase',90,60]],train:[['minute',84,20]]};
 export function more(b){for(const[to,x,z]of MORE[b.k]||[]){const kind=exitKind(b.k,to),K={...KIND[kind]},S=b.zoneN/4;if(kind==='ladder')K.wide=1.9;let best=null,bd=1e9;
   for(let r=0;r<70&&!best;r+=2)for(let i=0;i<20;i++){const X=x+Math.cos(i*P/10)*r,Z=z+Math.sin(i*P/10)*r;if(X<4||Z<4||X>S-4||Z>S-4||b.at(Math.floor(X*4),Math.floor(Z*4))!==0)continue;for(const a of[0,Q,P,-Q]){let f;try{f=b.face(X,Z,a,K.wide,K.out+1.6);}catch{continue;}
     const d=Math.hypot(f[0]-x,f[1]-z),s=Math.sin(a),c=Math.cos(a);if(d>=bd||b.ways.some(w=>Math.hypot(w.x-f[0],w.z-f[1])<6)||b.gates.some(g=>Math.hypot(g.x-f[0],g.z-f[1])<4))continue;
@@ -18,6 +18,11 @@ export function more(b){for(const[to,x,z]of MORE[b.k]||[]){const kind=exitKind(b
   if(!best){for(let r=0;r<60&&!best;r+=2)for(let i=0;i<20&&!best;i++){const X=Math.round(x+Math.cos(i*P/10)*r),Z=Math.round(z+Math.sin(i*P/10)*r);if(X<8||Z<8||X>S-8||Z>S-8||!b.freeAt(X,Z,K.wide+1.6)||b.pool[Z*4*b.zoneN+X*4]||b.ways.some(w=>Math.hypot(w.x-X,w.z-Z)<8)||b.props.some(p=>Math.hypot(p.x-X,p.z-Z)<K.wide+K.out+1.8))continue;best=[X,Z];}
    if(!best)throw new Error(b.k+': no room for a way to '+to);b.stand(to,...best,[0,Q,P,-Q][Math.floor((best[0]+best[1])%4)]);continue;}b.way(to,...best);}}
 export const EXTRA={
+ mine:b=>({cart:b.mover('minecart',60,46),ores:many(b,'orelamp',7)}),
+ core:b=>({rods:many(b,'corerod',4),lamps_:many(b,'rodlamp',4)}),
+ yard:b=>({heads:many(b,'towerhead',4),pools_:many(b,'spotpool',4)}),
+ line:b=>({tins:many(b,'tin0',12)}),
+ diner:b=>({patty:many(b,'pattyraw',2),hand:b.mover('foodraw',36,20),orders:many(b,'foodburger',5)}),
  school(b,o){const l=b.props.filter(p=>/^subject/.test(p.t)).sort((a,c)=>a.t<c.t?-1:1);l.forEach(p=>b.moves(p));return{subjects:l,doorsign:l.map(p=>({at:[p.x,p.z],a:p.a}))};},
  stacks(b){const{rows,places,x0,w,z,deep}=STACK;if(!b.sub)return{bays:Array.from({length:rows},()=>many(b,'stackbay',places-1))};
   // Underneath, the shelves have stopped for good, with a few gaps left open in every row.

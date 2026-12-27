@@ -5,15 +5,15 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {cpus} from 'node:os';
 const J=new URL('../playtest/games/backrooms-for-survival/js/',import.meta.url),I=f=>import(new URL(f,J));
 const [M,{buildLevel},{LEVELS,KEYS,SUBKEYS,OLD,LINKS,base,route,anywhere},{Wild,clue,TIDE,FLUSH},{hits},{RULES,JUGS,crowPuzzle,prices},{pours},{MINIS,Mini},{twinPaths},{knightPath,shine,points,edge}]=await Promise.all([I('map.js'),I('levels.js'),I('tree.js'),I('wild.js'),I('props.js'),I('rules.js'),I('kit.js'),I('minis.js'),I('levels2.js'),I('rules2.js')]);
-const R3=await I('rules3.js');
-import {bots} from './backrooms-bots.mjs';const BOT=bots({pours,JUGS,twinPaths,knightPath,shine,points,edge,R3});
+const R3=await I('rules3.js'),R4=await I('rules4.js');
+import {bots} from './backrooms-bots.mjs';const BOT=bots({pours,JUGS,twinPaths,knightPath,shine,points,edge,R3,R4});
 export function play(k,from,to,seed,o={}){
  const m=o.map||buildLevel(k),nav=o.nav||M.buildNav(m),g=new Wild(m,nav,M.rng(seed)),dt=1/20,ev={},meets=[];if(m.pool&&o.pool0){m.pool.set(o.pool0);}
  const s=g.come(from,!!o.won),p={x:s.x,y:0,z:s.z,yaw:s.yaw,vx:0,vz:0,torch:true,ix:0,iz:0},st={};let hold=0,stuck=0,n=0,charge=0,far=0,wonAt=0;const out=(why,x={})=>({k,from,to,seed,ok:!why,why,mins:+(g.time/60).toFixed(1),won:+(wonAt/60).toFixed(1),meets,hits:ev.hit||0,falls:g.falls,shock:ev.shock||0,at:[p.x.toFixed(1),p.z.toFixed(1)].join(),goal:g.goal,...x});
  if(M.blocked(m,p.x,p.z))return out('starts inside something');
  const black=LEVELS[k].black,G_=LEVELS[k].grav,crack=()=>m.pool?.[Math.floor(p.z*4)*m.N+Math.floor(p.x*4)]===1;
  for(;n<20*60*25;n++){
-  p.vx=p.vz=0;const b=g.mob,D=b?Math.hypot(b.x-p.x,b.z-p.z):99;let v=o.pace||2.35,wait=false,t=null;const S=g.S;p.torch=!black;p.ix=p.iz=0;p.tap=false;p.push=null;
+  p.vx=p.vz=0;const b=g.mob,D=b?Math.hypot(b.x-p.x,b.z-p.z):99;let v=o.pace||2.35,wait=false,t=null;const S=g.S;p.torch=!black;p.ix=p.iz=0;p.tap=p.using=p.crouch=false;p.push=null;
   if(g.finished&&!wonAt)wonAt=g.time;
   if(g.finished||g.opened.has(to)&&to!==from){const w=m.ways.find(w=>w.to===to);t={name:'way',at:[w.x+Math.sin(w.a)*w.d,w.z+Math.cos(w.a)*w.d],way:to};}
   else{t=g.target(p.x,p.z);if(!t){if(k==='doors'){const d=m.doors.find(d=>d.n===S.c.n);t={name:'door '+d.n,at:[d.x+Math.sin(d.a)*.9,d.z+Math.cos(d.a)*.9],item:`Open door ${d.n}`};}else if(k==='doors')t=null;}else if(k==='doors'&&S.c)t.item=`Open door ${S.c.n}`;}
@@ -38,19 +38,22 @@ export function play(k,from,to,seed,o={}){
    else if(t.name!=='Safe room'&&t.name!=='Scanner'){g.items=[];g.things();const near=g.items.filter(i=>Math.hypot(i.p[0]-p.x,i.p[2]-p.z)<2.1&&!/^Shut|^Chained|^Needs|already read$/.test(i.name)&&(!only||only(i))&&(!t.item||i.name.startsWith(t.item))&&(t.way?/ to Level \d/.test(i.name):!/ to Level \d/.test(i.name))).sort((a,b)=>Math.hypot(a.p[0]-p.x,a.p[2]-p.z)-Math.hypot(b.p[0]-p.x,b.p[2]-p.z));
      let used=false;for(const i of near){const e=[p.x,1.66,p.z],q=i.p.map((x,j)=>x-e[j]),l=Math.hypot(...q),a=g.aim(e,q.map(x=>x/l));if(!a||a.name!==i.name)continue;if(k==='arcade'&&!a.name.includes(['red','blue','yellow','green'][S.q?.[S.i]]||' '))if(/^Press/.test(a.name))continue;used=true;if(!a.hold||(hold+=dt)>=a.hold.t){hold=0;a.act();}break;}
      if(!used&&!soft&&!loose&&t.item!=='-'&&!(k==='rink'&&S.on)&&!(k==='office'&&!S.ring)&&!(k==='arcade'&&S.show))return out('nothing usable at '+t.name,{near:near.map(i=>i.name)});}}
-  const i=Math.floor(p.z*4)*M.N+Math.floor(p.x*4);if(g.jump){[p.x,p.z]=g.jump;g.jump=null;}if(G_)p.y=st.y||(crack()?1:0);st.y=0;g.update(dt,p,g.dark?0:.3);if(p.push&&!g.drive){const n=8;for(let j=0;j<n;j++){const x=p.x+p.push[0]*dt/n,z=p.z+p.push[1]*dt/n;if(!M.blocked(m,x,p.z))p.x=x;if(!M.blocked(m,p.x,z))p.z=z;}}if(g.drive)[p.x,p.z]=p.at||[p.x,p.z];
+  const i=Math.floor(p.z*4)*M.N+Math.floor(p.x*4);if(g.jump){[p.x,p.z]=g.jump;g.jump=null;}if(G_)p.y=st.y||(crack()?1:0);if(st.leap!==undefined)p.y=st.leap;p.at=null;st.y=0;g.update(dt,p,g.dark?0:.3);if(p.warp){p.x+=p.warp[0];p.z+=p.warp[1];p.warp=null;if(M.blocked(m,p.x,p.z))return out('warped into a wall');}if(p.turn){p.yaw+=p.turn;p.turn=0;}if(p.push&&!g.drive){const n=8;for(let j=0;j<n;j++){const x=p.x+p.push[0]*dt/n,z=p.z+p.push[1]*dt/n;if(!M.blocked(m,x,p.z))p.x=x;if(!M.blocked(m,p.x,z))p.z=z;}}if(g.drive||g.ride)[p.x,p.z]=p.at||[p.x,p.z];
   for(const e of g.drain()){ev[e.k]=(ev[e.k]||0)+1;if(e.k==='warn')meets.push(`${e.mob}@${Math.round(g.time)}`);if(e.k==='faint'){[p.x,p.z]=g.check;if(M.blocked(m,p.x,p.z))return out('wakes up inside something');}if(e.k==='leave'){return out(e.to===to?null:'left for '+e.to);}}
   if(b?.k&&!Number.isFinite(b.x))return out('creature lost');}
  return out('out of time');}
 const jobs=[...KEYS,...SUBKEYS].flatMap((k,q)=>{if(LEVELS[k].sub){const L=LEVELS[k].links;return[{k,ins:L,L}];}const L=[...LEVELS[k].links],ins=[...new Set([...L,...KEYS.filter(j=>LEVELS[j].links.includes(k)),...(k==='elec'?['works']:[])])];return[{k,ins,L}];});
 if(isMainThread&&process.argv[1]===fileURLToPath(import.meta.url)){
  // The shape of the tree: every link leads back, nothing is a dead end, and every level can be reached from every other.
- assert.equal(KEYS.length,36);for(const k of KEYS){assert.ok(LEVELS[k].links.length>=3,k+' has at least three doors');for(const j of LEVELS[k].links)if(LEVELS[j])assert.ok(LEVELS[j].links.includes(k),`${k} and ${j} link both ways`);}
- const next=k=>LEVELS[k]?LEVELS[k].links:[OLD[k].next];for(const a of[...KEYS,...Object.keys(OLD)]){const seen=new Set([a]),q=[a];while(q.length)for(const b of next(q.pop()))if(!seen.has(b)){seen.add(b);q.push(b);}assert.equal(seen.size,39,a+' reaches every level');}
+ assert.equal(KEYS.length,44);for(const k of KEYS){assert.ok(LEVELS[k].links.length>=3,k+' has at least three doors');for(const j of LEVELS[k].links)if(LEVELS[j])assert.ok(LEVELS[j].links.includes(k),`${k} and ${j} link both ways`);}
+ const next=k=>LEVELS[k]?LEVELS[k].links:[OLD[k].next];for(const a of[...KEYS,...Object.keys(OLD)]){const seen=new Set([a]),q=[a];while(q.length)for(const b of next(q.pop()))if(!seen.has(b)){seen.add(b);q.push(b);}assert.equal(seen.size,47,a+' reaches every level');}
  // Doors: a new place first, then its sublevels, then out of order. Wandering the whole world never runs out of doors.
  for(const k of SUBKEYS){assert.ok(KEYS.includes(base(k))||OLD[base(k)]);assert.ok(LEVELS[k].talk.length>1&&LEVELS[k].end&&LEVELS[k].shut);}
  for(const k of[...KEYS,...Object.keys(OLD)])assert.ok(SUBKEYS.some(s=>base(s)===k),k+' has a sublevel');
  {const m=buildLevel('freight');for(const c of m.rooms)assert.ok(R3.pushes(c,c.in,c.crates)?.length,'crate room '+(c.n+1)+' can be finished');const s=buildLevel('stacks');for(let i=1;i<=40;i++){const z=R3.stackPuzzle(s,M.rng(i));assert.ok(z&&z.n>=6&&R3.stackSafe(s.segs,z.cr,z.s),'shelf puzzle '+i);}for(const q of R3.QUIZ){assert.equal(new Set(q).size,5);}}
+ // Ice rooms: from every square a slide can end on, the lever can still be reached. Mine: every crystal can be reached from every stretch of track.
+ {const m=buildLevel('ice'),q=buildLevel('mine');for(const c of m.rooms){const seen=new Set(),todo=[c.in];while(todo.length){const a=todo.pop();if(seen.has(a.join()))continue;seen.add(a.join());assert.ok(R4.icePath(c.rows,a),'ice room '+(c.n+1)+' from '+a);for(let d=0;d<4;d++)todo.push(R4.slide(c.rows,a,d));}assert.ok(R4.icePath(c.rows,c.in).length>=5);}
+  const E=Object.values(q.edges);assert.equal(E.filter(e=>e.ore!==undefined).length,7);for(const e of E)for(const o of E)if(o.ore!==undefined&&o!==e)assert.ok(R4.trackTo(q,e,n=>n===o),'track to '+o.k);}
  {const R=M.rng(5),maps={};let steps=0;for(let run=0;run<3;run++){const been=new Set(['level','store','works']);let at='elec',from='works',swaps=0;for(let i=0;i<260;i++){been.add(at);const K=OLD[base(at)]?at:base(at),m=maps[K]??=buildLevel(K),g=Object.assign(Object.create(Wild.prototype),{map:m,rand:R,rule:RULES[at],talk(){},reset(){this.opened=new Set();}});m.name=at;g.come(from,false,been);
    const open=m.ways.filter(w=>w.go);assert.ok(open.length,at+' has a door that works');for(const w of m.ways){assert.equal(w.shut.off,!!w.go);assert.equal(w.sign.t,'to_'+base(w.go||w.to));if(w.swap){swaps++;assert.notEqual(base(w.go),base(at));}else if(w.go===w.to)assert.ok(!been.has(w.go));else if(w.go){assert.equal(base(w.go),w.to);assert.ok(been.has(w.to)&&!been.has(w.go));}else assert.ok(been.has(w.to));}
    assert.ok(m.ways.filter(w=>w.swap).length<=2);m.name=K;from=at;at=open[Math.floor(R()*open.length)].go;steps++;}assert.ok(swaps>0);assert.ok([...KEYS,...SUBKEYS].every(k=>been.has(k)),'a long walk finds every level and sublevel');}console.log('Doors:',steps,'trips between levels, never stuck.');}

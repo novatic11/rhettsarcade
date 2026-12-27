@@ -1,0 +1,74 @@
+// The fourth batch of floor plans for the tree of levels. All our own.
+const Q=Math.PI/2,P=Math.PI;
+// ---- the usual hallway ---- two turnings that look the same, so walking on and turning back both bring you round again (rules4.js).
+export const LOOP={x:34,z0:20,z1:60,in:[24,60],out:[44,20]};
+// ---- the deep line ---- a grid of one-way tracks: rows run east, west, east, west and columns north, south, north, south.
+export const MINE={n:4,p:28,o:18,r:4,row:[1,-1,1,-1],col:[-1,1,-1,1]};
+export const node=(c,r)=>[MINE.o+c*MINE.p,MINE.o+r*MINE.p];
+export const edgeKey=(c,r,d)=>d[0]?`h${r}${Math.min(c,c+d[0])}`:`v${c}${Math.min(r,r+d[1])}`;
+// ---- cold storage ---- # wall, b block of ice, o grit you can stop on, x the lever, @ the way in. Checked by the tests: never a dead end.
+export const ICE=[['#########','#.b....x#','#.......#','#b.....b#','#..b.o.b#','#...b...#','#.b.....#','#.b.....#','####@####'],['###########','#..xb....b#','#b........#','#..b......#','#.b..b....#','#b......bb#','#.....b...#','#..o.....b#','#.b....b..#','#####@#####'],['############','#.bx.bb....#','#...b......#','#....o.b.b.#','#b....bb...#','#....b....b#','#..........#','#..b..b.o.b#','#...b...b..#','#...b......#','######@#####']];
+export const BUILD4=finish=>({
+ // A corridor that goes round and round, and a lobby to get into it from.
+ loop(b){const{x,z0,z1}=LOOP;b.hall(6,70,90,90,1,2);b.room(x-2,z0-2,x+2,z1+2,0);for(const[cx,cz]of[LOOP.in,LOOP.out])b.room(cx-12,cz-2,cx+12,cz+2,0);b.room(12,60,16,70,0);b.room(52,8,56,20,0);b.room(52,6,82,10,0);b.room(78,6,82,70,0);
+  for(const z of[24,32,40,48,56])b.lamp(x,z,0,1.05);for(const[cx,cz]of[LOOP.in,LOOP.out])for(const s of[-6,6])b.lamp(cx+s,cz,0,1.05);b.lamp(14,64,0,1.05);b.lamp(54,16,0,1.05);b.lamps(60,8,76,8,8,9);b.lamps(80,14,80,66,9,8);b.lamps(12,74,86,87,9,6);
+  const m=(t,X,Z,a)=>b.moves(b.add(t,X,Z,a)),W=x-2,E=x+2,hall={d0:m('hdoor',W,54,Q),d1:m('hdoor',W,44,Q),d2:m('hdoor',W,34,Q),d3:m('hdoor',W,26,Q),p0:m('painting0',E,52,-Q),p1:m('painting1',E,42,-Q),p2:m('painting2',E,32,-Q),plant:m('plant',W+.45,49,Q),chair:m('armchair',E-.6,37,-Q),stand:m('nightstand',E-.4,47,-Q),lamp:m('tablelamp',E-.4,47,-Q),clock:m('longclock',W,39,Q),ext:m('extinguisher',E,27,-Q),trunk:m('trunk',W+.45,29.6,Q)};
+  const no=[b.mover('hallno1',E,60,-Q),b.mover('hallno1',12,60,Q),b.mover('hallno1',56,20,-Q)];
+  for(const x of[16,36,60,80])for(const z of[75.5,85])b.block(x-.6,z-.6,x+.6,z+.6);for(const[X,Z]of[[25,76],[48,76],[70,76],[25,84],[70,84]]){b.add('sofa',X,Z,0);b.add('armchair',X+3,Z+1,-Q);b.add('armchair',X-3,Z+1.4,Q);b.add('table',X,Z+1.8);b.add('plant',X-2.2,Z-.4);b.add('floorlamp',X+2,Z-.6);}b.add('reception',48,84.5,P);for(const x of[45,51])b.add('suitcase',x,86,.4);b.hang('longclock',62,90,P,.3);b.hang('painting2',24,90,P,.6);b.hang('radiator',12,90,P,.4);b.hang('radiator',84,90,P,.4);b.hang('painting1',36,90,P,.6);b.hang('painting0',60,90,P,.6);for(const z of[20,34,48])b.hang('hdoor',78,z,Q,.5);
+  b.way('office',6,80,Q);b.way('hotel',44,90,P);b.way('diner',90,80,-Q);b.scatter(['paper'],8,.3,[8,71,88,89]);return finish(b,{hall,no,hallT:Object.fromEntries(Object.entries(hall).map(([k,p])=>[k,p.t]))});},
+ // Tunnels with a railway in them, a few caverns, and somebody's lamps still burning.
+ mine(b){const{R}=b,{n,o,p}=MINE,far=o+p*(n-1);for(let i=0;i<n;i++){const q=o+i*p;b.hall(o-1.75,q-1.75,far+1.75,q+1.75,0,0);b.hall(q-1.75,o-1.75,q+1.75,far+1.75,0,0);}
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)b.blob(...node(c,r),5.6,0,.12,3);
+  for(const[x,z,r,to]of[[32,32,8.5,[32,20]],[88,34,9,[100,34]],[60,88,9.5,[60,76]],[32,88,7.5,[20,88]]]){b.blob(x,z,r,1,.18,6);b.trail([x,z],to,1.9,1,1);}b.tub(88,34,0,4,1);b.tub(88,34,4,5.5,2);
+  b.hall(50,41,70,51,1,2);b.hall(6,56,16.5,66,1,1);b.hall(103.5,82,114,92,1,1);b.hall(56,103.5,68,114,1,1);
+  // Track, bends, and what is in the way.
+  const edges=[];for(let r=0;r<n;r++)for(let c=0;c<n-1;c++){const e=MINE.row[r],from=e>0?c:c+1;edges.push({k:`h${r}${c}`,c:from,r,d:[e,0]});}for(let c=0;c<n;c++)for(let r=0;r<n-1;r++){const e=MINE.col[c],from=e>0?r:r+1;edges.push({k:`v${c}${r}`,c,r:from,d:[0,e]});}
+  const start='h11',l=edges.filter(e=>e.k!==start).map(e=>[R(),e]).sort((a,c)=>a[0]-c[0]).map(e=>e[1]);l.forEach((e,i)=>{if(i<7)e.ore=i;else if(i<13)e.beam=1;else if(i<18)e.gap=1;});
+  for(const e of edges){const N=node(e.c,e.r),a=Math.atan2(e.d[0],e.d[1]);e.mid=[N[0]+e.d[0]*14,N[1]+e.d[1]*14];e.a=a;for(let u=6;u<24;u+=4)if(!(e.gap&&u===14))b.add('mtrack',N[0]+e.d[0]*u,N[1]+e.d[1]*u,a);if(e.gap)b.add('minegap',...e.mid,a);if(e.beam)b.add('minebeam',...e.mid,a);for(const u of[8,20])b.add('pitprop',N[0]+e.d[0]*u,N[1]+e.d[1]*u,a);
+   for(const u of[11,18])b.glow('minelamp',N[0]+e.d[0]*u+e.d[1]*1.55,N[1]+e.d[1]*u+e.d[0]*1.55,Math.atan2(-e.d[1],-e.d[0]),{y:1.9,gain:6.5,r:.2});}
+  const inn=(c,r,d)=>edges.some(e=>e.c+e.d[0]===c&&e.r+e.d[1]===r&&e.d[0]===d[0]&&e.d[1]===d[1]),out=(c,r,d)=>edges.some(e=>e.c===c&&e.r===r&&e.d[0]===d[0]&&e.d[1]===d[1]);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const N=node(c,r),h=[MINE.row[r],0],v=[0,MINE.col[c]];for(const[d,e]of[[h,v],[v,h]]){const a=Math.atan2(d[0],d[1]);if(inn(c,r,d)&&out(c,r,d))for(const u of[-2,2])b.add('mtrack',N[0]+d[0]*u,N[1]+d[1]*u,a);if(inn(c,r,d)&&out(c,r,e))b.add(e[0]*-d[1]+e[1]*d[0]>0?'mcurveR':'mcurveL',...N,a);}
+   for(const s of[-1,1])b.glow('minelamp',N[0]+s*3.6,N[1]+s*3.6,s>0?-2.3:.8,{y:1.9,gain:8,r:.2});}
+  for(const[x,z]of[[32,32],[60,88],[32,88],[88,42]])for(let i=0;i<4;i++){const a=i*1.6+.4;b.glow('glowcap',x+Math.cos(a)*5,z+Math.sin(a)*(z===42?1.5:5),a,{y:.9,gain:3.2,r:.2,col:[.45,.8,1]});}for(const[x,z,r]of[[32,32,6],[88,33,6.4],[60,88,7],[32,88,5]])for(let i=0;i<3;i++){const a=i*2.094+.9;b.glow('minelamp',x+Math.cos(a)*r,z+Math.sin(a)*r,-a-Q,{y:1.9,gain:13,r:.2});}for(const[x,z]of[[54,49],[66,49],[11,61],[109,87],[62,109]])b.glow('minelamp',x,z,0,{y:1.9,gain:7,r:.2});
+  b.way('caves',6,61,Q);b.way('sewer',114,87,-Q);b.way('core',62,114,P);b.scatter(['rockpile','boxes','box'],22,.6,[6,6,114,114],1);b.scatter(['stalag'],20,.5,[6,6,114,114],1);return finish(b,{edges:Object.fromEntries(edges.map(e=>[e.k,e])),start});},
+ // Freezers the size of ballrooms, with floors like glass.
+ ice(b){const{R}=b;b.hall(8,62,88,74,0,4);const at=[10,34,62],rooms=ICE.map((rows,i)=>{const x0=at[i],W=rows[0].length,D=rows.length,z0=61.75-D*2,c={x0,z0,w:W,d:D,n:i,rows};b.block(x0-1,z0-1,x0+W*2+1,61.75);rows.forEach((s,j)=>[...s].forEach((ch,k)=>{const X=x0+k*2,Z=z0+j*2;if(ch==='#')return;b.hall(X,Z,X+2,Z+2,1,3);if(ch==='b'){b.cut(X,Z,X+2,Z+2,3);b.paint(X,Z,X+2,Z+2,2);}if(ch==='o')b.add('icegrit',X+1,Z+1);if(ch==='x'){c.goal=[k,j];c.lever=b.add('thawlever',X+1,Z+.1,0);b.add('icegoal',X+1,Z+1);}if(ch==='@'){c.in=[k,j];b.room(X,Z+2,X+2,62,0);}}));
+    b.lamps(x0+4,z0+4,x0+W*2-3,z0+D*2-3,5.4,5.4,{gain:.95});b.hang('hallno'+(i+1),x0+c.in[0]*2-1.4,62.2,0,.4);return c;});
+  b.hall(8,8,88,34,0,6);b.hall(86,34,90,62,0,1);b.room(86,30,88,38,0);b.hall(4,30,8,66,0,1);b.room(4,28,10,32,0);b.room(4,62,10,66,0);b.room(86,58,90,66,0);for(let x=16;x<84;x+=4.2)for(const z of[14,20,27])if(R()<.8)b.add(R()<.7?'rackshelf':'meatrail',x,z,0);
+  b.lamps(14,11,86,32,9,7,{gain:1});b.lamps(12,65,86,72,9,6,{gain:1.05});b.lamps(88,38,88,58,9,9);b.lamps(6,34,6,60,9,9);for(const x of[20,44,68])b.hang('coldfan',x,74,P,.9);for(const x of[14,40,66,82])b.hang('coldfan',x,8,0,.9);
+  b.way('snow',8,70,Q);b.way('freight',88,20,-Q);b.way('diner',88,70,-Q);b.scatter(['box','boxes','boxes'],20,.6,[10,63,86,73]);return finish(b,{rooms});},
+ // A blue pool with four rods in it, and one physicist to keep them all happy.
+ core(b){const{R}=b;b.drum(48,48,19,0,13);b.tub(48,48,0,7.5,1);for(const[x0,z0,x1,z1]of[[45.5,8,50.5,30],[45.5,66,50.5,88],[8,45.5,30,50.5],[66,45.5,88,50.5]])b.hall(x0,z0,x1,z1,1,1);b.hall(8,8,36,28,1,3);b.hall(60,8,88,28,1,3);b.hall(8,68,36,88,2,2);b.hall(60,68,88,88,1,4);
+  for(const[x,z]of[[36,16],[50.5,16],[36,76],[50.5,76]]){const e=x<48;b.room(e?36:50.5,z,e?45.5:60,z+3,1);}for(const[x,z]of[[16,28],[78,28],[16,50.5],[78,50.5]])b.room(x,z,x+3,z<48?45.5:68,1);
+  const st=[[0,-1],[1,0],[0,1],[-1,0]].map(([x,z],i)=>{const a=Math.atan2(x,z),s=[z*3.6,-x*3.6];return{x:48+x*10.4+s[0],z:48+z*10.4+s[1],p:b.add('rodpanel',48+x*10.4+s[0],48+z*10.4+s[1],a),a};});
+  for(let k=0;k<20;k++){const a=k/20*6.283;b.add('poolrail',48+Math.cos(a)*8.3,48+Math.sin(a)*8.3,Q-a);}
+  for(let k=0;k<8;k++){const a=(k+.5)*P/4;b.glow(null,48+Math.cos(a)*5,48+Math.sin(a)*5,0,{y:4.6,gain:3.4,r:.6,col:[.18,.55,1]});b.lamp(48+Math.cos(a)*14.5,48+Math.sin(a)*14.5,0,.8);}for(const a of[.4,1.2,2,2.8,3.6,4.4,5.2,6]){b.hang('pipes',48+Math.cos(a)*16,48+Math.sin(a)*16,Math.round((-a-Q)/Q)*Q,1.1);}
+  for(const z of[13,22])for(let x=64;x<86;x+=5)b.add('turbine',x+1,z,0);for(let x=12;x<34;x+=3)for(const z of[13,21])b.add('rack',x,z,0);for(let x=13;x<34;x+=5)for(const z of[74,82]){b.add('desk',x,z,0);b.add('pc',x,z,0);b.add('chair',x+.2,z+1.1,P);}for(let x=65;x<86;x+=6)for(const z of[74,82])b.add('tank',x,z,0);
+  b.lamps(12,12,34,26,7,6);b.lamps(64,12,86,26,7,6,{gain:1.1});b.lamps(12,72,34,86,7,6);b.lamps(64,72,86,86,7,6,{gain:1.1});for(const z of[12,20,28,70,78,86])b.lamp(48,z,0,.95);for(const x of[12,20,28,70,78,86])b.lamp(x,48,0,.95);for(const x of[17.5,79.5])for(const z of[33,41,55,63])b.lamp(x,z,0,.8);for(const x of[40.5,55.5])for(const z of[17.5,77.5])b.lamp(x,z,0,.85);
+  b.way('elec',88,18,-Q);b.way('mine',8,78,Q);b.way('line',8,18,Q);b.hang('danger',44,28,0,.35);b.scatter(['paper','box'],16,.4);return finish(b,{st});},
+ // Huts, low walls, four towers and nobody on duty in any of them.
+ yard(b){const{R}=b;b.room(8,8,112,112,0);b.paint(54,8,66,112,1);b.paint(8,54,112,66,1);const tw=[[34,34],[86,34],[34,86],[86,86]];
+  for(const[x,z,w,d]of[[18,48,10,5],[48,20,5,11],[92,48,10,5],[67,20,5,11],[18,67,10,5],[48,89,5,11],[92,67,10,5],[67,89,5,11],[20,16,8,6],[92,16,8,6],[20,98,8,6],[92,98,8,6],[57,57,6,6]])b.block(x,z,x+w,z+d);
+  for(const[x,z]of tw)for(const[a,c,w,d]of[[-12,-7,5,.5],[7,-12,.5,5],[8,7,5,.5],[-8,9,.5,5],[-2.5,-9,5,.5],[-2.5,8.5,5,.5],[-11,-1.5,.5,4],[11,-2,.5,4]])b.cut(x+a,z+c,x+a+w,z+c+d,3);
+  const towers=tw.map(([x,z],i)=>b.add('lighttower',x,z,[P,P,0,0][i]));for(const[x,z,a]of[[12,12,Q],[108,12,-Q],[12,108,Q],[108,108,-Q],[60,14,0],[60,106,P],[14,60,Q],[106,60,-Q],[60,44,0],[60,76,P]])b.glow('streetlamp',x,z,a,{y:4.1,gain:15,r:.3});
+  b.way('park',60,63,0);b.way('reserve',23,73-.75,0);b.way('beams',97,47.9,P);b.scatter(['crate','boxes','trunk','haybale'],26,.8,[12,12,108,108],0);return finish(b,{towers,tw});},
+ // Three lines that make tin men, and nobody checking them.
+ line(b){const{R}=b,H=[[8,8,44,30],[52,8,88,30],[8,44,44,66]];const lines=H.map(([x0,z0,x1,z1],i)=>{b.hall(x0,z0,x1,z1,i,3);const z=z0+10,cx=x0+18,s=cx-12;for(let k=0;k<6;k++)b.add('beltpiece',s+2+k*4,z,Q);b.add('linebox',s-1.1,z,Q);b.add('linebox',cx+13.1,z,-Q);b.add('lineframe',cx,z,0);const lever=b.add('linelever',cx+1.9,z+1.35,0);b.add('specboard'+i,cx-3.3,z-1.7,0);
+    b.lamps(x0+4,z0+4,x1-3,z1-3,7,7,{gain:.9});b.glow(null,cx,z+.4,0,{y:2.7,gain:3,r:.4});for(let x=x0+3;x<x1-2;x+=3.4)if(R()<.75)b.add(['boxes','tinpile','crate'][Math.floor(R()*3)],x,z0+1.6,R());return{x0:s,cx,z,lever,at:[cx,z+1.6]};});
+  b.hall(45,8,51,66,3,1);for(const[x,z]of[[43.75,20],[50.75,20],[43.75,56]])b.room(x,z,x+1.5,z+4,3);b.hall(8,34,44,40,3,1);b.room(43.75,35.5,45.25,38.5,3);b.hall(52,36,88,88,3,7);b.room(50.75,48,52.25,53,3);b.hall(8,72,51,88,3,2);b.room(50.75,77,52.25,82,3);b.room(24,66,27,72.25,3,2);b.room(24,40,27,44,3,2);
+  for(let x=58;x<86;x+=5.4)for(let z=42;z<84;z+=6)if(R()<.72)b.add(['rackshelf','tinpile','crate','boxes'][Math.floor(R()*4)],x,z,R()<.5?0:Q);for(let x=12;x<48;x+=5)b.add('rackshelf',x,75,0);b.add('giantin',70,60,-.6);
+  b.lamps(48,12,48,64,9,8);b.lamps(12,37,42,37,8,9);b.lamps(56,40,86,86,7.2,7.2,{gain:1.15});b.lamps(12,75,48,86,8,7);b.way('toy',88,62,-Q);b.way('freight',30,88,P);b.way('core',8,37,Q);b.scatter(['box','paper'],20,.4);return finish(b,{lines});},
+ // The hundred-and-somethingth floor of a building nobody finished. Below it: cloud.
+ beams(b){b.room(6,6,114,114,0);b.water(6,6,114,114,1);const pl=[[46,46,74,74],[16,16,34,34],[86,16,104,34],[86,86,104,104],[16,86,34,104],[52,14,68,28],[92,52,106,68],[52,92,68,106],[14,52,28,68]];for(const[i,r]of pl.entries()){b.water(...r,0);b.paint(...r,i?1:2);}
+  const walk=[];const v=(x,z0,z1)=>{b.water(x-.625+.125,z0,x+.625+.125,z1,0);b.paint(x-.5,z0,x+.75,z1,3);walk.push({x0:x+.125,z0,x1:x+.125,z1,d:[0,1],L:z1-z0});},h=(z,x0,x1)=>{b.water(x0,z-.5,x1,z+.75,0);b.paint(x0,z-.5,x1,z+.75,3);walk.push({x0,z0:z+.125,x1,z1:z+.125,d:[1,0],L:x1-x0});};
+  v(60,28,46);v(60,74,92);h(60,28,46);h(60,74,92);h(22,34,52);h(22,68,86);v(98,34,52);v(98,68,86);h(98,68,86);h(98,34,52);v(22,34,52);v(22,68,86);
+  const lamps=[[19,19],[101,19],[101,101],[19,101],[103,60]].map(([x,z])=>b.add('warnlamp',x,z,0));for(const r of pl)for(const x of[r[0]+.6,r[2]-.6])for(const z of[r[1]+.6,r[3]-.6])b.add('girderpost',x,z,0);b.block(55,55,65,57);b.block(55,63,65,65);b.add('towercrane',69,69,.8);
+  for(const[x,z]of[[50,60],[70,52],[60,60],[25,25],[95,25],[95,95],[25,95],[60,21],[99,60],[60,99],[21,60]])b.glow('worklamp',x,z,x<60?Q:-Q,{y:1.9,gain:7,r:.3});
+  b.way('city',60,65,0);b.stand('air',18,60,Q);b.stand('yard',60,103,P);b.scatter(['crate','boxes','coil','cement'],30,.7,[16,16,104,104],1);b.scatter(['cement','boxes','crate'],10,.7,[47,47,73,73],2);return finish(b,{walk,lamps,pl});},
+ // One counter, one cook, and a queue.
+ diner(b){const{R}=b;b.hall(10,16,62,24,1,1);b.hall(10,24,62,60,0,1);b.cut(12,24,58,24.5,3);b.paint(10,24,62,24.5,1);b.cut(58,24,61,24.5,0);b.cut(10,24,12,24.5,1);b.cut(61,24,62,24.5,1);
+  const S=(t,x)=>b.add(t,x,16.55,0),st={freezer:S('icechest',16),grill:[S('grill',25),S('grill',27.2)],coffee:S('coffeemaker',38),pie:S('piecase',48),bin:b.add('bin',56,16.6,0)};b.hang("menuboard",36,16,0,1.5);
+  for(const x of[14.6,21.4,50.6,57.4])for(const z of[33,37.5,42,46.5,51])b.add('booth',x,z,Q);for(const x of[18,54]){b.cut(x-.25,31,x+.25,53,3);b.paint(x-.25,31,x+.25,53,1);}for(const x of[27.5,44.5])for(const z of[31,42,53])b.block(x-.5,z-.5,x+.5,z+.5);for(const x of[29.5,42.5])for(const z of[35,38.5,46,49.5]){b.add('table',x,z);b.add('chair',x+.9,z,-Q);b.add('chair',x-.9,z,Q);}for(const[x,z]of[[25.6,29],[46.4,29],[25.6,56],[46.4,56]])b.add('plant',x,z);b.hang('painting0',10,40,Q,.6);b.hang('painting2',62,40,-Q,.6);b.hang('pizzasign',50,60,P,1.3);b.wall('jukebox',10,56,Q,.6);b.hang('pizzasign',36,60,P,1.3);
+  b.lamps(14,18,60,23,6.6,6,{gain:1.05});b.lamps(14,28,60,57,7.6,6.4,{gain:.95});for(const x of[20,28,36,44,52])b.glow('pendant',x,25.4,0,{y:2.0,gain:2.4,r:.2,col:[1,.7,.4]});
+  b.way('rink',10,28,Q);b.way('suburb',26,60,P);b.way('ice',62,20,-Q);b.way('loop',62,54,-Q);b.scatter(['paper'],8,.3);return finish(b,{st,seat:[20,28,36,44,52].map(x=>[x,25.75]),door:[36,58.6]});},
+});
