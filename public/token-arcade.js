@@ -1,4 +1,4 @@
-// Token Arcade: the page that holds the Gacha, Trading Cards and the Casino.
+// Gem Arcade: the page that holds the Gacha, Trading Cards and the Casino.
 import {account} from './account.js';
 import {CARD} from './cards-model.js';
 import {cardNode} from './cards.js';
@@ -27,9 +27,9 @@ function render(){
  root.replaceChildren();root.classList.add('token-arcade-page','cards-wallet-page');
  const s=account.state,p=s.status==='ready'?s.profile:null;
  const head=el('header','tc-heading'),copy=el('div');
- copy.append(el('p','eyebrow','GEMS IN, GOOD STUFF OUT'),el('h1','','Token Arcade'),el('p','hub-description','Gems refill on their own. Spend them on pets and cards. Your equipped pet adds extra Tokens to every quest and achievement.'));
+ copy.append(el('p','eyebrow','GEMS IN, GOOD STUFF OUT'),el('h1','','Gem Arcade'),el('p','hub-description','Gems refill on their own. Spend them on pets and cards. Your equipped pet adds extra Tokens to every quest and achievement.'));
  head.append(copy,p?walletArea():el('span'));root.append(head);
- if(!p)root.append(accountGate('The Token Arcade needs an account.','You start with a full wallet of Gems, and it refills over five hours.'));
+ if(!p)root.append(accountGate('The Gem Arcade needs an account.','You start with a full wallet of Gems, and it refills over five hours.'));
  const today=packsNow(),lead=GACHA_PACK[today[0]],[a,b]=packPets(lead.id).filter(x=>x.flagship);
  const fan=['ucr-the-iron-warden','rb-helios','dvd-count-barkula'].filter(id=>CARD[id]).map((id,i)=>{const node=cardNode(CARD[id],[0,8,1][i]);node.style.setProperty('--i',i-1);return node;});
  const grid=el('div','ta-grid');

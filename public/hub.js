@@ -126,7 +126,7 @@ let lastAccount='';
 account.subscribe(state=>{const key=state.status+'|'+JSON.stringify(state.profile);if(key===lastAccount)return;lastAccount=key;if(view==='profile'&&!q('#profile-username:focus'))renderProfileView();if(view==='shop')renderShopView();if(view==='casino')casinoAccountChanged();if(view==='cards')cardsAccountChanged();if(view==='gacha')gachaAccountChanged();if(view==='token-arcade')tokenArcadeAccountChanged();});
 function renderSettings(){const root=q('#arcade-hub');root.replaceChildren(pageHeader('FEEL RIGHT AT HOME','Your arcade. Your settings.','One set of controls for the whole arcade, saved on this browser.'),settingsForm());applySettings();}
 function syncCasinoAddress(){if(view!=='casino')return;const u=new URL(location.href),want=document.documentElement.dataset.family==='on'?'prize-arcade':'casino';if(u.searchParams.get('view')!==want){u.searchParams.set('view',want);history.replaceState(history.state,'',u);}}
-// The Token Arcade's own pages. The Casino plays with Tokens, the rest with Gems.
+// The Gem Arcade's own pages. The Casino plays with Tokens, the rest with Gems.
 const ARCADE_GAMES=['cards','casino','gacha'];
 function show(next){
  if(next==='prize-arcade')next='casino';

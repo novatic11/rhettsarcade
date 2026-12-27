@@ -59,7 +59,7 @@ export function renderGacha(options){root=options.root;render();}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-hub-nav=gacha]');if(a)tab=a.dataset.gachaTab==='pets'?'pets':null;},true);
 onGems(()=>{if(here())paintButtons();});
 
-/** Sign-in panel for the Token Arcade's pages. */
+/** Sign-in panel for the Gem Arcade's pages. */
 export function accountGate(title,text){
  const s=account.state,named=s.status==='nameless',box=el('div','ga-gate'),copy=el('div'),actions=el('div','tc-gate-actions');
  copy.append(el('strong','',named?'Choose a username to start playing.':s.status==='loading'?'Checking your account…':title),el('p','',text));

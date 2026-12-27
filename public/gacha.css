@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Token Arcade hub and the Gacha: animated pets, the cabinet, the opening
+   Gem Arcade hub and the Gacha: animated pets, the cabinet, the opening
    stage and the pet inventory.
    ========================================================================== */
 
@@ -129,7 +129,7 @@
 .arcade-back svg{width:18px;height:18px}
 .token-arcade-page,.ga-gems{--gem:#ff5bb0;--gem-2:#7a5cff}
 
-/* ---------- Token Arcade page ---------- */
+/* ---------- Gem Arcade page ---------- */
 .ta-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:26px}
 .ta-game{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:236px;overflow:hidden;border-radius:calc(var(--radius) * 1.3);color:#fff;isolation:isolate;box-shadow:0 14px 34px #0004;transition:transform .35s var(--ease-spring),box-shadow .35s}
 .ta-game:hover{transform:translateY(-4px);box-shadow:0 22px 46px #0006}

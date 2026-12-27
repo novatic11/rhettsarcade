@@ -1,4 +1,4 @@
-// Gems: the Token Arcade's main currency. One wallet, shared by the hub, Trading Cards and the Gacha,
+// Gems: the Gem Arcade's main currency. One wallet, shared by the hub, Trading Cards and the Gacha,
 // so the count is the same everywhere the moment it changes.
 import {account} from './account.js';
 import {GEM_CAP,MS_PER_GEM,GEM_BUNDLES,gemsNow,gemsFullIn} from './cards-model.js';

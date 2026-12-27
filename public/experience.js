@@ -102,7 +102,7 @@ function paintToday(){
   const colors=stock.themes.map(id=>themes.find(t=>t.id===id)?.color).filter(Boolean);
   if(swatches.dataset.colors!==colors.join()){swatches.dataset.colors=colors.join();swatches.replaceChildren(...colors.map(c=>{const i=el('i');i.style.setProperty('--c',c);return i;}));}
  }catch{}
- // Token Arcade: the Gem count once it's loaded, and the Gacha packs on sale
+ // Gem Arcade: the Gem count once it's loaded, and the Gacha packs on sale
  const p=account.state.profile;
  if(p&&onHome())loadGems();
  setText('arcade',p&&hasWallet()?liveGems().toLocaleString()+' Gems':'Pets, cards and prizes');
@@ -218,15 +218,15 @@ const ICON={
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'
 };
 const svg=path=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
-// The games inside the Token Arcade have no menu links of their own.
+// The games inside the Gem Arcade have no menu links of their own.
 function arcadeEntries(icon){
  const family=html.dataset.family==='on';
  return [['gacha','Gacha','Open packs and equip a pet','pets packs pull'],['cards','Trading Cards','Open packs, collect and trade with friends','packs binder trade'],['casino',family?'Prize Arcade':'Casino','Games of chance played with Tokens',family?'games prizes':'slots roulette horse race']].map(([id,title,note,words])=>({group:'Pages',title,note,icon,hint:'Go',words:title+' token arcade '+words,run:()=>{const a=el('a');a.href=id==='casino'&&family?'?view=prize-arcade':'?view='+id;a.dataset.hubNav=id;a.hidden=true;document.body.append(a);a.click();a.remove();}}));
 }
 function pageEntries(){
  const label=link=>link.textContent.replace(/\s+/g,' ').replace(/\bNEW\b/,'').replace(/\d+$/,'').trim();
- const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Token Arcade':'Gacha, Trading Cards and the Casino','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
- return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};}).flatMap(e=>e.title==='Token Arcade'?[e,...arcadeEntries(e.icon)]:[e]);
+ const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Gem Arcade':'Gacha, Trading Cards and the Casino','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
+ return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};}).flatMap(e=>e.title==='Gem Arcade'?[e,...arcadeEntries(e.icon)]:[e]);
 }
 function actionEntries(query){
  const list=[
