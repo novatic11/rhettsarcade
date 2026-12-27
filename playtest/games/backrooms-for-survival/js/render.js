@@ -11,7 +11,7 @@ import * as SW from './shaders-wild.js';
 import {buildLevel} from './levels.js';
 import {drawSigns2} from './signs2.js';
 import {RIDE_FS} from './shaders-ride.js';
-import {LEVELS,KEYS,SUBKEYS,base,MAT,MATID} from './tree.js';
+import {LEVELS,KEYS,SUBKEYS,plan,MAT,MATID} from './tree.js';
 export const PRESETS={
  low:{scale:.7,msaa:0,bloom:0,reflect:0,shadow:512,dust:0,tex:512,aniso:2,detail:.8},
  medium:{scale:.85,msaa:2,bloom:1,reflect:0,shadow:1024,dust:500,tex:1024,aniso:4,detail:1},
@@ -113,7 +113,7 @@ export async function createRenderer(canvas,progress){
  // The sewer's flood: a sheet over the channels that rises when the water comes, lower at the edges of the wide rooms.
  let flood=null;if(map.safe){const c=[],i=[],open=(x,z)=>map.at(Math.floor(x*4),Math.floor(z*4))!==1,zn=(x,z)=>map.zone[Math.floor(z*4)*N+Math.floor(x*4)],lift=(x,z)=>[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]].some(([a,b])=>open(x+a,z+b)&&zn(x+a,z+b))?0:1;for(let z=4;z<SIZE-4;z+=.5)for(let x=4;x<SIZE-4;x+=.5){if(!open(x+.25,z+.25)&&!open(x+.1,z+.1)&&!open(x+.4,z+.4)||zn(x+.25,z+.25))continue;const n=c.length;for(const[a,b]of[[0,0],[.5,0],[.5,.5],[0,.5]])c.push([x+a,z+b,lift(x+a,z+b)]);i.push(n,n+1,n+2,n,n+2,n+3);}
   const b=new ArrayBuffer(c.length*20),f=new Float32Array(b),s=new Uint16Array(b),u=new Uint8Array(b);c.forEach(([x,z,l],k)=>{f.set([x,0,z],k*5);const e=LUf(x,z,0);s[k*10+6]=e[0]*65535;s[k*10+7]=e[1]*65535;u.set([4,1,l,0],k*20+16);});const vao=gl.createVertexArray();gl.bindVertexArray(vao);hold(gl.ARRAY_BUFFER,b);hold(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(i));gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,20,12);gl.enableVertexAttribArray(2);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,20,16);gl.bindVertexArray(null);flood={vao,n:i.length};}
- let roof=null;if(L&&map.roofs.length){const m=new Mesh();for(const r of map.roofs)gable(m,r,L.sub||L.k);roof=model(m.pack(),true,bufs);}
+ let roof=null;if(L&&map.roofs.length){const m=new Mesh();for(const r of map.roofs)gable(m,r,L.plan||L.k);roof=model(m.pack(),true,bufs);}
  return{N,SIZE,NC,mid,map,tex,chunks,worldVAO,flood,roof,bufs,wild:L,cy:sky?Math.max(4,(H+tall)/2):hi?topOf(hi.reduce((a,b)=>Math.max(a,b),0))/2:1.4,seen:new Uint32Array(NC*NC),
   // Baked light at a point: [steady, flickering, which flickering source].
   light(x,z){const i=Math.max(0,Math.min(SIZE-1,z|0))*SIZE+Math.max(0,Math.min(SIZE-1,x|0)),a=pb[(i+SIZE*SIZE)*8]/255,b=pb[(i+SIZE*SIZE)*8+4]/255;return[a*a*4,b*b*4,zones[i]];}};}
@@ -145,7 +145,7 @@ export async function createRenderer(canvas,progress){
  const DEEP={store:[buildStore,['duller','hound']],works:[buildWorks,['smiler','clump','moth']]},pending={};for(const k of[...KEYS,...SUBKEYS])DEEP[k]=[()=>buildLevel(k),LEVELS[k].who];
  const unzip=async b=>b[0]===31&&b[1]===139?new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):b;
  const load=(k,gate)=>places[k]?Promise.resolve(places[k].map):pending[k]??=(async()=>{let[make,who]=DEEP[k];const get=async f=>{const r=await fetch(f);if(!r.ok)throw new Error('Could not load '+f);return f.endsWith('bin')?unzip(new Uint8Array(await r.arrayBuffer())):createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});};if(LEVELS[k])wildPrograms();who=who.filter(n=>!ents[n]);
-  const got=await Promise.all([base(k)+'-light.webp',base(k)+'-flicker.webp',base(k)+'-probes.bin',...who.map(n=>'ent-'+n+'.bin')].map(get));await gate;const was=Object.keys(places).find(n=>places[n]===here);places[k]=place(make(),got.slice(0,3));places[k].used=performance.now();who.forEach((n,i)=>ents[n]||creature(n,got[3+i]));use(was);prune();return places[k].map;})().catch(e=>{delete pending[k];throw e;});
+  const got=await Promise.all([plan(k)+'-light.webp',plan(k)+'-flicker.webp',plan(k)+'-probes.bin',...who.map(n=>'ent-'+n+'.bin')].map(get));await gate;const was=Object.keys(places).find(n=>places[n]===here);places[k]=place(make(),got.slice(0,3));places[k].used=performance.now();who.forEach((n,i)=>ents[n]||creature(n,got[3+i]));use(was);prune();return places[k].map;})().catch(e=>{delete pending[k];throw e;});
  function drawMobs(pr,list){gl.useProgram(pr.p);for(const m of list){const e=ents[m.k];if(!e)continue;gl.uniformMatrix4fv(pr.u.uBone,false,m.B??=pose(e,m.pose||m.k,m.t,m.w,m.ph,m.at,m.yaw,m.scale,m.x));gl.uniform3fv(pr.u.uLo,e.lo);gl.uniform3fv(pr.u.uSz,e.sz);if(pr.u.uTint)gl.uniform4f(pr.u.uTint,...(m.tint||[1,1,1,0]));gl.bindVertexArray(e.vao);gl.drawElements(gl.TRIANGLES,e.count,gl.UNSIGNED_SHORT,0);stats.calls++;stats.tris+=e.count/3;}}
  const looseBuf=gl.createBuffer(),looseData=new Float32Array(8*400);gl.bindBuffer(gl.ARRAY_BUFFER,looseBuf);gl.bufferData(gl.ARRAY_BUFFER,looseData.byteLength,gl.DYNAMIC_DRAW);
  const ubo=gl.createBuffer(),U=new Float32Array(128);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);

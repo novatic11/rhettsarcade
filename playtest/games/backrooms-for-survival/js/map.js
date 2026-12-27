@@ -159,7 +159,7 @@ export function buildNav(m){
 // Can a person of radius .27 stand here? y is how high their feet are.
 export const BODY=.27;
 export function blocked(m,x,z,y=0){const c=(v,a,b)=>Math.max(a,Math.min(b,v)),R=BODY;
- for(let a=Math.floor((x-R)*4);a<=(x+R)*4;a++)for(let b=Math.floor((z-R)*4);b<=(z+R)*4;b++){const t=m.at(a,b);if(t===1||(t===3&&y<.95)){const p=c(x,a/4,(a+1)/4)-x,q=c(z,b/4,(b+1)/4)-z;if(p*p+q*q<R*R-1e-6)return true;}}
+ for(let a=Math.floor((x-R)*4);a<=(x+R)*4;a++)for(let b=Math.floor((z-R)*4);b<=(z+R)*4;b++){const t=m.at(a,b);if(t===1||t===5||(t===3&&y<.95)){const p=c(x,a/4,(a+1)/4)-x,q=c(z,b/4,(b+1)/4)-z;if(p*p+q*q<R*R-1e-6)return true;}}
  if(m.pool&&!(y>0&&m.wild?.grav)&&m.pool[Math.floor(z*4)*(m.N||N)+Math.floor(x*4)]===1)return true;
  if(m.lab||m.deep){if(!m.near){m.near=new Map();for(const p of m.props)if(!p.mv)for(const h of hits(p)){const r=h[2]*.8+R;for(let j=Math.floor((h[1]-r)/2);j<=(h[1]+r)/2;j++)for(let i=Math.floor((h[0]-r)/2);i<=(h[0]+r)/2;i++){const k=j*999+i;if(!m.near.has(k))m.near.set(k,[]);m.near.get(k).push([p,h]);}}}
   if(m.movers)for(const p of m.movers)if(!p.off&&!p.held&&Math.abs(p.x-x)<4&&Math.abs(p.z-z)<4)for(const h of hits(p))if(Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;

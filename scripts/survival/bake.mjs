@@ -61,7 +61,7 @@ const steady=[0,0,0];function direct(x,y,z,n,cb){let A=0,F=0,D=0,S_=0;steady.fil
   // Far lamps that could only add a trace of light are skipped, and weak ones get a single ray.
   if(D2>36){const X=l.x-x,Y=l.y-y,Z=l.z-z,q2=X*X+Y*Y+Z*Z,d=Math.sqrt(q2),c=n?Math.max(0,X*n[0]+Y*n[1]+Z*n[2])/d+.03:1,k=Math.max(0,-(X*l.n[0]+Y*l.n[1]+Z*l.n[2]))/d+.03,e=Le*c*k*area/q2/Math.PI;if(e<.0006)continue;if(e<.004)q=1;}
   for(let j=0;j<q;j++)for(let i=0;i<q;i++){const a=(i+rnd())/q*2-1,b=(j+rnd())/q*2-1;let dx=l.x+l.u[0]*a+l.v[0]*b-x,dy=l.y-.006+l.u[1]*a+l.v[1]*b-y,dz=l.z+l.u[2]*a+l.v[2]*b-z;const d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);dx/=d;dy/=d;dz/=d;
-   const c=n?dx*n[0]+dy*n[1]+dz*n[2]:1,k=-(dx*l.n[0]+dy*l.n[1]+dz*l.n[2]);if(c<=0||k<=0)continue;if(trace(x,y,z,dx,dy,dz,d-.02))continue;
+   const c=n?dx*n[0]+dy*n[1]+dz*n[2]:1,k=-(dx*l.n[0]+dy*l.n[1]+dz*l.n[2]);if(c<=0||k<=0)continue;if(trace(x,y,z,dx,dy,dz,d-.02)&&hK!==5)continue; // open sky never hides a tall lamp
    const e=Le*c*k*area/(Math.max(d2,.02)*q*q)/Math.PI;sum+=e;cb?.(dx,dy,dz,e,l.id);}
   if(l.day)D+=sum;else if(l.id)F+=sum;else{A+=sum;const q=l.col||LCOL;for(let e=0;e<3;e++)steady[e]+=sum*q[e];}}
  // Sunlight: step towards the sun and see whether the way out goes through a pane of glass.
