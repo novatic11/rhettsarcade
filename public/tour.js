@@ -2,6 +2,7 @@
 // It is offered once to each browser (after the library loads) and can be replayed from
 // Settings, the compass button in the top bar, the footer or Jump to (Ctrl K).
 // The tour only navigates and points at things. It never changes saves or settings.
+// Whenever a new page or major feature is added, give it a step below (tests/tour.test.mjs checks the pages).
 const KEY='rhetts-arcade-tour-v1';
 const q=(s,root=document)=>root.querySelector(s);
 const html=document.documentElement;
@@ -30,31 +31,51 @@ const ICONS={
  mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/>',
  save:'<path d="M5 4h11.5L20 7.5V20H5z"/><path d="M8 4v5h7.5V4M8 20v-6h9v6"/>',
  sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+ blocks:'<path d="M4 4.5h7v7H4zM13 13h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 4v7M13 7.5h7"/>',
+ people:'<circle cx="8.5" cy="8.5" r="3.2"/><path d="M2.8 19.5c.5-3.6 2.6-5.5 5.7-5.5s5.2 1.9 5.7 5.5M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.2 14.4c2.3.6 3.6 2.3 4 5.1"/>',
+ token:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.3 16 12l-4 4.7L8 12z"/>',
+ capsule:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h6M14.5 12h6"/><circle cx="12" cy="12" r="2.5"/>',
+ cards:'<rect x="4" y="6.5" width="10.5" height="14" rx="1.8"/><path d="M8 6.500V5.300A1.800 1.800 0 0 1 9.800 3.500h8.400A1.800 1.800 0 0 1 20 5.300v10.400a1.800 1.800 0 0 1-1.800 1.800h-3.700"/><path d="m9.300 11 1.900 2.500-1.900 2.500-1.900-2.500z"/>',
+ chat:'<path d="M4 5.5h16v11H11l-4.500 4v-4H4z"/><path d="M8 9.5h8M8 12.7h5"/>',
+ pad:'<path d="M7.5 7.5h9a4.500 4.500 0 0 1 4.400 5.400l-.7 3.400a2.300 2.300 0 0 1-4 1l-1.800-2.100H9.600l-1.800 2.100a2.300 2.300 0 0 1-4-1l-.7-3.400a4.500 4.500 0 0 1 4.400-5.400z"/><path d="M8.500 10v3M7 11.500h3"/>',
+ film:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M10 9.200v5.600l4.800-2.800z"/>',
  flag:'<path d="M5 21V4M5 4.5h11l-2 4 2 4H5"/>'
 };
 // mode: center (no target), spot (dim the page and light up one thing), page (show a whole page).
-const STEPS=[
- {view:'home',mode:'center',icon:'joystick',title:'Welcome to the new arcade',text:'Everything you love is still here, with a fresh look and a home page that shows what’s happening **today**. This tour takes about two minutes. Use the buttons or your arrow keys, and leave whenever you like.'},
- {view:'home',mode:'spot',icon:'menu',target:'.sidebar-scroll',phoneTarget:'.tabbar',title:'Everything, sorted',text:'The menu is grouped into **Play**, **Arcade Studio**, **Rewards**, **Social**, **You** and **Community**. A marker slides to wherever you are.',phoneText:'Home, Quests, the Shop and the Gem Arcade sit in the tab bar. **More** opens the full menu with everything else.'},
+// when: leave the step out while its page is closed to this visitor.
+const studioOpen=()=>!!window.arcadeStudio?.status?.open;
+const ALL_STEPS=[
+ {view:'home',mode:'center',icon:'joystick',title:'Welcome to the arcade',text:'Games to play, pets to collect, friends to chat with and a home page that shows what’s happening **today**. This tour takes about three minutes. Use the buttons or your arrow keys, and leave whenever you like.'},
+ {view:'home',mode:'spot',icon:'menu',target:'.sidebar-scroll',phoneTarget:'.tabbar',title:'Everything, sorted',text:()=>'The menu is grouped into **Play**, '+(studioOpen()?'**Arcade Studio**, ':'')+'**Rewards**, **Social**, **You** and **Community**. A marker slides to wherever you are.',phoneText:'Home, Quests, the Shop and the Gem Arcade sit in the tab bar. **More** opens the full menu with everything else.'},
  {view:'home',mode:'spot',icon:'user',target:'.sidebar-bottom',phoneTarget:'.nav-toggle',title:'Your player card',text:'Your picture, **level**, XP bar and **Tokens** live here. Link a save password and make a profile to start earning.',phoneText:'Open the menu to find your player card with your picture, **level**, XP and **Tokens**.'},
  {view:'home',mode:'spot',icon:'bolt',target:'.palette-open',title:'Jump anywhere',text:'**Jump to** finds any page, plays any game or runs a quick action. On a keyboard press **Ctrl K** (⌘K on a Mac). Press **/** to search your games.',phoneText:'Tap the lightning bolt to jump to any page or game. The search box filters your collection.'},
  {view:'home',mode:'spot',icon:'star',target:'.featured',title:'Rhett’s Choice',text:'A game Rhett picked for you, with a note about why. A new pick arrives **every day at midnight** Central.'},
- {view:'home',mode:'spot',icon:'sun',target:'.today',title:'Today in the arcade',text:'**Jump back in** to your last game, check your daily quests, peek at today’s Shop stock and catch the latest update.'},
+ {view:'home',mode:'spot',icon:'sun',target:'.today',title:'Today in the arcade',text:'**Jump back in** to your last game, check your daily quests, peek at today’s Shop stock, see what’s on in the Gem Arcade and catch the latest update.'},
  {view:'home',mode:'spot',icon:'grid',target:'#collection .toolbar',title:'Your collection',text:'Filter by genre or **Mobile Friendly**, sort by name or latest update, or switch to compact cards. **Surprise me** picks a game at random.'},
- {view:'home',mode:'spot',icon:'heart',target:'#game-grid .game-card',title:'Every game card',text:'Tap **♡** to favorite a game, **Details** for controls, features and update notes, and **Play** to start. The newest update wears a badge.'},
- {view:'quests',mode:'page',icon:'quests',title:'Quests',text:'Five **daily quests** and a pair of **weekly quests** across your games. Finish them for XP and Tokens. Daily quests reset at midnight Central.'},
- {view:'shop',mode:'page',icon:'bag',title:'The Shop',text:'Spend Tokens on **launcher themes** and **profile pictures**. The stock changes every day, and you can preview a theme before you buy it.'},
- {view:'token-arcade',mode:'page',icon:'dice',title:'Gem Arcade',text:()=>'Spend **Gems** on **Gacha** pets and **Trading Cards**, or play the '+(family()?'Prize Arcade':'Casino')+' with Tokens. Equip a pet to earn extra Tokens from quests and achievements.'},
- {view:'profile',mode:'page',icon:'user',title:'Profile',text:'Choose a **username** and **profile picture**, watch your level climb and see every reward you’ve earned.'},
- {view:'stats',mode:'page',icon:'bars',title:'Your stats',text:'Playtime, favorite genres, best records and **achievements**, tracked on this browser.'},
- {view:'updates',mode:'page',icon:'sparkle',title:'What’s New',text:'Every game and launcher update, newest first. **News** (just below it in the menu) has announcements and sneak peeks.'},
+ {view:'home',mode:'spot',icon:'heart',target:'#game-grid .game-card',title:'Every game card',text:'Tap **♡** to favorite a game, **Details** for controls, features and update notes, and **Play** to start. The **trophy** shows that game’s achievements and what they pay. The newest update wears a badge.'},
  {view:'playtest',mode:'page',icon:'flask',title:'Playtest',text:'Play games **before they’re released** and help shape them. Playtest asks for a password from Rhett.'},
  {view:'junkyard',mode:'page',icon:'box',title:'Archives',text:'Games that were set aside are still here and still playable, saves included.'},
+ {view:'create',mode:'page',icon:'blocks',title:'Make your own game',text:'**Arcade Studio** lets you build platformers, tower defense, 3D sandboxes and more **without writing code**. Pick a starting point, change anything, test it and publish.',when:studioOpen},
+ {view:'community',mode:'page',icon:'people',title:'Community games',text:'Play the games other players made. **Like**, favorite and comment on them, or **remix** one into your own.',when:studioOpen},
+ {view:'quests',mode:'page',icon:'quests',title:'Quests',text:'Five **daily quests** and a pair of **weekly quests** across your games. Finish them for XP and Tokens. Daily quests reset at midnight Central.'},
+ {view:'shop',mode:'page',icon:'bag',title:'The Shop',text:'Spend Tokens on **launcher themes** and **profile pictures**. The stock changes every day, and you can preview a theme before you buy it.'},
+ {view:'token-arcade',mode:'page',icon:'token',title:'Gem Arcade',text:()=>'Home of the Gacha, Trading Cards and the '+(family()?'Prize Arcade':'Casino')+'. **Gems** refill on their own over five hours, and you can buy more with Tokens.'},
+ {view:'gacha',mode:'page',icon:'capsule',title:'Gacha',text:'Spend Gems on mystery capsules with **pets** inside. Three packs are on at a time and they change at **noon and midnight** Central. **Equip** a pet to earn extra Tokens, and sell the ones you don’t need.'},
+ {view:'cards',mode:'page',icon:'cards',title:'Trading Cards',text:'Open **packs** starring characters from across the arcade, fill your collection and hunt for Holo, Gold and Shiny versions. You can **trade** cards with your friends too.'},
+ {view:'casino',mode:'page',icon:'dice',title:()=>family()?'Prize Arcade':'Casino',text:()=>family()?'Play games for a shot at more **Tokens**, plus rare free themes and profile pictures.':'Slots, roulette, horse races and more, all played with **Tokens**. A lucky win can bring a rare free theme or profile picture.'},
+ {view:'profile',mode:'page',icon:'user',title:'Profile',text:'Choose a **username** and **profile picture**, watch your level climb and see every reward you’ve earned.'},
+ {view:'friends',mode:'page',icon:'user',title:'Friends',text:'Add people by **username**, see who’s online and what they’re playing, and jump into the same game. You need a save password and a username to use Social.'},
+ {view:'chats',mode:'page',icon:'chat',title:'Chats',text:'Message a friend or start a **group chat**. Send a **game invite** and it lands in the chat with a Play button.'},
+ {view:'multiplayer',mode:'page',icon:'pad',title:'Multiplayer',text:'Every game you can play **together** is here, with its modes. One button takes you straight to that game’s multiplayer menu.'},
+ {view:'stats',mode:'page',icon:'bars',title:'Your stats',text:'Playtime, favorite genres, best records and **achievements**, tracked on this browser.'},
+ {view:'updates',mode:'page',icon:'sparkle',title:'What’s New',text:'Every game and launcher update, newest first. **News** (just below it in the menu) has announcements and sneak peeks.'},
+ {view:'trailers',mode:'page',icon:'film',title:'Trailers & Teasers',text:'Watch videos of the games and what’s **coming next**.'},
  {view:'requests',mode:'page',icon:'mail',title:'Requests',text:'Send Rhett a game idea, a feature wish or a bug report, and read replies right here.'},
  {view:'home',mode:'spot',icon:'save',target:'#saves',title:'One password. All your saves.',text:'A **save password** syncs your progress between devices and unlocks your profile. **Save Wiper** resets a single game when you want a fresh start.'},
  {view:'settings',mode:'page',icon:'sliders',title:'Make it yours',text:'Pick a **theme**, set the master volume, reduce motion, turn on **Low power** for Chromebooks, or switch on **Family Mode**. You can replay this tour from here too.'},
  {view:'home',mode:'center',icon:'flag',title:'You’re all set',text:'Have fun! Replay the tour anytime from **Settings**, the compass button at the top, or **Jump to**.'}
 ];
+let STEPS=ALL_STEPS;
 
 let root=null,spot=null,card=null,index=0,returnFocus=null,lastView=null,busy=false,tracking=0;
 const read=value=>typeof value==='function'?value():value;
@@ -65,7 +86,12 @@ async function go(view){
  if(view==='home'){if(!onHome())q('#library-nav').click();}
  else if(currentView()!==view){
   if(view==='junkyard')q('#junkyard-nav').click();
-  else q('.sidebar [data-hub-nav="'+view+'"]')?.click();
+  else{
+   const link=q('.sidebar [data-hub-nav="'+view+'"]');
+   if(link)link.click();
+   // The games inside the Gem Arcade have no menu links of their own.
+   else{const a=document.createElement('a');a.href=view==='casino'&&family()?'?view=prize-arcade':'?view='+view;a.dataset.hubNav=view;a.hidden=true;document.body.append(a);a.click();a.remove();}
+  }
  }
  await frame();await frame();
 }
@@ -76,7 +102,7 @@ async function findTarget(step){
  return null;
 }
 function navRing(step){
- const view=step.view==='junkyard'?null:step.view;
+ const view=step.view==='junkyard'?null:['gacha','cards','casino'].includes(step.view)?'token-arcade':step.view;
  const link=narrow.matches?(view&&q('.tabbar [data-hub-nav="'+view+'"]')):(step.view==='junkyard'?q('#junkyard-nav'):q('.sidebar [data-hub-nav="'+view+'"]'));
  return visible(link)?link:null;
 }
@@ -147,6 +173,8 @@ async function show(next){
    const r=target.getBoundingClientRect(),fixed=target.closest('.sidebar,.topbar,.tabbar');
    if(!fixed&&(r.top<80||r.bottom>innerHeight-40)){target.scrollIntoView({block:r.height>innerHeight*.6?'start':'center',behavior:'auto'});await frame();}
   }else if(step.mode!=='spot'&&changingView)scrollTo({top:0,behavior:'auto'});
+  // The menu can be taller than the screen: bring the highlighted page into view.
+  if(step.mode==='page')navRing(step)?.scrollIntoView({block:'nearest',behavior:'auto'});
   // Content
   q('.tour-art svg',card).innerHTML=ICONS[step.icon]||ICONS.joystick;
   q('.tour-step',card).textContent=next===0?'Tour':'Step '+next+' of '+(STEPS.length-1);
@@ -185,6 +213,7 @@ async function start(){
  window.arcadeDrawer?.(false);
  if(!q('#player').hidden){history.pushState({},'','./');dispatchEvent(new PopStateEvent('popstate'));await frame();}
  returnFocus=document.activeElement;lastView=null;index=0;
+ STEPS=ALL_STEPS.filter(step=>!step.when||step.when());
  html.classList.add('touring');build();
  addEventListener('resize',onMove,{passive:true});addEventListener('scroll',onMove,{passive:true});
  document.addEventListener('focusin',keepFocus);
@@ -216,7 +245,7 @@ function offer(){
  let seen=null;try{seen=localStorage.getItem(KEY);}catch{return;}
  if(seen||invite||root||!q('#player').hidden||document.querySelector('dialog[open]'))return;
  invite=document.createElement('aside');invite.className='tour-invite';invite.setAttribute('aria-labelledby','tour-invite-title');
- invite.innerHTML='<span class="invite-icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+ICONS.compass2+'</svg></span><h2 id="tour-invite-title">New look, same arcade</h2><p>Want a quick tour of everything that’s here, from quests to the Shop?</p><div class="invite-actions"><button type="button" class="primary invite-start">Take the tour</button><button type="button" class="secondary-action invite-later">Not now</button></div><button type="button" class="invite-close" aria-label="Close">×</button>';
+ invite.innerHTML='<span class="invite-icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+ICONS.compass2+'</svg></span><h2 id="tour-invite-title">See what’s in the arcade</h2><p>Want a quick tour of everything that’s here, from quests and the Shop to pets, trading cards and friends?</p><div class="invite-actions"><button type="button" class="primary invite-start">Take the tour</button><button type="button" class="secondary-action invite-later">Not now</button></div><button type="button" class="invite-close" aria-label="Close">×</button>';
  q('.invite-start',invite).addEventListener('click',()=>{hideInvite(true);start();});
  q('.invite-later',invite).addEventListener('click',()=>hideInvite(true));
  q('.invite-close',invite).addEventListener('click',()=>hideInvite(true));

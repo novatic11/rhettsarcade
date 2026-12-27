@@ -1,5 +1,16 @@
 [
  {
+  "id": "tour-everything-new",
+  "gameId": null,
+  "date": "2026-12-27T00:42:29.071Z",
+  "title": "The arcade tour, up to date",
+  "summary": "The guided tour now shows everything that has been added to the arcade since it first opened.",
+  "changes": [
+   "New stops for Arcade Studio, Community games, the Gacha, Trading Cards, the Casino, Friends, Chats, Multiplayer, and Trailers & Teasers.",
+   "Start it from Settings, the compass button at the top, or Jump to."
+  ]
+ },
+ {
   "id": "gacha-twice-daily",
   "gameId": null,
   "date": "2026-12-26T20:08:21.090Z",
