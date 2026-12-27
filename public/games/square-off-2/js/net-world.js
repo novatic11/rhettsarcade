@@ -72,20 +72,26 @@
 
   /* ---------- Be the Boss: a person at the controls ---------- */
   class Pilot {
-    constructor(W, slot) { this.W = W; this.slot = slot; this.queue = null; this.queueT = 0; this.used = {}; this.n = 0; this.boostT = 0; this.boostCd = 0; this.dir = [0, 0]; }
+    constructor(W, slot) { this.W = W; this.slot = slot; this.queue = null; this.queueT = 0; this.used = {}; this.ready = {}; this.n = 0; this.boostT = 0; this.boostCd = 0; this.dir = [0, 0]; }
     get buttons() { return this.W.buttons[this.slot]; }
     update(b, dt) {
       const I = this.buttons; this.queueT -= dt; this.boostCd = Math.max(0, this.boostCd - dt); this.boostT = Math.max(0, this.boostT - dt);
+      for (const id of b.attackIds) this.ready[id] = (b.director.cds[id] || 0) > 0 || b.moduleOffline(id) ? 0 : (this.ready[id] || 0) + dt;
       if (I.pick && b.attackIds[I.pick - 1]) { this.queue = b.attackIds[I.pick - 1]; this.queueT = 0.6; } else if (this.queueT <= 0) this.queue = null;
       if (I.take('dash') && this.boostCd <= 0 && b.stagger <= 0 && b.frozen <= 0 && b.intro <= 0) {
         const x = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0), y = (I.down('down') ? 1 : 0) - (I.down('thrust') || I.down('up') ? 1 : 0), l = Math.hypot(x, y) || 1;
         if (x || y) { this.dir = [x / l, y / l]; this.boostT = 0.2; this.boostCd = 3.5; b.sx = 1.15; b.sy = 0.88; this.W.sfx('dash'); }
       }
     }
+    // Attacks fire by themselves, longest-waiting first. A number key puts one at the front of the line.
     want(cands) {
       let id = null;
       if (this.queue) { if (cands.includes(this.queue)) id = this.queue; else return null; }
-      else if (this.buttons.mouse.down) id = cands.slice().sort((x, y) => (this.used[x] || 0) - (this.used[y] || 0))[0];
+      else {
+        // big attacks need the stage to themselves, so once one has waited a while the others make room for it
+        const b = this.W.boss; if (b.director.active.length && b.attackIds.some(x => this.ready[x] > 3 && !cands.includes(x))) return null;
+        id = cands.slice().sort((x, y) => (this.used[x] || 0) - (this.used[y] || 0))[0];
+      }
       if (id) { this.used[id] = ++this.n; this.queue = null; }
       return id;
     }

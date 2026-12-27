@@ -1,5 +1,17 @@
 [
  {
+  "id": "square-off-2-boss-autofire",
+  "gameId": "square-off-2",
+  "date": "2026-12-27T19:22:29.634Z",
+  "title": "Square Off 2: boss attacks fire by themselves",
+  "summary": "In Be the Boss, the boss’s attacks now autofire, so you can focus on moving and aiming.",
+  "changes": [
+   "All of the boss’s attacks fire on their own as they become ready, aimed at your mouse.",
+   "You no longer need to hold click. The number keys still work if you want a certain attack next.",
+   "Big attacks such as Ram Charge get their turn instead of being crowded out by smaller ones."
+  ]
+ },
+ {
   "id": "tour-everything-new",
   "gameId": null,
   "date": "2026-12-27T00:42:29.071Z",

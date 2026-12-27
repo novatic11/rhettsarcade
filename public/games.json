@@ -30,8 +30,8 @@
     "color": "#79d6ce",
     "accent": "#f39386",
     "releasedAt": "2026-11-05T00:25:07.884Z",
-    "buildSha256": "fc360de0ee53fa43ff5afc361c2d93d2ab53647ce8e856119baf6c8014aedc58",
-    "updatedAt": "2026-12-25T01:22:51.812Z",
+    "buildSha256": "4035cb57272cb25ad6a7191a63d9e2e69b8c6a525678026ad6ad0d201865bc80",
+    "updatedAt": "2026-12-27T19:22:29.634Z",
     "multiplayer": {
       "text": "Invite a friend and fight the boss together, fight each other, or let one of you be the boss.",
       "modes": [

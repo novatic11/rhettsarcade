@@ -9,7 +9,7 @@
     versus: { name: 'Versus', glyph: '⚔', color: 'warn', short: 'First to five points', goal: 5, rerolls: 1, rules: ['You’re both Pip, with 300 health, a Blaster and the Eraser Pulse.', 'Win a round to score a point. First to five points wins.', 'Whoever loses a round picks an upgrade for themselves and a small penalty for the winner.'] },
     boss: { name: 'Be the Boss', glyph: '☠', color: 'boss', short: 'One of you is the boss', rounds: 7, rerolls: 2, rules: ['One of you plays Square, with every character unlocked. The other is the boss.', 'You each choose your own upgrades before every round.', 'Seven rounds. Whoever wins the most wins the match.'] }
   };
-  const BOSS_HOWTO = 'WASD or arrows to move · 1–0 for a certain attack · hold click for whatever is ready · Shift to boost. You aim with the mouse.';
+  const BOSS_HOWTO = 'Your attacks fire by themselves, aimed at your mouse. WASD or arrows to move · Shift to boost · 1–0 to fire a certain attack next.';
   // small handicaps the loser hands to the winner
   const PENALTIES = {
     damage: { name: 'Damp Powder', desc: 'All weapons deal 6% less damage.', apply: s => { s.dmgMul *= 0.94; } },
