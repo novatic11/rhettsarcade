@@ -59,8 +59,8 @@ for(const seed of[1,2,3,4,5,6]){const r=play(seed);assert.ok(r.out,'run '+seed+'
 {const r=play(7,{stall:12});assert.ok(r.faints>=1);assert.ok(r.out);}
 // Walking pace never gets through the wall, wrong codes never open the breaker, and one switch alone springs back.
 assert.equal(play(8,{speed:2.35}).out,null);
-{const g=new Game(map,nav,rng(3)),s=map.sites.find(q=>q.kind==='code'),a=map.sites.find(q=>q.kind==='pair'),p={x:50,z:57,vx:0,vz:0};g.pull(s);assert.ok(!s.off&&g.nerve<1);g.pull(a);assert.ok(a.t>0);for(let i=0;i<(PAIR_TIME+1)*30;i++)g.update(1/30,p,.4);assert.ok(!a.off&&a.t===0&&g.done===0);
- for(let i=0;i<40*30;i++)g.update(1/30,p,0);assert.ok(g.falls>=1,'darkness wears you down');}
+{const g=new Game(map,nav,rng(3)),s=map.sites.find(q=>q.kind==='code'),a=map.sites.find(q=>q.kind==='pair'),p={x:50,z:57,vx:0,vz:0};g.pull(s);assert.ok(!s.off);g.pull(a);assert.ok(a.t>0);for(let i=0;i<(PAIR_TIME+1)*30;i++)g.update(1/30,p,.4);assert.ok(!a.off&&a.t===0&&g.done===0);
+ for(let i=0;i<40*30;i++)g.update(1/30,p,0);assert.equal(g.falls,0,'darkness alone never hurts you');}
 // The laboratory: its baked light matches, everything the jobs need can be walked to, and Lab 4 stays shut.
 {const lab=buildLab(),{S:ls,LH:lh}=buildSurfaces(lab),ln=buildNav(lab);assert.deepEqual(buildLab().g,lab.g);assert.ok(ls.every(s=>s.ax+s.w<=LW&&s.ay+s.h<=lh)&&lab.src.length<=15);
 for(const f of['lab-light.webp','lab-flicker.webp']){const b=read(f),i=b.indexOf('VP8 ');assert.equal(b.readUInt16LE(i+14)&0x3fff,LW,f);assert.equal(b.readUInt16LE(i+16)&0x3fff,lh,f+' is from an older map: run scripts/survival/bake.mjs 256 lab');}

@@ -7,7 +7,7 @@ export const TOP=6; // the highest number on a pump gauge
 export const QUIET=50,WARN=5,GRAB=1.25; // seconds between meetings, of warning, and of being held
 export class Depth extends Game{
  reset(){
-  const m=this.map;this.pos=[...m.spawn];this.eye={};this.swarm=null;this.mothT=-99;for(const p of m.props)p.v=0;for(const s of m.strips||[])s.on=false;this.dial=[0,0,0];this.code=[0,0,0].map(()=>1+Math.floor(this.rand()*6));this.lampT=0;this.battery=1;this.nerve=1;this.done=0;this.phase='explore';this.t=0;this.time=0;this.front=0;this.exit=null;this.power=1;this.events=[];this.falls=0;
+  const m=this.map;this.pos=[...m.spawn];this.eye={};this.swarm=null;this.mothT=-99;for(const p of m.props)p.v=0;for(const s of m.strips||[])s.on=false;this.dial=[0,0,0];this.code=[0,0,0].map(()=>1+Math.floor(this.rand()*6));this.lampT=0;this.battery=1;this.lost=0;this.done=0;this.phase='explore';this.t=0;this.time=0;this.front=0;this.exit=null;this.power=1;this.events=[];this.falls=0;
   this.cabs=[];this.fields=new Map();this.check=[...m.spawn];this.lines=[];this.lineT=0;this.hold=0;this.area=0;this.step=0;this.mob=null;this.calm=20;this.met={};this.met2=0;this.dark=0;this.light=1;this.used=new Set();
   // A closed gate is solid for walking and for route finding.
   m.gates.forEach(g=>{g.cells??=this.gateCells(g);this.shut(g,true);});this.begin();}
@@ -31,13 +31,18 @@ export class Depth extends Game{
  // It comes just far enough to look at you, and stays there watching. Returns how long it has been watching.
  peek(p,v,near,dt){const b=this.mob,d=Math.hypot(b.x-p.x,b.z-p.z);if(d>near||(d>3&&!this.shown(b.x,b.z,true)))this.walk([p.x,p.z],v,dt);else{b.speed=0;b.seen+=dt;b.watch=true;if(!b.met&&this.facing(b.x,b.z,p)>.8){b.met=true;this.ev('seen',{mob:b.k,x:b.x,z:b.z});}}return b.seen;}
  // Being held, or watching it go. True while the usual behaviour is on hold.
- away(p,dt){const b=this.mob;if(b.mode==='grab'){b.speed=0;if(b.t>GRAB){const{cost,text}=b;this.nerve=Math.max(0,this.nerve-cost);this.ev('released');this.vanish(true);if(this.nerve>0&&text)this.say(text);}return true;}
+ away(p,dt){const b=this.mob;if(b.mode==='grab'){b.speed=0;if(b.t>GRAB){this.ev('released');this.blackout(b.text);}return true;}
   if(b.mode!=='flee')return false;const d=Math.hypot(b.x-p.x,b.z-p.z);if((!this.shown(b.x,b.z)&&d>3)||b.t>40){this.vanish();return true;}
   if((b.think-=dt)<=0){b.think=1;if(!b.goal||this.shown(...b.goal)||Math.hypot(b.goal[0]-b.x,b.goal[1]-b.z)<.8){const f=this.nav.field(b.x,b.z);b.goal=this.hide((q,c)=>f[c]+(q<f[c]+1?60:0),300)||b.goal;}}
   if(b.goal)this.walk(b.goal,{duller:5.6,hound:6.4,smiler:3.4,clump:5,tv:4.4,keeper:3.6,wraith:4,spider:6,rat:6.5,dummy:4}[b.k],dt);return true;}
  walk(to,v,dt){const b=this.mob,w=this.way(to,b.x,b.z),dx=w[0]-b.x,dz=w[1]-b.z,l=Math.hypot(dx,dz);b.speed=v;if(l<.05)return;const s=Math.min(1,v*dt/l);b.x+=dx*s;b.z+=dz*s;b.yaw=Math.atan2(dx,dz);}
+ // You wake at the last safe spot.
+ blackout(text){this.falls++;this.lost=0;this.vanish(true);this.dark=0;this.ev('faint',{chase:false});this.pos=[...this.check];this.retry?.();this.say(text||'I blacked out. Note to self: panic uses a lot of oxygen. It’s safe here, though.');}
+ // Something is closing in on you: get clear within this many seconds.
+ under(dt,secs,text){this.losing=true;this.lost+=dt/secs;if(this.lost>=1)this.blackout(text);}
+ recover(dt){if(!this.losing)this.lost=Math.max(0,this.lost-dt/3);this.losing=false;}
  // It has you: face to face for a moment, then black.
- hit(cost,text){const b=this.mob;if(!b||b.mode==='grab')return;Object.assign(b,{mode:'grab',t:0,cost,text,still:false,speed:0});this.ev('hit',{mob:b.k,x:b.x,z:b.z});}
+ hit(text){const b=this.mob;if(!b||b.mode==='grab')return;Object.assign(b,{mode:'grab',t:0,text,still:false,speed:0});this.ev('hit',{mob:b.k,x:b.x,z:b.z});}
  // ---- things to use ----
  item(p,h,d,name,act,hold){this.items.push({p:off(p,0,h,d),name,act,hold});}
  aim(eye,dir){if(this.phase!=='explore')return null;this.items=[];this.things();let best=null,bs=.80;for(const i of this.items){const d=[0,1,2].map(k=>i.p[k]-eye[k]),l=Math.hypot(...d);if(l>2.25)continue;const c=(d[0]*dir[0]+d[1]*dir[1]+d[2]*dir[2])/(l||1);if(c>bs){bs=c;best=i;}}return best;}
@@ -47,8 +52,7 @@ export class Depth extends Game{
   if(p.torch)this.battery=Math.max(.12,this.battery-dt/600); // it dims but never strands you
   if(this.passing){const n=this.map.areas[this.area+1],g=this.map.gates[this.area],side=(a,b)=>g.a?Math.sign(a-g.x):Math.sign(b-g.z);if(side(p.x,p.z)===side(...n.at)&&Math.hypot(p.x-g.x,p.z-g.z)>.9&&Math.hypot(p.x-g.x,p.z-g.z)<5)this.enter();}
   this.calm=Math.max(0,this.calm-dt);if(this.mob){this.mob.watch=false;this.mob.t+=dt;this.mob.age+=dt;}this.run(dt,p);
-  const dark=light<.045&&!this.torch;this.nerve=cl(this.nerve+(dark?-dt/(this.here.n==='dark'?150:40):this.mob?0:dt/22),0,1);
-  if(this.nerve<=0){this.falls++;this.nerve=1;this.vanish(true);this.dark=0;this.ev('faint',{chase:false});this.pos=[...this.check];this.retry?.();this.say('I blacked out. Note to self: panic uses a lot of oxygen. It’s safe here, though.');}}
+  this.recover(dt);}
  // How squarely the player is looking at a point: 1 is dead ahead.
  facing(x,z,p){const dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz)||1;return(-Math.sin(p.yaw)*dx-Math.cos(p.yaw)*dz)/l;}
  sees(x,z,p){const a=this.nav.cell(p.x,p.z),b=this.nav.cell(x,z);return a>=0&&b>=0&&this.nav.see(a,b);}
@@ -85,13 +89,13 @@ export class Store extends Depth{
    // Hold it in the light and the flashlight sputters once. It is right in front of you when the light comes back.
    if(lit){const was=b.lit||0;b.lit=was+dt;if(was<2.6&&b.lit>=2.6&&d>3.6){b.free=.45;this.ev('sputter');}}
    if(b.free>0){b.free-=dt;b.still=false;if(d>2.5)this.walk([p.x,p.z],Math.max(5,(d-2.4)*7),dt);}
-   else if(b.still)b.speed=0;else this.walk([p.x,p.z],this.facing(b.x,b.z,p)<.2?3.3:2.75,dt);if(d<1.05&&!safe)this.hit(.55,'It had hold of me. New data: it hates being lit. Keep the light ON it.');}
+   else if(b.still)b.speed=0;else this.walk([p.x,p.z],this.facing(b.x,b.z,p)<.2?3.3:2.75,dt);if(d<1.05&&!safe)this.hit('It had hold of me. New data: it hates being lit. Keep the light ON it.');}
   else{ // the hound backs away from anyone who faces it, and chases anyone who runs
    if(b.mode==='warn'){this.peek(p,4.4,10,dt);if(b.t>WARN&&(b.seen>1.6||b.t>13)){b.mode='stalk';b.t=0;b.seen=0;if(this.met.hound===1)this.say('That is a very large dog-shaped not-a-dog. Face it. Back away slowly. Do not run.',4);}return;}
    const face=d<11&&this.facing(b.x,b.z,p)>.80&&this.sees(b.x,b.z,p),run=Math.hypot(p.vx,p.vz)>3.4;b.still=false;
    if(b.lunge>0){b.lunge-=dt;if(d>2.6)this.walk([p.x,p.z],6.5,dt);return;}
    if(face&&!run){if(b.seen<1.6&&b.seen+dt>=1.6){b.lunge=.42;this.ev('bark',{x:b.x,z:b.z});}b.seen+=dt;b.watch=true;b.speed=0;b.yaw=Math.atan2(p.x-b.x,p.z-b.z);if(d<3.5)b.seen+=dt;if(b.seen>4.5){this.leave();this.say('It blinked first. Years of staring at oscilloscopes, paying off.',3);return;}}else{b.seen=Math.max(0,b.seen-dt*.5);this.walk([p.x,p.z],run?5.6:2.9,dt);}
-   if(b.age>45)return void this.leave();if(d<1.1)this.hit(.5,'It got me, then bolted. Running triggers it. Next time, look it in the eye.');}}
+   if(b.age>45)return void this.leave();if(d<1.1)this.hit('It got me, then bolted. Running triggers it. Next time, look it in the eye.');}}
 }
 
 // Level 2. The real thing: each creature breaks a habit the last one taught.
@@ -119,10 +123,10 @@ export class Works extends Depth{
   if(this.area===7)this.item(m.hatch,1.2,.3,'Through the hatch',()=>{this.leave();this.phase='out2';this.ev('escaped',{time:this.time});});}
  run(dt,p){const a=this.area;this.power=1;if(a===0&&Math.hypot(p.x-54,p.z-74)<2.5&&!this.passing)this.open('A gate, lifting by itself. No motor, no counterweight. Fine. I’ll be upset about it later.');if(a===5&&Math.hypot(p.x-80,p.z-31)<2&&!this.passing)this.open('Past it. Breathe. In that order.');
   // Live water: 2.2 s of current, then 3 s of safety, one strip after another.
-  if(a===2&&!this.passing){this.pulse+=dt;this.map.strips.forEach((s,i)=>{const on=this.hot(i);if(on&&!s.on)this.ev('spark',{x:(s.x0+s.x1)/2,z:p.z});s.on=on;s.fx.v=on?100:0;if(on&&p.x>s.x0&&p.x<s.x1){this.nerve=Math.max(0,this.nerve-.45);this.ev('shock');p.kick=s.x1+.6;this.say('Ow! Too early! Observe the full cycle, THEN step in. Wait for it to go quiet.',2.5);}});}
+  if(a===2&&!this.passing){this.pulse+=dt;this.map.strips.forEach((s,i)=>{const on=this.hot(i);if(on&&!s.on)this.ev('spark',{x:(s.x0+s.x1)/2,z:p.z});s.on=on;s.fx.v=on?100:0;if(on&&p.x>s.x0&&p.x<s.x1){this.ev('shock');p.kick=s.x1+.6;this.say('Ow! Too early! Observe the full cycle, THEN step in. Wait for it to go quiet.',2.5);}});}
   if(a===3){ // the swarm drifts to the lit lamp, or to your flashlight if that is closer
    const s=this.swarm??={x:14.5,z:62};let to=this.moth;const dp=Math.hypot(s.x-p.x,s.z-p.z);if(this.torch&&dp<9)to=[p.x,p.z];const dx=to[0]-s.x,dz=to[1]-s.z,l=Math.hypot(dx,dz);if(l>.1){const v=Math.min(1,1.7*dt/l);s.x+=dx*v;s.z+=dz*v;}
-   if(dp<1.8){this.nerve=Math.max(0,this.nerve-dt*.16);if(this.time-(this.mothT||-9)>14){this.mothT=this.time;this.ev('flutter');this.say(this.torch?'They want the light. MY light. Turn it off!':'Too close. Back out. Inverse square law, get me some distance.',3);}}}else this.swarm=null;
+   if(dp<1.8){this.under(dt,5,'Moths. So many moths. I stood in them until I couldn’t find up. Light off, then keep moving.');if(this.time-(this.mothT||-9)>14){this.mothT=this.time;this.ev('flutter');this.say(this.torch?'They want the light. MY light. Turn it off!':'Too close. Back out. Inverse square law, get me some distance.',3);}}}else this.swarm=null;
   if(a===4&&!this.mob&&!this.passing){this.glow=this.torch?this.glow+dt:Math.max(0,this.glow-dt*.5);if(this.glow>5&&this.call('smiler',3))this.glow=0;}
   if(a===5&&!this.mob&&this.posts.length&&!this.passing){const q=this.posts[0],w=this.dist(q,p.x,p.z);if(w<20&&w>5&&this.calm<=0&&!this.shown(...q)){this.call('clump',2,q);this.posts.shift();}}
   const b=this.mob;if(!b||this.away(p,dt))return;const d=Math.hypot(b.x-p.x,b.z-p.z);
@@ -130,10 +134,10 @@ export class Works extends Depth{
    if(b.mode==='warn'){this.peek(p,2.6,12,dt);if(b.seen>1.6||b.t>13){b.mode='hunt';b.t=0;b.bored=0;}return;}if(this.torch){b.bored=0;this.walk([p.x,p.z],2.6,dt);}
    else{ // it lost you: it drifts closer, listening, right up to your face
     b.watch=true;b.speed=0;if(d>1.9&&this.shown(b.x,b.z))this.walk([p.x,p.z],.9,dt);b.bored+=dt;if(b.bored>5)return void this.leave();}
-   if(d<1.1&&this.torch)this.hit(.6,'All teeth. No face, just teeth. Lights off means lights OFF.');else if(b.age>40)this.leave();}
-  else if(a===7){b.head-=dt;const run=this.dist([p.x,p.z],b.x,b.z);if(b.head<=0)this.walk([p.x,p.z],run>16?5.4:4.15,dt);if(d<1.1){this.hit(1,'');}}
+   if(d<1.1&&this.torch)this.hit('All teeth. No face, just teeth. Lights off means lights OFF.');else if(b.age>40)this.leave();}
+  else if(a===7){b.head-=dt;const run=this.dist([p.x,p.z],b.x,b.z);if(b.head<=0)this.walk([p.x,p.z],run>16?5.4:4.15,dt);if(d<1.1){this.hit('');}}
   else{ // waits by a corner with no eyes: noise wakes it, quiet gets you past
    if(b.mode==='warn'){if(b.t>1.5)b.mode='wait';return;}const v=Math.hypot(p.vx,p.vz),loud=v>3.4?11:v>1.5?4.2:0;
    if(b.mode==='wait'){b.speed=0;b.yaw+=dt*.2;if(d<loud&&(d<5||this.shown(b.x,b.z))){b.mode='hunt';b.t=0;this.ev('roar',{x:b.x,z:b.z});}else if(b.age>70||(this.dist([80,31],p.x,p.z)<this.dist([80,31],b.x,b.z)-6))this.leave();}
-   else{if(b.t>.7)this.walk([p.x,p.z],4.0,dt);if(d<1.2)this.hit(.6,'It heard every step. Crouch near corners, you elephant.');else if(b.t>9)this.leave();}}}
+   else{if(b.t>.7)this.walk([p.x,p.z],4.0,dt);if(d<1.2)this.hit('It heard every step. Crouch near corners, you elephant.');else if(b.t>9)this.leave();}}}
 }

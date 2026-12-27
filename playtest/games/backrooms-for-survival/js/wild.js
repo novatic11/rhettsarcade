@@ -51,7 +51,8 @@ export class Wild extends Depth{
  left_(l){return l.filter((p,i)=>!this.used.has(i));}
  // The usual shape of a task: use every one of these once.
  each(l,h,d,name,act,hold){l.forEach((o,i)=>{if(!this.used.has(i))this.item(o,h,d,name,()=>{this.used.add(i);act(o,i,this.used.size);},hold&&{...hold,o});});}
- hurt(cost,text){this.nerve=Math.max(0,this.nerve-cost);this.ev('shock');if(text)this.say(text,3.5);}
+ retry(){this.rule.retry?.(this,this.S);}
+ hurt(text){this.ev('shock');if(text)this.say(text,3.5);}
  get still_(){return hyp(this.eye.vx||0,this.eye.vz||0)<.45;}
  update(dt,p,light){
   this.time+=dt;this.t+=dt;this.pos=[p.x,p.z];const L=LEVELS[this.map.name];this.torch=p.torch&&this.battery>0;this.eye=p;this.light=light;if(this.phase!=='explore')return;this.speak(dt);
@@ -59,8 +60,7 @@ export class Wild extends Depth{
   this.calm=Math.max(0,this.calm-dt);if(this.mob){this.mob.watch=false;this.mob.t+=dt;this.mob.age+=dt;}
   this.power=1;this.extra=[];if(L.grav&&this.map.pool&&(this.finished||L.sub)&&!(p.y>0)){if(this.map.pool[Math.floor(p.z*4)*this.map.N+Math.floor(p.x*4)]===1){p.move=[...(this.ground||this.check)];this.ev('released');}else this.ground=[p.x,p.z];}if(this.folk.length)this.near_=this.music===false?[]:crowd(this).map(c=>[c.x,c.z]);this.rule.steady?.(this,this.S,dt,p);if(!this.finished)this.rule.run?.(this,this.S,dt,p);if(this.finished)this.free=null;const b=this.mob;if(!b)this.dark=0;else if(!this.away(p,dt))BRAIN[b.k]?.(this,b,dt,p,hyp(b.x-p.x,b.z-p.z));
   if(this.dark)this.power=0;else if(b?.mode==='warn'&&b.k==='duller')this.power=Math.sin(this.time*31)>0?.75:.35;
-  const dark=light<.045&&!this.torch&&!L.black;if(!L.rest||this.finished)this.nerve=cl(this.nerve+(dark?-dt/40:this.mob?0:dt/22),0,1);
-  if(this.nerve<=0){this.falls++;this.nerve=1;this.vanish(true);this.dark=0;this.ev('faint',{chase:false});this.pos=[...this.check];this.rule.retry?.(this,this.S);this.say(L.rest?'I fell asleep. In here. That is precisely what the furniture wanted.':'I fainted. We’ll call it an unscheduled reboot. Seems quiet here, at least.');}}
+  this.recover(dt);}
  // A dummy only moves when nobody is looking, even when it leaves.
  away(p,dt){const b=this.mob;if(b.k==='dummy'&&b.mode==='flee'&&this.watched(b,p)){b.still=true;b.speed=0;return true;}b.still=false;if(b.k==='rat'&&b.mode==='flee'&&b.t>14&&!this.shown(b.x,b.z)){this.vanish();return true;}return super.away(p,dt);}
  watched(b,p){return this.facing(b.x,b.z,p)>.52&&this.shown(b.x,b.z);}
@@ -72,40 +72,40 @@ const first=(g,k,s)=>{if(g.met[k]===1)g.say(s,4.5);},BRAIN={
  // Walks while its screen is dark. While the screen is on it is looking at you: do not move.
  tv(g,b,dt,p,d){if(b.mode==='warn'){g.peek(p,2.6,11,dt);if(b.t>WARN&&(b.seen>1||b.t>14)){b.mode='hunt';b.t=0;b.n=0;b.look=-2.6;first(g,'tv','A man with a television for a head. Okay. Screen dark: it’s blind. Screen lit: it sees motion. So when it lights up, I’m a statue.');}return;}
   const was=b.look;b.look+=dt;if(was<-.9&&b.look>=-.9)g.ev('tune',{x:b.x,z:b.z});if(b.look<0){b.on=b.look>-.9?.3:0;if(d>2.7)g.walk([p.x,p.z],2.7,dt);else{b.speed=0;b.watch=true;}return;}
-  b.speed=0;b.watch=true;b.on=1;if(b.look>.35&&hyp(p.vx,p.vz)>.5&&d<17&&g.shown(b.x,b.z)){b.wrath=(b.wrath||0)+dt;if(b.wrath>.22){if(d>1.6)g.walk([p.x,p.z],9,dt);else return void g.hit(.5,'It saw me move. Motion detection, just like I said! I hate being right. Freeze until the screen goes dark.');return;}}
+  b.speed=0;b.watch=true;b.on=1;if(b.look>.35&&hyp(p.vx,p.vz)>.5&&d<17&&g.shown(b.x,b.z)){b.wrath=(b.wrath||0)+dt;if(b.wrath>.22){if(d>1.6)g.walk([p.x,p.z],9,dt);else return void g.hit('It saw me move. Motion detection, just like I said! I hate being right. Freeze until the screen goes dark.');return;}}
   if(b.look>LOOK){b.look=-3;b.wrath=0;if(++b.n>=3)g.leave();}},
  // Walks only where no light touches it.
  duller(g,b,dt,p,d){if(b.mode==='warn'){const w=g.power>.5;b.still=w;if(!w)g.peek(p,3.2,13,dt);else b.speed=0;if(b.t>WARN&&(b.seen>1||b.t>13)){b.mode='hunt';b.t=0;g.dark=1;g.ev('blackout');first(g,'duller','Lights out. It only moves in the dark, so: flashlight on it, and keep it there. Photons, don’t fail me now.');}return;}
-  if(b.t>22||b.lit>7){if(g.dark){g.dark=0;g.ev('lights');}return void g.leave();}const lit=g.torch&&d<13&&g.facing(b.x,b.z,p)>.90&&g.sees(b.x,b.z,p);b.still=lit;if(lit){b.lit=(b.lit||0)+dt;b.speed=0;}else g.walk([p.x,p.z],2.8,dt);if(d<1.05)g.hit(.5,'It had my collar. New rule, same as the old rule: keep the light ON it.');},
+  if(b.t>22||b.lit>7){if(g.dark){g.dark=0;g.ev('lights');}return void g.leave();}const lit=g.torch&&d<13&&g.facing(b.x,b.z,p)>.90&&g.sees(b.x,b.z,p);b.still=lit;if(lit){b.lit=(b.lit||0)+dt;b.speed=0;}else g.walk([p.x,p.z],2.8,dt);if(d<1.05)g.hit('It had my collar. New rule, same as the old rule: keep the light ON it.');},
  // Backs away from anyone who faces it, and chases anyone who runs.
  hound(g,b,dt,p,d){if(b.mode==='warn'){g.peek(p,4.4,11,dt);if(b.t>WARN&&(b.seen>1.6||b.t>13)){b.mode='stalk';b.t=b.seen=0;first(g,'hound','Hound. Okay. Prey runs, so don’t be prey. Face it. Back away slowly. Think unappetising thoughts.');}return;}
-  if(g.drive){g.walk([p.x,p.z],6.3,dt);if(d<2.3){g.hurt(.3,'It bit the bumper! That is coming out of somebody’s deposit!');g.leave();}else if(b.age>26)g.leave();return;}const toy=g.S.toy;if(toy&&toy.t>0){toy.t-=dt;if(g.dist(toy.at,b.x,b.z)>.9)g.walk(toy.at,4.6,dt);else{b.speed=0;b.seen=0;}if(toy.t<=0)g.leave();return;}
+  if(g.drive){g.walk([p.x,p.z],6.3,dt);if(d<2.3){g.hurt('It bit the bumper! That is coming out of somebody’s deposit!');g.leave();}else if(b.age>26)g.leave();return;}const toy=g.S.toy;if(toy&&toy.t>0){toy.t-=dt;if(g.dist(toy.at,b.x,b.z)>.9)g.walk(toy.at,4.6,dt);else{b.speed=0;b.seen=0;}if(toy.t<=0)g.leave();return;}
   const run=hyp(p.vx,p.vz)>3.4,face=d<13&&g.facing(b.x,b.z,p)>.80&&g.shown(b.x,b.z);if(b.lunge>0){b.lunge-=dt;if(d>2.6)g.walk([p.x,p.z],6.5,dt);return;}
   if(face&&!run){if(b.seen<1.6&&b.seen+dt>=1.6){b.lunge=.42;g.ev('bark',{x:b.x,z:b.z});}b.seen+=dt*(d<3.5?2:1);b.watch=true;b.speed=0;if(b.seen>4.5){g.leave();g.say('It blinked first! I have never won a staring contest in my life.',3);return;}}else{b.seen=Math.max(0,b.seen-dt*.5);g.walk([p.x,p.z],run?5.6:2.9,dt);}
-  if(b.age>45)return void g.leave();if(d<1.1)g.hit(.5,'Ow. Ow. Teeth marks. Next time I look it in the eye and I do NOT run.');},
+  if(b.age>45)return void g.leave();if(d<1.1)g.hit('Ow. Ow. Teeth marks. Next time I look it in the eye and I do NOT run.');},
  // Comes to light, forgets you in the dark.
  smiler(g,b,dt,p,d){if(b.mode==='warn'){g.peek(p,2.6,12,dt);if(b.seen>1.6||b.t>13){b.mode='hunt';b.t=b.bored=0;first(g,'smiler','That is a smile with nothing behind it. It’s drawn to light. Flashlight off. Off, off, off.');}return;}if(g.torch){b.bored=0;g.walk([p.x,p.z],2.6,dt);}else{b.watch=true;b.speed=0;if(d>1.9&&g.shown(b.x,b.z))g.walk([p.x,p.z],.9,dt);b.bored+=dt;if(b.bored>5)return void g.leave();}
-  if(d<1.1&&g.torch)g.hit(.5,'So many teeth. I counted. Lights off means lights OFF, genius.');else if(b.age>40)g.leave();},
+  if(d<1.1&&g.torch)g.hit('So many teeth. I counted. Lights off means lights OFF, genius.');else if(b.age>40)g.leave();},
  // Has no eyes. Goes to a loud noise and listens there.
  clump(g,b,dt,p,d){const v=hyp(p.vx,p.vz),loud=v>3.4?12:v>1.5?4.5:0,a=b.goal||[p.x,p.z];if(b.mode==='warn'){if(b.t>2){b.mode='seek';b.t=0;g.ev('roar',{x:b.x,z:b.z});first(g,'clump','It has no eyes and it heard that bell. So: crouch, tiptoe, leave. Sound falls off with distance. Be distant.');}return;}
   if(b.mode==='seek'){if(g.dist(a,b.x,b.z)>1.4)g.walk(a,3.3,dt);else{b.speed=0;b.wait=(b.wait||0)+dt;if(b.wait>7)return void g.leave();}if(d<loud&&(d<5||g.shown(b.x,b.z))){b.mode='hunt';b.t=0;g.ev('roar',{x:b.x,z:b.z});}else if(b.age>45)g.leave();}
-  else{g.walk([p.x,p.z],4.2,dt);if(d<1.2)g.hit(.5,'It heard my shoes. My own shoes betrayed me. Crouch when it’s close.');else if(b.t>9||d>5&&!loud)g.leave();}},
+  else{g.walk([p.x,p.z],4.2,dt);if(d<1.2)g.hit('It heard my shoes. My own shoes betrayed me. Crouch when it’s close.');else if(b.t>9||d>5&&!loud)g.leave();}},
  // Walks her round. Seen in the corridor, she comes for you; out of sight in a room, she passes by.
  keeper(g,b,dt,p,d){const B=g.map.beat;if(b.mode==='warn'){b.mode='round';b.leg??=0;first(g,'keeper','Sweeping. Somebody is sweeping. Do not let her see your face. Get into a room until she’s gone by.');}
   const seen=d<15&&g.shown(b.x,b.z)&&(d<2||(Math.sin(b.yaw)*(p.x-b.x)+Math.cos(b.yaw)*(p.z-b.z))/d>.35);
   if(b.mode==='round'){const t=B[b.leg%4];if(hyp(t[0]-b.x,t[1]-b.z)<.8)b.leg++;if(b.stay&&(b.beat=(b.beat??11)-dt)<0){const q=-b.beat;b.speed=0;if(!b.hush){b.hush=1;g.ev('hush',{x:b.x,z:b.z});}if(q>3.2&&!b.back){b.back=1;b.yaw+=Math.PI;}if(q>5.4){b.beat=10+g.rand()*5;b.hush=b.back=0;}}else g.walk(t,1.75,dt);if(seen){b.sure=(b.sure||0)+dt;if(b.sure>.95){b.mode='hunt';b.t=b.lost=0;g.ev('spotted',{x:b.x,z:b.z});}}else b.sure=Math.max(0,(b.sure||0)-dt);if(b.age>55&&!b.stay)g.leave();return;}
-  b.lost=g.shown(b.x,b.z)?0:b.lost+dt;g.walk([p.x,p.z],4.05,dt);if(d<1.15)g.hit(.55,'She is extremely strong for hospitality staff. Break her line of sight and she gives up.');else if(b.lost>3.5||b.t>22)g.leave();},
+  b.lost=g.shown(b.x,b.z)?0:b.lost+dt;g.walk([p.x,p.z],4.05,dt);if(d<1.15)g.hit('She is extremely strong for hospitality staff. Break her line of sight and she gives up.');else if(b.lost>3.5||b.t>22)g.leave();},
  // Only there in the flash. It goes to the last place it saw light.
- wraith(g,b,dt,p,d){if(b.mode==='warn'){if(b.t>3){b.mode='hunt';first(g,'wraith','Something moved in that flash. It isn’t following me. It’s following where the light WAS. Oh, that’s useful.');}return;}const f=g.S.flash;if(f)g.walk(f,2.5,dt);else b.speed=0;if(d<1.15)g.hit(.5,'Cold hands! Don’t stand where the light was. I wrote that down and then I stood there.');else if(b.age>38)g.leave();},
+ wraith(g,b,dt,p,d){if(b.mode==='warn'){if(b.t>3){b.mode='hunt';first(g,'wraith','Something moved in that flash. It isn’t following me. It’s following where the light WAS. Oh, that’s useful.');}return;}const f=g.S.flash;if(f)g.walk(f,2.5,dt);else b.speed=0;if(d<1.15)g.hit('Cold hands! Don’t stand where the light was. I wrote that down and then I stood there.');else if(b.age>38)g.leave();},
  // Hates light. Comes round behind you when you are away from a fire.
  spider(g,b,dt,p,d){if(b.mode==='warn'){g.peek(p,3,9,dt);if(b.t>WARN&&(b.seen>1||b.t>13)){b.mode='hunt';b.t=0;first(g,'spider','Eight legs. That’s four over my personal limit. It hates light: shine it, or stand by a fire.');}return;}
   const fire=g.S.fl>.35||g.map.caps.some((c,i)=>g.used.has(i)&&hyp(c.x-p.x,c.z-p.z)<6.5),lit=g.torch&&d<12&&g.facing(b.x,b.z,p)>.88&&g.shown(b.x,b.z);if(lit){b.burn=(b.burn||0)+dt;b.watch=true;const a=[b.x+(b.x-p.x)/d*2,b.z+(b.z-p.z)/d*2];if(g.nav.ok[g.nav.cell(...a)])g.walk(a,2.2,dt);b.yaw=Math.atan2(p.x-b.x,p.z-b.z);}
-  else if(!fire||d>7)g.walk([p.x,p.z],3.1,dt);else{b.speed=0;b.watch=true;b.burn=(b.burn||0)+dt*.7;}if(b.burn>3.6||b.age>42)return void g.leave();if(d<1.3)g.hit(.5,'It was right behind me. Turn round and give it the light. All the light. Every last lumen.');},
+  else if(!fire||d>7)g.walk([p.x,p.z],3.1,dt);else{b.speed=0;b.watch=true;b.burn=(b.burn||0)+dt*.7;}if(b.burn>3.6||b.age>42)return void g.leave();if(d<1.3)g.hit('It was right behind me. Turn round and give it the light. All the light. Every last lumen.');},
  // A pack. It runs to the last loud noise and bites whoever is still there.
  rat(g,b,dt,p,d){if(b.mode==='warn'){if(b.t>2.2){b.mode='swarm';b.t=0;first(g,'rat','Rats, plural. They’re coming to the noise, not to me. So I should be somewhere the noise isn’t. Softly.');}return;}const a=b.goal||g.S.noisy||[p.x,p.z];if(g.dist(a,b.x,b.z)>1)g.walk(a,4.4,dt);else{b.speed=0;b.wait=(b.wait||0)+dt;}
-  if(d<1.5&&!b.bit){b.bit=1;g.hurt(.4,'They bite! I have no idea when I last had a tetanus shot. Move AWAY from the noise next time.');g.leave();}else if(b.wait>5||b.age>30)g.leave();},
+  if(d<1.5&&!b.bit){b.bit=1;g.hurt('They bite! I have no idea when I last had a tetanus shot. Move AWAY from the noise next time.');g.leave();}else if(b.wait>5||b.age>30)g.leave();},
  // Moves only when nobody is looking at it.
- dummy(g,b,dt,p,d){if(b.mode==='warn'){if(b.t>2.5){b.mode='hunt';b.t=0;}return;}const w=g.watched(b,p);b.still=w;if(w){b.speed=0;b.gaze=(b.gaze||0)+dt;if(b.gaze>6)return void g.leave();if(!b.met){b.met=1;g.ev('seen',{mob:'dummy',x:b.x,z:b.z});first(g,'dummy','That mannequin was over there. Now it’s over here. It moves when I’m not observing it. I have a physics joke and no desire to tell it.');}return;}if(!b.met&&d<7){b.speed=0;return;}g.walk([p.x,p.z],3.0,dt);if(d<1.05)g.hit(.5,'Cold plastic hand. On my face. Keep observing it. Do not blink. Blinking is for the living room.');else if(b.age>40)g.leave();}};
+ dummy(g,b,dt,p,d){if(b.mode==='warn'){if(b.t>2.5){b.mode='hunt';b.t=0;}return;}const w=g.watched(b,p);b.still=w;if(w){b.speed=0;b.gaze=(b.gaze||0)+dt;if(b.gaze>6)return void g.leave();if(!b.met){b.met=1;g.ev('seen',{mob:'dummy',x:b.x,z:b.z});first(g,'dummy','That mannequin was over there. Now it’s over here. It moves when I’m not observing it. I have a physics joke and no desire to tell it.');}return;}if(!b.met&&d<7){b.speed=0;return;}g.walk([p.x,p.z],3.0,dt);if(d<1.05)g.hit('Cold plastic hand. On my face. Keep observing it. Do not blink. Blinking is for the living room.');else if(b.age>40)g.leave();}};
 // Small helpers that need the floor plan.
 Object.assign(Wild.prototype,{
  // A place to stand next to something, on the side nearest the player. Kept for a while, so routes are not worked out again every frame.

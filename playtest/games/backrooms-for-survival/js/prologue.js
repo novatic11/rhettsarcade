@@ -15,7 +15,7 @@ export class Prologue extends Game{
   // Which job it happens in, after how many of its three steps, and how many seconds after that. You always leave with a working flashlight.
   this.fate={job:1+Math.floor(R()*3),step:1+Math.floor(R()*2),wait:.5+R()*6};if(this.fate.job===1)this.fate.step=2;
   for(const v of m.valves)v.v=0;
-  this.fields=new Map();this.events=[];this.lines=[];this.lineT=0;this.phase='explore';this.t=this.time=0;this.power=1;this.battery=this.nerve=1;this.done=0;this.falls=0;this.exit=null;this.front=0;this.saw=new Set();this.cabs=[];this.sink=0;
+  this.fields=new Map();this.events=[];this.lines=[];this.lineT=0;this.phase='explore';this.t=this.time=0;this.power=1;this.battery=1;this.lost=0;this.done=0;this.falls=0;this.exit=null;this.front=0;this.saw=new Set();this.cabs=[];this.sink=0;
   this.talk(['Everyone is in the west wing for the all-hands. I got the morning checklist. Two degrees in physics, and I am the checklist guy.','First, that gadget from Dr. Voss. It’s on my desk, by the window end of the first row. Next to my good pencils.']);
  }
  lampOn(){return false;}

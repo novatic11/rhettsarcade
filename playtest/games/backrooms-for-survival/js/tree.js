@@ -28,7 +28,7 @@ export const LEVELS={
   zones:[['wheat',[1.05,1,.9],'dirt',[1.2,1.1,1],'planks',W],['planks',[1.5,.62,.45],'dirt',W,'planks',W]],snd:{hum:0,pitch:.5,rumble:0,wind:.26,birds:1}},
  city:{n:11,size:168,lm:6,name:'Haze City',links:['suburb','wheat','mall','sewer','park','train','stacks','beams','road'],who:['faceling'],sky:4,tall:13,far:110,fog:[.50,.52,.55,.0135],panel:[5,5,4.6],probe:[1,1,1],exp:1.15,torch:.4,lcol:[1,.9,.75],skyc:[.80,.84,.90],water:[0.12,0.21,0.21],trim:0,
   zones:[['facade',W,'paving',[1,1,1],'plaster',W],['facade',W,'asphalt',[1.25,1.25,1.3],'plaster',W],['facade',[1.25,1.05,.85],'paving',[1.05,1,.92],'plaster',W]],snd:{hum:.03,pitch:.4,rumble:.20,wind:.10}},
- frogs:{n:13,size:120,lm:6,name:'The Warm Flat',links:['office','attic','doors'],who:[],sky:0,fog:[.085,.048,.022,.022],panel:[5.4,4.0,2.4],probe:[1,.82,.56],exp:2.1,torch:.5,lcol:[1,.76,.44],trim:1,rest:-1/75,bar:'Awake',
+ frogs:{n:13,size:120,lm:6,name:'The Warm Flat',links:['office','attic','doors'],who:[],sky:0,fog:[.085,.048,.022,.022],panel:[5.4,4.0,2.4],probe:[1,.82,.56],exp:2.1,torch:.5,lcol:[1,.76,.44],trim:1,rest:-1/75,
   zones:[['plaster',[1.05,.92,.70],'carpet',[1.0,.72,.55],'plaster',[1,.94,.82]],['plaster',[.80,.86,.74],'planks',[1.5,1.2,.95],'plaster',[1,.94,.82]],['pool',[1,.95,.85],'vinyl',[1,.95,.85],'plaster',[1,.94,.82]]],snd:{hum:.05,pitch:.45,rumble:.12}},
  attic:{n:19,size:120,lm:6,name:'The Loft',links:['frogs','arcade','store','toy','shade'],who:['rat'],sky:0,fog:[.034,.020,.009,.034],panel:[0,0,0],probe:[1,.74,.42],exp:2.9,torch:.6,lcol:[1,.62,.24],trim:0,
   zones:[['planks',[.9,.85,.8],'planks',[1.1,1,.9],'planks',[.62,.58,.55]],['brick',[.9,.8,.75],'planks',[1.1,1,.9],'planks',[.62,.58,.55]]],snd:{hum:.02,pitch:.5,rumble:.05,wind:.16}},
