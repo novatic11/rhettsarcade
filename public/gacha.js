@@ -115,8 +115,8 @@ function packView(view,pack){
  for(const p of packPets(pack.id).filter(p=>!p.flagship)){const own=data.pets.some(x=>x[0]===p.id),b=btn('','ga-mini pet-still'+(own?' ga-own':''),()=>petDialog(p.id));b.style.setProperty('--tier',PET_TIERS[p.tier].color);b.innerHTML=petSVG(p.id);b.title=p.name+' · '+PET_TIERS[p.tier].name;b.setAttribute('aria-label',p.name+', '+PET_TIERS[p.tier].name+(own?', in your pets':''));line.append(b);}
  const side=btn('Probabilities','ga-odds-btn',()=>oddsDialog(pack));
  const bar=el('div','ga-bottom'),pity=el('div','ga-pity'),left=GUARANTEE-data.misses;
- pity.append(el('span','',data.who?(left<=1?'Your next pull is a flagship!':'Flagship guaranteed within '+left+' pulls'):'A flagship is guaranteed within '+GUARANTEE+' pulls'));
- const meter=el('div','ga-meter'),fill=el('i');fill.style.width=data.misses/GUARANTEE*100+'%';meter.append(fill,el('b','',data.misses+' / '+GUARANTEE));pity.append(meter);
+ pity.append(el('span','',data.who?(left<=1?'Your next pull is a flagship!':'Flagship guaranteed within '+n(left)+' pulls'):'A flagship is guaranteed within '+n(GUARANTEE)+' pulls'));
+ const meter=el('div','ga-meter'),fill=el('i');fill.style.width=data.misses/GUARANTEE*100+'%';meter.append(fill,el('b','',n(data.misses)+' / '+n(GUARANTEE)));pity.append(meter);
  const draw=count=>{const b=btn('','ga-draw ga-draw-'+count,()=>pull(pack.id,count));b.dataset.price=pullPrice(count);b.append(el('strong','','Draw '+count));const c=el('span');c.append(gemIcon(),document.createTextNode(n(pullPrice(count))));b.append(c);return b;};
  const draws=el('div','ga-draws');draws.append(draw(1),draw(5));bar.append(pity,draws);
  view.append(title,side,flagship(second,false),flagship(main,true),line,bar);
@@ -138,7 +138,7 @@ function oddsDialog(pack){
   for(const p of list){const row=el('div','ga-odds-row');row.append(svg(petSVG(p.id,{shine:false}),'pet-still'),el('span','',p.name),el('b','',pct(p.odds)));box.append(row);}
   d.body.append(box);
  }
- d.body.append(el('p','ga-note','These are the odds for every single pull, in a Draw 1 or a Draw 5. If you reach '+GUARANTEE+' pulls without a flagship, that pull is one for sure. The count carries over between packs and starts again when you get one.'));d.open();
+ d.body.append(el('p','ga-note','These are the odds for every single pull, in a Draw 1 or a Draw 5. If you reach '+n(GUARANTEE)+' pulls without a flagship, that pull is one for sure. The count carries over between packs and starts again when you get one.'));d.open();
 }
 
 // ---------- My pets ----------
@@ -163,7 +163,7 @@ const tokenText=v=>n(v)+(v===1?' Token':' Tokens');
 function petDialog(id){
  const pet=PET[id],tier=PET_TIERS[pet.tier],own=data.pets.find(p=>p[0]===id),d=dialog(tier.name.toUpperCase(),pet.name,'ga-pet-dialog');d.node.style.setProperty('--tier',tier.color);
  d.body.append(svg(petSVG(id),'ga-pet-big'),el('p','ga-pet-line',pet.line));
- const facts=el('div','ga-facts');for(const [k,v]of [['From',pet.game],['Pack',GACHA_PACK[pet.pack].name],['Chance',pct(pet.odds)],['Sells for',n(petPrice(id,'gems'))+' Gems or '+tokenText(petPrice(id,'tokens'))],['Bonus','+'+pet.boost+'% Tokens'],['You have',own?'×'+own[1]:'None yet']]){const f=el('div');f.append(el('span','',k),el('b','',v));facts.append(f);}d.body.append(facts);
+ const facts=el('div','ga-facts');for(const [k,v]of [['From',pet.game],[pet.packs.length>1?'Packs':'Pack',pet.packs.map(p=>GACHA_PACK[p].name).join(', ')],['Chance',pct(pet.odds)],['Sells for',n(petPrice(id,'gems'))+' Gems or '+tokenText(petPrice(id,'tokens'))],['Bonus','+'+pet.boost+'% Tokens'],['You have',own?'×'+own[1]:'None yet']]){const f=el('div');f.append(el('span','',k),el('b','',v));facts.append(f);}d.body.append(facts);
  if(own){const on=data.equipped===id;d.body.append(btn(on?'Unequip':'Equip','primary',async e=>{e.currentTarget.disabled=true;await equip(on?null:id);d.close();}),sellBox(id,own[1],()=>d.close()));}
  d.open();
 }

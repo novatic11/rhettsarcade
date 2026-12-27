@@ -1,9 +1,10 @@
-// Gacha art: the eighteen flagship pets, drawn part by part so each one has its own idle animation,
+// Gacha art: the first eighteen flagship pets (the rest are in pets-flagships.js), drawn part by part so each one has its own idle animation,
 // plus the regular pets (the characters from the cards), the keyring and the capsules.
 // Moving parts are <g class="pa pa-…"> groups; gacha.css animates them around the origin set here.
 import {CARD} from './cards-model.js';
 import {figureSVG,shade,INK,R,C,P,E,ST,glow} from './cards-art.js';
 import {PET} from './gacha-model.js';
+import {moreFlagships} from './pets-flagships.js';
 
 let seq=0;
 const G=(move,x,y,inner,d=0,t=0)=>`<g class="pa pa-${move}" style="transform-origin:${x}px ${y}px${d?`;animation-delay:${-d}s`:''}${t?`;animation-duration:${t}s`:''}">${inner}</g>`;
@@ -200,12 +201,15 @@ const FLAGSHIPS={
   +each(8,i=>G('dust',20+i*23,130,C(20+i*23,130,2.4+i%2,'#ffe9b0'),i*.37))
 };
 
+Object.assign(FLAGSHIPS,moreFlagships({G,at,both,each,shadow,line,grad,glow,shade,INK,R,C,P,E,ST}));
+
 /** A flagship: moving parts, plus a band of light that sweeps across the figure itself. */
 function flagshipSVG(pet,{shine=true}={}){
  const id='pf'+(++seq),body=FLAGSHIPS[pet.id](id);
  const sweep=shine?`<mask id="${id}M" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="-20" y="-30" width="240" height="240"><use href="#${id}B"/></mask><linearGradient id="${id}S"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><g mask="url(#${id}M)"><g class="pa pa-shine"><rect x="-90" y="-60" width="58" height="320" fill="url(#${id}S)" transform="skewX(-18)"/></g></g>`:'';
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -30 240 240" aria-hidden="true" class="pet-svg pet-flagship"><g id="${id}B">${body}</g>${sweep}</svg>`;
 }
+export const hasFlagshipArt=id=>Object.hasOwn(FLAGSHIPS,id);
 /** SVG for any pet. Regular pets get a whole-body idle from CSS (hop, hover or sway). */
 export function petSVG(id,opts){
  const pet=PET[id];if(!pet)return '';

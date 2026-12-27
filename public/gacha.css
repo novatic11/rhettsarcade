@@ -187,7 +187,7 @@
 .ga-odds-btn{position:absolute;z-index:4;right:16px;top:62px;padding:8px 15px;border:2px solid #ffffff55;border-radius:99px;background:#0b0914b8;color:#fff;font:700 13px var(--font-body);cursor:pointer}
 .ga-odds-btn:hover{background:#2a2140}
 .ga-flag{position:absolute;z-index:2}
-.ga-main{right:1%;top:58px;width:min(54%,500px)}
+.ga-main{right:1%;top:58px;width:min(54%,460px)}
 .ga-second{left:3%;top:226px;width:min(34%,290px)}
 .ga-flag-pet{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;color:inherit}
 .ga-flag-art{position:absolute;inset:0;filter:drop-shadow(0 14px 16px #0008) drop-shadow(0 0 16px #fff6)}

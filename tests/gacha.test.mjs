@@ -28,24 +28,27 @@ async function player(){
 }
 
 test('every pack has a theme, twelve pets, two flagships and odds that add up',()=>{
- assert.equal(GACHA_PACKS.length,9);assert.deepEqual(FLAGSHIP_ODDS,[.001,.0005]);
+ assert.equal(GACHA_PACKS.length,27);assert.deepEqual(FLAGSHIP_ODDS,[.0002,.0001]);
+ assert.ok(PET_TIERS.l.odds+PET_TIERS.m.odds+PET_TIERS.g.odds<.005,'Legendary and up should be very hard to get');
  assert.deepEqual(Object.values(PET_TIERS).map(t=>t.boost),[10,20,35,50,75,100,150]);
  for(const p of GACHA_PACKS){
-  const pets=packPets(p.id),flags=pets.filter(x=>x.flagship);assert.equal(pets.length,14);assert.deepEqual(flags.map(f=>f.odds),[.001,.0005]);
+  const pets=packPets(p.id),flags=pets.filter(x=>x.flagship);assert.equal(pets.length,14);assert.deepEqual(flags.map(f=>f.odds),FLAGSHIP_ODDS);assert.ok(pets.every(x=>x.packs.includes(p.id)));
   assert.ok(Math.abs(pets.reduce((a,x)=>a+x.odds,0)-1)<1e-9,p.id);
   assert.ok(new Set(pets.map(x=>x.game)).size>=2,p.name+' should mix games');
   assert.equal(new Set(pets.map(x=>x.name)).size,14,p.name+' has two pets with one name');
  }
- assert.equal(new Set(PETS.map(p=>p.id)).size,126);
+ assert.equal(new Set(GACHA_PACKS.map(p=>p.id)).size,27);assert.equal(new Set(PETS.map(p=>p.id)).size,329);assert.equal(PETS.filter(p=>p.flagship).length,36);assert.equal(new Set(PETS.map(p=>p.name+p.game)).size,329);
 });
-test('three packs at a time, all nine every three turns, never two turns running',()=>{
- let at=Date.UTC(2026,11,26,6),last=[];
- for(let i=0;i<1500;i+=3){const seen=[];for(let j=0;j<3;j++){const t=packsNow(at);assert.equal(t.length,3);assert.ok(!t.some(x=>last.includes(x)));last=t;seen.push(...t);at=nextPackChange(at);}assert.equal(new Set(seen).size,9);}
+test('three packs at a time, all 27 every nine turns, never two turns running',()=>{
+ // Whatever was on sale when the 27 packs arrived stays until the next change.
+ assert.deepEqual(packsNow(Date.UTC(2026,11,28,5,59)),['deep-end','blast-off','royal-court']);
+ let at=Date.UTC(2026,11,28,6),last=packsNow(at-1);
+ for(let i=0;i<1530;i+=9){const seen=[];for(let j=0;j<9;j++){const t=packsNow(at);assert.equal(t.length,3);assert.ok(!t.some(x=>last.includes(x)));last=t;seen.push(...t);assert.equal(new Set(t.flatMap(id=>packPets(id).filter(p=>p.flagship).map(p=>p.id))).size,6);at=nextPackChange(at);}assert.equal(new Set(seen).size,27);}
 });
 test('packs change at noon and midnight Central Time, daylight saving included',()=>{
  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Chicago',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  // Two years of changes, which covers four clock changes. Each one lands exactly on 00:00:00 or 12:00:00.
- let at=Date.UTC(2026,11,26,20),want='00:00:00';
+ let at=Date.UTC(2026,11,27,20),want='00:00:00';
  for(let i=0;i<1460;i++){const next=nextPackChange(at);assert.equal(clock.format(next),want);assert.deepEqual(packsNow(next-1),packsNow(at));assert.notDeepEqual(packsNow(next),packsNow(at));assert.ok(next-at<=13*HOUR);at=next;want=want==='00:00:00'?'12:00:00':'00:00:00';}
  // Noon in Oklahoma is 18:00 UTC in winter and 17:00 UTC in summer.
  assert.equal(nextPackChange(Date.UTC(2027,0,10,17)),Date.UTC(2027,0,10,18));assert.equal(nextPackChange(Date.UTC(2027,6,10,16)),Date.UTC(2027,6,10,17));
@@ -54,7 +57,9 @@ test('pull rates match the listed odds, and the guarantee always lands',()=>{
  let seed=7;const int=n=>{seed=(seed*48271)%2147483647;return Math.floor(seed/2147483647*n);},N=200000,got={};
  for(const id of rollPets('blast-off',N,0,int).pets)got[id]=(got[id]||0)+1;
  for(const p of packPets('blast-off').filter(p=>!p.flagship))assert.ok(Math.abs(got[p.id]/N-p.odds)<.006,p.id);
- assert.ok(got['g-storm-duck']>got['g-apollo']);
+ // The rarest ones over many more pulls, without the guarantee: each within a quarter of its listed odds.
+ const M=2000000,rare={};for(let i=0;i<M/1000;i++)for(const id of rollPets('blast-off',1000,0,int).pets)rare[id]=(rare[id]||0)+1;
+ for(const p of packPets('blast-off').filter(p=>['l','m','g'].includes(p.tier)))assert.ok(Math.abs(rare[p.id]/M/p.odds-1)<.25,p.id+' '+rare[p.id]/M);
  // Never rolling a flagship by luck: the guaranteed pull is one, and the count starts again.
  const unlucky=rollPets('blast-off',GUARANTEE+1,0,()=>0);assert.equal(unlucky.pets.findIndex(id=>PET[id].flagship),GUARANTEE-1);assert.equal(unlucky.misses,1);
 });
@@ -62,7 +67,7 @@ test('pulls cost Gems, land in the inventory and stack duplicates',async()=>{
  const p=await player(),pack=packsNow()[0],start=pullPrice(6)+50;p.gems(start);
  const one=await p.ok('gacha-pull',{pack,count:1});assert.equal(one.pulled.length,1);assert.equal(one.pulled[0][1],true);assert.equal(one.wallet.now,start-PULL_PRICE);assert.equal(one.pets.length,1);
  const five=await p.ok('gacha-pull',{pack,count:5});assert.equal(five.pulled.length,5);assert.equal(five.wallet.now,50);
- assert.equal(five.pets.reduce((a,x)=>a+x[1],0),6);assert.equal(five.pulls,6);assert.ok(five.pulled.every(([id])=>PET[id].pack===pack));
+ assert.equal(five.pets.reduce((a,x)=>a+x[1],0),6);assert.equal(five.pulls,6);assert.ok(five.pulled.every(([id])=>PET[id].packs.includes(pack)));
  // NEW is only shown the first time a pet turns up.
  const firsts=[...one.pulled,...five.pulled].filter(x=>x[1]).map(x=>x[0]);assert.equal(firsts.length,new Set(firsts).size);assert.equal(firsts.length,five.pets.length);
  assert.equal((await p.call('gacha-pull',{pack,count:5})).status,402);assert.deepEqual((await p.ok('gacha')).pets,five.pets);

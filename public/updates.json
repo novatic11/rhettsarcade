@@ -1,5 +1,18 @@
 [
  {
+  "id": "gacha-27-packs",
+  "gameId": null,
+  "date": "2026-12-27T20:36:45.277Z",
+  "title": "Gacha: 27 packs and 18 new flagships",
+  "summary": "There are now 27 Gacha packs instead of 9, and Legendary pets and up are much harder to get.",
+  "changes": [
+   "18 new packs, including The Big Heist, Who Let Them Out?, Mission Control, Fresh From the Oven and Below Zero. Three are on sale at a time, as before.",
+   "18 new hand-drawn flagships with their own animations, such as the Loaf Lord, Cerber-Mutt, the Big Vault and Rover Prime.",
+   "More than 200 new pets to collect, 329 in all. Some pets now appear in more than one pack.",
+   "New odds: Legendary 0.3%, Mythic 0.08%, and flagships 0.02% and 0.01%. A flagship is guaranteed within 2,500 pulls, and your count carries over."
+  ]
+ },
+ {
   "id": "square-off-2-boss-autofire",
   "gameId": "square-off-2",
   "date": "2026-12-27T19:22:29.634Z",
