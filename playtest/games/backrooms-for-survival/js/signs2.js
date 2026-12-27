@@ -1,14 +1,15 @@
-// The second sheet of printed things, for the tree of levels: 2048 x 3072 in cells of 128 px. The last third holds the names of the levels.
+// The second sheet of printed things, for the tree of levels: 2048 x 4096 in cells of 128 px. The second half holds the names of the levels.
 import {KEYS,OLD,info} from './tree.js';
+import {LINE} from './levels2.js';
 export const SIGN2={};
 [...Object.keys(OLD),...KEYS].forEach((k,i)=>SIGN2['to_'+k]=[i%5*3,16+Math.floor(i/5),3,1]);
 for(let n=1;n<=24;n++)SIGN2['n'+n]=[(n-1)%16,5+Math.floor((n-1)/16),1,1];
 Object.assign(SIGN2,{gate1:[8,6,2,1],gate2:[10,6,2,1],gate3:[12,6,2,1],gate4:[14,6,2,1],
  bear:[0,7,3,1],umbrella:[3,7,3,1],radio:[6,7,3,1],globe:[9,7,3,1],boots:[12,7,3,1],cake:[0,8,3,1],info:[3,8,3,1],recep:[6,8,3,1],checkin:[9,8,3,1],taxi:[12,8,3,1],danger:[15,0,1,2],card:[15,2,1,1],clockface:[15,3,1,1],plate:[15,4,1,1],
  rink:[0,9,5,2],pizza:[5,9,5,2],flights:[10,9,5,3],shop:[0,11,5,2],map:[5,11,2,3],paint0:[7,11,2,2],paint1:[0,13,2,2],paint2:[2,13,2,2],
- game0:[4,14,2,2],game1:[6,14,2,2],game2:[8,14,2,2],game3:[10,14,2,2],marq0:[9,12,2,1],marq1:[11,12,2,1],marq2:[13,12,2,1],marq3:[7,13,2,1],juke:[12,13,2,3],tvshow:[14,13,2,2],board:[9,13,3,1]});
+ game0:[4,14,2,2],game1:[6,14,2,2],game2:[8,14,2,2],game3:[10,14,2,2],marq0:[9,12,2,1],marq1:[11,12,2,1],marq2:[13,12,2,1],marq3:[7,13,2,1],juke:[12,13,2,3],tvshow:[14,13,2,2],board:[9,13,3,1],lines:[0,26,5,4],outsign:[5,26,3,1]});
 export function drawSigns2(){
- const c=document.createElement('canvas');c.width=2048;c.height=3072;const g=c.getContext('2d'),f='"Helvetica Neue",Arial,sans-serif',serif='Georgia,"Times New Roman",serif',hand='"Segoe Print","Bradley Hand",cursive';let room=0;
+ const c=document.createElement('canvas');c.width=2048;c.height=4096;const g=c.getContext('2d'),f='"Helvetica Neue",Arial,sans-serif',serif='Georgia,"Times New Roman",serif',hand='"Segoe Print","Bradley Hand",cursive';let room=0;
  const on=(n,bg,fn,edge=14)=>{const[x,y,w,h]=SIGN2[n].map(v=>v*128);room=[edge,w-edge];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.translate(x,y);g.fillStyle=bg;g.fillRect(0,0,w,h);g.textBaseline='middle';fn(w,h);g.restore();};
  // Text shrinks until it fits inside its sign.
  const t=(s,x,y,font,col,al='center')=>{g.font=font;const max=al==='center'?2*Math.min(x-room[0],room[1]-x):room[1]-x,wide=g.measureText(s).width;if(wide>max)g.font=font.replace(/([\d.]+)px/,(_,p)=>p*max/wide+'px');g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y);};
@@ -17,6 +18,13 @@ export function drawSigns2(){
  for(let n=1;n<=24;n++)on('n'+n,'#c9a24a',(w,h)=>{g.strokeStyle='#5d4212';g.lineWidth=5;g.strokeRect(9,9,w-18,h-18);t(String(n),64,68,`700 82px ${serif}`,'#2c1d05');});
  for(let n=1;n<=4;n++)on('gate'+n,'#f2c21d',(w,h)=>{t('GATE',84,66,`800 46px ${f}`,'#17150e');t(String(n),200,68,`800 104px ${f}`,'#17150e');},8);
  for(const[k,s,bg,fg]of[['bear','PATCH & STITCH','#f3d7a4','#7a3b16'],['umbrella','RAINY DAY','#2d4f7c','#eef4ff'],['radio','SOUND CELLAR','#2a2230','#ffcf5e'],['globe','WORLD OF MAPS','#1f5a55','#f1f7e8'],['boots','BOOT ROOM','#4f5b2b','#fbf4d6'],['cake','SWEET TIER BAKERY','#f6c9d6','#7c1f42'],['info','INFORMATION','#1d3f6e','#ffffff'],['recep','RECEPTION','#3b2414','#f0d28a'],['checkin','CHECK-IN','#123a63','#ffffff']])on(k,bg,(w,h)=>{R(0,h-12,w,12,fg);t(s,w/2,60,`800 54px ${k==='recep'||k==='cake'?serif:f}`,fg);});
+ // The two one-way lines between the six stations, drawn from the same table the trains run on.
+ on('lines','#8b8d80',(w,h)=>{const at=n=>[170+(n-1)%2*300,128+Math.floor((n-1)/2)*140];R(0,0,w,62,'#22302f');t('YOU CAN ONLY GO FORWARDS',w/2,33,`800 30px ${f}`,'#f4f2e4');
+  for(const[k,c,o]of[['red','#8e0f06',-1],['blue','#062f8a',1]])LINE[k].forEach((to,i)=>{const p=at(i+1),q=at(to),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l,b=(LINE.red[to-1]===i+1||LINE.blue[to-1]===i+1?20:9)+(l>290&&!dx?70:l>290&&!dy?0:12),m=[(p[0]+q[0])/2+nx*b*o*(k==='red'?-1:1),(p[1]+q[1])/2+ny*b*o*(k==='red'?-1:1)];
+   const B=u=>[(1-u)**2*p[0]+2*u*(1-u)*m[0]+u*u*q[0],(1-u)**2*p[1]+2*u*(1-u)*m[1]+u*u*q[1]],e=1-37/l,E=B(e),D=B(e-.06),a=Math.atan2(E[1]-D[1],E[0]-D[0]);g.strokeStyle=c;g.lineWidth=11;g.beginPath();for(let u=0;u<=e-.03;u+=.02)g.lineTo(...B(u));g.stroke();P([[E[0],E[1]],[E[0]-26*Math.cos(a-.5),E[1]-26*Math.sin(a-.5)],[E[0]-26*Math.cos(a+.5),E[1]-26*Math.sin(a+.5)]],c);});
+  for(let n=1;n<7;n++){const[x,y]=at(n);O(x,y,33,'#17150e');O(x,y,27,'#b9bbae');t(String(n),x,y+2,`800 38px ${f}`,'#17150e');}
+  R(70,h-42,40,11,'#8e0f06');t('RED LINE',122,h-36,`800 26px ${f}`,'#17150e','left');R(370,h-42,40,11,'#062f8a');t('BLUE LINE',422,h-36,`800 26px ${f}`,'#17150e','left');});
+ on('outsign','#b9b5a4',(w,h)=>{R(0,0,w,34,'#8e1208');t('OUT OF ORDER',w/2,18,`900 25px ${f}`,'#fff');t('YOU HAVE ALREADY BEEN',w/2,62,`800 25px ${f}`,'#17150e');t('try another way',w/2,98,`700 27px ${hand}`,'#081a36');},12);
  on('taxi','#f2c21d',(w,h)=>{for(let i=0;i<24;i++)R(i*16,(i%2)*16,16,16,'#17150e');t('NO SERVICE TODAY',w/2,78,`800 40px ${f}`,'#17150e');});
  on('danger','#f3efe2',(w,h)=>{R(0,0,w,58,'#c22a1c');t('DANGER',64,30,`900 27px ${f}`,'#fff');P([[74,74],[38,152],[62,152],[48,214],[96,132],[70,132],[92,74]],'#17150e');t('HIGH VOLTAGE',64,236,`800 15px ${f}`,'#17150e');},7);
  on('card','#f4efdf',()=>{t('DOOR',64,40,`700 26px ${serif}`,'#3b2414');t('?',64,84,`700 60px ${serif}`,'#a8221a');});

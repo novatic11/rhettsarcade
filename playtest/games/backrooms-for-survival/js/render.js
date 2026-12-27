@@ -11,7 +11,7 @@ import * as SW from './shaders-wild.js';
 import {buildLevel} from './levels.js';
 import {drawSigns2} from './signs2.js';
 import {RIDE_FS} from './shaders-ride.js';
-import {LEVELS,KEYS,MAT,MATID} from './tree.js';
+import {LEVELS,KEYS,SUBKEYS,base,MAT,MATID} from './tree.js';
 export const PRESETS={
  low:{scale:.7,msaa:0,bloom:0,reflect:0,shadow:512,dust:0,tex:512,aniso:2,detail:.8},
  medium:{scale:.85,msaa:2,bloom:1,reflect:0,shadow:1024,dust:500,tex:1024,aniso:4,detail:1},
@@ -113,14 +113,14 @@ export async function createRenderer(canvas,progress){
  // The sewer's flood: a sheet over the channels that rises when the water comes, lower at the edges of the wide rooms.
  let flood=null;if(map.safe){const c=[],i=[],open=(x,z)=>map.at(Math.floor(x*4),Math.floor(z*4))!==1,zn=(x,z)=>map.zone[Math.floor(z*4)*N+Math.floor(x*4)],lift=(x,z)=>[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]].some(([a,b])=>open(x+a,z+b)&&zn(x+a,z+b))?0:1;for(let z=4;z<SIZE-4;z+=.5)for(let x=4;x<SIZE-4;x+=.5){if(!open(x+.25,z+.25)&&!open(x+.1,z+.1)&&!open(x+.4,z+.4)||zn(x+.25,z+.25))continue;const n=c.length;for(const[a,b]of[[0,0],[.5,0],[.5,.5],[0,.5]])c.push([x+a,z+b,lift(x+a,z+b)]);i.push(n,n+1,n+2,n,n+2,n+3);}
   const b=new ArrayBuffer(c.length*20),f=new Float32Array(b),s=new Uint16Array(b),u=new Uint8Array(b);c.forEach(([x,z,l],k)=>{f.set([x,0,z],k*5);const e=LUf(x,z,0);s[k*10+6]=e[0]*65535;s[k*10+7]=e[1]*65535;u.set([4,1,l,0],k*20+16);});const vao=gl.createVertexArray();gl.bindVertexArray(vao);hold(gl.ARRAY_BUFFER,b);hold(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(i));gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,20,12);gl.enableVertexAttribArray(2);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,20,16);gl.bindVertexArray(null);flood={vao,n:i.length};}
- let roof=null;if(L&&map.roofs.length){const m=new Mesh();for(const r of map.roofs)gable(m,r,L.k);roof=model(m.pack(),true,bufs);}
+ let roof=null;if(L&&map.roofs.length){const m=new Mesh();for(const r of map.roofs)gable(m,r,L.sub||L.k);roof=model(m.pack(),true,bufs);}
  return{N,SIZE,NC,mid,map,tex,chunks,worldVAO,flood,roof,bufs,wild:L,cy:sky?Math.max(4,(H+tall)/2):hi?topOf(hi.reduce((a,b)=>Math.max(a,b),0))/2:1.4,seen:new Uint32Array(NC*NC),
   // Baked light at a point: [steady, flickering, which flickering source].
   light(x,z){const i=Math.max(0,Math.min(SIZE-1,z|0))*SIZE+Math.max(0,Math.min(SIZE-1,x|0)),a=pb[(i+SIZE*SIZE)*8]/255,b=pb[(i+SIZE*SIZE)*8+4]/255;return[a*a*4,b*b*4,zones[i]];}};}
  const buf=(t,d,u=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,u);return b;};
  await progress('Opening the lab',.65);const places={lab:place(buildLab(),baked.slice(3))};await progress('Placing walls',.75);places.level=place(buildMap(),baked.slice(0,3));let here=places.level;
  // A pitched roof with rows of shingles, on boards that close the ends.
- function gable(m,[x0,z0,x1,z1,h],k){const cx=(x0+x1)/2,cz=(z0+z1)/2,w=(x1-x0)/2,d=(z1-z0)/2,a=Math.atan2(h,d),l=Math.hypot(h,d),c=k==='wheat'?[0x5b2a1e,0x6b3224,0x4f2419]:k==='ocean'?[0x2b2a26,0x34322d,0x232220]:[0x34383f,0x3d424a,0x2c3036];
+ function gable(m,[x0,z0,x1,z1,h],k){const cx=(x0+x1)/2,cz=(z0+z1)/2,w=(x1-x0)/2,d=(z1-z0)/2,a=Math.atan2(h,d),l=Math.hypot(h,d),c=k==='wheat'?[0x5b2a1e,0x6b3224,0x4f2419]:k==='snow'?[0xdfe7ec,0xeaf0f3,0xd3dde4]:k==='ocean'?[0x2b2a26,0x34322d,0x232220]:[0x34383f,0x3d424a,0x2c3036];
   for(const s of[-1,1]){const n=Math.round(l/.42);for(let i=0;i<n;i++)m.set({c:c[(i*2+(s>0?1:0))%3],r:.85,surf:0,ao:1}).at(mv(cx,H+.06+h*(i+.5)/n,cz+s*d*(1-(i+.5)/n)),rx(s*a),mv(0,.02,0),rx(s*.05)).box(0,0,0,w*2,.05,l/n+.07,.012);}
   m.set({c:c[0],r:.7}).at(mv(cx,H+h+.10,cz)).box(0,0,0,w*2+.1,.10,.24,.03);const g=k==='wheat'?0x7a2f22:k==='ocean'?0x4a4238:0xb9bfbf;for(const s of[-1,1]){const n=14;for(let i=0;i<n;i++){const y=h*(i+.5)/n,q=d*(1-(i+1)/n);if(q>.05)m.set({c:g,r:.7,surf:1}).at(mv(cx+s*(w-.5),H+y,cz)).box(0,0,0,.06,h/n+.01,q*2+.1,.004);}m.set({c:0xd8d8d0,r:.6,surf:1});for(const e of[-1,1])m.at(mv(cx+s*(w-.02),H+h/2+.03,cz+e*d/2),rx(e*a)).box(0,0,0,.05,.18,l+.1,.008);}
   m.set({c:0xd8d8d0,r:.6});for(const s of[-1,1])m.at(mv(cx,H-.02,cz+s*(d-.02))).box(0,0,0,w*2,.16,.05,.01);}
@@ -142,10 +142,10 @@ export async function createRenderer(canvas,progress){
  const ents={};
  function creature(k,b){const e=unpack(b),vao=gl.createVertexArray();gl.bindVertexArray(vao);buf(gl.ARRAY_BUFFER,e.vertices);buf(gl.ELEMENT_ARRAY_BUFFER,e.index);for(let i=0;i<6;i++)gl.enableVertexAttribArray(i);
   gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,18,0);gl.vertexAttribPointer(1,3,gl.BYTE,true,18,6);gl.vertexAttribPointer(2,3,gl.UNSIGNED_BYTE,true,18,9);gl.vertexAttribPointer(3,3,gl.UNSIGNED_BYTE,true,18,12);gl.vertexAttribIPointer(4,2,gl.UNSIGNED_BYTE,18,15);gl.vertexAttribPointer(5,1,gl.UNSIGNED_BYTE,true,18,17);gl.bindVertexArray(null);ents[k]={vao,count:e.index.length,lo:e.lo,sz:e.sz,bones:e.bones};}
- const DEEP={store:[buildStore,['duller','hound']],works:[buildWorks,['smiler','clump','moth']]},pending={};for(const k of KEYS)DEEP[k]=[()=>buildLevel(k),LEVELS[k].who];
+ const DEEP={store:[buildStore,['duller','hound']],works:[buildWorks,['smiler','clump','moth']]},pending={};for(const k of[...KEYS,...SUBKEYS])DEEP[k]=[()=>buildLevel(k),LEVELS[k].who];
  const unzip=async b=>b[0]===31&&b[1]===139?new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):b;
  const load=(k,gate)=>places[k]?Promise.resolve(places[k].map):pending[k]??=(async()=>{let[make,who]=DEEP[k];const get=async f=>{const r=await fetch(f);if(!r.ok)throw new Error('Could not load '+f);return f.endsWith('bin')?unzip(new Uint8Array(await r.arrayBuffer())):createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});};if(LEVELS[k])wildPrograms();who=who.filter(n=>!ents[n]);
-  const got=await Promise.all([k+'-light.webp',k+'-flicker.webp',k+'-probes.bin',...who.map(n=>'ent-'+n+'.bin')].map(get));await gate;const was=Object.keys(places).find(n=>places[n]===here);places[k]=place(make(),got.slice(0,3));places[k].used=performance.now();who.forEach((n,i)=>ents[n]||creature(n,got[3+i]));use(was);prune();return places[k].map;})().catch(e=>{delete pending[k];throw e;});
+  const got=await Promise.all([base(k)+'-light.webp',base(k)+'-flicker.webp',base(k)+'-probes.bin',...who.map(n=>'ent-'+n+'.bin')].map(get));await gate;const was=Object.keys(places).find(n=>places[n]===here);places[k]=place(make(),got.slice(0,3));places[k].used=performance.now();who.forEach((n,i)=>ents[n]||creature(n,got[3+i]));use(was);prune();return places[k].map;})().catch(e=>{delete pending[k];throw e;});
  function drawMobs(pr,list){gl.useProgram(pr.p);for(const m of list){const e=ents[m.k];if(!e)continue;gl.uniformMatrix4fv(pr.u.uBone,false,m.B??=pose(e,m.pose||m.k,m.t,m.w,m.ph,m.at,m.yaw,m.scale,m.x));gl.uniform3fv(pr.u.uLo,e.lo);gl.uniform3fv(pr.u.uSz,e.sz);if(pr.u.uTint)gl.uniform4f(pr.u.uTint,...(m.tint||[1,1,1,0]));gl.bindVertexArray(e.vao);gl.drawElements(gl.TRIANGLES,e.count,gl.UNSIGNED_SHORT,0);stats.calls++;stats.tris+=e.count/3;}}
  const looseBuf=gl.createBuffer(),looseData=new Float32Array(8*400);gl.bindBuffer(gl.ARRAY_BUFFER,looseBuf);gl.bufferData(gl.ARRAY_BUFFER,looseData.byteLength,gl.DYNAMIC_DRAW);
  const ubo=gl.createBuffer(),U=new Float32Array(128);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferData(gl.UNIFORM_BUFFER,U.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);
@@ -166,7 +166,7 @@ export async function createRenderer(canvas,progress){
  apply({});use('level');
  // ---- visibility: sweep rays through the floor plan every frame and draw only the chunks they reach ----
  const RAYS=900,rays=Array.from({length:RAYS},(_,i)=>i*Math.PI*2/RAYS);
- function sweep(px,pz){const{N,NC}=here,g=here.map.g,seen=here.seen;if(here.wild&&[1,2,3].includes(here.wild.sky)){seen.fill(frame);return;}const jit=(frame*.618%1)*Math.PI*2/RAYS;
+ function sweep(px,pz){const{N,NC}=here,g=here.map.g,seen=here.seen;if(here.wild&&[1,2,3,6].includes(here.wild.sky)){seen.fill(frame);return;}const jit=(frame*.618%1)*Math.PI*2/RAYS;
   for(let r=0;r<RAYS;r++){const dx=Math.cos(rays[r]+jit),dz=Math.sin(rays[r]+jit),sx=dx>0?1:-1,sz=dz>0?1:-1,ax=T/Math.abs(dx),az=T/Math.abs(dz);let x=px/T|0,z=pz/T|0,tx=((dx>0?x+1:x)*T-px)/dx,tz=((dz>0?z+1:z)*T-pz)/dz;
    for(let n=0;n<700;n++){seen[(z>>5)*NC+(x>>5)]=frame;if(g[z*N+x]===1)break;if(tx<tz){tx+=ax;x+=sx;}else{tz+=az;z+=sz;}if(x<0||z<0||x>=N||z>=N)break;}}}
  function visible(cam,vp){frame++;const{chunks,seen,mid}=here,E=here.SIZE-.3;sweep(Math.min(E,Math.max(.3,cam[0])),Math.min(E,Math.max(.3,cam[2])));const out=[];

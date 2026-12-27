@@ -259,7 +259,7 @@ void main(){
  else if(sf==7.)spec=.6;
  else if(sf==13.){alb=texture(uSign,vG).rgb;alb*=alb;}
 #ifdef WILD
- else if(sf>=26.){alb=texture(uSign2,vec2(vG.x,sf==28.?(2.+vG.y)/3.:vG.y/1.5)).rgb;alb*=alb;}
+ else if(sf>=26.){alb=texture(uSign2,vec2(vG.x,sf==28.?(1.+vG.y)/2.:vG.y/2.)).rgb;alb*=alb;}
 #endif
 #ifdef VOID
  else if(sf>13.5&&sf<16.5){vec2 w=sf<14.5?vL.xy/1.4:sf<15.5?vL.xz/1.2:vL.xz/1.5;alb=texture(uAlb,vec3(w,sf<14.5?0.:sf<15.5?2.:1.)).rgb;}

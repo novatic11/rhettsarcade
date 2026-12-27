@@ -1,7 +1,7 @@
 // How the automated player beats each level that has its own kind of task. Called every frame with everything a player could see or work out.
 // Returns what to do now: t (where to walk, and what to use there), v (how fast), wait, act (press Use on whatever is offered), drive.
 const hyp=Math.hypot;
-export const bots=({pours,JUGS})=>{
+export const bots=({pours,JUGS,twinPaths,knightPath,shine,points,edge})=>{
 const roomGrid=(g,m)=>{const C=m.N/4,ok=new Uint8Array(C*C);for(let z=0;z<C;z++)for(let x=0;x<C;x++)ok[z*C+x]=g.roomy(x+.5,z+.5)?1:0;const wide=ok.slice();for(let z=1;z<C-1;z++)for(let x=1;x<C-1;x++)for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])if(!ok[(z+b)*C+x+a])wide[z*C+x]=0;return{C,ok:wide};};
 const pathTo=(R,to)=>{const f=new Int32Array(R.C*R.C).fill(1e9),q=[Math.floor(to[1])*R.C+Math.floor(to[0])];f[q[0]]=0;for(let i=0;i<q.length;i++){const c=q[i];for(const d of[1,-1,R.C,-R.C])if(R.ok[c+d]&&f[c+d]>f[c]+1){f[c+d]=f[c]+1;q.push(c+d);}}return f;};
 // Drives any vehicle along the widest route to a place.
@@ -10,7 +10,16 @@ const chauffeur=(c,to)=>{const{g,m,st,p,dt}=c,d=g.drive;st.R??=roomGrid(g,m);con
  const e=Math.atan2(Math.sin(Math.atan2(x+.5-d.x,z+.5-d.z)-d.a),Math.cos(Math.atan2(x+.5-d.x,z+.5-d.z)-d.a));if(Math.abs(d.v)<.35)st.jam=(st.jam||0)+dt;else st.jam=Math.max(0,(st.jam||0)-dt);if(st.jam>1&&!(st.back>0)){st.back=1.3;st.jam=0;}
  if(st.back>0){st.back-=dt;p.iz=1;p.ix=e>0?1:-1;}else{p.ix=Math.max(-1,Math.min(1,-e*2.2));p.iz=Math.abs(e)>1.1&&d.v>2?1:d.v>(Math.abs(e)>.45?2.6:c.fast||6)?0:-1;}return{wait:true};};
 const T=(name,at,item)=>({name,at,item});
+// Somewhere near that a seeker cannot see.
+const cover=(c,sx,sz)=>{const{g,p,st,seen}=c;if(!st.h||g.time>st.ht){st.ht=g.time+.5;const M=g.nav.M,f=g.nav.field(p.x,p.z),fb=g.nav.field(sx,sz);let q=null,bd=1e9;for(let j=-40;j<=40;j+=2)for(let i=-40;i<=40;i+=2){const x=Math.floor(p.x*2)+i,z=Math.floor(p.z*2)+j,k=z*M+x;if(x<0||z<0||x>=M||!g.nav.ok[k])continue;const d=fb[k];if(d<f[k]*.8+3||d<8)continue;const s=f[k]*.5-Math.min(d,30)*.8+(seen(sx,sz,x*.5+.25,z*.5+.25)?45:0);if(s<bd){bd=s;q=[x*.5+.25,z*.5+.25];}}st.h=q||st.h||[p.x,p.z];}return st.h;};
 return{
+ _stop({S}){if(S.m||S.t<.25)return{wait:true};},
+ _wisp({S,p}){const d=hyp(S.x-p.x,S.z-p.z);return d<2.5?{wait:true}:{t:T('light',[S.x,S.z],'-'),v:4};},
+ _air({g,S,st}){const a=g.rule.aims(g,S);return{t:T(a[0],a[1],a[0]==='Air'?'-':'Take'),v:4};},
+ _tri({S}){return{t:T('case',S.l[S.n],'Dig')};},
+ _ghosts({S}){return{t:T('token',S.at,'-'),v:3.2};},
+ _float({g,S,p,st}){const o=g.map.kit.orb.filter(o=>!o.off).sort((a,b)=>hyp(a.x-p.x,a.z-p.z)-hyp(b.x-p.x,b.z-p.z))[0];if(!o)return;if(hyp(o.x-p.x,o.z-p.z)<.9)st.y=Math.min(2.6,o.hy*.8-1.35);return{t:T('orb',[o.x,o.z],'-'),v:3.6};},
+ _hide(c){const h=cover(c,c.S.x,c.S.z);return{t:T('cover',h,'-'),v:4.2};},
  office({g,S,p,st}){if(S.ord){const i=S.ord.goal;if(/walking/.test(i)){st.a??=0;const l=g.map.phones;if(g.dist(g.beside(l[st.a%4],1),p.x,p.z)<3)st.a++;return{t:T('a stroll',g.beside(l[st.a%4],1),'-'),v:2.2};}if(/Flashlight/.test(i))p.torch=false;return{wait:true};}if(!S.ring&&!g.finished)return{wait:true};},
  hotel({g,S,p,st,m,seen}){const b=g.mob;if(S.k>=3)return;if(!b||b.mode==='warn'||b.mode==='grab')return{wait:true};const d=hyp(b.x-p.x,b.z-p.z),ahead=(Math.sin(b.yaw)*(p.x-b.x)+Math.cos(b.yaw)*(p.z-b.z))/d;
   if(b.mode!=='round'||b.hush||ahead>.2&&d<18){if(!st.h||g.time>st.ht){st.ht=g.time+.6;let q=null,bd=1e9;const M=g.nav.M,f=g.nav.field(p.x,p.z),run=b.mode==='hunt',fb=run&&g.nav.field(b.x,b.z),R=run?44:14;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const x=Math.floor(p.x*2)+i,z=Math.floor(p.z*2)+j,c=z*M+x;if(!g.nav.ok[c]||f[c]>=bd||run&&(f[c]<9||fb[c]<f[c]+2))continue;const X=x*.5+.25,Z=z*.5+.25;let hid=true;for(let k=0;k<=(run?0:ahead>0?d+8:0)&&hid;k+=2)hid=!seen(X,Z,b.x+Math.sin(b.yaw)*k,b.z+Math.cos(b.yaw)*k);if(hid){bd=f[c];q=[x*.5+.25,z*.5+.25];}}st.h=q;}return st.h?{t:T('a hiding place',st.h,'-'),v:4.6}:{wait:true};}
@@ -28,4 +37,18 @@ return{
  air({S}){if(S.n>2)return{v:4.4};},
  pools({g,S,st}){if(S.got||g.finished)return;if(S.up)return{t:T('the splash',S.at,'Catch')};if(g.free&&(st.c||0)<g.time){st.c=g.time+6;return{act:true,wait:true};}return{t:T('the giggle',S.at,'-')};},
  arcade({g,S,p}){const m=g.mini;if(m){const a=m.auto();p.ix=a.x||0;p.tap=!!a.tap;return{wait:true};}},
+ train({g,S}){const w=g.map.st[S.want[S.n]-1],h=g.rule.hop(g,[w.x,w.z]);return h?{t:T('platform',h,'Ride')}:{t:T('stamp',g.beside(g.map.stamps[w.n-1],.9),'Stamp')};},
+ mirror({g,S,p,st}){const c=g.map.rooms[S.k];if(!S.on){st.go=null;return{t:T('chamber',c.at(12,1),'-')};}
+  // One square at a time, planned again from where both of them really are.
+  if(!st.go||hyp(st.go[0]-p.x,st.go[1]-p.z)<.06||(st.n=(st.n||0)+1)>60){st.n=0;const x=Math.round(46.5-p.x),z=Math.round(p.z-c.z0-.5),u=Math.round(S.tx-49.5),v=Math.round(S.tz-c.z0-.5),P=twinPaths(c,[x,z,u,v]);if(!P)return{t:T('start again',c.at(12,1),'Line up'),ok:true};if(!P.length)return{wait:true};st.go=c.at(x+P[0][0],z+P[0][1]);}
+  const dx=st.go[0]-p.x,dz=st.go[1]-p.z,l=hyp(dx,dz)||1,v=Math.min(2.2,l*20);p.vx=dx/l*v;p.vz=dz/l*v;return{wait:true,glide:true};},
+ chess({g,S,p}){if(S.hop)return{wait:true};const q=knightPath(S.at,S.e.men);if(!q)return{wait:true};const at=[34+q[0][0]*4,34+q[0][1]*4];if(hyp(at[0]-p.x,at[1]-p.z)<1.4)return{wait:true,act:true};return{t:T('square',at,'-'),ok:true,soft:true};},
+ toy({g,S,p,st}){const L=[1,3,4,5,7];if(!st.t||g.time>st.t){st.t=g.time+.5;let best=null,bs=-1;for(let m=0;m<32;m++){const set=Object.fromEntries(L.map((n,i)=>[n,m>>i&1]));let n=S.n,d=S.d,c=0,first=0;for(let k=0;k<30;k++){const e=edge(n,d),i=S.at.indexOf(e);if(i>=0&&!S.got.has(i)&&!first)first=k+1;n+=[1,0,-1,0][d]+[0,1,0,-1][d]*3;d=points(n,d,set[n]);}if(!first)continue;const diff=L.filter(n=>set[n]!==S.set[n]).length,s=100-diff*8-first;if(s>bs){bs=s;best=set;}}st.b=best;}
+  if(!st.b)return{wait:true};const n=L.find(n=>st.b[n]!==S.set[n]);if(n===undefined){const e=g.map.engine;return hyp(e.x-p.x,e.z-p.z)<5?{t:T('clear of the track',[60+(p.x>60?10:-10),60+(p.z>60?10:-10)],'-'),ok:true}:{wait:true};}const l=g.map.levers.find(l=>l.n===n).p;return{t:T('switch',g.beside(l,1),'Set'),v:3.4,only:i=>hyp(i.p[0]-l.x,i.p[2]-l.z)<.3};},
+ moon({g,S,p}){if(S.on>=0&&S.o2>.2){const i=S.on;p.using=!S.moved||g.rule.sig(S,i)<.93;return{wait:true};}if(S.o2<.5&&!g.used.size!==9)return{t:T('air',g.beside(g.nearest(g.map.tanks.map(q=>({x:q.x,z:q.z,a:0}))),.95),'Breathe'),v:4.6};return{v:4.2};},
+ ship({g,S,p,m,st,dt}){if(S.helm){p.ix=Math.max(-1,Math.min(1,-(S.h-.5)*5-S.w*2.2));return{wait:true};}const t=g.target(p.x,p.z);if(!t)return;const w=g.way(t.at,p.x,p.z),dz=Math.sign(w[1]-p.z),X=S.t/9*Math.PI*2-.7;
+  // Look before stepping into a lane: will a crate be there while crossing it?
+  for(const[i,q]of m.crateAt.entries()){const e=q.z-p.z;if(Math.abs(e)<1.7&&Math.abs(e)>1.2&&Math.sign(e)===dz&&Math.abs(w[1]-p.z)>.4){for(let k=0;k<1.7;k+=.1){const x=48+(i%2?14:-14)+Math.sin((S.t+k)/9*Math.PI*2-.7+q.k*.35)*13.5;if(Math.abs(x-(p.x+(w[0]-p.x)*Math.min(1,k)))<1.9)return{wait:true};}}}return{v:2.6};},
+ gallery({g,S,p,st}){const near=S.h.map((h,i)=>({h,i,d:g.used.has(i)?1e9:g.dist(g.rule.xy(g,i,3,-.75),p.x,p.z)})).sort((a,b)=>a.d-b.d)[0];if(near.d>1e8)return;const h=near.h;let best=null,bn=99;for(let k=0;k<1<<h.ms.length;k++){const ms=h.ms.map((q,i)=>({...q,s:k>>i&1})),n=ms.filter((q,i)=>q.s!==h.ms[i].s).length;if(n<bn&&shine(h,ms).hit){bn=n;best=ms;}}const j=best.findIndex((q,i)=>q.s!==h.ms[i].s),q=h.ms[j].p;return{t:T('mirror',g.beside(q,1),'Turn'),only:i=>hyp(i.p[0]-q.x,i.p[2]-q.z)<.3};},
+ snow({g,S,p,dt,st}){if(!g.drive)return;if(S.heat<.12)return{wait:true};const d=g.drive,c=g.map.course[S.k],a=Math.atan2(c[0]-d.x,c[1]-d.z),e=Math.atan2(Math.sin(a-d.a),Math.cos(a-d.a));p.ix=Math.max(-1,Math.min(1,-e*2));p.iz=Math.abs(e)>1&&d.v>4?1:-1;if(Math.abs(d.v)<.4)st.jam=(st.jam||0)+dt;if(st.jam>1.5){st.b=1.6;st.jam=0;}if(st.b>0){st.b-=dt;p.iz=1;p.ix*=-1;}return{wait:true};},
  chauffeur};};

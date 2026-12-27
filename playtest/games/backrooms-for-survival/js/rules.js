@@ -1,6 +1,8 @@
 // What there is to do in each level, and what he says about it. No drawing or input, so tests can play all of it.
 // A task has: talk (first words), shut (at a locked way out), goal (top of the screen), start, aims (where the compass points), things (what can be used), run (every frame).
 import {LEVELS,info} from './tree.js';
+import {RULES2} from './rules2.js';
+import {SUBRULES} from './twists.js';
 import {Mini,MINIS} from './minis.js';
 import {cl,near,hyp,turn,speed,pickN,heard,pours,drive,P} from './kit.js';
 export const FLUSH=52,TIDE=12; // seconds between flushes, between tides
@@ -97,7 +99,7 @@ export const RULES={
    if(s.m==='wait'){s.v=0;if(d<15&&seen){s.m='walk';s.t=0;g.ev('tune',{x:s.x,z:s.z});if(!s.k)g.say('There. In red. Act natural. What do my arms normally do?',3);}}
    else if(s.m==='walk'){const w=g.way(end,s.x,s.z),dx=w[0]-s.x,dz=w[1]-s.z,l=hyp(dx,dz)||1,lost=g.dist([s.x,s.z],p.x,p.z)>34;s.v=lost?0:2.05;s.x+=dx/l*Math.min(l,s.v*dt);s.z+=dz/l*Math.min(l,s.v*dt);if(s.v)face(Math.atan2(dx,dz),7);s.next-=dt*(lost?0:1);
      if(d<5.5&&s.t>5&&seen&&speed(p)>.5)this.caught(g,s,'Too close! They turned a face at me that wasn’t there. Give them ten metres next time.');else if(s.next<0){s.m='hear';s.t=0;s.v=0;g.ev('hush',{x:s.x,z:s.z});}
-     else if(g.dist(end,s.x,s.z)<.7){g.opened.add(W.to);s.k++;g.ev('opened');g.ev('chime');g.check=[...g.pos];if(s.k===3)return g.finish('Third one. So that’s the trick: walk at a door like you’ve got a meeting. The city runs on confidence.');g.say(s.k===1?`They walked straight through. No key. And they left it open: that’s ${info(W.to).name}. There’s another one in red already. Are they on a rota?`:`And ${info(W.to).name} is open too. One more. I’m getting good at this, which is not a sentence I’ll repeat to police.`,5);this.place(g,s);return;}}
+     else if(g.dist(end,s.x,s.z)<.7){g.opened.add(W.to);s.k++;g.ev('opened');g.ev('chime');g.check=[...g.pos];if(s.k===3)return g.finish('Third one. So that’s the trick: walk at a door like you’ve got a meeting. The city runs on confidence.');g.say(s.k===1?`They walked straight through. No key. And they left it open: that’s ${W.go?info(W.go).name:'the one that’s out of order. Super'}. There’s another one in red already. Are they on a rota?`:`And ${W.go?info(W.go).name:'the broken one'} is open too. One more. I’m getting good at this, which is not a sentence I’ll repeat to police.`,5);this.place(g,s);return;}}
    else if(s.m==='hear'){s.v=0;if(s.t>1.1){s.m='look';s.t=0;s.bad=0;}}
    else if(s.m==='look'){face(Math.atan2(p.x-s.x,p.z-s.z),9);if(s.t>.45&&seen&&speed(p)>.5){s.bad+=dt;if(s.bad>.2)return this.caught(g,s,'They saw me move. When they look round, I’m a lamp post. Be the lamp post.');}if(s.t>2.4){s.m='walk';s.t=3;s.next=8+g.rand()*5;}}
    s.ph+=s.v*dt/1.45;g.extra=[{k:'faceling',x:s.x,z:s.z,yaw:s.yaw,w:s.v?1:0,ph:s.ph,tint:[.62,.05,.04,-1]}];},caught(g,s,t){g.ev('sting');g.hurt(.25,t);this.place(g,s);}},
@@ -188,3 +190,5 @@ export const RULES={
   things(g,s){g.each(g.map.bells,1.35,0,'Ring the bell',(o,i,n)=>{o.v=100;g.ev('bell');g.check=[...g.pos];s.f^=1;g.map.gates.forEach(q=>g.shut(q,q.set===s.f));g.ev('hedges');s.rung=[...g.pos];if(n===4){g.map.gates.forEach(q=>g.shut(q,false));return g.finish('Four bells. And the hedges sat down. All of them, like good dogs. Good hedge. Stay.');}g.say(['That rustling was the maze changing its mind. Shortest path problem, but the graph is alive.','Two. The way I came in is a hedge now. Did it WAVE?','Three. One more bell. I drew a map. The map’s already wrong.'][n-1],4);g.calm=Math.min(g.calm,1.5);if(n<4)s.want=1;},{t:1});},
   run(g,s){if(s.want&&g.call('clump',3,g.hide(f=>f<18?1e6:Math.abs(f-26)))){s.want=0;g.mob.goal=s.rung;}}}};
 const PART=['crank handle','brake pin','last bolt'];
+
+Object.assign(RULES,RULES2,SUBRULES);

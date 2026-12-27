@@ -22,6 +22,9 @@ vec3 skyAt(vec3 rd){float up=max(rd.y,0.);vec3 hz=tFog.rgb,c=hz;vec2 q=rd.xz/(up
  if(SKY<1.5){float n=texture(uNoise,q*.05+TIME*.0009).r*.65+texture(uNoise,q*.17-TIME*.0007).g*.35;c=mix(hz*1.25,tSky.rgb,smoothstep(0.,.5,up));c*=.55+1.0*smoothstep(.25,.8,n);c+=vec3(.10,.055,.022)*exp(-up*9.);}
  else if(SKY<2.5){float n=texture(uNoise,q*.06+TIME*.0011).r*.6+texture(uNoise,q*.19+TIME*.0016).g*.4;c=mix(hz,tSky.rgb*(.72+.62*n),smoothstep(0.,.30,up));}
  else if(SKY<3.5){float n=texture(uNoise,q*.04+TIME*.0008).r*.6+texture(uNoise,q*.13-TIME*.001).g*.4;c=mix(hz,tSky.rgb*(.18+1.1*smoothstep(.35,.85,n)),smoothstep(-.02,.45,up));}
+ else if(SKY>5.5){vec2 g=vec2(atan(rd.z,rd.x)*46.,rd.y*52.);vec2 i=floor(g),f=fract(g)-.5;float h1=fract(sin(dot(i,vec2(12.98,78.2)))*43758.5),h2=fract(h1*91.7);c=vec3(.75,.85,1.)*smoothstep(.16,.0,length(f-.3*vec2(cos(h2*6.28),sin(h2*6.28))))*step(.80,h1)*(.35+1.2*h2);c+=vec3(.05,.045,.07)*smoothstep(.45,.9,texture(uNoise,vec2(g.x*.004,rd.y*.4+g.x*.002)).r);
+  // A pale planet, lit from one side, with weather on it.
+  vec3 pd=normalize(vec3(-.55,.40,-.73));float q=dot(rd,pd);if(q>.955){vec3 e=normalize(cross(pd,vec3(0,1,0))),w=cross(e,pd);vec2 s=vec2(dot(rd,e),dot(rd,w))/.2965;float r=dot(s,s);if(r<1.){float z=sqrt(1.-r),n=texture(uNoise,s*.23/(z*.5+.6)+TIME*.0004).r*.6+texture(uNoise,s*.7/(z*.5+.6)).g*.4;c=mix(vec3(.10,.22,.42),vec3(.85,.88,.86),smoothstep(.46,.68,n))*max(.012,dot(vec3(s,z),normalize(vec3(.75,.35,.45))));}}}
  else if(SKY<4.5){float n=texture(uNoise,q*.05+TIME*.0009).r*.6+texture(uNoise,q*.16).g*.4;c=mix(hz,tSky.rgb*(.80+.45*n),smoothstep(.0,.6,up));
   // Towers a long way off, going up into the haze.
   float a=atan(rd.z,rd.x)*9.55;for(int k=0;k<2;k++){float w=k==0?1.:1.7,i=floor(a*w+float(k)*.4),h=.12+.62*h11(i*1.7+float(k)*31.)*h11(i+5.);float e=up/max(length(rd.xz),.01);if(e<h)c=mix(c,hz*(k==0?.90:.80)*(.93+.07*step(.5,fract(e*46.))),smoothstep(h,h*.35,e)*.8);}}

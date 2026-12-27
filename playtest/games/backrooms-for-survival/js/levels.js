@@ -5,7 +5,9 @@ import {rng,topOf,blocked} from './map.js';
 import {base,done} from './depths.js';
 import {LEVELS,exitKind} from './tree.js';
 import {KIND} from './props-exits.js';
-import {EXTRA} from './extras.js';
+import {EXTRA,more} from './extras.js';
+import {BUILD2} from './levels2.js';
+import {NEEDS} from './twists.js';
 const Q=Math.PI/2,P=Math.PI;
 let N=384,SIZE=96; // of the level being built
 // These hang from the ceiling, so they go up with it.
@@ -13,7 +15,7 @@ const HANG=new Set(['chandelier','oillamp','bulb','beam','discoball','spot0','sp
 function start(k,seed){
  SIZE=LEVELS[k].size;N=SIZE*4;const hi=new Uint8Array(N*N),b=base(N,hi),R=rng(seed),add=b.add,lamp0=b.lamp;b.hi=hi;
  const code=(x,z)=>hi[Math.floor(z*4)*N+Math.floor(x*4)];b.add=(t,...a)=>{const p=add(t,...a);if(HANG.has(t))p.hy=code(p.x,p.z);return p;};
- b.lamp=(x,z,kind=0,gain=1)=>{const l=lamp0(x,z,kind,gain);if(l)l.gain*=1+code(l.x,l.z)*.07;return l;};b.k=k;b.R=R;b.zone=new Uint8Array(N*N);b.pool=new Uint8Array(N*N);b.ways=[];b.roofed=[];b.roofs=[];
+ b.lamp=(x,z,kind=0,gain=1)=>{const l=lamp0(x,z,kind,gain);if(l)l.gain*=1+code(l.x,l.z)*.07;return l;};b.k=k;b.R=R;b.zoneN=N;b.zone=new Uint8Array(N*N);b.pool=new Uint8Array(N*N);b.ways=[];b.roofed=[];b.roofs=[];
  const fill=(A,x0,z0,x1,z1,v)=>{for(let z=Math.round(z0*4);z<Math.round(z1*4);z++)for(let x=Math.round(x0*4);x<Math.round(x1*4);x++)A[z*N+x]=v;};
  b.paint=(x0,z0,x1,z1,v)=>fill(b.zone,x0,z0,x1,z1,v);b.water=(x0,z0,x1,z1,v=1)=>fill(b.pool,x0,z0,x1,z1,v);
  b.room=(x0,z0,x1,z1,zone=0,v=0)=>{b.cut(x0,z0,x1,z1,v);b.paint(x0,z0,x1,z1,zone);};
@@ -40,7 +42,7 @@ function start(k,seed){
  // A way to another level, with its name over it.
  b.way=(to,x,z,a)=>{const kind=exitKind(k,to),K=KIND[kind],[X,Z,A]=b.spot(x,z,a,K.wide,K.out+1.4);a=A;const p=b.add('x'+kind,X,Z,a,{wall:K.wide,way:to});
   // The sign goes in front of whatever sticks out over the door, or beside a ladder.
-  const out=K.sign,side=kind==='ladder'?-.98:0;b.add('to_'+to,X+Math.sin(a)*out+Math.cos(a)*side,Z+Math.cos(a)*out-Math.sin(a)*side,a);b.ways.push({to,x:X,z:Z,a,prop:p,kind,d:K.d});return p;};
+  const out=K.sign,side=kind==='ladder'?-.98:0;const sign=b.add('to_'+to,X+Math.sin(a)*out+Math.cos(a)*side,Z+Math.cos(a)*out-Math.sin(a)*side,a);b.ways.push({to,x:X,z:Z,a,prop:p,kind,d:K.d,sign,out});return p;};
  // The same door on a bit of wall of its own, for open ground.
  b.stand=(to,x,z,a)=>{const nx=Math.round(Math.sin(a)),nz=Math.round(Math.cos(a)),h=Math.ceil(KIND[exitKind(k,to)].wide*4+1)/4;b.block(x-(nx?.25:h),z-(nz?.25:h),x+(nx?.25:h),z+(nz?.25:h));return b.way(to,x+nx*.8,z+nz*.8,a);};
  // A lamp that is a prop: lights the floor under it. src makes it switchable, as number i in the rules' set of lit lamps.
@@ -63,8 +65,8 @@ function start(k,seed){
  b.scatter=(ts,n,r,[x0,z0,x1,z1]=[3,3,SIZE-3,SIZE-3],zone=-1)=>{for(let q=0,c=0;q<n*60&&c<n;q++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0),i=Math.floor(z*4)*N+Math.floor(x*4);if(!b.freeAt(x,z,r+.1)||b.pool[i]||zone>=0&&b.zone[i]!==zone||b.props.some(p=>Math.hypot(p.x-x,p.z-z)<r+(p.way?2.6:p.wall?1.3:p.t==="paper"?.3:1.25)))continue;b.add(typeof ts==='string'?ts:ts[Math.floor(R()*ts.length)],x,z,R()*6.28);c++;}};
  return b;}
 // Every space that can be stood in needs to be found by the compass, so the finished map says where the arriving player stands.
-const finish=(b,o)=>{b.moves=p=>{p.mv=1;p.home={x:p.x,z:p.z,a:p.a,v:0};return p;};b.mover=(t,x,z,a=0)=>{const p=b.moves(b.add(t,x,z,a));p.off=true;return p;};Object.assign(o,EXTRA[b.k]?.(b,o));const L=LEVELS[b.k],w=b.ways[0],wave=b.pool.slice();for(const g of b.gates)if(g.pool)for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)b.pool[z*N+x]=0;for(let i=0;i<N;i++)for(let j=0;j<2;j++)b.g[j*N+i]=b.g[(N-1-j)*N+i]=b.g[i*N+j]=b.g[i*N+N-1-j]=1;
- const m=done(b,{movers:b.props.filter(p=>p.mv),name:b.k,wild:L,N,lm:L.lm,hi:b.hi.some(v=>v)?b.hi:null,zone:b.zone,pool:b.pool.some(v=>v)?b.pool:null,ways:b.ways,roofed:b.roofed,roofs:b.roofs,sky:L.sky,wave:b.pool.some(v=>v)?wave:null,areas:[{n:b.k,at:[w.x,w.z],creature:L.who[0]||null}],dens:{},wet:[],folk:[],...o});
+const finish=(b,o)=>{b.moves=p=>{p.mv=1;p.home={x:p.x,z:p.z,a:p.a,v:0};return p;};b.mover=(t,x,z,a=0)=>{const p=b.moves(b.add(t,x,z,a));p.off=true;return p;};Object.assign(o,EXTRA[b.k]?.(b,o));more(b);const L=LEVELS[b.sub||b.k],w=b.ways[0],wave=b.pool.slice();for(const q of b.ways){const u=Math.max(q.out,.12)+(q.kind==='wardrobe'?.62:/curtain|ladder|lift|bed/.test(q.kind)?.34:.06);q.shut=b.mover('outsign',q.x+Math.sin(q.a)*u,q.z+Math.cos(q.a)*u,q.a);}if(L.twist){o.folk=[];o.kit={};for(const[t,n]of NEEDS[L.twist])o.kit[t]=Array.from({length:n},()=>b.mover(t,w.x,w.z));}for(const g of b.gates)if(g.pool)for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)b.pool[z*N+x]=0;for(let i=0;i<N;i++)for(let j=0;j<2;j++)b.g[j*N+i]=b.g[(N-1-j)*N+i]=b.g[i*N+j]=b.g[i*N+N-1-j]=1;
+ const m=done(b,{movers:b.props.filter(p=>p.mv),name:L.k,wild:L,N,lm:L.lm,hi:b.hi.some(v=>v)?b.hi:null,zone:b.zone,pool:b.pool.some(v=>v)?b.pool:null,ways:b.ways,roofed:b.roofed,roofs:b.roofs,sky:L.sky,wave:b.pool.some(v=>v)?wave:null,areas:[{n:L.k,at:[w.x,w.z],creature:L.who[0]||null}],dens:{},wet:[],folk:[],...o});
  m.arrive=from=>{const e=b.ways.find(q=>q.to===from)||b.ways[0];const s=Math.sin(e.a),c=Math.cos(e.a),free=(d,o,n)=>{for(let q=0;q<=n;q+=.25)if(blocked(m,e.x+s*(d+q)+c*o,e.z+c*(d+q)-s*o))return false;return true;};
   // Step out into clear floor, a little to the side if something stands in the way.
   let to=[KIND[e.kind].out+1.2,0];for(const n of[1.5,.25,0]){const l=[];for(const d of[1.2,1.45,.95,1.8,2.2])for(const o of[0,.35,-.35,.7,-.7,1.05,-1.05])l.push([KIND[e.kind].out+d,o]);const f=l.find(q=>free(...q,n));if(f){to=f;break;}}return{x:e.x+s*to[0]+c*to[1],z:e.z+c*to[0]-s*to[1],yaw:e.a+P,way:e};};const s=m.arrive(null);m.spawn=[s.x,s.z];m.yaw=s.yaw;return m;};
@@ -333,4 +335,5 @@ const BUILD={
   const g=at(14,14);for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4]])b.add('statue',g.x+x,g.z+z,R()*6);const f=at(15,3);for(const[x,z]of[[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4],[3.4,3.4]])b.add('planter',f.x+x,f.z+z);const h=at(2,15);b.add('swing',h.x-2.8,h.z+3,0);for(const[i,j]of[[9,1],[1,9]]){const q=at(i,j);b.add('statue',q.x,q.z,1);b.add('bench',q.x+2.6,q.z+2.8,P);}for(const[i,j,r]of big)b.glow('gardenlamp',at(i,j).x+r-1.1,at(i,j).z-r+1.1,0,{y:1.9,gain:7});
   const edge=(to,i,j,a)=>{const q=at(i,j);b.way(to,q.x,q.z,a);};edge('wheat',5,0,0);edge('pools',n-1,9,-Q);edge('works',7,n-1,P);return finish(b,{bells,dens:{hedge:[[130,12]]}});},
 };
-export const buildLevel=k=>BUILD[k](start(k,LEVELS[k].n*131+17));
+Object.assign(BUILD,BUILD2(finish));
+export const buildLevel=k=>{const s=LEVELS[k].sub||k,b=start(s,LEVELS[s].n*131+17);if(s!==k)b.sub=k;return BUILD[s](b);};

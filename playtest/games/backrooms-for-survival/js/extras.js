@@ -1,9 +1,27 @@
 // Things the reworked tasks need, added after a level's plan is finished so its baked light stays right.
 // Movers are placed, turned and hidden by the rules while the game runs.
+import {KIND} from './props-exits.js';
+import {exitKind} from './tree.js';
 const Q=Math.PI/2,P=Math.PI;
 export function clearSpot(b,x,z,r,ok=()=>true){for(let q=0;q<900;q++){const X=x+Math.cos(q)*q*.03,Z=z+Math.sin(q)*q*.03;if(b.freeAt(X,Z,r)&&!b.wade(X,Z)&&!b.props.some(p=>!p.mv&&!p.wall&&Math.hypot(p.x-X,p.z-Z)<r+.5)&&ok(X,Z))return[X,Z];}throw new Error(b.k+': no clear spot at '+x+', '+z);}
+const many=(b,t,n)=>Array.from({length:n},()=>b.mover(t,b.ways[0].x,b.ways[0].z));
 const hoops=b=>[b.mover('hoop',60,60),b.mover('hoop',60,60)];
+// Ways out that were added once a level's light was finished: put on the nearest wall with clear floor in front of it.
+const MORE={city:[['train',84,84]],air:[['train',84,130]],hotel:[['mirror',72,40],['snow',120,72]],doors:[['mirror',20,60],['chess',100,60]],attic:[['toy',60,100]],arcade:[['toy',100,76]],elec:[['moon',72,20]],pools:[['moon',84,150],['ship',20,60]],ocean:[['ship',72,100]],mall:[['gallery',84,30]]};
+export function more(b){for(const[to,x,z]of MORE[b.k]||[]){const kind=exitKind(b.k,to),K={...KIND[kind]},S=b.zoneN/4;if(kind==='ladder')K.wide=1.9;let best=null,bd=1e9;
+  for(let r=0;r<70&&!best;r+=2)for(let i=0;i<20;i++){const X=x+Math.cos(i*P/10)*r,Z=z+Math.sin(i*P/10)*r;if(X<4||Z<4||X>S-4||Z>S-4||b.at(Math.floor(X*4),Math.floor(Z*4))!==0)continue;for(const a of[0,Q,P,-Q]){let f;try{f=b.face(X,Z,a,K.wide,K.out+1.6);}catch{continue;}
+    const d=Math.hypot(f[0]-x,f[1]-z),s=Math.sin(a),c=Math.cos(a);if(d>=bd||b.ways.some(w=>Math.hypot(w.x-f[0],w.z-f[1])<6)||b.gates.some(g=>Math.hypot(g.x-f[0],g.z-f[1])<4))continue;
+    // Nothing may stand in the way out, or in the path to it.
+    if(b.props.some(p=>{if(['paper','lamp','doormat','puddle'].includes(p.t)||p.hy&&b.k!=='mall')return false;const u=(p.x-f[0])*s+(p.z-f[1])*c,v=(p.x-f[0])*c-(p.z-f[1])*s;return u>-.3&&u<K.out+2.6&&Math.abs(v)<K.wide+.7;}))continue;bd=d;best=[...f,a];}}
+  if(!best)throw new Error(b.k+': no room for a way to '+to);b.way(to,...best);}}
 export const EXTRA={
+ mirror:()=>({}),
+ chess:b=>({marks:many(b,'legal',8),men:Object.fromEntries([['king',1],['rook',2],['bishop',1],['queen',1],['knight',1]].map(([k,n])=>[k,many(b,'c_'+k,n)]))}),
+ toy:b=>({parcels:many(b,'parcel',3),engine:b.mover('engine',28,28)}),
+ moon:b=>({heads:many(b,'dishhead',3)}),
+ ship:b=>({crates:many(b,'crate',16),wheel:b.mover('helmwheel',48,88)}),
+ gallery:b=>({stands:many(b,'mirrorstand',15),mheads:many(b,'mirrorhead',15),rays:many(b,'ray',170),lamps_:many(b,'emitter',3),crystals:many(b,'catcher',3)}),
+ snow(b){b.add('vane',78,90,0);return{boat:b.mover('iceboat',84,84),sock:b.mover('vanehead',78,90),hoops:[b.mover('hoop',84,84),b.mover('hoop',84,84)]};},
  hotel:b=>({beltkey:b.mover('beltkey',20,17)}),
  dark(b,o){o.cranks.forEach(c=>c.off=true);return{plates:[[24,90],[104,50],[90,120]].map(([x,z])=>{const[X,Z]=clearSpot(b,x,z,1.1);return b.add('plate',X,Z,0);})};},
  ocean(b,o){o.beacons.forEach((q,i)=>{const s=[[1.7,.4],[1.6,1.2],[1.6,-1.0],[-1.6,-1.0]][i];b.add('rod',q.x+s[0],q.z+s[1],[Q,Q,Q,-Q][i]);});},

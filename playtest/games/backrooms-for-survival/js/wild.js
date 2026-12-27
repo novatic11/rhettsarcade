@@ -4,33 +4,41 @@ import {Depth,WARN} from './depth.js';
 import {RULES,FLUSH,TIDE,clue} from './rules.js';
 import {cl,near,hyp,turn,speed} from './kit.js';
 import {N,blocked} from './map.js';
-import {LEVELS,info} from './tree.js';
+import {LEVELS,info,base,route,anywhere} from './tree.js';
 import {KIND} from './props-exits.js';
 export {FLUSH,TIDE,clue};
 export const LOOK=2.4; // seconds a stare lasts
 const OPEN=['That did something. The other ways out just opened. Cause, effect, exit. I love it when it’s in that order.','Every other way out just unlocked. Choices! I’m told normal people enjoy those.','Hear that? Locks. Plural. The rest of the exits are open.'],BACK=['I know this place. I solved this place. It has the decency to stay solved.','Been here, done that, wrote it down. The ways out are still open.','Familiar ground. Which is a terrible thing to be able to say about it.'];
+const BROKEN=['Out of order. Been there, seen everything under it, and somebody has put up tape.','Out of order. The sign has little punctuation marks of disappointment on it.','Nope. Whatever was behind this, I’ve used it up.'],MOVED=['Every door I know is taped off. But that sign just changed. While I was LOOKING at it.','All out of order, except one somebody has re-wired. New name, new place, no paperwork.'];
 export class Wild extends Depth{
  constructor(map,nav,rand){super(map,nav,rand);}
  // from: the level you walked in from. won: this level's task was finished on an earlier visit.
- come(from,won){this.from=from;this.won=won;this.reset();const s=this.map.arrive(from);this.check=[s.x,s.z];this.pos=[s.x,s.z];this.talk(won?[BACK[Math.floor(this.rand()*BACK.length)]]:this.rule.talk);return s;}
+ come(from,won,been){this.from=from=base(from);this.won=won;const W=this.map.ways;
+  // Doors to places already visited lead to a sublevel, or are out of order. If they all are, one or two are given somewhere else to lead.
+  for(const w of W){w.go=been?route(w.to,been,this.rand):w.to;w.swap=false;}if(been&&W.every(w=>!w.go)){const l=W.slice(),n=Math.min(W.length,1+Math.floor(this.rand()*2)),got=[];for(let i=0;i<n;i++){const w=l.splice(Math.floor(this.rand()*l.length),1)[0];w.go=anywhere(this.map.name,been,this.rand,got);got.push(base(w.go));w.swap=true;}}
+  // Tasks are laid out around the way in, so that is settled first.
+  const s=this.map.arrive(from);this.map.spawn=[s.x,s.z];this.reset();for(const w of W){w.sign.t='to_'+base(w.go||w.to);w.shut.off=!!w.go;}this.check=[s.x,s.z];this.pos=[s.x,s.z];const moved=W.some(w=>w.swap)?[MOVED[Math.floor(this.rand()*MOVED.length)]]:[];this.talk([...(won?[BACK[Math.floor(this.rand()*BACK.length)]]:this.rule.talk),...moved]);return s;}
  begin(){const m=this.map;this.rule=RULES[m.name];this.S={};this.used=new Set();this.clock=0;this.finished=!!this.won;this.pick=-1;this.opened=new Set([(m.ways.find(w=>w.to===this.from)||m.ways[0]).to]);this.t0=0;this.spent=0;this.music=true;this.calm=24+this.rand()*22;this.folk=m.folk||[];this.lit=new Set();
   // What a task can ask the screen for: a meter, a list of notes, something to do when nothing is in reach, a vehicle, an arcade screen, extra figures.
-  Object.assign(this,{gauge:null,notes:[],free:null,drive:null,mini:null,extra:[],slick:0,tilt:0,idle:''});for(const p of m.movers||[]){Object.assign(p,p.home);p.held=false;p.off=!/^(car|flashers|scarecrow)/.test(p.t);}this.near_=[];if(this.nav.car){for(const i of this.nav.car)this.nav.ok[i]=1;this.nav.car=null;}
-  if(this.finished){for(const w of m.ways)this.opened.add(w.to);}this.rule.start?.(this,this.S);if(this.finished){this.rule.after?.(this,this.S);for(const g of m.gates)if(g.t!=='hedgegate')this.shut(g,false);}}
+  Object.assign(this,{gauge:null,notes:[],free:null,drive:null,mini:null,extra:[],slick:0,tilt:0,idle:'',still:false,jump:null});for(const p of m.movers||[]){Object.assign(p,p.home);p.held=false;p.off=!/^(car|flashers|scarecrow)/.test(p.t);}this.near_=[];if(this.nav.car){for(const i of this.nav.car)this.nav.ok[i]=1;this.nav.car=null;}
+  if(this.finished){for(const w of m.ways)this.opened.add(w.to);}if(this.L.sub)for(const g of m.gates)this.shut(g,false);this.rule.start?.(this,this.S);if(this.finished){this.rule.after?.(this,this.S);for(const g of m.gates)if(g.t!=='hedgegate')this.shut(g,false);}}
  // Three kinds of gate: a steel one, a bridge that comes up out of the water, and a hedge.
  shut(g,on){if(!g.t)return super.shut(g,on);g.open=!on;const A=g.t==='bridge'?this.map.pool:this.map.g;for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)A[z*(this.map.N||N)+x]=on?1:0;for(const c of g.cells)this.nav.ok[c]=on?0:1;this.fields.clear();this.stand?.clear();}
  get goal(){return this.finished?'Choose a way out':this.rule.goal(this,this.S);}
- way_(to){return this.opened.has(to)||this.finished;}
- finish(text){if(this.finished)return;this.finished=true;this.clock=0;this.gauge=this.free=this.mini=this.drive=null;this.notes=[];this.slick=this.tilt=0;for(const w of this.map.ways)this.opened.add(w.to);this.leave();this.check=[...this.pos];this.ev('won',{level:this.map.name});if(text)this.talk([text,OPEN[Math.floor(this.rand()*OPEN.length)]]);}
+ get L(){return LEVELS[this.map.name];}
+ way_(to){return(this.opened.has(to)||this.finished)&&!!this.map.ways.find(w=>w.to===to)?.go;}
+ // What to call the place behind a door. A sublevel stays a surprise.
+ lead(w){const l=info(w.go||w.to);return l.sub?`Level ${info(l.sub).n}.?: somewhere under ${info(l.sub).name}`:`Level ${l.n}: ${l.name}`;}
+ finish(text){if(this.finished)return;this.finished=true;this.clock=0;this.idle='';this.gauge=this.free=this.mini=this.drive=null;this.notes=[];this.slick=this.tilt=0;this.still=false;for(const w of this.map.ways)this.opened.add(w.to);this.leave();this.check=[...this.pos];this.ev('won',{level:this.map.name});if(text)this.talk([text,OPEN[Math.floor(this.rand()*OPEN.length)]]);}
  // The compass follows the task, or whichever door you choose.
  // Open ways other than the one the player came in by: these are what the compass can be switched to.
  ways_(){return this.map.ways.filter(w=>w.to!==this.from&&this.way_(w.to));}
- cycle(){const n=this.map.ways.length;this.pick=this.pick+1>=n?(this.finished?0:-1):this.pick+1;return this.pick;}
- aimsAt(){const w=this.map.ways[this.pick];return w?[info(w.to).name,near(w,w.d),'way']:null;}
- target(px,pz){if(this.phase!=='explore')return null;if(this.finished&&this.pick<0){let b=0,d=1e9;this.map.ways.forEach((w,i)=>{const q=this.dist(near(w,w.d),px,pz);if(w.to!==this.from&&q<d){d=q;b=i;}});this.pick=b;}const a=this.aimsAt()||this.rule.aims(this,this.S);return a?{k:a[2]||'use',name:a[0],at:a[1]}:null;}
+ cycle(){const W=this.map.ways,n=W.length;for(let i=0;i<=n;i++){this.pick=this.pick+1>=n?(this.finished?0:-1):this.pick+1;if(this.pick<0||W[this.pick].go)break;}return this.pick;}
+ aimsAt(){const w=this.map.ways[this.pick];return w?[info(base(w.go||w.to)).name,near(w,w.d),'way']:null;}
+ target(px,pz){if(this.phase!=='explore')return null;if(this.finished&&this.pick<0){let b=Math.max(0,this.map.ways.findIndex(w=>w.go)),d=1e9;this.map.ways.forEach((w,i)=>{const q=this.dist(near(w,w.d),px,pz);if(w.go&&q+(w.to===this.from?1e4:0)<d){d=q+(w.to===this.from?1e4:0);b=i;}});this.pick=b;}const a=this.aimsAt()||this.rule.aims(this,this.S);if(!a)return null;return{k:a[2]||'use',name:a[0],at:this.rule.hop?.(this,a[1])||a[1]};}
  aims(){return this.rule.aims(this,this.S);}
- things(){for(const w of this.map.ways){const l=info(w.to),K=KIND[w.kind];this.item(w,Math.max(.9,Math.min(1.3,K.eye)),Math.max(.12,K.out*.75),this.way_(w.to)?`${K.verb} to Level ${l.n}: ${l.name}`:'Shut for now',()=>{if(!this.way_(w.to)){this.ev('locked');this.say(this.rule.shut||'Shut. This place wants something from me first. It always does.',3.5);return;}this.mob=null;this.phase='leave';this.ev('leave',{to:w.to,way:w,time:this.time});},this.way_(w.to)?{t:.8}:undefined);}
-  if(!this.finished)this.rule.things(this,this.S);}
+ things(){for(const w of this.map.ways){const K=KIND[w.kind];this.item(w,Math.max(.9,Math.min(1.3,K.eye)),Math.max(.12,K.out*.75),this.way_(w.to)?`${K.verb} to ${this.lead(w)}`:w.go?'Shut for now':'Out of order',()=>{if(!w.go){this.ev('locked');this.say(BROKEN[Math.floor(this.rand()*BROKEN.length)],3.5);return;}if(!this.way_(w.to)){this.ev('locked');this.say(this.rule.shut||'Shut. This place wants something from me first. It always does.',3.5);return;}this.mob=null;this.phase='leave';this.ev('leave',{to:w.go,way:w,time:this.time});},this.way_(w.to)?{t:.8}:undefined);}
+  this.rule.always?.(this,this.S);if(!this.finished)this.rule.things(this,this.S);}
  // Things in reach, nearest to the centre of the view first. r: how far away it can be used from.
  aim(eye,dir){if(this.phase!=='explore'||this.mini)return null;this.items=[];if(!this.drive)this.things();let best=null,bs=.80;for(const i of this.items){const d=[0,1,2].map(k=>i.p[k]-eye[k]),l=hyp(...d);if(l>(i.r||2.25))continue;const c=(d[0]*dir[0]+d[1]*dir[1]+d[2]*dir[2])/(l||1);if(c>Math.max(bs,i.c||0)){bs=c;best=i;}}return best||this.free;}
  // Skip the rationing: this creature is the level's own puzzle, not an ambush.
@@ -49,7 +57,7 @@ export class Wild extends Depth{
   this.time+=dt;this.t+=dt;this.pos=[p.x,p.z];const L=LEVELS[this.map.name];this.torch=p.torch&&this.battery>0;this.eye=p;this.light=light;if(this.phase!=='explore')return;this.speak(dt);
   if(p.torch&&!L.black)this.battery=Math.max(.12,this.battery-dt/600);
   this.calm=Math.max(0,this.calm-dt);if(this.mob){this.mob.watch=false;this.mob.t+=dt;this.mob.age+=dt;}
-  this.power=1;this.extra=[];if(this.folk.length)this.near_=this.music===false?[]:crowd(this).map(c=>[c.x,c.z]);if(!this.finished)this.rule.run?.(this,this.S,dt,p);if(this.finished)this.free=null;const b=this.mob;if(!b)this.dark=0;else if(!this.away(p,dt))BRAIN[b.k]?.(this,b,dt,p,hyp(b.x-p.x,b.z-p.z));
+  this.power=1;this.extra=[];if(L.grav&&this.map.pool&&(this.finished||L.sub)&&!(p.y>0)){if(this.map.pool[Math.floor(p.z*4)*this.map.N+Math.floor(p.x*4)]===1){p.move=[...(this.ground||this.check)];this.ev('released');}else this.ground=[p.x,p.z];}if(this.folk.length)this.near_=this.music===false?[]:crowd(this).map(c=>[c.x,c.z]);if(!this.finished)this.rule.run?.(this,this.S,dt,p);if(this.finished)this.free=null;const b=this.mob;if(!b)this.dark=0;else if(!this.away(p,dt))BRAIN[b.k]?.(this,b,dt,p,hyp(b.x-p.x,b.z-p.z));
   if(this.dark)this.power=0;else if(b?.mode==='warn'&&b.k==='duller')this.power=Math.sin(this.time*31)>0?.75:.35;
   const dark=light<.045&&!this.torch&&!L.black;if(!L.rest||this.finished)this.nerve=cl(this.nerve+(dark?-dt/40:this.mob?0:dt/22),0,1);
   if(this.nerve<=0){this.falls++;this.nerve=1;this.vanish(true);this.dark=0;this.ev('faint',{chase:false});this.pos=[...this.check];this.rule.retry?.(this,this.S);this.say(L.rest?'I fell asleep. In here. That is precisely what the furniture wanted.':'I fainted. We’ll call it an unscheduled reboot. Seems quiet here, at least.');}}
