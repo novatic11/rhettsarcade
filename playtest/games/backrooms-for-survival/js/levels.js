@@ -1,9 +1,10 @@
 // Floor plans for the tree of levels, in the same format as depths.js. Each has its own baked light:
 //   node scripts/survival/bake.mjs 128 <key>      (keys are in tree.js; "tree" bakes all of them)
 // ways[] are the doors to other levels. Rules and tasks live in wild.js.
-import {rng,topOf} from './map.js';
+import {rng,topOf,blocked} from './map.js';
 import {base,done} from './depths.js';
-import {LEVELS} from './tree.js';
+import {LEVELS,exitKind} from './tree.js';
+import {KIND} from './props-exits.js';
 const Q=Math.PI/2,P=Math.PI;
 let N=384,SIZE=96; // of the level being built
 // These hang from the ceiling, so they go up with it.
@@ -33,12 +34,14 @@ function start(k,seed){
    if(ok&&!b.props.some(p=>p.wall&&p.a===a&&Math.hypot(p.x-fx,p.z-fz)<half+p.wall+.05))return[fx,fz];}throw new Error(b.k+': no wall at '+x+', '+z);};
  b.wall=(t,x,z,a,half=.4,o={})=>{const[X,Z]=b.face(x,z,a,half);return b.add(t,X,Z,a,{wall:half,...o});};
  b.hang=(...a)=>{try{return b.wall(...a);}catch{return null;}};
- // A door to another level, with its name over it.
- b.way=(to,x,z,a,kind='door')=>{const[X,Z]=b.face(x,z,a,.8,1.4),p=b.add('x'+kind,X,Z,a,{wall:.8,way:to});
+ // The same, but when that wall has no room for it, the nearest one that does, whichever way it faces.
+ b.spot=(x,z,a,half,deep)=>{try{return[...b.face(x,z,a,half,deep),a];}catch{}let o=null,d=1e9;for(let r=2;r<20&&!o;r+=2)for(let i=0;i<12;i++){const X=x+Math.cos(i*Q/3)*r,Z=z+Math.sin(i*Q/3)*r;if(X<4||Z<4||X>SIZE-4||Z>SIZE-4||T(X,Z)!==0)continue;for(const e of[a,a+Q,a-Q,a+P]){const A=Math.round(Math.atan2(Math.sin(e),Math.cos(e))/Q)*Q;try{const f=b.face(X,Z,A,half,deep),q=Math.hypot(f[0]-x,f[1]-z);if(q<d&&!b.ways.some(w=>Math.hypot(w.x-f[0],w.z-f[1])<4)){d=q;o=[...f,A];}}catch{}}}if(!o)throw new Error(b.k+': no room for a way out at '+x+', '+z);return o;};
+ // A way to another level, with its name over it.
+ b.way=(to,x,z,a)=>{const kind=exitKind(k,to),K=KIND[kind],[X,Z,A]=b.spot(x,z,a,K.wide,K.out+1.4);a=A;const p=b.add('x'+kind,X,Z,a,{wall:K.wide,way:to});
   // The sign goes in front of whatever sticks out over the door, or beside a ladder.
-  const out={arch:.25,revolve:.82,shutter:.21}[kind]||0,side=kind==='ladder'?-.98:0;b.add('to_'+to,X+Math.sin(a)*out+Math.cos(a)*side,Z+Math.cos(a)*out-Math.sin(a)*side,a);b.ways.push({to,x:X,z:Z,a,prop:p});return p;};
+  const out=K.sign,side=kind==='ladder'?-.98:0;b.add('to_'+to,X+Math.sin(a)*out+Math.cos(a)*side,Z+Math.cos(a)*out-Math.sin(a)*side,a);b.ways.push({to,x:X,z:Z,a,prop:p,kind,d:K.d});return p;};
  // The same door on a bit of wall of its own, for open ground.
- b.stand=(to,x,z,a,kind='door')=>{const nx=Math.round(Math.sin(a)),nz=Math.round(Math.cos(a));b.block(x-(nx?.25:1.25),z-(nz?.25:1.25),x+(nx?.25:1.25),z+(nz?.25:1.25));return b.way(to,x+nx*.8,z+nz*.8,a,kind);};
+ b.stand=(to,x,z,a)=>{const nx=Math.round(Math.sin(a)),nz=Math.round(Math.cos(a)),h=Math.ceil(KIND[exitKind(k,to)].wide*4+1)/4;b.block(x-(nx?.25:h),z-(nz?.25:h),x+(nx?.25:h),z+(nz?.25:h));return b.way(to,x+nx*.8,z+nz*.8,a);};
  // A lamp that is a prop: lights the floor under it. src makes it switchable, as number i in the rules' set of lit lamps.
  b.glow=(t,x,z,a=0,{y=1.7,gain=5,r=.2,col,src,c}={})=>{const p=t&&b.add(t,x,z,a);let id=0;if(src!==undefined){b.src.push({x,z,k:'sw',i:src,c});id=b.src.length;}b.lights.push({x,y:y+(HANG.has(t)?code(x,z)*.8:0),z,n:[0,-1,0],u:[r,0,0],v:[0,0,r],id,gain,off:1,col});return p;};
  b.lamps=(x0,z0,x1,z1,dx,dz=dx,{gain=1,dead=0,flick=0,col}={})=>{for(let z=z0;z<=z1;z+=dz)for(let x=x0;x<=x1;x+=dx){const r=R(),l=b.lamp(x,z,r<dead?255:r<dead+flick?'tube':0,gain);if(l&&col)l.col=typeof col==='function'?col(x,z):col;}};
@@ -56,12 +59,14 @@ function start(k,seed){
  // Round and wandering shapes, for caves and fields.
  b.blob=(x,z,r,zone=0,rough=.25,c=-1)=>{const s=R()*9;for(let j=Math.floor((z-r*1.4)*4);j<=(z+r*1.4)*4;j++)for(let i=Math.floor((x-r*1.4)*4);i<=(x+r*1.4)*4;i++){if(i<6||j<6||i>N-7||j>N-7)continue;const dx=i/4+.125-x,dz=j/4+.125-z,a=Math.atan2(dz,dx);if(Math.hypot(dx,dz)<r*(1+rough*(.5*Math.sin(a*3+s)+.35*Math.sin(a*5+s*2)+.2*Math.sin(a*9+s*3)))){b.g[j*N+i]=0;b.zone[j*N+i]=zone;if(c>=0)hi[j*N+i]=c;}}};
  b.trail=(p,q,w=1.4,bend=3,zone=0)=>{const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.7),s=R()*6,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=-(q[1]-p[1])/l,nz=(q[0]-p[0])/l;for(let i=0;i<=n;i++){const t=i/n,o=Math.sin(t*P)*Math.sin(t*5+s)*bend;b.blob(p[0]+(q[0]-p[0])*t+nx*o,p[1]+(q[1]-p[1])*t+nz*o,w,zone,.12);}};
- b.scatter=(ts,n,r,[x0,z0,x1,z1]=[3,3,SIZE-3,SIZE-3],zone=-1)=>{for(let q=0,c=0;q<n*60&&c<n;q++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0),i=Math.floor(z*4)*N+Math.floor(x*4);if(!b.freeAt(x,z,r+.1)||b.pool[i]||zone>=0&&b.zone[i]!==zone||b.props.some(p=>Math.hypot(p.x-x,p.z-z)<r+(p.way?1.8:p.wall?1.3:p.t==="paper"?.3:1.25)))continue;b.add(typeof ts==='string'?ts:ts[Math.floor(R()*ts.length)],x,z,R()*6.28);c++;}};
+ b.scatter=(ts,n,r,[x0,z0,x1,z1]=[3,3,SIZE-3,SIZE-3],zone=-1)=>{for(let q=0,c=0;q<n*60&&c<n;q++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0),i=Math.floor(z*4)*N+Math.floor(x*4);if(!b.freeAt(x,z,r+.1)||b.pool[i]||zone>=0&&b.zone[i]!==zone||b.props.some(p=>Math.hypot(p.x-x,p.z-z)<r+(p.way?2.6:p.wall?1.3:p.t==="paper"?.3:1.25)))continue;b.add(typeof ts==='string'?ts:ts[Math.floor(R()*ts.length)],x,z,R()*6.28);c++;}};
  return b;}
 // Every space that can be stood in needs to be found by the compass, so the finished map says where the arriving player stands.
 const finish=(b,o)=>{const L=LEVELS[b.k],w=b.ways[0],wave=b.pool.slice();for(const g of b.gates)if(g.pool)for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)b.pool[z*N+x]=0;for(let i=0;i<N;i++)for(let j=0;j<2;j++)b.g[j*N+i]=b.g[(N-1-j)*N+i]=b.g[i*N+j]=b.g[i*N+N-1-j]=1;
  const m=done(b,{name:b.k,wild:L,N,lm:L.lm,hi:b.hi.some(v=>v)?b.hi:null,zone:b.zone,pool:b.pool.some(v=>v)?b.pool:null,ways:b.ways,roofed:b.roofed,roofs:b.roofs,sky:L.sky,wave:b.pool.some(v=>v)?wave:null,areas:[{n:b.k,at:[w.x,w.z],creature:L.who[0]||null}],dens:{},wet:[],folk:[],...o});
- m.arrive=from=>{const e=b.ways.find(q=>q.to===from)||b.ways[0];return{x:e.x+Math.sin(e.a)*1.25,z:e.z+Math.cos(e.a)*1.25,yaw:e.a+P};};const s=m.arrive(null);m.spawn=[s.x,s.z];m.yaw=s.yaw;return m;};
+ m.arrive=from=>{const e=b.ways.find(q=>q.to===from)||b.ways[0];const s=Math.sin(e.a),c=Math.cos(e.a),free=(d,o,n)=>{for(let q=0;q<=n;q+=.25)if(blocked(m,e.x+s*(d+q)+c*o,e.z+c*(d+q)-s*o))return false;return true;};
+  // Step out into clear floor, a little to the side if something stands in the way.
+  let to=[KIND[e.kind].out+1.2,0];for(const n of[1.5,.25,0]){const l=[];for(const d of[1.2,1.45,.95,1.8,2.2])for(const o of[0,.35,-.35,.7,-.7,1.05,-1.05])l.push([KIND[e.kind].out+d,o]);const f=l.find(q=>free(...q,n));if(f){to=f;break;}}return{x:e.x+s*to[0]+c*to[1],z:e.z+c*to[0]-s*to[1],yaw:e.a+P,way:e};};const s=m.arrive(null);m.spawn=[s.x,s.z];m.yaw=s.yaw;return m;};
 const loc=(p,x,z)=>[p.x+Math.cos(p.a)*x+Math.sin(p.a)*z,p.z-Math.sin(p.a)*x+Math.cos(p.a)*z];
 const BUILD={
  // Corridors of humming racks round a turbine hall you could park aircraft in.
@@ -73,7 +78,7 @@ const BUILD={
   for(let z=61;z<84;z+=4)for(const x of[12.5,17.5])b.add('trafo',x,z,Q);for(let z=60;z<86;z+=3)for(const x of[121.5,125.5,129.5])b.add('rack',x,z,Q);for(let i=0;i<4;i++){b.add('desk',64+i*5,18,0);b.add('pc',64+i*5,18,0);b.add('chair',64.3+i*5,19.4,P);}
   for(let k=0;k<6;k++){const a=k/6*P*2+.5;b.add('tank',73+Math.cos(a)*8,113+Math.sin(a)*8,a);}b.add('drip',73,113);
   const breakers=[[14,8.5,0],[122,8.5,0],[135.5,122,-Q],[20,135.5,P],[73,46,0]].map(([x,z,a])=>b.wall('breaker',x,z,a,.5));
-  b.way('works',8.5,17,Q,'hatch');b.way('office',80,10.5,0,'door');b.way('rink',133,70,-Q,'neon');b.way('doors',28,135.5,P,'door');
+  b.way('works',8.5,17,Q);b.way('office',80,10.5,0);b.way('rink',133,70,-Q);b.way('doors',28,135.5,P);
   for(const[x,z,a]of[[20,8.5,0],[116,135.5,P],[42,58,Q],[104,70,-Q],[8.5,75,Q]])b.hang('pipes',x,z,a,1.1);for(const[x,z,a]of[[12,43,0],[44,91,0],[116,51,0],[104,55,-Q],[29,14,-Q],[108,15,Q],[62,46,0],[90,80,P],[36,100,0]])b.hang('danger',x,z,a,.35);
   b.lamps(12,12,132,132,8,8,{gain:.95,dead:.36,flick:.05});for(const h of H)b.lamps(h[0]+2.5,h[1]+2.5,h[2]-2,h[3]-2,6,6,{gain:1.1,flick:.04});b.lamps(47,50,101,78,6.6,6,{gain:1.2});b.lamps(63,13,84,23,6,5);b.lamps(65,105,81,121,5.4,5.4,{gain:1.3});b.lamps(11,61,20,84,5,6);b.lamps(121,59,131,86,5,6);
   b.scatter(['boxes','paper','paper','box'],34,.4);return finish(b,{breakers,wet:[[73,113,7],[28,30,3],[110,40,3],[60,63,4]]});},
@@ -91,7 +96,7 @@ const BUILD={
   b.water(60,111,77,123);b.water(66,111,70,123,0);for(const[x,z]of[[50,106],[87,106],[50,130],[87,130],[57,117],[80,117]])b.add('palm',x,z);b.add('reception',68.5,133,P);for(let x=44;x<95;x+=4){b.add('balcony',x,97.25,0);b.add('balcony',x,138,P);}for(let z=100;z<137;z+=4){b.add('balcony',41.25,z,Q);b.add('balcony',95.75,z,-Q);}for(const[x,z,a]of[[52,108,0],[85,108,0],[52,127,P],[85,127,P]])b.add('bench',x,z,a);
   const desks=[];rooms.forEach(([x0,z0,x1,z1],i)=>{const x=(x0+x1)/2,z=(z0+z1)/2;if(R()<.82){const d=b.add('desk',x+R()*2-1,z+R()*2-1,[0,Q,P,-Q][Math.floor(R()*4)]);desks.push(d);if(R()<.6)b.add('pc',d.x,d.z,d.a);const c=loc(d,.1,1.15);b.add('chair',c[0],c[1],d.a+P+.3);}if(R()<.5)b.hang('cabinet',x0+1.4,z0+1,0,.45);if(R()<.4)b.hang('blackout',x,z,[0,P,Q,-Q][i%4],.8);});
   const phones=[];for(const[x,z]of[[12,12],[130,60],[12,30],[130,130],[66,50],[104,110],[90,66],[66,14],[50,86]]){const d=desks.concat(cub).filter(q=>!q.phone).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))[0];d.phone=1;const[X,Z]=loc(d,.42,.10);phones.push(b.add('phone',X,Z,d.a,{desk:d}));}
-  b.way('elec',38,10,0,'door');b.way('hotel',6,95.5,Q,'lift');b.way('dark',97.5,138,P,'door');b.way('frogs',138,39.5,-Q,'door');
+  b.way('elec',38,10,0);b.way('hotel',6,95.5,Q);b.way('dark',97.5,138,P);b.way('frogs',138,39.5,-Q);
   for(const[x,z,a]of[[45,38,0],[110,41,P],[38,65,Q],[99,72,-Q]])b.hang(['vending','notice','cooler','extinguisher'][(x+z)%4|0],x,z,a,.6);
   for(const z of[39.5,95.5])b.lamps(8,z,137,z,6.6,1,{dead:.25,flick:.03});for(const x of[39.5,97.5])b.lamps(x,8,x,137,6,6,{dead:.27});b.lamps(45,45,93,91,6.6,6,{dead:.15,flick:.02});b.lamps(103,10,136,36,7,6,{dead:.2});b.lamps(9,45,36,91,8,6,{dead:.3});b.lamps(10,101,36,136,7,6,{dead:.1});b.lamps(45,101,94,136,6.6,6.6,{gain:1.35});b.lamps(45,26,93,35,7,6,{dead:.2});for(const r of rooms)b.lamp((r[0]+r[2])/2,(r[1]+r[3])/2,R()<.42?255:0,1);
   b.scatter(['paper','paper','paper','bin','box','tile'],70,.3);return finish(b,{phones,dens:{office:[[8,8],[136,136]]}});},
@@ -117,7 +122,7 @@ const BUILD={
   for(const u of[24,33,42,51,60,84,93,102,111,120])for(const[x,z,a]of[[u,18.5,P],[u,125.5,0],[18.5,u,-Q],[125.5,u,Q]])if(b.freeAt(x+Math.sin(a)*.4,z+Math.cos(a)*.4,.2)){const p=b.hang('sconce',x,z,a,.3);if(p)b.lights.push({x:p.x+Math.sin(a)*.2,y:1.95,z:p.z+Math.cos(a)*.2,n:[0,-1,0],u:[.2,0,0],v:[0,0,.2],id:0,gain:4.2,off:1});}
   b.lamps(84,24,122,44,7,7,{gain:.8});b.lamps(25,102,62,121,6,6,{gain:1.1});b.lamps(84,102,101,121,6,6);b.lamps(109,102,121,120,6,7,{gain:.8});for(const[x,z]of[[72,24],[72,40],[72,102],[72,118],[26,72],[40,72],[101,72],[116,72],[41,56],[41,84],[101,58],[91,86],[25,54],[34,64],[110,80],[119,90],[29,80],[29,90],[108,52],[114,58],[120,64]])b.lamp(x,z,0,.8);
   for(const[x,z,a]of[[52,64,Q],[92,60,-Q],[30,20.5,0],[54,46,P],[73.25,40,-Q],[70.75,100,Q]])b.hang('painting'+(x%3|0),x,z,a,.6);
-  b.way('office',58,52,0,'lift');b.way('dark',114,123.5,P,'hatch');b.way('arcade',56,20.5,0,'cab');b.way('wheat',56,123.5,P,'door');
+  b.way('office',58,52,0);b.way('dark',114,123.5,P);b.way('arcade',56,20.5,0);b.way('wheat',56,123.5,P);
   const n=rooms.length,keys=[0,4,8,12,16,20,24,28].map(i=>rooms[i%n]).map(r=>({...r,prop:b.add('key',r.t.x,r.t.z,r.a+.4)}));
   return finish(b,{rooms,keys,beat:[[17.2,17.2],[126.8,17.2],[126.8,126.8],[17.2,126.8]],desk});},
  // Sixteen lightless rooms, no two alike. Some have no ceiling you could ever find.
@@ -127,7 +132,7 @@ const BUILD={
    (x,z)=>{b.block(x+10,z+10,x+22,z+22);for(const a of[5,26])for(const c of[5,26])b.block(x+a-.4,z+c-.4,x+a+.4,z+c+.4);},(x,z)=>{for(let a=5;a<28;a+=5)for(let c=5;c<28;c+=5)if(R()<.42)b.block(x+a,z+c,x+a+2.5,z+c+1.5);},(x,z)=>{for(let c=6;c<28;c+=3)for(const a of[8,12,20,24])if(R()<.8)b.add('seatrow',x+a,z+c,P);},(x,z)=>{for(const a of[8,23])for(let c=5;c<28;c+=4)b.add(R()<.5?'bookcase':'shelf',x+a,z+c,Q);b.add('sheeted',x+15,z+15);b.add('sheeted',x+17,z+17);}];
   for(let j=0;j<4;j++)for(let i=0;i<4;i++)F[[0,3,1,5,4,2,6,0,7,0,5,1,2,7,3,4][i+j*4]](O+i*S,O+j*S);
   const cranks=[[O,122,Q],[135.5,20,-Q],[135.5,124,-Q],[20,O,0]].map(([x,z,a])=>b.wall('crank',x,z,a,.4));
-  b.way('office',70,O,0,'door');b.way('hotel',O,56,Q,'door');b.way('ocean',135.5,72,-Q,'door');b.scatter(['boxes','box','chair','paper'],44,.45);
+  b.way('office',70,O,0);b.way('hotel',O,56,Q);b.way('ocean',135.5,72,-Q);b.scatter(['boxes','box','chair','paper'],44,.45);
   for(const[x,z]of[[24,24],[86,56],[120,104]])b.lamp(x,z,255);return finish(b,{cranks,wet:[[72,72,7],[24,110,5],[112,34,5]]});},
  // Piers reaching out over the black water, a lighthouse, a boathouse and one lonely room.
  ocean(b){const{R}=b,E=144;b.room(1,1,E-1,E-1,0);b.water(0,0,E,E);const dry=(...r)=>b.water(...r,0),low=[];
@@ -138,14 +143,14 @@ const BUILD={
   for(const r of[[40,69.5,44,72],[96,69.5,100,72],[70.75,92,73.25,96],[70.75,44,73.25,48],[112,56,114.5,60],[29,48,31.5,52],[84,110,88,112.5],[56,30,60,32.5],[120,90,124,92.5],[92,40,94.5,44]]){const x=(r[0]+r[2])/2,z=(r[1]+r[3])/2,v=r[2]-r[0]>r[3]-r[1];low.push({x0:r[0]-.2,z0:r[1]-.2,x1:r[2]+.2,z1:r[3]+.2,v,fx:b.add('tide',x,z,v?0:Q)});}
   b.glow('lighthouse',133.5,91.25,-Q,{y:9.4,gain:60,r:.5});for(const[x,z,a]of[[74.6,100,.1],[21,62,1.5],[90.6,124,-.1],[116,80,.2],[47.6,24,0],[62,34.4,Q]])b.add('boat',x,z,a);
   const beacons=[[31,127.6],[112,110.2],[112,32],[32,32]].map(([x,z],i)=>b.glow('beacon',x,z,0,{y:2.3,gain:11,r:.25,src:i,c:[1,.74,.40]}));
-  b.way('dark',67,64.3,0,'door');b.stand('caves',113.2,28,0,'arch');b.stand('pools',30.2,129,P,'door');
+  b.way('dark',67,64.3,0);b.stand('caves',113.2,28,0);b.stand('pools',30.2,129,P);
   for(const[x,z]of[[68,68],[77,75],[30,103]])b.glow('oillamp',x,z,0,{y:1.6,gain:7});for(const[x,z]of[[70.9,84],[73.1,104],[70.9,56],[73.1,36],[36,69.7],[56,71.8],[86,69.7],[106,71.8],[40,112.3],[56,110.2],[104,112.3],[29.1,88],[31.3,70],[29.1,40],[40,30.2],[80,32.3],[104,30.2],[114.3,46],[112.2,78],[114.3,100],[92.2,120],[52.3,20],[50.2,86],[60,103.8],[94.3,60],[20,58.2],[126,92.3]])b.glow('pierlamp',x,z,0,{y:1.15,gain:2.8,r:.12});
   b.add('table',75.4,68);b.add('chair',76.6,68,-Q);b.add('bed',66,75,Q);b.wall('cabinet',79.5,66,-Q,.4);b.wall('painting0',76,64.3,0,.6);b.add('boat',30,106.2,Q);b.wall('bookcase',27,96.3,0,1);b.scatter(['coilrope','box','coilrope','boxes'],22,.35);return finish(b,{beacons,low,windows:[]});},
  // Crawling tunnels that open without warning into caverns with their own lakes.
  caves(b){const{R}=b;const C=[[20,20,8,2],[52,16,6,0],[88,20,11,6],[126,22,8,2],[16,56,7,1],[60,58,17,10],[104,56,8,2],[128,62,9,4],[18,92,9,3],[50,100,7,0],[86,96,13,7],[124,102,9,2],[24,126,9,2],[62,128,9,4],[104,128,8,1]];for(const[x,z,r,h]of C)b.blob(x,z,r,0,.25,h);
   for(const[i,j]of[[0,1],[1,2],[2,3],[0,4],[1,5],[4,5],[5,6],[2,6],[6,7],[3,7],[4,8],[5,9],[8,9],[9,10],[6,10],[10,11],[7,11],[8,12],[12,13],[9,13],[13,14],[10,14],[11,14]])b.trail(C[i],C[j],R()<.5?1.3:1.7,3.4);b.trail([20,20],[38,36],1.7,1);b.trail([128,62],[114,42],1.7,2);b.trail([86,96],[72,82],1.7,2);b.blob(38,36,3);b.blob(114,42,3);b.blob(72,82,3);
   const lake=(x,z,r,v)=>b.tub(x,z,0,r,v);lake(66,54,6.5,1);lake(52,65,4,2);lake(90,100,5.5,1);lake(83,91,3.6,2);lake(88,17,4,2);
-  const door=(x0,z0,x1,z1)=>b.room(x0,z0,x1,z1,0);door(124,7,128,22);door(6,54,16,58);door(103,128,106,137);b.way('ocean',126,7,0,'arch');b.way('suburb',6,56,Q,'hatch');b.way('sewer',104.5,137,P,'grate');
+  const door=(x0,z0,x1,z1)=>b.room(x0,z0,x1,z1,0);door(124,7,128,22);door(6,54,16,58);door(103,128,106,137);b.way('ocean',126,7,0);b.way('suburb',6,56,Q);b.way('sewer',104.5,137,P);
   const caps=[[20,22],[92,25],[56,50],[18,94],[82,103],[126,66]].map(([x,z],i)=>b.glow('brazier',x,z,0,{y:1.4,gain:i===2?24:14,r:.3,src:i,c:[1,.66,.30]}));
   for(const[x,z]of[[50,16],[104,58],[50,103],[38,36],[114,42],[72,82],[34,17],[70,18],[17,38],[60,42],[45,55],[74,64],[62,72],[34,58],[84,56],[126,40],[124,82],[124,104],[17,74],[34,98],[68,96],[96,90],[90,108],[24,127],[44,128],[62,130],[84,128],[104,124],[98,112],[80,16],[116,24],[128,56]]){let X=x,Z=z;for(let q=0;q<160&&(!b.freeAt(X,Z,.45)||b.wade(X,Z));q++){X=x+Math.cos(q)*q*.06;Z=z+Math.sin(q)*q*.06;}b.glow('glowcap',X,Z,R()*6,{y:.62,gain:4,r:.22});}
   b.scatter('rockpile',64,.5);b.scatter('stalag',90,.35);for(const[x,z]of[[60,58],[86,96],[18,92],[88,20]])b.add('drip',x,z);return finish(b,{caps,wet:[[60,44,4],[18,92,4.5],[88,26,4],[52,12,3],[124,102,4]],dens:{caves:[[60,58]]}});},
@@ -162,7 +167,7 @@ const BUILD={
   b.block(70,105,90,119);b.room(70.25,105.25,89.75,118.75,2);b.roofed.push([70,105,90,119]);b.cut(78.75,105,81.25,105.25,2);b.cut(73,118.75,75,119,2);for(let z=109;z<117;z+=2.6)for(const x of[74,79,86])b.add('shelf',x,z,0);b.add('counter',87,107.5,-Q);b.lamps(74,108,87,116,6,6,{gain:.5,dead:.4});b.wall('shutter',86,104.5,P,1.4);
   for(const x of[14,30,60,78,110,128])for(const z of[29.6,60.6,92.6])b.glow('streetlamp',x+(z>60&&z<61?5:0),z,0,{y:4.1,gain:26,r:.25});for(const x of[44.2,92.2])for(const z of[12,48,80,114,130])b.glow('streetlamp',x,z,Q,{y:4.1,gain:26,r:.25});
   for(const[x,z,a]of[[16,34.4,Q],[34,30.4,Q],[66,34.6,-Q],[84,30.3,Q],[24,66.4,Q],[70,62.4,-Q],[112,66.6,Q],[130,34.5,Q],[20,98.4,Q],[80,94.4,Q],[122,98.6,-Q],[46,120,0],[98.3,20,0]])b.add('car'+((x+z)%3|0),x,z,a);
-  b.scatter('tree',30,.9,[4,4,E-4,E-4],0);b.scatter('tree',26,.9,[4,118,E-4,E-4],0);b.scatter('hedgelet',16,.6,[4,4,E-4,E-4],0);b.stand('caves',5.4,32.5,Q,'hatch');b.stand('wheat',48,4.8,0,'arch');b.stand('city',E-5.4,96.5,-Q,'arch');b.stand('air',96,E-4.8,P,'door');return finish(b,{houses,dens:{suburb:[[138,34],[6,64],[96,8],[48,136]]}});},
+  b.scatter('tree',30,.9,[4,4,E-4,E-4],0);b.scatter('tree',26,.9,[4,118,E-4,E-4],0);b.scatter('hedgelet',16,.6,[4,4,E-4,E-4],0);b.stand('caves',5.4,32.5,Q);b.stand('wheat',48,4.8,0);b.stand('city',E-5.4,96.5,-Q);b.stand('air',96,E-4.8,P);return finish(b,{houses,dens:{suburb:[[138,34],[6,64],[96,8],[48,136]]}});},
  // A field that takes a while to cross, with clearings, a barn, a farmhouse and a pond.
  wheat(b){const{R}=b;const C=[[16,18],[50,12],[96,40],[124,70],[104,120],[62,126],[16,96],[72,72],[20,54],[126,22],[128,112],[40,88],[44,44]];C.forEach(([x,z],i)=>b.blob(x,z,i===7?15:i===12?7:4.4+(i%3),0,.14));
   for(const[i,j]of[[0,1],[1,12],[12,7],[2,3],[3,4],[4,5],[5,11],[11,6],[6,8],[8,0],[7,2],[7,11],[7,4],[2,9],[9,3],[3,10],[10,4],[12,8]])b.trail(C[i],C[j],1.2+R()*.9,6);b.trail([32,60],[60,40],1.2,3);b.trail([104,90],[90,104],1.2,3);
@@ -171,7 +176,7 @@ const BUILD={
   b.block(100,86,114,97);b.room(100.25,86.25,113.75,96.75,1);b.roofed.push([100,86,114,97]);b.roofs.push([99.4,85.4,114.6,97.6,2.6]);b.cut(106,96.75,107.5,97,2);b.cut(106,86,107.5,86.25,2);b.room(105,97,108.5,103,0);b.room(105,80,108.5,86,0);b.trail([106.7,102],[104,120],1.3,2);b.trail([106.7,81],[124,70],1.3,1);b.add('table',103,91);b.add('chair',104.1,91,-Q);b.add('chair',102,91.2,Q);b.add('bed',112,89,0);b.wall('bookcase',112,96.7,P,1);b.lamp(105,91.5);b.lamp(111,91.5);
   b.tub(44,45,0,4.2,1);b.tub(44,45,4.2,5.2,2);b.blob(28,32,3);b.trail([28,32],[16,18],1.2,1);b.trail([28,32],[20,54],1.2,2);b.add('swing',28,32,.5);
   const crows=[0,3,4,5,6].map(i=>b.add('scarecrow',C[i][0],C[i][1],R()*6));const mill=b.add('windmill',72,72,.4);for(const[x,z]of[[62,66],[82,79],[64,81],[126,24],[128,110]])b.add('haybale',x,z,R()*3);b.add('bench',80,63,P);
-  const Y=(x0,z0,x1,z1)=>b.room(x0,z0,x1,z1,0);Y(5,52.5,20,55.5);Y(48.5,4,51.5,12);Y(124,68.5,140,71.5);Y(60.5,126,63.5,140);b.stand('hotel',5.4,54,Q,'door');b.stand('suburb',50,4.6,0,'arch');b.stand('city',139.4,70,-Q,'arch');b.stand('hedge',62,139.4,P,'arch');
+  const Y=(x0,z0,x1,z1)=>b.room(x0,z0,x1,z1,0);Y(5,52.5,20,55.5);Y(48.5,4,51.5,12);Y(124,68.5,140,71.5);Y(60.5,126,63.5,140);b.stand('hotel',5.4,54,Q);b.stand('suburb',50,4.6,0);b.stand('city',139.4,70,-Q);b.stand('hedge',62,139.4,P);
   for(let q=0,c=0;q<16000&&c<480;q++){const x=4+R()*136,z=4+R()*136;if(!b.freeAt(x,z,.22)||b.freeAt(x,z,.8)||b.zoneAt(x,z)||b.ways.some(w=>Math.hypot(w.x-x,w.z-z)<2.4)||b.props.some(p=>p.t==='wheattuft'&&Math.hypot(p.x-x,p.z-z)<.9))continue;b.add('wheattuft',x,z,R()*6);c++;}
   return finish(b,{crows,mill,nodes:C});},
  // Twenty-five blocks: towers, alleys, a market, a pocket park and a square with a statue.
@@ -183,7 +188,7 @@ const BUILD={
   b.paint(11,95,29,113,2);b.water(16,100,24,108);for(const[x,z]of[[14,98],[26,98],[14,110],[26,110],[20,97],[20,111]])b.add('tree',x,z);b.add('bench',14,104,Q);b.add('bench',26,104,-Q);b.paint(95,11,113,29,2);for(const x of[99,104,109])for(const z of[15,20,25])b.add('stall',x,z,z===20?P:0);
   b.paint(39,39,57,57,2);b.add('fountain',48,48,0);for(const[x,z,a]of[[48,41,0],[48,55,P]])b.add('bench',x,z,a);for(const[x,z]of[[41,41],[55,41],[41,55],[55,55]])b.add('planter',x,z);
   const kiosks=[[24,11.6,0],[140.6,68,-Q],[104,140.6,P],[11.4,126,Q]].map(([x,z,a])=>b.add('kiosk',x,z,a+P));
-  b.way('suburb',12.5,20,-Q,'arch');b.way('wheat',74,12.5,P,'arch');b.way('mall',139.5,102,Q,'revolve');b.way('sewer',76,139.5,0,'grate');b.way('park',20,139.5,0,'shutter');
+  b.way('suburb',12.5,20,-Q);b.way('wheat',74,12.5,P);b.way('mall',139.5,102,Q);b.way('sewer',76,139.5,0);b.way('park',20,139.5,0);
   for(const c of[11.2,29,39.2,57,67.2,85,95.2,113,123.2,141])for(const r of[20,48,76,104,132]){if(R()<.75)b.add('streetlamp',c,c===11.2&&r===20?24:r,c%10<5?0:P);if(R()<.35)b.add('trafficlight',c,r+10.6,0);}
   let q=0;for(const[a,c]of S)for(const u of[17,24,45,51,72,80,100,108,128,136])if(R()<.36){b.add('car'+q++%3,R()<.5?a+1.2:c-1.2,u,0);if(R()<.5)b.add('car'+q++%3,u,R()<.5?a+1.2:c-1.2,Q);}
   b.scatter(['bin','hydrant','bin'],40,.35,[11,11,141,141],0);for(const[x,z,a]of[[102,55.5,0],[14,68.5,P],[44,96.5,P],[27.5,74,Q],[76,55.5,0],[132,55.5,0],[111.5,76,Q],[124.5,46,-Q],[55.5,130,Q],[46,27.5,0]])b.hang('shopfront',x,z,a,1.6);
@@ -202,7 +207,7 @@ const BUILD={
   const K=[0,'wash',0,0, 0,0,0,'store', 'store',0,0,0, 0,0,'wash',0];[9.25,33.75,58.25,82.75].forEach((z,j)=>[9.25,28.75,72.75,92.25].forEach((x,i)=>cell(x,z,K[j*4+i])));
   const heaters=[[0,1],[11,0],[2,0],[6,1],[8,1]].map(([f,e])=>{const r=flats[f].r[e===1?1:2];return b.wall('radiator',(r[0]+r[2])/2,(r[1]+r[3])/2,e?-Q:Q,.6);});
   const clocks=[0,1,2,3,4,5,7,8,9,10,11].map(f=>{const d=flats[f].bed;return b.add('alarm',d[0]+.62,d[1]-.72,.3);});
-  b.way('office',7.5,6,0,'door');b.way('attic',114.4,68,-Q,'ladder');b.way('doors',60,107,P,'door');for(const z of[7.5,56.5,105.5])b.lamps(12,z,112,z,7,1,{gain:.8,dead:.15,flick:.02});for(const z of[32,81]){b.lamps(12,z,46,z,7,1,{gain:.8,dead:.1});b.lamps(75,z,110,z,7,1,{gain:.8,dead:.1});}b.lamps(7.5,14,7.5,103,9,9,{gain:.8});b.lamps(113,14,113,103,9,9,{gain:.8});b.lamps(51,13,70,53,6,6,{gain:1.1});b.lamps(51,62,70,101,6,6);
+  b.way('office',7.5,6,0);b.way('attic',114.4,68,-Q);b.way('doors',60,107,P);for(const z of[7.5,56.5,105.5])b.lamps(12,z,112,z,7,1,{gain:.8,dead:.15,flick:.02});for(const z of[32,81]){b.lamps(12,z,46,z,7,1,{gain:.8,dead:.1});b.lamps(75,z,110,z,7,1,{gain:.8,dead:.1});}b.lamps(7.5,14,7.5,103,9,9,{gain:.8});b.lamps(113,14,113,103,9,9,{gain:.8});b.lamps(51,13,70,53,6,6,{gain:1.1});b.lamps(51,62,70,101,6,6);
   for(const[x,z,a]of[[20,6,0],[80,6,0],[90,107,P],[25,107,P],[96,55,0]])b.hang('painting'+(x%3|0),x,z,a,.6);b.scatter(['paper','plant','boxes'],30,.4);return finish(b,{heaters,clocks});},
  // Attics opening off attics: a ridge you can barely see, a chimney hall, crawl spaces and a round tower.
  attic(b){const{R}=b;const G=[[6,6,44,38,3],[44.25,6,84,28,1],[84.25,6,114,46,5],[6,38.25,30,82,1],[30.25,38.25,84,74,7],[84.25,46.25,114,84,2],[6,82.25,48,114,4],[48.25,74.25,84,114,2],[84.25,84.25,114,114,0]];for(const[x0,z0,x1,z1,h]of G)b.hall(x0,z0,x1,z1,0,h);b.room(44.25,28.25,84,38,0);b.hall(44.25,28.25,84,38,0,0);
@@ -213,7 +218,7 @@ const BUILD={
   const loud=[[14,6,24,38],[52,6,62,28],[92,6,102,46],[6,50,30,60],[40,38,50,74],[70,38,78,74],[92,56,102,84],[16,82,26,114],[56,80,66,114],[92,92,104,114]];
   const spot=(x,z)=>{for(let q=0;q<600;q++){const X=x+Math.cos(q)*q*.03,Z=z+Math.sin(q)*q*.03;if(b.freeAt(X,Z,.8)&&!b.props.some(p=>!['bulb','beam'].includes(p.t)&&Math.hypot(p.x-X,p.z-Z)<1.8))return[X,Z];}return[x,z];};
   const boards=[[104,16],[16,104],[62,60]].map(([x,z],i)=>{const[X,Z]=spot(x,z);return b.glow('glowboard',X,Z,i,{y:.35,gain:4,r:.3,src:i,c:[1,.55,.16]});});const A=spot(104,104),bar=b.add('crowbar',A[0],A[1],.7);
-  b.way('frogs',6,60,Q,'hatch');b.way('arcade',114,28,-Q,'cab');b.way('store',114,98,-Q,'door');return finish(b,{loud,boards,bar,windows:[]});},
+  b.way('frogs',6,60,Q);b.way('arcade',114,28,-Q);b.way('store',114,98,-Q);return finish(b,{loud,boards,bar,windows:[]});},
  // Four very different wings off a round hall.
  doors(b){const{R}=b;b.drum(60,60,17,1,10);const halls=[[57,5,63,45],[75,54,115,66],[57,75,63,115],[5,57,45,63]];b.hall(...halls[0],0,1);b.hall(...halls[1],0,5);b.hall(...halls[2],0,0);b.hall(...halls[3],0,3);b.drum(60,60,17,1,10);for(let x=81;x<112;x+=6)for(const z of[57,63])b.block(x-.4,z-.4,x+.4,z+.4);
   // Quiet rooms joined behind the wings, a different kind at each corner.
@@ -221,7 +226,7 @@ const BUILD={
   for(let x=17;x<40;x+=5)for(let z=16;z<40;z+=3.4)if(Math.abs(z-21.5)>2)b.add('bookcase',x,z,Q);b.add('stair',95,36.4,P);b.add('palm',84,16);b.add('palm',106,16);b.maze(80,80,5,5,6.4,2,{zone:0});for(let i=0;i<5;i++)for(let j=0;j<4;j++){b.block(81.8+i*6.4,84.6+j*6.4,84.6+i*6.4,88.2+j*6.4);}for(let z=86;z<108;z+=3)for(const x of[17,22,30,35])b.add('seatrow',x,z,P);b.add('stage',26,83,0);
   const nums=Array.from({length:24},(_,i)=>i+1).sort(()=>R()-.5),doors=[];halls.forEach((h,k)=>{for(let i=0;i<3;i++)for(const s of[0,1]){const u=[9,k%3===1?88:15,37][i]+(s?1.5:0),v=[9.5,28,37.5][i]+(s?-1.6:0),x=k===0||k===2?(s?63:57):k===1?68+[12,24,41][i]+(s?3:0):[9,17,34][i]+(s?3:0),z=k===1?(s?66:54):k===3?(s?63:57):k===0?v:73+[7,14,34][i]+(s?3:0),a=k===0||k===2?(s?-Q:Q):(s?P:0),n=nums[doors.length];const[X,Z]=b.face(x+Math.sin(a)*.3,z+Math.cos(a)*.3,a,.6);doors.push(b.add('ndoor'+n,X,Z,a,{wall:.7,n}));}});
   const desk=b.add('reception',60,60,0);b.add('chair',60,58.4,0);for(const[x,z]of[[50,50],[70,50],[50,70],[70,70]])b.add('palm',x,z);for(const[x,z,a]of[[47,57,Q],[73,57,-Q],[47,63.4,Q]])b.add('armchair',x,z,a);
-  b.way('elec',60,5,0,'door');b.way('frogs',5,60,Q,'door');b.way('level',115,60,-Q,'lift');b.hang('clock',59,115,P,.3);b.hang('painting1',30,12,0,.6);b.hang('painting2',90,10,0,.6);
+  b.way('elec',60,5,0);b.way('frogs',5,60,Q);b.way('level',115,60,-Q);b.hang('clock',59,115,P,.3);b.hang('painting1',30,12,0,.6);b.hang('painting2',90,10,0,.6);
   b.lamps(48,48,73,73,5.4,5.4,{gain:1.2});for(const h of halls)b.lamps(h[0]+2.4,h[1]+3,h[2]-1,h[3]-1,6,6,{gain:.95,flick:.06,dead:.08});for(const r of[[15,15,40,40],[81,13,110,40],[82,82,110,110],[13,83,40,110]])b.lamps(...r,6.4,6.4,{dead:.2});for(const[x,z]of[[49,21.5],[70,21.5],[25.5,49],[97.5,48],[97.5,73],[71,97.5],[49,97.5],[25.5,71]])b.lamp(x,z);
   b.scatter(['paper','bin','chair'],22,.4,[12,12,112,112],0);return finish(b,{doors,desk,deskAt:[60,60],ends:[[25.5,50],[50,21.5],[97.5,73],[72,97.5]]});},
  // A rink under a high dark roof, bowling lanes, a second small rink and a maze of lockers.
@@ -233,7 +238,7 @@ const BUILD={
   const juke=b.add('jukebox',60,56,0),records=[[30,20.4],[108,20],[84,110]].map(([x,z])=>{const t=b.add('table',x,z);return b.add('record',t.x,t.z,.4);});for(const[x,z]of[[60,44],[34,60],[86,60],[60,76]])b.add('discoball',x,z,0);
   const K=[[1,.30,.75],[.25,.75,1],[1,.75,.25],[.55,.35,1]];let c=0;for(let x=28;x<96;x+=8)for(const z of[41,50,60,70,79])if(!(z===60&&x>42&&x<78)){const k=K[c++%4];b.glow('spot'+(c-1)%4,x,z,0,{y:2.55,gain:9,r:.24,col:k});}
   for(let x=14;x<112;x+=12)for(const z of[27,93]){const l=b.lamp(x,z,0,.6);if(l)l.col=K[(x+z)%4|0];}for(const z of[42,54,66,78])for(const x of[14,106]){const l=b.lamp(x,z,0,.6);if(l)l.col=K[(x+z)%4|0];}for(const[x0,z0,x1,z1]of side)b.lamps(x0+4,z0+4,x1-3,z1-3,8,8,{gain:.8,col:x0===76?K[3]:null});b.lamps(56,100,74,111,8,8,{gain:.7,col:K[0]});b.lamp(38,15.5);b.lamp(50,105.5);b.lamp(78,105.5);b.lamp(74,15.5);for(const[x,z,a]of[[8,48,Q],[112,48,-Q]])b.wall('rinksign',x,z,a,1.6);
-  b.way('elec',8,72,Q,'neon');b.way('mall',112,72,-Q,'revolve');b.way('arcade',64,114,P,'cab');
+  b.way('elec',8,72,Q);b.way('mall',112,72,-Q);b.way('arcade',64,114,P);
   const oval=r=>Array.from({length:36},(_,i)=>{const a=i/36*P*2;return[60+Math.cos(a)*(26+r),60+Math.sin(a)*(15.4+r*.8)];}),folk=[0,.12,.27,.4,.52,.66,.78,.9].map((s,i)=>({k:'faceling',path:oval(-1.4+(i%3)*2.2),s,v:2.3+(i%3)*.25,skate:1}));return finish(b,{juke,records,folk});},
  // Two long arcades crossing under a glass-high atrium, a department store, a food hall and an indoor garden.
  mall(b){const{R}=b;b.hall(6,77,162,91,0,5);b.hall(77,8,91,160,0,5);b.drum(84,84,21,0,11);const SH=['bear','umbrella','radio','globe','boots','cake'],shops=[];
@@ -252,7 +257,7 @@ const BUILD={
   for(const[z,a]of[[77,0],[91,P]])for(let x=8;x<162;x+=4)if(Math.abs(x-84)>20)b.add('balcony',x,z,a);for(const[x,a]of[[77,Q],[91,-Q]])for(let z=10;z<160;z+=4)if(Math.abs(z-84)>20)b.add('balcony',x,z,a);for(const[z,a]of[[77,0],[91,P]])for(let x=12;x<160;x+=8)if(Math.abs(x-84)>21)b.add('upshop',x,z,a);for(const[x,a]of[[77,Q],[91,-Q]])for(let z=14;z<158;z+=8)if(Math.abs(z-84)>21)b.add('upshop',x,z,a);
   for(const[x,z,a]of[[14,77,0],[40,77,0],[68,91,P],[14,91,P],[46,91,P],[54,91,P],[108,77,0],[116,77,0],[142,77,0],[154,77,0],[108,91,P],[77,16,Q],[77,46,Q],[77,56,Q],[91,14,-Q],[91,64,-Q],[77,108,Q],[77,133,Q],[91,108,-Q],[91,142,-Q],[91,152,-Q]])b.hang('shutter',x,z,a,1.5);
   b.add('fountain',84,84,0);b.add('escalator',46,84,Q);b.add('escalator',122,84,-Q);b.add('escalator',84,126,0);for(const[x,z,a]of[[78,84,Q],[90,84,-Q],[30,84,0],[140,84,0],[84,30,Q],[84,146,Q]])b.add('bench',x,z,a);for(const[x,z]of[[74,74],[94,74],[74,94],[94,94]])b.add('palm',x,z);for(const[x,z]of[[20,84],[60,84],[108,84],[150,84],[84,20],[84,48],[84,112],[84,138]])b.add('planter',x,z);const desk=b.add('reception',84,73,0);
-  b.way('city',6,84,Q,'revolve');b.way('rink',162,84,-Q,'neon');b.way('sewer',84,160,P,'grate');b.lamps(10,80,160,89,6.6,7.2,{gain:1});b.lamps(80,12,89,158,7.2,6.6,{gain:1,flick:.02});b.lamps(66,66,102,102,6,6,{gain:1.3});b.lamps(12,14,68,58,7.2,6.6,{gain:.9});b.lamps(28,63,32,76,6,6);b.lamps(104,106,158,156,6.6,6.6,{gain:1.2});b.lamps(103,15,156,58,6,6);b.lamps(12,106,54,156,6.6,6.6,{gain:1.35});b.lamps(29,94,34,100,6,6);b.lamps(60,122,74,123,6,6);b.lamps(121,94,126,100,6,6);b.lamps(94,127,98,132,6,6);b.lamps(127,64,129,75,6,6);b.lamp(74,34);b.lamp(95,27);
+  b.way('city',6,84,Q);b.way('rink',162,84,-Q);b.way('sewer',84,160,P);b.lamps(10,80,160,89,6.6,7.2,{gain:1});b.lamps(80,12,89,158,7.2,6.6,{gain:1,flick:.02});b.lamps(66,66,102,102,6,6,{gain:1.3});b.lamps(12,14,68,58,7.2,6.6,{gain:.9});b.lamps(28,63,32,76,6,6);b.lamps(104,106,158,156,6.6,6.6,{gain:1.2});b.lamps(103,15,156,58,6,6);b.lamps(12,106,54,156,6.6,6.6,{gain:1.35});b.lamps(29,94,34,100,6,6);b.lamps(60,122,74,123,6,6);b.lamps(121,94,126,100,6,6);b.lamps(94,127,98,132,6,6);b.lamps(127,64,129,75,6,6);b.lamp(74,34);b.lamp(95,27);
   b.scatter(['mannequin','paper','bin'],30,.4,[7,7,161,161],0);return finish(b,{shops,desk,deskAt:[84,73],dens:{mall:[[12,14],[156,154],[14,152]]}});},
  // Brick channels that all drain to a cistern held up by a forest of columns.
  sewer(b){const{R}=b;const C=b.maze(6,6,12,12,11,3,{loops:1.1}),safe=[];C.forEach((q,i)=>{const s=q.to.size!==2||R()<.5;if(s){b.room(q.x-2.6,q.z-2.6,q.x+2.6,q.z+2.6,1);safe.push([q.x,q.z,2.7]);}});
@@ -261,8 +266,8 @@ const BUILD={
   big(8,96,30,118,4);big(112,14,134,34,5);b.tub(123,24,0,6,1);for(const[x,z]of[[13,101],[25,101],[13,113],[25,113]])b.add('tank',x,z);b.add('pump',19,107,.4);
   const at=(x,z)=>safe.slice().sort((p,r)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(r[0]-x,r[1]-z)),near=(q,f)=>Math.hypot(f[0]-q[0],f[1]-q[1])<q[2]+.4;
   const wheels=[[30,28],[112,46],[104,116],[36,108]].map(([x,z])=>{for(const q of at(x,z))for(const a of[0,Q,P,-Q])try{const f=b.face(q[0],q[1],a,.5);if(near(q,f))return b.wall('valve',q[0],q[1],a,.5);}catch{}throw new Error('sewer wheel');});
-  const door=(to,x,z,kind)=>{for(const q of at(x,z).filter(q=>q[2]<3))for(const a of[0,Q,P,-Q]){let f;try{f=b.face(q[0],q[1],a,.8,1.4);}catch{continue;}if(near(q,f)&&!b.ways.some(w=>Math.hypot(w.x-f[0],w.z-f[1])<9)&&!b.props.some(p=>p.t==='valve'&&Math.hypot(p.x-f[0],p.z-f[1])<2)){b.way(to,q[0],q[1],a,kind);return;}}throw new Error('sewer door');};
-  door('caves',11,66,'arch');door('city',76,10,'ladder');door('mall',132,84,'door');C.forEach((q,i)=>{if(i%2===0)b.lamp(q.x,q.z,R()<.25?255:R()<.07?'tube':0,.8);});b.lamps(48,51,98,92,8,7.2,{gain:1,dead:.2});b.lamps(11,99,28,116,6,6,{gain:.9});b.lamps(115,17,132,32,6,6,{gain:1});for(const q of safe.filter((q,i)=>q[2]<3&&i%6===2))for(const a of[0,Q,P,-Q]){const f=b.hang('pipes',q[0],q[1],a,1.1);if(f)break;}
+  const door=(to,x,z)=>{for(const q of at(x,z).filter(q=>q[2]<3))for(const a of[0,Q,P,-Q]){let f;try{f=b.face(q[0],q[1],a,.8,1.4);}catch{continue;}if(near(q,f)&&!b.ways.some(w=>Math.hypot(w.x-f[0],w.z-f[1])<9)&&!b.props.some(p=>p.t==='valve'&&Math.hypot(p.x-f[0],p.z-f[1])<2)){b.way(to,q[0],q[1],a);return;}}throw new Error('sewer door');};
+  door('caves',11,66);door('city',76,10);door('mall',132,84);C.forEach((q,i)=>{if(i%2===0)b.lamp(q.x,q.z,R()<.25?255:R()<.07?'tube':0,.8);});b.lamps(48,51,98,92,8,7.2,{gain:1,dead:.2});b.lamps(11,99,28,116,6,6,{gain:.9});b.lamps(115,17,132,32,6,6,{gain:1});for(const q of safe.filter((q,i)=>q[2]<3&&i%6===2))for(const a of[0,Q,P,-Q]){const f=b.hang('pipes',q[0],q[1],a,1.1);if(f)break;}
   return finish(b,{wheels,safe,wet:C.filter((_,i)=>i%6===1).map(q=>[q.x,q.z,3.4])});},
  // A car park with no top floor: four coloured sectors, a light well, a drum ramp that goes round for ever and a flooded corner.
  park(b){const{R}=b,E=144;b.room(6,6,E-6,E-6,0);b.paint(72,6,E-6,72,1);b.paint(6,72,72,E-6,2);b.paint(72,72,E-6,E-6,3);b.high(52,52,92,92,10);b.high(104,16,130,52,2);
@@ -272,7 +277,7 @@ const BUILD={
   b.add('palm',72,72);for(const[x,z,a]of[[66,72,Q],[78,72,-Q]])b.add('bench',x,z,a);for(let x=55;x<92;x+=4)if(Math.abs(x-72)>1){b.add('balcony',x,52,0);b.add('balcony',x,92,P);}
   const cars=[];for(let i=0;i<13;i++)for(const[z,a]of[[8.9,0],[19,P],[64,P],[79,0],[98,P],[126,0],[E-8.9,P]]){const x=18.5+i*9+(R()-.5)*3.6;if(R()<.42&&b.freeAt(x,z,2.1)&&!b.wade(x,z))cars.push(b.add('car'+Math.floor(R()*3),x,z,a+(R()-.5)*.05));}for(let i=0;i<5;i++)for(const x of[108,126])if(R()<.6&&b.freeAt(x,20+i*7,2.1))cars.push(b.add('car'+Math.floor(R()*3),x,20+i*7,Q));
   const pick=[[12,E-10],[130,10],[128,130],[14,10],[80,98]].map(([x,z])=>cars.filter(c=>!c.trunk).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))[0]);pick.forEach(c=>c.trunk=1);const trunks=pick.map(c=>{const f=b.add('flashers',c.x,c.z,c.a);return{car:c,f,at:loc(c,0,-2.75)};});
-  const booth=b.add('booth_',56,40,-Q);b.way('city',6,112,Q,'shutter');b.way('air',E-6,60,-Q,'lift');b.way('store',110,E-6,P,'door');
+  const booth=b.add('booth_',56,40,-Q);b.way('city',6,112,Q);b.way('air',E-6,60,-Q);b.way('store',110,E-6,P);
   const K=[[.30,1,.62],[.30,.55,1],[1,.62,.25],[1,.35,.42]];b.lamps(10,12,E-9,E-9,8.4,7.5,{gain:.9,dead:.34,flick:.02,col:(x,z)=>K[(x<72?0:1)+(z<72?0:2)]});b.lamps(17,33,36,52,6,6,{gain:.8,col:K[0]});b.lamps(56,56,90,90,7,7,{gain:1.5,col:()=>[1,.96,.86]});b.scatter(['boxes','sign','bin','paper'],32,.4);for(const[x,z]of[[30,90],[110,60],[118,118]])b.add('drip',x,z);
   return finish(b,{trunks,booth,dens:{park:[[8,72],[136,92]]},wet:[[30,90,6],[110,60,6],[40,20,4],[90,128,5]]});},
  // A terminal built for thousands: a check-in cathedral, two long piers, and a hangar with one small aeroplane.
@@ -283,7 +288,7 @@ const BUILD={
   const checkin=[];for(let i=0;i<9;i++)for(const z of[18,38])if(Math.abs(68+i*9.4-110)>7||z<30)checkin.push(b.add('checkin',68+i*9.4,z,z<30?0:P));const carousel=b.add('carousel',18,20,0);b.add('carousel',36,20,0);b.add('carousel',20,38,0);const bag=b.add('suitcase',18,22.4,.5);for(let i=0;i<14;i++){const x=9+R()*38,z=12+R()*32;if(b.freeAt(x,z,.5)&&b.clear(x,z,2.6))b.add('suitcase',x,z,R()*6);}
   for(const[x0,x1]of[[103,109.2],[110.8,117]])b.cut(x0,53,x1,53.25,3);const arch=b.add('scanner',110,53.1,0),board=b.wall('departures',110,10,0,2);b.add('kiosk',56,28,-Q);b.wall('departures',90,60,0,2);b.wall('departures',44,84,P,2);
   b.add('plane',78,128,.35);for(const[x,z]of[[64,102],[92,102],[64,154],[92,154]])b.add('palm',x,z);for(const[x,z,a]of[[66,122,Q],[90,134,-Q]])b.add('bench',x,z,a);for(let z=100;z<158;z+=4){b.add('balcony',60,z,Q);b.add('balcony',96,z,-Q);}for(let x=62;x<162;x+=4)b.add('balcony',x,10,0);b.add('escalator',64,70,Q);b.add('escalator',150,72,-Q);
-  for(const[x,z]of[[10,64],[46,81],[70,63],[98,81],[138,63],[158,81],[62,14],[158,14]])b.add('plant',x,z);for(const[x,z]of[[40,63],[54,81],[84,63],[126,81],[146,81],[72,81]])b.add('seats',x,z,z<70?0:P);b.way('suburb',6,72,Q,'door');b.way('park',162,66,-Q,'lift');b.way('pools',6,34,Q,'door');
+  for(const[x,z]of[[10,64],[46,81],[70,63],[98,81],[138,63],[158,81],[62,14],[158,14]])b.add('plant',x,z);for(const[x,z]of[[40,63],[54,81],[84,63],[126,81],[146,81],[72,81]])b.add('seats',x,z,z<70?0:P);b.way('suburb',6,72,Q);b.way('park',162,66,-Q);b.way('pools',6,34,Q);
   b.lamps(10,63,160,82,7.2,6,{gain:1.15});b.lamps(62,14,160,44,7.2,6,{gain:1.2});b.lamps(10,14,48,44,7.2,6);for(const x of[24,122])b.lamps(x,88,x+8,158,6,6);b.lamps(65,103,94,156,6.6,6.6,{gain:1.35});for(const[x0,z0,x1,z1]of L)b.lamps(x0+3,z0+3,x1-2,z1-2,6.6,6);b.lamps(106,49,115,58,6,6);b.lamps(26,49,30,58,6,6);b.lamp(54,28);b.lamps(38,123,58,123,6,6);b.lamps(99,123,118,123,6,6);b.lamps(76,88,81,96,6,6);
   const folk=[[[10,63],[158,63],[158,81],[10,81]],[[62,24],[158,24],[158,33],[62,33]],[[23,90],[31,90],[31,156],[23,156]],[[123,90],[131,90],[131,156],[123,156]]].flatMap((p,i)=>(i<2?[0,.22,.45,.7]:[0,.5]).map(s=>({k:'faceling',path:p,s:s+i*.1,v:1.05})));return finish(b,{gates_:gates,checkin,carousel,bag,arch,board,folk,scan:[110,53.1],windows:[]});},
  // Halls of water that never repeat: a long bath, a round well, a hundred columns, canals, slides, a grotto.
@@ -306,7 +311,7 @@ const BUILD={
   b.hall(122,112,160,160,0,9);b.water(127,117,155,155);b.water(135,130,147,142,0);w(141,136,-Q);b.bridge(3,141,117,141,130);for(const[x,z]of[[130,120],[152,120],[130,152],[152,152]])b.block(x-1,z-1,x+1,z+1);b.room(112,142,122,146,1);b.room(137.5,94,140.5,112,1);
   for(const[x,z,a]of[[8,20,Q],[104,18,-Q],[8,140,Q],[160,130,-Q],[74,60,Q],[116,90,-Q],[80,150,Q]])b.hang('poolladder',x,z,a,.5);for(const[x,z,a]of[[44,10.4,0],[47,10.4,0],[68,37.6,P],[71,37.6,P],[42,157,P],[45,157,P],[48,157,P],[77,70,Q],[77,73,Q],[158,146,-Q],[158,143,-Q],[113.4,66,-Q]])b.add('lounger',x,z,a);for(const[x,z]of[[101,11],[101,37],[66,120.5],[66,157],[125,157.5],[77,53],[113,99]])b.add('palm',x,z);b.scatter('ballfloat',18,.3);
   b.lamps(12,11,102,38,7.2,6.6,{gain:1.1});b.lamps(116,12,152,48,6.6,6.6,{gain:1.2});b.lamps(12,56,58,106,7.2,7.2,{dead:.2});b.lamps(78,54,114,100,7.2,7.2,{gain:1.35});for(const q of M)b.lamp(q.x,q.z,R()<.3?255:0,.8);b.lamps(12,122,68,158,7.2,6.6,{gain:1.1});b.lamps(85,118,110,157,9,9,{gain:.55,dead:.2});b.lamps(125,115,158,158,6.6,6.6,{gain:1.2});for(const[x,z]of[[108,30],[30,44],[30,49],[64,80],[70,80],[92,45],[134,55],[119,73],[32,113],[96,108],[75,138],[117,144],[139,102],[139,108]])b.lamp(x,z);
-  b.way('ocean',8,80,Q,'door');b.way('air',160,150,-Q,'arch');b.way('hedge',70,8,0,'arch');return finish(b,{wheels});},
+  b.water(8,76,12.5,84,0);b.way('ocean',8,80,Q);b.way('air',160,150,-Q);b.way('hedge',70,8,0);return finish(b,{wheels});},
  // A pizza place that kept adding rooms: a games floor, a theatre, a ball pool, party rooms and backstage tunnels.
  arcade(b){const{R}=b;b.hall(6,34,64,74,0,2);b.hall(64.25,26,114,80,0,4);b.room(64,50,64.25,60,0,2);b.room(6,74.25,40,98,1);b.room(20,74,24,74.25,1,2);b.hall(6,6,60,33.75,2,6);b.room(20,33.75,24,34,0,2);b.hall(64,6,114,25.75,2,1);b.room(84,25.75,88,26,0,2);b.room(60,12,64,15,2);b.hall(44,78,76,114,2,3);b.room(50,74,54,78,0);b.room(68,74,71,80,2);b.room(80,80.25,114,114,0);b.room(94,80,98,80.25,0,2);b.room(76,96,80,99,2);b.maze(6,100,6,2,6.3,2,{zone:1});b.room(8.4,97.9,10,103,1);b.room(41,102.4,45,104,1);
   for(let x=11;x<62;x+=7.2)for(const z of[39,46,62,69])b.add('booth',x,z,z===39||z===62?0:P);b.add('stage',56,54,-Q);for(let i=0;i<6;i++)b.add('counter',10+i*2.6,79,0);for(let i=0;i<4;i++)for(const z of[87,93])b.add('oven',11+i*6,z,0);b.wall('cooler',39,84,-Q,.4);
@@ -316,7 +321,7 @@ const BUILD={
   let q=0;for(const z of[29,34.5,40,70,76])for(let x=68;x<112;x+=2.6)if(R()<.74&&!(Math.abs(x-86)<2.6&&z<30)&&!(Math.abs(x-96)<2.6&&z>75)&&!(x<72.5&&z>75))b.add('cab'+q++%4,x,z,z===34.5||z===76?P:0);for(const z of[46,51,56,61])for(const x of[104,109])b.add('cab'+q++%4,x,z,Q);
   const pads=[[88,48.5,0],[95,55,-Q],[88,61.5,P],[81,55,Q]].map(([x,z,a],i)=>b.add('simon'+i,x,z,a));b.add('dance',88,55,0);
   const tokens=[[37.4,95,0],[56,30.6,1],[72,111,2]].map(([x,z,a])=>{b.add('table',x,z);return b.add('tokens',x,z,a);}),slot=b.add('changer',66.4,66,Q);
-  b.way('hotel',6,56,Q,'door');b.way('attic',114,96,-Q,'ladder');b.way('rink',114,66,-Q,'neon');const K=[[1,.35,.7],[.35,.7,1],[1,.8,.35],[.5,1,.6]];let c=0;const col=()=>K[c++%4];b.lamps(68,30,112,78,7,6,{gain:.9,col});b.lamps(10,38,62,72,8,7,{gain:.9,col:[1,.78,.62]});b.lamps(10,78,38,96,7,6,{gain:1,col:[1,.95,.85]});b.lamps(10,12,58,32,8,7,{gain:.9,col});b.lamps(68,9,112,24,7,6,{gain:.9,col:[1,.9,.75]});b.lamps(48,82,74,112,8,7,{gain:.8,col});b.lamps(84,84,112,112,7,7,{gain:.8,col});b.lamps(9,103,42,111,6.3,6.3,{gain:.7,dead:.3});b.lamp(62,13.5);b.lamp(52,76);b.lamp(78,97.5);for(const[x,z]of[[76,55],[100,55]])b.add('discoball',x,z);
+  b.way('hotel',6,56,Q);b.way('attic',114,96,-Q);b.way('rink',114,66,-Q);const K=[[1,.35,.7],[.35,.7,1],[1,.8,.35],[.5,1,.6]];let c=0;const col=()=>K[c++%4];b.lamps(68,30,112,78,7,6,{gain:.9,col});b.lamps(10,38,62,72,8,7,{gain:.9,col:[1,.78,.62]});b.lamps(10,78,38,96,7,6,{gain:1,col:[1,.95,.85]});b.lamps(10,12,58,32,8,7,{gain:.9,col});b.lamps(68,9,112,24,7,6,{gain:.9,col:[1,.9,.75]});b.lamps(48,82,74,112,8,7,{gain:.8,col});b.lamps(84,84,112,112,7,7,{gain:.8,col});b.lamps(9,103,42,111,6.3,6.3,{gain:.7,dead:.3});b.lamp(62,13.5);b.lamp(52,76);b.lamp(78,97.5);for(const[x,z]of[[76,55],[100,55]])b.add('discoball',x,z);
   for(const[x,z,a]of[[36,34,0],[34,74,P],[90,26,0],[60,78,0]])b.hang('pizzasign',x,z,a,1.6);b.scatter(['paper','bin','chair','chair'],30,.4);return finish(b,{pads,tokens,slot,floorAt:[88,53]});},
  // Hedges as far as the fog lets you see, round a lake, a lawn of statues and a rose court.
  hedge(b){const{R}=b,n=18;const C=b.maze(9,9,n,n,7,2.5,{loops:.95});const at=(i,j)=>C[j*n+i],big=[[2,2,4],[15,3,5],[14,14,6],[2,15,5],[8,8,11],[9,1,4],[1,9,4]];for(const[i,j,r]of big){const q=at(i,j);b.room(q.x-r,q.z-r,q.x+r,q.z+r,1);}
@@ -325,6 +330,6 @@ const BUILD={
   sets.forEach((l,s)=>l.forEach(([k,e,m])=>{const v=C[k].x!==C[e].x;b.gates.push({x:m[0],z:m[1],a:v?Q:0,w:2.5,r:v?[m[0]-.5,m[1]-1.25,m[0]+.5,m[1]+1.25]:[m[0]-1.25,m[1]-.5,m[0]+1.25,m[1]+.5],t:'hedgegate',set:s});}));
   const bells=big.slice(0,4).map(([i,j])=>b.add('bell',at(i,j).x,at(i,j).z,0));const c=at(8,8);b.tub(c.x,c.z,0,6.4,1);b.tub(c.x,c.z,6.4,7.4,2);b.water(c.x-1.25,c.z-8,c.x+1.25,c.z+8,0);b.water(c.x-3,c.z-3,c.x+3,c.z+3,0);b.add('gazebo',c.x,c.z,.39);for(const[x,z]of[[-9,-9],[9,9],[-9,9],[9,-9]])b.add('tree',c.x+x,c.z+z);
   const g=at(14,14);for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4]])b.add('statue',g.x+x,g.z+z,R()*6);const f=at(15,3);for(const[x,z]of[[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4],[3.4,3.4]])b.add('planter',f.x+x,f.z+z);const h=at(2,15);b.add('swing',h.x-2.8,h.z+3,0);for(const[i,j]of[[9,1],[1,9]]){const q=at(i,j);b.add('statue',q.x,q.z,1);b.add('bench',q.x+2.6,q.z+2.8,P);}for(const[i,j,r]of big)b.glow('gardenlamp',at(i,j).x+r-1.1,at(i,j).z-r+1.1,0,{y:1.9,gain:7});
-  const edge=(to,i,j,a,kind)=>{const q=at(i,j);b.way(to,q.x,q.z,a,kind);};edge('wheat',5,0,0,'arch');edge('pools',n-1,9,-Q,'door');edge('works',7,n-1,P,'hatch');return finish(b,{bells,dens:{hedge:[[130,12]]}});},
+  const edge=(to,i,j,a)=>{const q=at(i,j);b.way(to,q.x,q.z,a);};edge('wheat',5,0,0);edge('pools',n-1,9,-Q);edge('works',7,n-1,P);return finish(b,{bells,dens:{hedge:[[130,12]]}});},
 };
 export const buildLevel=k=>BUILD[k](start(k,LEVELS[k].n*131+17));

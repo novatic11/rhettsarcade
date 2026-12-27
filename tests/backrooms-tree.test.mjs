@@ -13,7 +13,7 @@ export function play(k,from,to,seed,o={}){
  for(;n<20*60*25;n++){
   p.vx=p.vz=0;const b=g.mob,D=b?Math.hypot(b.x-p.x,b.z-p.z):99;let v=o.pace||2.35,wait=false,t=null;const S=g.S;p.torch=!black;
   if(g.finished&&!wonAt)wonAt=g.time;
-  if(g.finished||g.opened.has(to)&&to!==from){const w=m.ways.find(w=>w.to===to);t={name:'way',at:[w.x+Math.sin(w.a)*.9,w.z+Math.cos(w.a)*.9],way:to};}
+  if(g.finished||g.opened.has(to)&&to!==from){const w=m.ways.find(w=>w.to===to);t={name:'way',at:[w.x+Math.sin(w.a)*w.d,w.z+Math.cos(w.a)*w.d],way:to};}
   else{t=g.target(p.x,p.z);if(!t){if(k==='wheat')t={name:'crow',at:g.beside(S.o[S.n],1.3)};else if(k==='doors'){const d=m.doors.find(d=>d.n===S.c.n);t={name:'door '+d.n,at:[d.x+Math.sin(d.a)*.9,d.z+Math.cos(d.a)*.9],item:`Open door ${d.n}`};}else if(k==='doors')t=null;}else if(k==='doors'&&S.c)t.item=`Open door ${S.c.n}`;}
   if(k==='arcade'&&S.on&&!g.finished){if(S.show)wait=true;else{const q=m.pads[S.q[S.i]];t={name:'pad',at:[q.x+Math.sin(q.a)*.9,q.z+Math.cos(q.a)*.9],item:'Press '};}}
   // How a player who has learnt each creature's rule would move.
@@ -31,7 +31,7 @@ export function play(k,from,to,seed,o={}){
   if(t&&!wait){const d=g.dist(t.at,p.x,p.z);if(d>=1e8)return out('no route to '+t.name,{to:t.at});
    if(d>.45){const w=g.way(t.at,p.x,p.z),dx=w[0]-p.x,dz=w[1]-p.z,l=Math.hypot(dx,dz)||1,sp=Math.min(v,l/dt);p.vx=dx/l*sp;p.vz=dz/l*sp;p.yaw=Math.atan2(-dx,-dz);const x0=p.x,z0=p.z;
      if(!M.blocked(m,p.x+p.vx*dt,p.z))p.x+=p.vx*dt;if(!M.blocked(m,p.x,p.z+p.vz*dt))p.z+=p.vz*dt;const q=Math.hypot(p.x-x0,p.z-z0);far+=q;stuck=q<.004?stuck+1:Math.max(0,stuck-1);if(stuck>14&&!p.side)p.side=1+Math.floor(stuck/14)%2;if(p.side){const a=p.side===1?1:-1;p.sideT=(p.sideT||0)+dt;const sx=-dz/l*a*2*dt,sz=dx/l*a*2*dt;if(!M.blocked(m,p.x+sx,p.z+sz)){p.x+=sx;p.z+=sz;}if(p.sideT>.4)p.side=p.sideT=0;}if(stuck>200)return out('stuck on the way to '+t.name,{goto:t.at,w});}
-   else if(t.name!=='Safe room'&&t.name!=='Scanner'){g.items=[];g.things();const near=g.items.filter(i=>Math.hypot(i.p[0]-p.x,i.p[2]-p.z)<2.1&&!/^Locked|^Chained/.test(i.name)&&(!t.item||i.name.startsWith(t.item))&&(t.way?/^Go to/.test(i.name):!/^Go to/.test(i.name))).sort((a,b)=>Math.hypot(a.p[0]-p.x,a.p[2]-p.z)-Math.hypot(b.p[0]-p.x,b.p[2]-p.z));
+   else if(t.name!=='Safe room'&&t.name!=='Scanner'){g.items=[];g.things();const near=g.items.filter(i=>Math.hypot(i.p[0]-p.x,i.p[2]-p.z)<2.1&&!/^Shut|^Chained/.test(i.name)&&(!t.item||i.name.startsWith(t.item))&&(t.way?/ to Level \d/.test(i.name):!/ to Level \d/.test(i.name))).sort((a,b)=>Math.hypot(a.p[0]-p.x,a.p[2]-p.z)-Math.hypot(b.p[0]-p.x,b.p[2]-p.z));
      let used=false;for(const i of near){const e=[p.x,1.66,p.z],q=i.p.map((x,j)=>x-e[j]),l=Math.hypot(...q),a=g.aim(e,q.map(x=>x/l));if(!a||a.name!==i.name)continue;if(k==='arcade'&&!a.name.includes(['red','blue','yellow','green'][S.q?.[S.i]]||' '))if(/^Press/.test(a.name))continue;used=true;if(!a.hold||(hold+=dt)>=a.hold.t){hold=0;a.act();}break;}
      if(!used&&!(k==='office'&&!S.ring)&&!(k==='arcade'&&S.show))return out('nothing usable at '+t.name,{near:near.map(i=>i.name)});}}
   const i=Math.floor(p.z*4)*M.N+Math.floor(p.x*4);g.update(dt,p,g.dark?0:.3);

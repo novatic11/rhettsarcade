@@ -255,7 +255,7 @@ void main(){
  else if(sf==7.)spec=.6;
  else if(sf==13.){alb=texture(uSign,vG).rgb;alb*=alb;}
 #ifdef WILD
- else if(sf==26.||sf==27.){alb=texture(uSign2,vG).rgb;alb*=alb;}
+ else if(sf>=26.){alb=texture(uSign2,vec2(vG.x,sf==28.?(2.+vG.y)/3.:vG.y/1.5)).rgb;alb*=alb;}
 #endif
 #ifdef VOID
  else if(sf>13.5&&sf<16.5){vec2 w=sf<14.5?vL.xy/1.4:sf<15.5?vL.xz/1.2:vL.xz/1.5;alb=texture(uAlb,vec3(w,sf<14.5?0.:sf<15.5?2.:1.)).rgb;}
@@ -306,7 +306,7 @@ void main(){
  else if(sf==22.)c+=vC.rgb*vG.x*6.*step(98.,vS.z);
  else if(sf==23.)c+=vC.rgb*vG.x*6.*step(vS.z,1.);
  else if(sf==24.){float f=texture(uNoise,vec2(vP.x*1.7+vP.z*1.3+vS.y,vP.y*.9-TIME*1.5)).r;float e=pow(clamp(dot(n,V),0.,1.),1.3);c=mix(vec3(2.6,.55,.06),vec3(5.5,3.2,.95),e*f*1.5)*(.35+1.1*f)*e;}
- else if(sf==27.){vec3 t=alb;c=t*(vS.z>98.?3.2:1.9)+c*.15;}
+ else if(sf>=27.){vec3 t=alb;c=t*(vS.z>98.?3.2:1.9)+c*.15;}
  else if(sf==20.){vec3 wn=normalize(vec3((texture(uNoise,vP.xz*.5+TIME*.05).rg-.5)*.5,1.).xzy);float fr=.03+.9*pow(1.-max(dot(wn,V),0.),5.);c=(tWater.a>.5?tWater.rgb*2.+.01:vC.rgb*.6)*irr+irr*vec3(.7,.85,.85)*fr;}
 #endif
  else if(sf!=13.&&sf<18.5)c+=vG.x*uTint.rgb*uTint.w;

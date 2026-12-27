@@ -16,7 +16,7 @@ export class Game{
   this.cabs.filter(c=>c!==this.fuseCab).forEach((c,i)=>c.loot=['battery','water','battery',''][i%4]);for(const w of m.water)w.off=false;
   this.fields=new Map();this.check=[...m.spawn];this.lines=[];this.lineT=0;
  }
- say(text,hold=5){this.lineT=hold+.3;this.events.push({k:'say',text,hold});}
+ say(text,hold=5){if(this.phase!=='slip')hold=Math.max(hold,1+text.length*.042);this.lineT=hold+.3;this.events.push({k:'say',text,hold});}
  // Things the character says one after another, each long enough to read.
  talk(l){this.lines.push(...l);}
  speak(dt){this.lineT-=dt;if(this.lineT<=0&&this.lines.length){const s=this.lines.shift();this.say(s,1.4+s.length*.052);}}
@@ -53,16 +53,16 @@ export class Game{
   return best;
  }
  turn(k){this.dial[k]=this.dial[k]%6+1;this.map.sites.find(s=>s.kind==='code').side.v=this.dial[0]+this.dial[1]*7+this.dial[2]*49;this.ev('click');}
- fit(s){if(!this.hasFuse){this.say('The holder is empty. Somebody filed the spare fuse away in a cabinet.');this.ev('click');return;}this.hasFuse=false;s.side.v=1;this.ev('clunk');this.say('The fuse snaps in. Now the breaker.',3);}
- drink(w){w.off=true;this.nerve=1;this.ev('pickup');this.say('Almond water. My hands stopped shaking.',3);}
- search(c){c.open=true;this.ev('drawer',{x:c.x,z:c.z});if(c.loot==='fuse'){this.hasFuse=true;this.ev('pickup');this.say('A heavy fuse, still warm. This belongs in the second panel.');}else if(c.loot==='battery'){this.battery=Math.min(1,this.battery+.6);this.ev('pickup');this.say('Fresh batteries for the flashlight.',3);}else if(c.loot==='water'){this.nerve=1;this.ev('pickup');this.say('A bottle of almond water. That helps.',3);}else this.say('Nothing but blank forms.',2.5);}
+ fit(s){if(!this.hasFuse){this.say('The holder is empty. Somebody filed the spare fuse in a cabinet. Under F, I hope.');this.ev('click');return;}this.hasFuse=false;s.side.v=1;this.ev('clunk');this.say('The fuse snaps in. Oh, that is a satisfying click. Now the breaker.',3);}
+ drink(w){w.off=true;this.nerve=1;this.ev('pickup');this.say('Almond water. My hands stopped shaking. Sample size of one, but I am convinced.',3);}
+ search(c){c.open=true;this.ev('drawer',{x:c.x,z:c.z});if(c.loot==='fuse'){this.hasFuse=true;this.ev('pickup');this.say('A big fuse, still warm. Warm means recent. This belongs in the second panel.');}else if(c.loot==='battery'){this.battery=Math.min(1,this.battery+.6);this.ev('pickup');this.say('Fresh batteries. Three volts of pure happiness.',3);}else if(c.loot==='water'){this.nerve=1;this.ev('pickup');this.say('Almond water. Pulse dropping to merely alarming.',3);}else this.say('Blank forms. Bureaucracy, but without the content. So, bureaucracy.',2.5);}
  pull(s){
   if(s.off)return;
-  if(s.kind==='code'&&this.dial.some((d,i)=>d!==this.code[i]))return this.shock('It kicks back. The three numbers are wrong.');
-  if(s.kind==='fuse'&&!s.side.v)return this.shock('Dead. It needs a fuse before it will move.');
-  if(s.kind==='pair'){const o=this.map.sites.find(q=>q.kind==='pair'&&q!==s);s.t=PAIR_TIME;s.met=o.met=true;this.ev('clunk');if(o.t<=0){this.say('It is winding back up! Run to the second switch!',4);return;}o.t=s.t=0;o.off=s.off=true;}else s.off=true;
+  if(s.kind==='code'&&this.dial.some((d,i)=>d!==this.code[i]))return this.shock('It kicks back. Wrong numbers. That hurt my hand and my pride.');
+  if(s.kind==='fuse'&&!s.side.v)return this.shock('Dead. No fuse, no circuit, no fun. It needs one before it will move.');
+  if(s.kind==='pair'){const o=this.map.sites.find(q=>q.kind==='pair'&&q!==s);s.t=PAIR_TIME;s.met=o.met=true;this.ev('clunk');if(o.t<=0){this.say('It’s winding back! Second switch! Run, nerd, run!',4);return;}o.t=s.t=0;o.off=s.off=true;}else s.off=true;
   this.done++;this.check=front(s,.9);this.ev('breaker',{n:this.done});this.power=[1,.84,.66,.0][this.done];
-  if(this.done===3){this.phase='silence';this.t=0;this.last=s;}else this.say(this.done===1?'The hum drops. Two breakers left.':'Quieter. The lights are weaker too. One breaker left.');
+  if(this.done===3){this.phase='silence';this.t=0;this.last=s;}else this.say(this.done===1?'The hum dropped. That’s one breaker, and one hypothesis still alive. Two left.':'Quieter, and the lights are sagging. Same supply. One breaker left.');
  }
  shock(text){this.nerve=Math.max(.05,this.nerve-.12);this.ev('shock');this.say(text);}
  startChase(px,pz){
@@ -71,27 +71,27 @@ export class Game{
   for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){let b=1e9;for(const k of[0,1,M,M+1])b=Math.min(b,f[(z*2)*M+x*2+k]);raw[z*SIZE+x]=b;}
   for(let pass=0;pass<10;pass++){const c=raw.slice();for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){const i=z*SIZE+x;if(c[i]<1e8)continue;let b=1e9;if(x)b=Math.min(b,c[i-1]);if(x<SIZE-1)b=Math.min(b,c[i+1]);if(z)b=Math.min(b,c[i-SIZE]);if(z<SIZE-1)b=Math.min(b,c[i+SIZE]);if(b<1e8)raw[i]=b+.5;}}
   for(let i=0;i<d.length;i++)d[i]=Math.min(255,raw[i]);
-  this.phase='chase';this.t=0;this.power=1;this.from=from;this.startDist=f[this.nav.cell(...from)];this.front=this.startDist+13;this.nerve=Math.max(this.nerve,.8);this.ev('chase',{dist:d});this.say('One wall forgot it is solid. The dark is coming. RUN!',5);
+  this.phase='chase';this.t=0;this.power=1;this.from=from;this.startDist=f[this.nav.cell(...from)];this.front=this.startDist+13;this.nerve=Math.max(this.nerve,.8);this.ev('chase',{dist:d});this.say('One wall just forgot it’s solid! And the dark is coming! RUN!',5);
  }
  // p: {x,z,vx,vz,wantX,wantZ,torch}; light: brightness where the player stands, 0 to about 1.
  update(dt,p,light){
   this.time+=dt;this.t+=dt;if(this.phase==='explore')this.speak(dt);else this.lines=[];const was=this.lampOn();this.lampT+=dt;if(this.lampT>this.lampLen)this.lampT=0;const on=this.lampOn();const nearLamp=Math.hypot(p.x-this.map.lamp[0],p.z-this.map.lamp[1]);
-  if(on&&!was)this.ev('lamp',{d:nearLamp});if(nearLamp<8.5&&this.phase==='explore'){if(this.lampT===0||this.lampWatch===undefined)this.lampWatch=this.lampT<.1?1:0;if(this.lampT+dt*1.5>this.lampLen&&this.lampWatch&&!this.codeSeen){this.codeSeen=true;const s=this.map.sites.find(q=>q.kind==='code');this.say(s.met?'Three bursts of flashes. That must be the code.':'The lamp flashes in three bursts, over and over. It is counting something.',5);}}else this.lampWatch=undefined;
+  if(on&&!was)this.ev('lamp',{d:nearLamp});if(nearLamp<8.5&&this.phase==='explore'){if(this.lampT===0||this.lampWatch===undefined)this.lampWatch=this.lampT<.1?1:0;if(this.lampT+dt*1.5>this.lampLen&&this.lampWatch&&!this.codeSeen){this.codeSeen=true;const s=this.map.sites.find(q=>q.kind==='code');this.say(s.met?'Three bursts of flashes. Three digits. I love it when buildings do base ten.':'That lamp isn’t broken, it’s periodic. Three bursts, over and over. It’s counting.',5);}}else this.lampWatch=undefined;
   for(const s of this.map.sites){
-   if(s.t>0){const a=Math.ceil(s.t);s.t-=dt;if(Math.ceil(s.t)!==a)this.ev('tick',{x:s.x,z:s.z,left:s.t});if(s.t<=0&&!s.off){s.t=0;this.ev('clunk');this.say('Too slow. The first switch sprang back.',3);}}
+   if(s.t>0){const a=Math.ceil(s.t);s.t-=dt;if(Math.ceil(s.t)!==a)this.ev('tick',{x:s.x,z:s.z,left:s.t});if(s.t<=0&&!s.off){s.t=0;this.ev('clunk');this.say('Too slow, the first one sprang back. Curse these theoretical legs.',3);}}
    const v=s.off?100:s.kind==='pair'?s.t/PAIR_TIME*100:0;s.lever.v+=cl(v-s.lever.v,-dt*420,dt*420);
-   if(!s.met&&this.phase==='explore'&&Math.hypot(p.x-s.x,p.z-s.z)<3.2&&(p.x-s.x)*s.n[0]+(p.z-s.z)*s.n[1]>0){s.met=true;this.say(s.kind==='code'?'A note beside it: “Three numbers. The broken lamp keeps counting them out.”':s.kind==='fuse'?'A note beside it: “No fuse, no breaker. I filed the spare. Your meter can hear it.”':'A note beside it: “Two switches, one circuit. Pull both before the first springs back.”',7);if(s.kind==='pair')for(const q of this.map.sites)if(q.kind==='pair')q.met=true;}}
+   if(!s.met&&this.phase==='explore'&&Math.hypot(p.x-s.x,p.z-s.z)<3.2&&(p.x-s.x)*s.n[0]+(p.z-s.z)*s.n[1]>0){s.met=true;this.say(s.kind==='code'?'There’s a note: “Three numbers. The broken lamp keeps counting them out.” At least they left documentation.':s.kind==='fuse'?'There’s a note: “No fuse, no breaker. I filed the spare. Your meter can hear it.” Filed it. Of course they did.':'There’s a note: “Two switches, one circuit. Pull both before the first springs back.” It’s a sprint. Wonderful.',7);if(s.kind==='pair')for(const q of this.map.sites)if(q.kind==='pair')q.met=true;}}
   for(const c of this.cabs)c.v=Math.min(100,c.v+(c.open?dt*220:0));
-  if(p.torch){this.battery=Math.max(0,this.battery-dt/300);if(this.battery===0&&!this.dead){this.dead=true;this.ev('dead');this.say('The flashlight is dead. Cabinets might have batteries.');}}if(this.battery>0)this.dead=false;
+  if(p.torch){this.battery=Math.max(0,this.battery-dt/300);if(this.battery===0&&!this.dead){this.dead=true;this.ev('dead');this.say('The flashlight is dead. Cabinets might have batteries. Office people hoard batteries, it’s a law of nature.');}}if(this.battery>0)this.dead=false;
   // Nerve: darkness wears it down, light brings it back.
   const dark=light<.045&&!(p.torch&&this.battery>0),chase=this.phase==='chase';
   if(chase){this.front=Math.max(4,this.front-(this.t>1.5?FRONT_SPEED*dt:0));const c=this.nav.cell(p.x,p.z);this.pd=this.fieldTo(front(this.exit,RUNUP))[c]??0;const behind=this.pd-this.front;this.nerve=cl(this.nerve+(behind>0?-dt/3.2:dt/5),0,1);}
   else if(this.phase==='explore')this.nerve=cl(this.nerve+(dark?-dt/28:light>.12?dt/14:dt/60),0,1);
-  if(this.nerve<=0&&(chase||this.phase==='explore')){this.falls++;this.ev('faint',{chase});this.nerve=1;if(chase){this.phase='retry';this.t=0;}else this.say('I lost some time there. Stay near the light.');}
+  if(this.nerve<=0&&(chase||this.phase==='explore')){this.falls++;this.ev('faint',{chase});this.nerve=1;if(chase){this.phase='retry';this.t=0;}else this.say('I lost some time there. New rule in the notebook: stay near the light.');}
   if(this.phase==='silence'&&this.t>3.2)this.startChase(p.x,p.z);
   if(this.phase==='retry'&&this.t>1.4)this.startChase(...this.from);
   if(chase&&this.phase==='chase'){const e=this.exit,q=(p.x-e.x)*e.n[0]+(p.z-e.z)*e.n[1],side=Math.abs((p.x-e.x)*e.n[1]-(p.z-e.z)*e.n[0]),v=-(p.vx*e.n[0]+p.vz*e.n[1]);
-   if(q>-.1&&q<.62&&side<.95){if(v>LEAP){this.phase='out';this.t=0;this.ev('out',{time:this.time});}else if(v>.4&&this.time-(this.pushT||-9)>2.5){this.pushT=this.time;this.ev('push',{n:e.n});this.say('It pushes back. Take a run at it!',2.5);}}}
+   if(q>-.1&&q<.62&&side<.95){if(v>LEAP){this.phase='out';this.t=0;this.ev('out',{time:this.time});}else if(v>.4&&this.time-(this.pushT||-9)>2.5){this.pushT=this.time;this.ev('push',{n:e.n});this.say('It pushes back. I need more momentum. Take a run at it!',2.5);}}}
  }
  drain(){const e=this.events;this.events=[];return e;}
 }

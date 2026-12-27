@@ -2,6 +2,7 @@
 import {Mesh,mv,rx,ry,rz} from './mesh.js';
 import {SIGN} from './signs.js';
 import {wildProps,RADIUS2,HIT2,OCC2} from './props-wild.js';
+import {HITX} from './props-exits.js';
 import {BIG,RADIUS3,HIT3,OCC3} from './props-big.js';
 export const RADIUS={lantern:.22,tv:.42,chair:.34,desk:.62,cabinet:.36,boxes:.45,box:.3,sign:.26,coil:1.1,plant:.2,stool:.18,ladder:.4,batteries:.3,coilring:.35,tank:.62,table:.62,bin:.2,cooler:.26};
 // Long things block with several circles, [along, out, radius].
@@ -212,4 +213,4 @@ Object.assign(make,{
  ...Object.fromEntries([20,25,30,35].map(w=>['gate'+w,m=>{const W=w/10;m.set({c:0x7d8685,r:.45,surf:3,a:12});for(let k=0;k<19;k++)m.at(mv(0,.06+k*.117,0),rx(-.12)).box(0,0,0,W,.114,.03,.005);m.set({c:0xc79a22,r:.5}).at(mv(0,.05,0)).box(0,0,0,W,.09,.06,.008);}])),
  shard(m){m.set({c:0x9c9076,r:.95,surf:5}).at().box(0,0,0,.34,.22,.05,.01);m.at(mv(.14,.1,0),rz(.6)).box(0,0,0,.2,.16,.05,.01);m.set({c:0xffffff,r:.7,surf:14}).at().box(0,0,.027,.33,.21,.006,.001);m.at(mv(.14,.1,0),rz(.6)).box(0,0,.027,.19,.15,.006,.001);}
 });
-Object.assign(RADIUS,RADIUS2,RADIUS3);Object.assign(HIT,HIT2,HIT3);Object.assign(OCC,OCC2,OCC3);
+Object.assign(RADIUS,RADIUS2,RADIUS3);Object.assign(HIT,HIT2,HIT3,HITX);Object.assign(OCC,OCC2,OCC3);

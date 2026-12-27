@@ -3,8 +3,9 @@
 // 22 lit while v is up, 24 flame, 26 printed, 27 printed and lit. Moving parts use the ids in DYN_VS.
 import {mv,rx,ry,rz} from './mesh.js';
 import {SIGN2} from './signs2.js';
+import {EXITS} from './props-exits.js';
 const Q=Math.PI/2,P=Math.PI,S=Math.sin,C=Math.cos;
-const print=(m,n,x,y,z,w,h,surf=26,o={})=>{const s=SIGN2[n],e=[s[0]*15.9375+1,s[1]*15.9375+1,(s[0]+s[2])*15.9375-1,(s[1]+s[3])*15.9375-1].map(v=>(Math.round(v)+.2)/255);
+const print=(m,n,x,y,z,w,h,surf=26,o={})=>{const s=SIGN2[n],Y=s[1]>15?31.875:15.9375,y0=s[1]>15?16:0,e=[s[0]*15.9375+1,(s[1]-y0)*Y+1,(s[0]+s[2])*15.9375-1,(s[1]+s[3]-y0)*Y-1].map(v=>(Math.round(v)+.2)/255);
  m.set({c:0xffffff,r:.6,surf,ao:1,a:0,b:0,...o});const v=(a,b)=>m.vert([x+(a-.5)*w,y+(.5-b)*h,z],[0,0,1],{glow:a?e[2]:e[0],sway:b?e[3]:e[1]});m.quad(v(0,1),v(1,1),v(1,0),v(0,0));m.set({glow:0,sway:0,surf:0,a:0});};
 const ring=(r,y,n=28)=>Array.from({length:n+1},(_,k)=>[C(k/n*P*2)*r,y,S(k/n*P*2)*r]);
 const rnd=s=>{let a=s*7919+13|0;return()=>{a=Math.imul(a^a>>>15,1|a);a^=a+Math.imul(a^a>>>7,61|a);return((a^a>>>14)>>>0)/4294967296;};};
@@ -147,8 +148,8 @@ const GOOD={
  boots(m){for(const s of[-1,1]){m.set({c:0xd9a91f,r:.2,surf:7}).at(mv(s*.075,1.07,-.03)).lathe([[-.13,.050],[-.06,.046],[.12,.058],[.13,.058],[.13,.050],[-.02,.040]],18,false);m.at(mv(s*.075,.965,.035)).ball(.052,12,.72,1,1.7);m.set({c:0x2a2620,r:.8,surf:0}).at(mv(s*.075,.936,.02)).box(0,0,0,.095,.022,.23,.01);}},
  cake(m){m.set({c:0xe9e6dc,r:.2,surf:7}).at(mv(0,.93,0)).lathe([[0,.09],[.01,.05],[.05,.03],[.06,.17],[.07,.17],[.07,.0001]],28,false);m.set({c:0xf3c6d2,r:.7,surf:0}).at(mv(0,1.0,0)).lathe([[0,.13],[.10,.13],[.11,.12],[.11,.0001]],30,false);m.set({c:0xffffff});for(let k=0;k<14;k++)m.at(mv(C(k*.449)*.118,1.112,S(k*.449)*.118)).ball(.017,8,.9);for(let k=0;k<5;k++){const x=C(k*1.257)*.06,z=S(k*1.257)*.06;m.set({c:k%2?0x3f8aff:0xd9402e,r:.5,surf:0}).at(mv(x,1.11,z)).lathe([[0,.005],[.06,.005]],7,false);m.set({c:0xffc060,surf:21,glow:1}).lathe([[.062,.003],[.070,.006],[.09,.0001]],7,false);m.set({glow:0});}}};
 export function wildProps(make){
- Object.assign(make,exits,things);
- for(const k in SIGN2)if(k.startsWith('to_'))make[k]=m=>{m.set({c:0x2b3431,r:.4,surf:3}).at(mv(0,2.50,.03)).box(0,0,0,1.30,.46,.06,.012);m.at();print(m,k,0,2.50,.0615,1.22,.405,27);};
+ Object.assign(make,exits,EXITS,things);
+ for(const k in SIGN2)if(k.startsWith('to_'))make[k]=m=>{m.set({c:0x2b3431,r:.4,surf:3}).at(mv(0,2.50,.03)).box(0,0,0,1.30,.46,.06,.012);m.at();print(m,k,0,2.50,.0615,1.22,.405,28);};
  for(let n=1;n<=24;n++)make['ndoor'+n]=m=>{exits.xdoor(m);const cut=m.v.length;m.set({c:0xb48a3e,r:.3,surf:3}).at(mv(0,1.62,.070)).box(0,0,0,.26,.26,.012,.005);m.at();print(m,'n'+n,0,1.62,.0775,.235,.235);return cut;};
  for(let i=0;i<4;i++){make['cab'+i]=m=>cabinetGame(m,i,false);make['simon'+i]=m=>cabinetGame(m,i,true);make['spot'+i]=m=>{const c=[0xff4fb8,0x40b8ff,0xffb840,0x8c58ff][i];m.set({c:0x1b1c1f,r:.45,surf:3}).at(mv(0,2.72,0)).lathe([[0,.05],[.08,.05]],10,false);m.at(mv(0,2.60,0),rx(.12)).lathe([[-.10,.10],[.10,.075],[.12,.04],[.12,.0001]],18,false);m.set({c,surf:21,glow:1}).lathe([[-.095,.0001],[-.096,.092]],18,false);m.set({glow:0});};
   make['gate_'+(i+1)]=m=>{m.set({c:0xc9ced0,r:.3,surf:7}).at(mv(0,1.05,.02)).box(0,0,0,1.0,2.1,.05,.01);m.set({c:0x33393c,r:.4,surf:3});for(const s of[-1,1])m.at(mv(s*.54,1.08,.04)).box(0,0,0,.09,2.16,.12,.01);m.at(mv(0,2.16,.04)).box(0,0,0,1.18,.09,.12,.01);m.set({c:0x9fc0cc,r:.05,surf:7}).at(mv(0,1.35,.047)).box(0,0,0,.66,.90,.01,.01);m.set({c:0x1f3f66,r:.4,surf:0}).at(mv(.80,.55,.34)).box(0,0,0,.40,1.10,.34,.02);m.set({c:0x30ff80,surf:21,glow:.4}).at(mv(.80,1.112,.40)).box(0,0,0,.20,.01,.10,.003);m.set({glow:0}).at();m.set({c:0x2b2412,r:.4,surf:3}).at(mv(0,2.50,.03)).box(0,0,0,1.0,.52,.06,.01);m.at();print(m,'gate'+(i+1),0,2.50,.0615,.94,.47,27);};}

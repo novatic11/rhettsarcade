@@ -1,14 +1,14 @@
-// The second sheet of printed things, for the tree of levels: 2048 x 2048 in cells of 128 px.
+// The second sheet of printed things, for the tree of levels: 2048 x 3072 in cells of 128 px. The last third holds the names of the levels.
 import {KEYS,OLD,info} from './tree.js';
 export const SIGN2={};
-[...Object.keys(OLD),...KEYS].forEach((k,i)=>SIGN2['to_'+k]=[i%5*3,Math.floor(i/5),3,1]);
+[...Object.keys(OLD),...KEYS].forEach((k,i)=>SIGN2['to_'+k]=[i%5*3,16+Math.floor(i/5),3,1]);
 for(let n=1;n<=24;n++)SIGN2['n'+n]=[(n-1)%16,5+Math.floor((n-1)/16),1,1];
 Object.assign(SIGN2,{gate1:[8,6,2,1],gate2:[10,6,2,1],gate3:[12,6,2,1],gate4:[14,6,2,1],
  bear:[0,7,3,1],umbrella:[3,7,3,1],radio:[6,7,3,1],globe:[9,7,3,1],boots:[12,7,3,1],cake:[0,8,3,1],info:[3,8,3,1],recep:[6,8,3,1],checkin:[9,8,3,1],taxi:[12,8,3,1],danger:[15,0,1,2],card:[15,2,1,1],clockface:[15,3,1,1],plate:[15,4,1,1],
  rink:[0,9,5,2],pizza:[5,9,5,2],flights:[10,9,5,3],shop:[0,11,5,2],map:[5,11,2,3],paint0:[7,11,2,2],paint1:[0,13,2,2],paint2:[2,13,2,2],
  game0:[4,14,2,2],game1:[6,14,2,2],game2:[8,14,2,2],game3:[10,14,2,2],marq0:[9,12,2,1],marq1:[11,12,2,1],marq2:[13,12,2,1],marq3:[7,13,2,1],juke:[12,13,2,3],tvshow:[14,13,2,2],board:[9,13,3,1]});
 export function drawSigns2(){
- const c=document.createElement('canvas');c.width=c.height=2048;const g=c.getContext('2d'),f='"Helvetica Neue",Arial,sans-serif',serif='Georgia,"Times New Roman",serif',hand='"Segoe Print","Bradley Hand",cursive';let room=0;
+ const c=document.createElement('canvas');c.width=2048;c.height=3072;const g=c.getContext('2d'),f='"Helvetica Neue",Arial,sans-serif',serif='Georgia,"Times New Roman",serif',hand='"Segoe Print","Bradley Hand",cursive';let room=0;
  const on=(n,bg,fn,edge=14)=>{const[x,y,w,h]=SIGN2[n].map(v=>v*128);room=[edge,w-edge];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.translate(x,y);g.fillStyle=bg;g.fillRect(0,0,w,h);g.textBaseline='middle';fn(w,h);g.restore();};
  // Text shrinks until it fits inside its sign.
  const t=(s,x,y,font,col,al='center')=>{g.font=font;const max=al==='center'?2*Math.min(x-room[0],room[1]-x):room[1]-x,wide=g.measureText(s).width;if(wide>max)g.font=font.replace(/([\d.]+)px/,(_,p)=>p*max/wide+'px');g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y);};

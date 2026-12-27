@@ -3,6 +3,7 @@
 import {Depth,WARN} from './depth.js';
 import {N} from './map.js';
 import {LEVELS,info} from './tree.js';
+import {KIND} from './props-exits.js';
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),near=(p,d=.9)=>[p.x+Math.sin(p.a)*d,p.z+Math.cos(p.a)*d],hyp=Math.hypot;
 export const LOOK=2.4,FLUSH=52,TIDE=12; // seconds: a stare, between flushes, between tides
 export class Wild extends Depth{
@@ -18,10 +19,10 @@ export class Wild extends Depth{
  finish(text){if(this.finished)return;this.finished=true;this.clock=0;for(const w of this.map.ways)this.opened.add(w.to);this.leave();this.check=[...this.pos];this.ev('won',{level:this.map.name});if(text)this.talk([text,'The other doors are open now.']);}
  // The compass follows the task, or whichever door you choose.
  cycle(){const n=this.map.ways.length;this.pick=this.pick+1>=n?(this.finished?0:-1):this.pick+1;return this.pick;}
- aimsAt(){const w=this.map.ways[this.pick];return w?[info(w.to).name,near(w,1.1),'way']:null;}
- target(px,pz){if(this.phase!=='explore')return null;if(this.finished&&this.pick<0){let b=0,d=1e9;this.map.ways.forEach((w,i)=>{const q=this.dist(near(w,1.1),px,pz);if(w.to!==this.from&&q<d){d=q;b=i;}});this.pick=b;}const a=this.aimsAt()||this.rule.aims(this,this.S);return a?{k:a[2]||'use',name:a[0],at:a[1]}:null;}
+ aimsAt(){const w=this.map.ways[this.pick];return w?[info(w.to).name,near(w,w.d),'way']:null;}
+ target(px,pz){if(this.phase!=='explore')return null;if(this.finished&&this.pick<0){let b=0,d=1e9;this.map.ways.forEach((w,i)=>{const q=this.dist(near(w,w.d),px,pz);if(w.to!==this.from&&q<d){d=q;b=i;}});this.pick=b;}const a=this.aimsAt()||this.rule.aims(this,this.S);return a?{k:a[2]||'use',name:a[0],at:a[1]}:null;}
  aims(){return this.rule.aims(this,this.S);}
- things(){for(const w of this.map.ways){const l=info(w.to);this.item(w,1.25,.12,this.way_(w.to)?`Go to Level ${l.n}: ${l.name}`:'Locked for now',()=>{if(!this.way_(w.to)){this.ev('locked');this.say(this.rule.shut||'Locked. There is something to do here first.',3);return;}this.mob=null;this.phase='leave';this.ev('leave',{to:w.to,time:this.time});},this.way_(w.to)?{t:.8}:undefined);}
+ things(){for(const w of this.map.ways){const l=info(w.to),K=KIND[w.kind];this.item(w,Math.max(.9,Math.min(1.3,K.eye)),Math.max(.12,K.out*.75),this.way_(w.to)?`${K.verb} to Level ${l.n}: ${l.name}`:'Shut for now',()=>{if(!this.way_(w.to)){this.ev('locked');this.say(this.rule.shut||'Locked. There is something to do here first.',3);return;}this.mob=null;this.phase='leave';this.ev('leave',{to:w.to,way:w,time:this.time});},this.way_(w.to)?{t:.8}:undefined);}
   if(!this.finished)this.rule.things(this,this.S);}
  nearest(l){return l.filter(p=>p).sort((a,b)=>this.dist(Array.isArray(a)?a:near(a),...this.pos)-this.dist(Array.isArray(b)?b:near(b),...this.pos))[0];}
  left_(l){return l.filter((p,i)=>!this.used.has(i));}
