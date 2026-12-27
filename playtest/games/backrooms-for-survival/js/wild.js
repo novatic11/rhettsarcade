@@ -18,6 +18,8 @@ export class Wild extends Depth{
  way_(to){return this.opened.has(to)||this.finished;}
  finish(text){if(this.finished)return;this.finished=true;this.clock=0;for(const w of this.map.ways)this.opened.add(w.to);this.leave();this.check=[...this.pos];this.ev('won',{level:this.map.name});if(text)this.talk([text,'The other doors are open now.']);}
  // The compass follows the task, or whichever door you choose.
+ // Open ways other than the one the player came in by: these are what the compass can be switched to.
+ ways_(){return this.map.ways.filter(w=>w.to!==this.from&&this.way_(w.to));}
  cycle(){const n=this.map.ways.length;this.pick=this.pick+1>=n?(this.finished?0:-1):this.pick+1;return this.pick;}
  aimsAt(){const w=this.map.ways[this.pick];return w?[info(w.to).name,near(w,w.d),'way']:null;}
  target(px,pz){if(this.phase!=='explore')return null;if(this.finished&&this.pick<0){let b=0,d=1e9;this.map.ways.forEach((w,i)=>{const q=this.dist(near(w,w.d),px,pz);if(w.to!==this.from&&q<d){d=q;b=i;}});this.pick=b;}const a=this.aimsAt()||this.rule.aims(this,this.S);return a?{k:a[2]||'use',name:a[0],at:a[1]}:null;}
