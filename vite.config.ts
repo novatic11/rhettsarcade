@@ -25,6 +25,8 @@ const localBindingConfig = {
   workers_dev: true,
   main: "./build/sites-worker.ts",
   compatibility_flags: ["nodejs_compat"],
+  // Playtest's big files sit with the static files, but only the Worker may hand them out.
+  assets: { binding: "ASSETS", run_worker_first: ["/_playtest/*"] },
   d1_databases: d1
     ? [
         {

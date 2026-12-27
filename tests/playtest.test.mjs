@@ -38,3 +38,11 @@ test('a game taken out of Playtest is hidden there but keeps its files for the l
  assert.deepEqual((await (await handlePlaytest(get('catalog',session),env,list)).json()).games,catalog);
  assert.equal((await servePlaytestAsset(get('game/gone/index.html',session),env,{'gone/index.html':btoa('ok')},list)).status,200);
 });
+test('files kept outside the Worker still need a session, and are fetched only after the check',async()=>{
+ const asked=[],e={...env,ASSETS:{fetch:async r=>{asked.push(new URL(r.url).pathname);return new Response(r.url.endsWith('big.bin')?'data':'no',{status:r.url.endsWith('big.bin')?200:404});}}},assets={'test-game/big.bin':null,'test-game/lost.bin':null};
+ assert.equal((await servePlaytestAsset(get('game/test-game/big.bin'),e,assets)).status,401);assert.deepEqual(asked,[]);
+ const session=(await handlePlaytest(post('unlock',{password:env.PLAYTEST_PASSWORD}),env,catalog)).headers.get('set-cookie').split(';')[0];
+ const file=await servePlaytestAsset(get('game/test-game/big.bin',session),e,assets);assert.equal(file.status,200);assert.equal(await file.text(),'data');assert.match(file.headers.get('cache-control'),/no-store/);assert.deepEqual(asked,['/_playtest/test-game/big.bin']);
+ assert.equal((await servePlaytestAsset(get('game/test-game/lost.bin',session),e,assets)).status,404);
+ assert.equal((await servePlaytestAsset(get('game/test-game/big.bin',session),env,assets)).status,404);
+});
