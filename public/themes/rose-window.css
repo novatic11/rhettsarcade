@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0d0d14;
-  --page-bg:repeating-conic-gradient(from 0deg at 50% 50%,#8c1c2b 0 15deg,#1e3d8f 15deg 30deg,#c99a26 30deg 45deg,#245c3a 45deg 60deg),#0d0d14;
+  --page-bg:url('/theme-art/scenes/rose-window.webp') center/cover no-repeat,#0d0d14;
   --text:#f7efe0;
   --text-muted:#b3ada6;
   --text-faint:#918c88;
@@ -94,5 +94,4 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=rose-window] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,transparent 0,#0d0d14ee 70%);}
 html[data-theme=rose-window] :is(.game-card,.sd-panel,.quest-card,.profile-panel,.profile-stat,.shop-card,.update-entry,.settings-form,.featured){border:3px solid #000;box-shadow:0 0 0 1px #e0b34044}

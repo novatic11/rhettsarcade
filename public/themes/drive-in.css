@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0e1426;
-  --page-bg:linear-gradient(#e8ecff33,#e8ecff33) 50% 18%/60% 34% no-repeat,radial-gradient(#ffffff77 0.8px,transparent 1.2000000000000002px) 0 0/47px 47px,linear-gradient(180deg,#0a0f20,#1a2240);
+  --page-bg:url('/theme-art/scenes/drive-in.webp') center/cover no-repeat,#0e1426;
   --text:#f2f4ff;
   --text-muted:#b0b4c3;
   --text-faint:#8f93a5;

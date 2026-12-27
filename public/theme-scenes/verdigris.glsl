@@ -1,0 +1,3 @@
+// veil 0.080
+float H(vec2 p){float r=length(p-vec2(A*.68,.5));float h=.016*S(.012,.0,abs(r-.36))+.012*S(.010,.0,abs(r-.30));float a=atan(p.y-.5,p.x-A*.68);if(r<.355&&r>.305)h+=.010*S(.1,.4,abs(fract(a/6.2832*48.)-.5));if(r<.29){float n=8.,s=abs(fract(a/6.2832*n)-.5)*2.;h+=.022*S(.0,-.03,r-.27*(1.-.72*pow(s,.8)));float s2=abs(fract(a/6.2832*n+.5)-.5)*2.;h+=.010*S(.0,-.03,r-.20*(1.-.7*pow(s2,.8)));}return h+.007*fb(p*16.)*S(.4,.6,fb(p*2.4));}
+vec4 paint(vec2 p){float v=fb(p*2.6+.8*fb(p*4.)),h=H(p);vec3 cu=mix(C(0x5a2c14),C(0xc87a44),fb(p*8.)),gr=mix(C(0x1f6a5c),C(0x8ad8bc),fb(p*13.));float m=S(.42,.60,v-1.5*h+.18*S(.5,.8,gn(vec2(p.x*46.,p.y*2.))));vec3 c=lite(mix(cu,gr,m),nrm(p,.0018,1.),20.,.35*(1.-m)+.03);return vec4(vig(c,p,.5),1);}

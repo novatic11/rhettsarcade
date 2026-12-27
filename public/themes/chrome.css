@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#c9d2dc;
-  --page-bg:linear-gradient(180deg,#eef2f6,#aab6c2 50%,#dfe5eb 52%,#9aa7b5);
+  --page-bg:url('/theme-art/scenes/chrome.webp') center/cover no-repeat,#c9d2dc;
   --text:#0e1a26;
   --text-muted:#515b64;
   --text-faint:#737b84;

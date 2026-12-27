@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fff4c4;
-  --page-bg:radial-gradient(circle,#5a3a12 0 9px,#f5b800 10px 20px,transparent 21px) 0 0/72px 72px,linear-gradient(180deg,#7fbcf5 0 18%,#fff4c4 18%);
+  --page-bg:url('/theme-art/scenes/sunflower-field.webp') center/cover no-repeat,#fff4c4;
   --text:#2a2108;
   --text-muted:#6a624b;
   --text-faint:#8a836d;

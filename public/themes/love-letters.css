@@ -10,7 +10,7 @@
   --ds:1.4;
   --label-tracking:.12em;
   --bg:#ffe3ea;
-  --page-bg:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'70'%20height%3D'70'%20viewBox%3D'0%200%2070%2070'%3E%3Cpath%20d%3D'M35%2052C20%2042%2014%2034%2018%2026C22%2019%2031%2020%2035%2027C39%2020%2048%2019%2052%2026C56%2034%2050%2042%2035%2052Z'%20fill%3D'%23ff8fab'%20opacity%3D'.35'%2F%3E%3C%2Fsvg%3E"),#ffe3ea;
+  --page-bg:url('/theme-art/scenes/love-letters.webp') center/cover no-repeat,#ffe3ea;
   --text:#3d1022;
   --text-muted:#775663;
   --text-faint:#947883;

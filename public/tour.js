@@ -39,6 +39,7 @@ const ICONS={
  chat:'<path d="M4 5.5h16v11H11l-4.500 4v-4H4z"/><path d="M8 9.5h8M8 12.7h5"/>',
  pad:'<path d="M7.5 7.5h9a4.500 4.500 0 0 1 4.400 5.400l-.7 3.400a2.300 2.300 0 0 1-4 1l-1.800-2.100H9.600l-1.800 2.100a2.300 2.300 0 0 1-4-1l-.7-3.400a4.500 4.500 0 0 1 4.400-5.400z"/><path d="M8.500 10v3M7 11.500h3"/>',
  film:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M10 9.200v5.600l4.800-2.800z"/>',
+ palette:'<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2.100-1 1.700-2.200-.5-1.500.4-2.800 2-2.800h2.100a2.700 2.700 0 0 0 2.700-2.700c0-5.100-3.800-9.300-8.500-9.300z"/><circle cx="8" cy="11" r="1.200"/><circle cx="11" cy="7.500" r="1.200"/><circle cx="15.500" cy="8.500" r="1.200"/>',
  flag:'<path d="M5 21V4M5 4.5h11l-2 4 2 4H5"/>'
 };
 // mode: center (no target), spot (dim the page and light up one thing), page (show a whole page).
@@ -59,6 +60,7 @@ const ALL_STEPS=[
  {view:'community',mode:'page',icon:'people',title:'Community games',text:'Play the games other players made. **Like**, favorite and comment on them, or **remix** one into your own.',when:studioOpen},
  {view:'quests',mode:'page',icon:'quests',title:'Quests',text:'Five **daily quests** and a pair of **weekly quests** across your games. Finish them for XP and Tokens. Daily quests reset at midnight Central.'},
  {view:'shop',mode:'page',icon:'bag',title:'The Shop',text:'Spend Tokens on **launcher themes** and **profile pictures**. The stock changes every day, and you can preview a theme before you buy it.'},
+ {view:'themes',mode:'page',icon:'palette',title:'Themes',text:'Every look for the launcher in one place. **Search**, filter by kind and tap the heart on the ones you love. Pick a theme to put it on, or **preview** one you don’t own yet.'},
  {view:'token-arcade',mode:'page',icon:'token',title:'Gem Arcade',text:()=>'Home of the Gacha, Trading Cards and the '+(family()?'Prize Arcade':'Casino')+'. **Gems** refill on their own over five hours, and you can buy more with Tokens.'},
  {view:'gacha',mode:'page',icon:'capsule',title:'Gacha',text:'Spend Gems on mystery capsules with **pets** inside. Three packs are on at a time and they change at **noon and midnight** Central. **Equip** a pet to earn extra Tokens, and sell the ones you don’t need.'},
  {view:'cards',mode:'page',icon:'cards',title:'Trading Cards',text:'Open **packs** starring characters from across the arcade, fill your collection and hunt for Holo, Gold and Shiny versions. You can **trade** cards with your friends too.'},
@@ -72,7 +74,7 @@ const ALL_STEPS=[
  {view:'trailers',mode:'page',icon:'film',title:'Trailers & Teasers',text:'Watch videos of the games and what’s **coming next**.'},
  {view:'requests',mode:'page',icon:'mail',title:'Requests',text:'Send Rhett a game idea, a feature wish or a bug report, and read replies right here.'},
  {view:'home',mode:'spot',icon:'save',target:'#saves',title:'One password. All your saves.',text:'A **save password** syncs your progress between devices and unlocks your profile. **Save Wiper** resets a single game when you want a fresh start.'},
- {view:'settings',mode:'page',icon:'sliders',title:'Make it yours',text:'Pick a **theme**, set the master volume, reduce motion, turn on **Low power** for Chromebooks, or switch on **Family Mode**. You can replay this tour from here too.'},
+ {view:'settings',mode:'page',icon:'sliders',title:'Make it yours',text:'Set the master volume, reduce motion, turn on **Low power** for Chromebooks, or switch on **Family Mode**. You can replay this tour from here too.'},
  {view:'home',mode:'center',icon:'flag',title:'You’re all set',text:'Have fun! Replay the tour anytime from **Settings**, the compass button at the top, or **Jump to**.'}
 ];
 let STEPS=ALL_STEPS;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#5a7ab8;
-  --page-bg:radial-gradient(circle at 50% 0,#4a6aa8 0 9px,transparent 10px) 0 0/60px 60px,radial-gradient(circle at 0 50%,#6a8ac8 0 9px,transparent 10px) 0 0/60px 60px,linear-gradient(#3a5a9888 2px,transparent 2px) 0 0/60px 60px,linear-gradient(90deg,#3a5a9888 2px,transparent 2px) 0 0/60px 60px,#5a7ab8;
+  --page-bg:url('/theme-art/scenes/jigsaw.webp') center/cover no-repeat,#5a7ab8;
   --text:#1a1e2a;
   --text-muted:#5c5e64;
   --text-faint:#7d7d80;

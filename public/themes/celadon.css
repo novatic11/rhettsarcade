@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#c9dccb;
-  --page-bg:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'90'%20height%3D'90'%20viewBox%3D'0%200%2090%2090'%3E%3Cpath%20d%3D'M0%2030L28%2026L44%200M28%2026L40%2060L90%2052M40%2060L22%2090M60%200L64%2020L90%2018M64%2020L40%2060'%20fill%3D'none'%20stroke%3D'%237fa38a'%20stroke-width%3D'.8'%20opacity%3D'.7'%2F%3E%3C%2Fsvg%3E"),linear-gradient(160deg,#d9e8da,#b5ccb7);
+  --page-bg:url('/theme-art/scenes/celadon.webp') center/cover no-repeat,#c9dccb;
   --text:#203227;
   --text-muted:#5c6b60;
   --text-faint:#7a887d;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#8cc66a;
-  --page-bg:repeating-linear-gradient(80deg,#7ab55a 0 2px,transparent 2px 7px),#8cc66a;
+  --page-bg:url('/theme-art/scenes/picnic-day.webp') center/cover no-repeat,#8cc66a;
   --text:#2a2416;
   --text-muted:#6a6457;
   --text-faint:#8a8478;

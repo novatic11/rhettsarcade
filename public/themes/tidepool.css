@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0f3a40;
-  --page-bg:radial-gradient(ellipse at 30% 10%,#2bb5a855,transparent 60%),radial-gradient(#ffffff14 2px,transparent 2.4px) 0 0/30px 30px,linear-gradient(180deg,#14505a,#0b2b30);
+  --page-bg:url('/theme-art/scenes/tidepool.webp') center/cover no-repeat,#0f3a40;
   --text:#e9fbf7;
   --text-muted:#aac6c6;
   --text-faint:#8aabad;
@@ -94,4 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=tidepool] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 12% 88%,#ff7aa233 0 40px,transparent 41px),radial-gradient(circle at 88% 80%,#5fe0c822 0 70px,transparent 71px),radial-gradient(circle at 70% 96%,#f4c95d22 0 30px,transparent 31px);}

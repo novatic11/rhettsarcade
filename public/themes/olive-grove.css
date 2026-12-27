@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e6e2cc;
-  --page-bg:radial-gradient(ellipse 9px 6px,#6f7f3a 98%,transparent) 0 0/52px 46px,radial-gradient(ellipse 14px 4px,#9aa58a99 98%,transparent) 26px 23px/52px 46px,#e6e2cc;
+  --page-bg:url('/theme-art/scenes/olive-grove.webp') center/cover no-repeat,#e6e2cc;
   --text:#2b2c18;
   --text-muted:#686857;
   --text-faint:#868677;

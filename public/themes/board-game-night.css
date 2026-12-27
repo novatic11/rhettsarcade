@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#6b4428;
-  --page-bg:repeating-linear-gradient(90deg,#7a4e30 0 12px,#6b4428 12px 26px,#5e3b22 26px 28px);
+  --page-bg:url('/theme-art/scenes/board-game-night.webp') center/cover no-repeat,#6b4428;
   --text:#24180c;
   --text-muted:#63594a;
   --text-faint:#83796a;

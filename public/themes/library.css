@@ -10,7 +10,7 @@
   --ds:1.15;
   --label-tracking:.12em;
   --bg:#2a1a12;
-  --page-bg:repeating-linear-gradient(90deg,#4a2a1a 0 22px,#5c3a22 22px 26px,#6b2a22 26px 44px,#3a3a22 44px 60px,#2a1a12 60px 64px);
+  --page-bg:url('/theme-art/scenes/library.webp') center/cover no-repeat,#2a1a12;
   --text:#2a1a0e;
   --text-muted:#665747;
   --text-faint:#847664;

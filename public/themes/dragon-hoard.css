@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a0a0a;
-  --page-bg:radial-gradient(circle,#e8c24a 0 7px,#a8801a 8px,transparent 9px) 0 0/30px 24px,radial-gradient(circle,#ffd86a 0 6px,#b8901a 7px,transparent 8px) 15px 12px/30px 24px;
+  --page-bg:url('/theme-art/scenes/dragon-hoard.webp') center/cover no-repeat,#2a0a0a;
   --text:#fff2dc;
   --text-muted:#c4ae9f;
   --text-faint:#a68c80;
@@ -94,5 +94,4 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=dragon-hoard] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#2a0a0af6 0 50%,#2a0a0a99);}
 html[data-theme=dragon-hoard] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){background:linear-gradient(180deg,#fff3b0,#ffd24a,#a8801a);-webkit-background-clip:text;background-clip:text;color:transparent}

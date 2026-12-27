@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#120e0c;
-  --page-bg:radial-gradient(ellipse at 10% 30%,#ff8a2a44,transparent 30%),radial-gradient(ellipse at 90% 60%,#ff8a2a33,transparent 30%),linear-gradient(#0a0807 3px,transparent 3px) 0 0/80px 40px,linear-gradient(90deg,#0a0807 3px,transparent 3px) 0 0/80px 80px,linear-gradient(90deg,#0a0807 3px,transparent 3px) 40px 40px/80px 80px,#241c18;
+  --page-bg:url('/theme-art/scenes/torchlit-dungeon.webp') center/cover no-repeat,#120e0c;
   --text:#f6e8d8;
   --text-muted:#b5a99d;
   --text-faint:#958a80;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=torchlit-dungeon] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 10% 30%,#ff8a2a33,transparent 30%);animation:torch-flicker 2.4s ease-in-out infinite alternate}
-@keyframes torch-flicker{40%{opacity:.6}70%{opacity:1}100%{opacity:.8}}

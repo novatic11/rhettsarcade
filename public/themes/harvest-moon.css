@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1d1430;
-  --page-bg:radial-gradient(circle at 70% 70%,#ffae4a 0 90px,#ffae4a55 91px,transparent 140px),linear-gradient(180deg,#1d1430 0 72%,#5a3a1a 72%);
+  --page-bg:url('/theme-art/scenes/harvest-moon.webp') center/cover no-repeat,#1d1430;
   --text:#fff1de;
   --text-muted:#bfb2af;
   --text-faint:#9f9398;

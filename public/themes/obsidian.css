@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#060608;
-  --page-bg:linear-gradient(125deg,#06060800 30%,#3b1f5c33 45%,#06060800 60%),#060608;
+  --page-bg:url('/theme-art/scenes/obsidian.webp') center/cover no-repeat,#060608;
   --text:#efeaf7;
   --text-muted:#aca9b3;
   --text-faint:#8b8891;

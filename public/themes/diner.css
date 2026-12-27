@@ -10,7 +10,7 @@
   --ds:1.2;
   --label-tracking:.12em;
   --bg:#ffffff;
-  --page-bg:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/60px 60px;
+  --page-bg:url('/theme-art/scenes/diner.webp') center/cover no-repeat,#ffffff;
   --text:#1a1a1a;
   --text-muted:#5f5c5c;
   --text-faint:#817d7d;

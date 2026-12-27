@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1c2a33;
-  --page-bg:linear-gradient(115deg,#2d3e48 0 30%,transparent 30%),linear-gradient(245deg,#34474f 0 28%,transparent 28%),linear-gradient(180deg,#9fb4bf,#3b5562 50%,#1c2a33);
+  --page-bg:url('/theme-art/scenes/fjord.webp') center/cover no-repeat,#1c2a33;
   --text:#eef5f7;
   --text-muted:#b1bcc0;
   --text-faint:#939fa4;

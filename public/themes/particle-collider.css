@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f4f6f8;
-  --page-bg:repeating-radial-gradient(circle at 50% 50%,#2a5ad433 0 1px,transparent 1px 36px),url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'160'%20height%3D'160'%20viewBox%3D'0%200%20160%20160'%3E%3Cpath%20d%3D'M80%2080Q120%2040%20150%2060M80%2080Q40%20100%2020%20150M80%2080Q90%20130%20140%20140M80%2080Q50%2040%2060%2010'%20fill%3D'none'%20stroke%3D'%23e0402a'%20stroke-width%3D'1.2'%20opacity%3D'.45'%2F%3E%3C%2Fsvg%3E"),#f4f6f8;
+  --page-bg:url('/theme-art/scenes/particle-collider.webp') center/cover no-repeat,#f4f6f8;
   --text:#141a22;
   --text-muted:#5b5f64;
   --text-faint:#7e8185;

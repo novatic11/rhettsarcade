@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#03070a;
-  --page-bg:radial-gradient(circle,#7ff7e8 1px,transparent 3px) 0 0/31px 43px,radial-gradient(circle,#5fd7ff 1px,transparent 3px) 13px 21px/47px 37px,radial-gradient(ellipse at 50% 0,#0f3a3a,#03070a 70%);
+  --page-bg:url('/theme-art/scenes/glowworm-cave.webp') center/cover no-repeat,#03070a;
   --text:#e0fbff;
   --text-muted:#9fb6ba;
   --text-faint:#7f9398;

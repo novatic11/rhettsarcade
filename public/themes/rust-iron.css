@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a2420;
-  --page-bg:radial-gradient(circle,#00000055 1.5px,transparent 2px) 10px 10px/40px 40px,radial-gradient(ellipse at 30% 30%,#a5491f66,transparent 40%),radial-gradient(ellipse at 70% 80%,#c2632a55,transparent 45%),#2a2420;
+  --page-bg:url('/theme-art/scenes/rust-iron.webp') center/cover no-repeat,#2a2420;
   --text:#f3e7dc;
   --text-muted:#baafa5;
   --text-faint:#9d938a;

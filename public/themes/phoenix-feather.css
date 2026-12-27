@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1a0603;
-  --page-bg:radial-gradient(ellipse at 50% 120%,#ff4a1a,#c81a0a 30%,#5a0a05 55%,#1a0603 75%);
+  --page-bg:url('/theme-art/scenes/phoenix-feather.webp') center/cover no-repeat,#1a0603;
   --text:#fff0dc;
   --text-muted:#bfab9c;
   --text-faint:#9f897b;
@@ -95,5 +95,3 @@
   --tint-against:#ffffff;
 }
 html[data-theme=phoenix-feather] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){background:linear-gradient(180deg,#fff3b0,#ffb32a,#ff4a1a);-webkit-background-clip:text;background-clip:text;color:transparent}
-html[data-theme=phoenix-feather] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#ffb32a 1px,transparent 2.5px) 0 0/53px 59px;animation:phoenix-drift 12s linear infinite}
-@keyframes phoenix-drift{to{background-position:0 -590px}}

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#cfc9c0;
-  --page-bg:radial-gradient(ellipse at 25% 0%,#fff8e855,transparent 60%),radial-gradient(ellipse at 75% 0%,#fff8e855,transparent 60%),#cfc9c0;
+  --page-bg:url('/theme-art/scenes/museum-hall.webp') center/cover no-repeat,#cfc9c0;
   --text:#22201c;
   --text-muted:#615f5a;
   --text-faint:#817e7a;

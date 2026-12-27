@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2e6b48;
-  --page-bg:radial-gradient(#ffffff10 0.8px,transparent 1.2000000000000002px) 0 0/4px 4px,#2e6b48;
+  --page-bg:url('/theme-art/scenes/felt-board.webp') center/cover no-repeat,#2e6b48;
   --text:#2a1d05;
   --text-muted:#675523;
   --text-faint:#867032;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0c0507;
-  --page-bg:radial-gradient(ellipse 40% 60% at 50% 100%,#fff3d055,transparent 70%),conic-gradient(from 165deg at 50% -10%,transparent 0 10deg,#fff3d01f 10deg 20deg,transparent 20deg),#0c0507;
+  --page-bg:url('/theme-art/scenes/opening-night.webp') center/cover no-repeat,#0c0507;
   --text:#fbeee0;
   --text-muted:#b8aaa2;
   --text-faint:#968882;

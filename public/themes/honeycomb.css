@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f2a91a;
-  --page-bg:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'56'%20height%3D'96'%20viewBox%3D'0%200%2056%2096'%3E%3Cpath%20d%3D'M28%200L56%2016V48L28%2064L0%2048V16ZM28%2064V96M0%20112'%20fill%3D'none'%20stroke%3D'%23c98200'%20stroke-width%3D'3'%2F%3E%3Cpath%20d%3D'M0%2048L-28%2064M56%2048L84%2064'%20stroke%3D'%23c98200'%20stroke-width%3D'3'%2F%3E%3C%2Fsvg%3E"),#f2a91a;
+  --page-bg:url('/theme-art/scenes/honeycomb.webp') center/cover no-repeat,#f2a91a;
   --text:#3a2500;
   --text-muted:#75623c;
   --text-faint:#93815a;

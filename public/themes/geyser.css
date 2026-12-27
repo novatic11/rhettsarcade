@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#11343a;
-  --page-bg:radial-gradient(circle at 50% 70%,#1fc7c7 0 60px,#7ee0b7 61px 70px,#f2c94c 71px 84px,#d9832b 85px 96px,transparent 97px),#11343a;
+  --page-bg:url('/theme-art/scenes/geyser.webp') center/cover no-repeat,#11343a;
   --text:#eafcf8;
   --text-muted:#aac4c3;
   --text-faint:#8ba8a9;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=geyser] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 100%,#ffffff22,transparent 60%);animation:geyser-steam 6s ease-in-out infinite alternate}
-@keyframes geyser-steam{to{opacity:.3}}

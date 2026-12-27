@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1e2a1a;
-  --page-bg:radial-gradient(ellipse at 50% 0%,#4a5a2a66,transparent 60%),#1e2a1a;
+  --page-bg:url('/theme-art/scenes/moss-gold.webp') center/cover no-repeat,#1e2a1a;
   --text:#f2f0dc;
   --text-muted:#b5b8a4;
   --text-faint:#969b88;

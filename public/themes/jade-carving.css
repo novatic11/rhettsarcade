@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0d3524;
-  --page-bg:radial-gradient(ellipse at 30% 20%,#2f8a5e66,transparent 50%),radial-gradient(ellipse at 80% 90%,#0a2a1c,transparent 50%),#0d3524;
+  --page-bg:url('/theme-art/scenes/jade-carving.webp') center/cover no-repeat,#0d3524;
   --text:#eafbef;
   --text-muted:#a9c4b6;
   --text-faint:#89a999;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f6efe2;
-  --page-bg:linear-gradient(#e0402a 0 0) 8% 90%/50px 50px no-repeat,linear-gradient(#2a7ad6 0 0) 14% 78%/50px 50px no-repeat,linear-gradient(#f2c23a 0 0) 92% 88%/50px 50px no-repeat,#f6efe2;
+  --page-bg:url('/theme-art/scenes/toy-blocks.webp') center/cover no-repeat,#f6efe2;
   --text:#1a1a1a;
   --text-muted:#5f5f5f;
   --text-faint:#818181;

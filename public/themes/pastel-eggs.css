@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fdf4e3;
-  --page-bg:radial-gradient(ellipse 16px 21px,#bfe3ff 98%,transparent) 0 0/90px 80px,radial-gradient(ellipse 16px 21px,#ffd1e0 98%,transparent) 45px 40px/90px 80px,radial-gradient(ellipse 14px 19px,#fff1a8 98%,transparent) 45px 0/90px 80px,#fdf4e3;
+  --page-bg:url('/theme-art/scenes/pastel-eggs.webp') center/cover no-repeat,#fdf4e3;
   --text:#2f2a33;
   --text-muted:#6d6a70;
   --text-faint:#8d8a8f;

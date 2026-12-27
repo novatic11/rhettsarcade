@@ -1,0 +1,7 @@
+// veil 0.050
+vec4 paint(vec2 p){vec3 c=g3(p.y,C(0x7a2410),C(0x2a100e),C(0x080506));vec2 v=vec2(A*.66,.66);c+=C(0xff5a1a)*.55*exp(-length((p-v)*vec2(1.,.8))*4.2);clouds(c,p+vec2(0,.1),.80,1.0,v,C(0xb0482a),C(0x100a0c),S(.45,.75,p.y));
+ float sl=.66-abs(p.x-v.x)*(.62+.25*abs(p.x-v.x))-.02*fb(p.xx*9.),rim=.62+.012*sin(p.x*60.);float m=on(max(p.y-sl,p.y-rim));vec2 q=p-v;float a=rg(vec2(q.x/(.10+max(-q.y,0.)*.9)*2.2,q.y*3.)),b=rg(vec2(q.x/(.10+max(-q.y,0.)*.9)*2.2+.06,q.y*3.));vec3 k=mix(C(0x0d0808),C(0x4a2620),clamp(.4+(a-b)*4.,0.,1.));put(c,k,m);
+ float L=0.;for(int i=0;i<4;i++){float f=float(i),x=v.x+(f-1.5)*.022+(f-1.4)*.40*pow(max(.64-p.y,0.),1.25)+.045*(fb3(vec2(p.y*6.,f*3.))-.5);float d=abs(p.x-x),w=.004+.010*max(.64-p.y,0.);L=max(L,S(w*1.4,w*.2,d));c+=C(0xff4a10)*.5*exp(-d/(w*3.))*m*S(.66,.6,p.y);}L*=m*S(.12,.3,p.y);
+ mts(c,p,.17,.10,2.,4.,C(0x0a0606),C(0x3a1c16),0.);vec4 r=vor(p*vec2(8.,14.)+.6*fb3(p*6.),.9);float g=S(.24,.14,p.y+.04*fb3(p*5.));vec3 kk=mix(C(0x0b0808),C(0x2c211f),fb(p*22.)*S(.0,.3,r.y));put(c,kk,g);float cr=S(.055,.0,r.y)*g*S(.35,.6,fb3(p*3.+2.));L=max(L,cr);
+ return vec4(c,L);}
+vec3 live(vec2 p,vec2 uv){vec4 b=bg4(uv);vec3 c=b.rgb;float n=fb3(p*vec2(9.,9.)+vec2(0,T*.16)),h=b.a*(.55+.75*n);c=mix(c,mix(C(0xc21c04),mix(C(0xff7a1a),C(0xffe890),S(.7,1.1,h)),S(.3,.8,h)),S(.05,.4,b.a));c+=C(0xff4a10)*textureLod(uBG,uv,4.5).a*.75*(.8+.3*n);c+=C(0xff5a1a)*.16*exp(-length(p-vec2(A*.66,.7))*5.)*(.7+.6*vn(vec2(T*2.,0)));embers(c,p,9.,C(0xff8a3a),.05);return vig(c,p,.5);}

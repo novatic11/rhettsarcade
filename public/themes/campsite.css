@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#14201a;
-  --page-bg:conic-gradient(from 150deg at 50% 0,transparent 0 60deg,#0b130e 60deg 0) 0 100%/90px 40% repeat-x,radial-gradient(ellipse at 50% 100%,#ff8a3d44,transparent 50%),radial-gradient(#ffffff66 0.8px,transparent 1.2000000000000002px) 0 0/51px 51px,#14201a;
+  --page-bg:url('/theme-art/scenes/campsite.webp') center/cover no-repeat,#14201a;
   --text:#f3efe4;
   --text-muted:#b3b4aa;
   --text-faint:#92978d;

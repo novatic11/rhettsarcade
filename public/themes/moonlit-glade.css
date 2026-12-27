@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0c1a1e;
-  --page-bg:conic-gradient(from 180deg at 50% -10%,transparent 0 160deg,#cfe8ff14 160deg 200deg,transparent 200deg),radial-gradient(ellipse at 50% 0%,#cfe8ff22,transparent 60%),#0c1a1e;
+  --page-bg:url('/theme-art/scenes/moonlit-glade.webp') center/cover no-repeat,#0c1a1e;
   --text:#eaf6f6;
   --text-muted:#a9b7b8;
   --text-faint:#899899;

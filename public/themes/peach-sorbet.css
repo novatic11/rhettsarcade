@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#ffd9c2;
-  --page-bg:radial-gradient(ellipse at 30% 0%,#fff1e6,transparent 60%),linear-gradient(160deg,#ffe4d3,#ffc5a8);
+  --page-bg:url('/theme-art/scenes/peach-sorbet.webp') center/cover no-repeat,#ffd9c2;
   --text:#4a2414;
   --text-muted:#806255;
   --text-faint:#9b8275;

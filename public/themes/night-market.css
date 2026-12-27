@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#160d1f;
-  --page-bg:radial-gradient(circle,#ffcf6b 0 3px,#ffcf6b44 4px,transparent 9px) 0 70px/46px 24px repeat-x,radial-gradient(ellipse 8px 11px,#e0402f 92%,transparent) 20px 86px/120px 26px repeat-x,radial-gradient(ellipse 8px 11px,#ff9a3a 92%,transparent) 80px 82px/120px 26px repeat-x,linear-gradient(180deg,#24142e,#100818);
+  --page-bg:url('/theme-art/scenes/night-market.webp') center/cover no-repeat,#160d1f;
   --text:#fff0dc;
   --text-muted:#bdaea8;
   --text-faint:#9c8d8e;

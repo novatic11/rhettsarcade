@@ -10,7 +10,7 @@
   --ds:1.15;
   --label-tracking:.12em;
   --bg:#120706;
-  --page-bg:radial-gradient(ellipse at 50% 110%,#ff4d0066,transparent 60%),radial-gradient(ellipse at 20% 100%,#ff8a0033,transparent 60%),#120706;
+  --page-bg:url('/theme-art/scenes/volcano.webp') center/cover no-repeat,#120706;
   --text:#ffe9dc;
   --text-muted:#bba79d;
   --text-faint:#99867d;

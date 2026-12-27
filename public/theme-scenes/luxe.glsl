@@ -1,0 +1,3 @@
+// veil 0.080
+vec4 paint(vec2 p){vec2 q=rot(p,.4);float v=abs(fb(q*1.7+.7*fb(q*2.6))-.5);vec3 c=mix(C(0x08080a),C(0x1f1c1e),fb(q*3.));c=mix(c,C(0x5a5048),.5*S(.05,.0,v)*S(.35,.7,fb(q*2.+5.)));float g=S(.013,.004,v)*S(.38,.58,fb(q*1.6+9.));c=mix(c,mix(C(0x8a5a14),C(0xffe6a0),S(.3,.7,fb(p*22.))),g);vec2 b=abs(p-vec2(A*.5,.5))-vec2(A*.5,.5)+.045;float d=abs(max(b.x,b.y));float fr=on(d-.0024)+on(abs(max(b.x,b.y)+.014)-.0010);c=mix(c,mix(C(0x9a6a1c),C(0xffe6a0),vn(p*7.)),clamp(fr,0.,1.));return vec4(c,max(g,min(fr,1.)));}
+vec3 live(vec2 p,vec2 uv){vec4 b=bg4(uv);vec3 c=b.rgb*(1.+b.a*1.2*S(.30,.0,abs(p.x*.7+p.y-mod(T*.11,2.9)+.4)));flies(c,p,6.,C(0xffd880)*.5);return vig(c,p,.5);}

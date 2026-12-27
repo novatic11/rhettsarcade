@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#3a2236;
-  --page-bg:radial-gradient(ellipse at 80% 100%,#f2a77a44,transparent 60%),#3a2236;
+  --page-bg:url('/theme-art/scenes/plum-dusk.webp') center/cover no-repeat,#3a2236;
   --text:#fbeef6;
   --text-muted:#c6b4c1;
   --text-faint:#ab97a6;

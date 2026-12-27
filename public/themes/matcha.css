@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e6ecd9;
-  --page-bg:repeating-linear-gradient(90deg,#e6ecd9 0 3px,#dfe6cf 3px 6px);
+  --page-bg:url('/theme-art/scenes/matcha.webp') center/cover no-repeat,#e6ecd9;
   --text:#26331a;
   --text-muted:#656e5a;
   --text-faint:#848c7a;

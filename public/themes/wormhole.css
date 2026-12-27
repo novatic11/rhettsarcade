@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#03020a;
-  --page-bg:repeating-radial-gradient(circle at 50% 50%,#7a5aff22 0 6px,transparent 6px 30px),repeating-conic-gradient(from 0deg at 50% 50%,#3ae0ff11 0 10deg,transparent 10deg 20deg),#03020a;
+  --page-bg:url('/theme-art/scenes/wormhole.webp') center/cover no-repeat,#03020a;
   --text:#f0ecff;
   --text-muted:#aca8bc;
   --text-faint:#8a869a;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=wormhole] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 50%,#9d7aff14 0 12deg,transparent 12deg 24deg);animation:wormhole-spin 40s linear infinite}
-@keyframes wormhole-spin{to{transform:rotate(360deg) scale(1.2)}}

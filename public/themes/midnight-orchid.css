@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#140a1a;
-  --page-bg:radial-gradient(ellipse at 30% 20%,#a82a9a44,transparent 60%),radial-gradient(ellipse at 80% 90%,#5aa82a22,transparent 60%),#140a1a;
+  --page-bg:url('/theme-art/scenes/midnight-orchid.webp') center/cover no-repeat,#140a1a;
   --text:#fbeeff;
   --text-muted:#b9abbf;
   --text-faint:#988a9e;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#ff2f8f;
-  --page-bg:radial-gradient(#1b1b1b 1.2px,transparent 1.6px) 0 0/13px 13px,#ffffff;
+  --page-bg:url('/theme-art/scenes/dragon-fruit.webp') center/cover no-repeat,#ff2f8f;
   --text:#2b0a1c;
   --text-muted:#6b515f;
   --text-faint:#8a7480;

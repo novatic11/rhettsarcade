@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0e0e0e;
-  --page-bg:repeating-linear-gradient(170deg,#ffffff0c 0 24px,transparent 24px 52px),radial-gradient(ellipse at 80% 0%,#ffffff22,transparent 60%),#0e0e0e;
+  --page-bg:url('/theme-art/scenes/noir.webp') center/cover no-repeat,#0e0e0e;
   --text:#ededed;
   --text-muted:#aeaeae;
   --text-faint:#8e8e8e;

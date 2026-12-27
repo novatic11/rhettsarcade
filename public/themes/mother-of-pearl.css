@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f3eef2;
-  --page-bg:linear-gradient(120deg,#fbe7ef,#e3f6f1,#ece5fb,#fdf2e3,#fbe7ef);
+  --page-bg:url('/theme-art/scenes/mother-of-pearl.webp') center/cover no-repeat,#f3eef2;
   --text:#33293a;
   --text-muted:#706975;
   --text-faint:#8f8993;
@@ -94,5 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=mother-of-pearl] body{background-size:300% 300%;animation:pearl-shift 20s ease infinite}
-@keyframes pearl-shift{50%{background-position:100% 50%}}

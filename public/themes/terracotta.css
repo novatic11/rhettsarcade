@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#c46a43;
-  --page-bg:repeating-linear-gradient(0deg,#ffffff14 0 2px,transparent 2px 22px),#c46a43;
+  --page-bg:url('/theme-art/scenes/terracotta.webp') center/cover no-repeat,#c46a43;
   --text:#3a1d10;
   --text-muted:#725a4d;
   --text-faint:#8f786c;

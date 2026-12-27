@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2f6b63;
-  --page-bg:radial-gradient(ellipse at 20% 30%,#5fa89a,transparent 50%),radial-gradient(ellipse at 80% 70%,#a8662f66,transparent 45%),#2f6b63;
+  --page-bg:url('/theme-art/scenes/verdigris.webp') center/cover no-repeat,#2f6b63;
   --text:#f0fbf8;
   --text-muted:#edf4f3;
   --text-faint:#b2cfca;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fff0fb;
-  --page-bg:repeating-linear-gradient(45deg,#ffe0f4 0 18px,#fff0fb 18px 36px);
+  --page-bg:url('/theme-art/scenes/candy.webp') center/cover no-repeat,#fff0fb;
   --text:#3a1450;
   --text-muted:#755b85;
   --text-faint:#937e9f;

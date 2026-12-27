@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#050507;
-  --page-bg:radial-gradient(circle at 50% 22%,#050507 0 60px,#fff6d8 61px 63px,#ffd77a66 64px 80px,#ffb34722 81px 130px,transparent 131px),#050507;
+  --page-bg:url('/theme-art/scenes/eclipse.webp') center/cover no-repeat,#050507;
   --text:#f6f2e8;
   --text-muted:#b0aea8;
   --text-faint:#8e8b88;

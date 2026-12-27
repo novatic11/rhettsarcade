@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#5ed3e8;
-  --page-bg:repeating-radial-gradient(ellipse at 30% 40%,#7fe3f2 0 8px,#5ed3e8 8px 22px),#5ed3e8;
+  --page-bg:url('/theme-art/scenes/summer.webp') center/cover no-repeat,#5ed3e8;
   --text:#063a4a;
   --text-muted:#517580;
   --text-faint:#76939b;

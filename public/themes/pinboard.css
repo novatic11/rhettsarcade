@@ -10,7 +10,7 @@
   --ds:1.1;
   --label-tracking:.12em;
   --bg:#c79a62;
-  --page-bg:radial-gradient(#a8783a88 1.2px,transparent 1.6px) 0 0/6px 6px,radial-gradient(#e0b87a66 1px,transparent 1.4px) 0 0/9px 9px,#c79a62;
+  --page-bg:url('/theme-art/scenes/pinboard.webp') center/cover no-repeat,#c79a62;
   --text:#22190e;
   --text-muted:#645d53;
   --text-faint:#858076;

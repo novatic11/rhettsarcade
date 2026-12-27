@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1a0a2a;
-  --page-bg:repeating-conic-gradient(from 0deg at 50% 50%,#ff5a8a 0 15deg,#ffd23a 15deg 30deg,#3ad1c8 30deg 45deg,#8a5ad6 45deg 60deg);
+  --page-bg:url('/theme-art/scenes/kaleidoscope.webp') center/cover no-repeat,#1a0a2a;
   --text:#1a0a2a;
   --text-muted:#5f546a;
   --text-faint:#81788a;
@@ -96,5 +96,3 @@
 }
 html[data-theme=kaleidoscope] .main-shell>main{width:calc(100% - 36px);margin:18px auto 0;background:var(--surface-bg);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg)}
 html[data-theme=kaleidoscope] .main-shell>footer{background:var(--surface);color:var(--text);border-radius:var(--radius);margin:18px;padding:10px 16px}
-html[data-theme=kaleidoscope] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#1a0a2a55,#1a0a2acc 70%);animation:kaleido 60s linear infinite}
-@keyframes kaleido{to{transform:rotate(360deg) scale(1.5)}}

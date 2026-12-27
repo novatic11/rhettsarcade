@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0f2a22;
-  --page-bg:radial-gradient(#ffffff55 1.6px,transparent 2px) 0 0/38px 38px,radial-gradient(ellipse at 50% 0%,#ffd76a22,transparent 60%),#0f2a22;
+  --page-bg:url('/theme-art/scenes/winter.webp') center/cover no-repeat,#0f2a22;
   --text:#fbf6ee;
   --text-muted:#b6beb5;
   --text-faint:#94a198;

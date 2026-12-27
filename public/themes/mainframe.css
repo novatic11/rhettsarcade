@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2b2f33;
-  --page-bg:radial-gradient(circle,#ff5a3a 0 2px,transparent 3px) 0 0/18px 22px,radial-gradient(circle,#ffd23a 0 2px,transparent 3px) 9px 11px/27px 22px,linear-gradient(90deg,#3a3f44 0 140px,#24282c 140px 150px) 0 0/150px 100%;
+  --page-bg:url('/theme-art/scenes/mainframe.webp') center/cover no-repeat,#2b2f33;
   --text:#1a1c1e;
   --text-muted:#585958;
   --text-faint:#777775;
@@ -96,5 +96,3 @@
 }
 html[data-theme=mainframe] .main-shell>main{width:calc(100% - 36px);margin:18px auto 0;background:var(--surface-bg);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg)}
 html[data-theme=mainframe] .main-shell>footer{background:var(--surface);color:var(--text);border-radius:var(--radius);margin:18px;padding:10px 16px}
-html[data-theme=mainframe] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#7aff7a 0 2px,transparent 3px) 4px 6px/31px 39px;animation:mainframe-blink 1.4s steps(2) infinite}
-@keyframes mainframe-blink{50%{opacity:0}}

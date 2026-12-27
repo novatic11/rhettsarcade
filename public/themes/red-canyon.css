@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#3a1a10;
-  --page-bg:repeating-linear-gradient(176deg,#7a3418 0 26px,#8f4420 26px 40px,#6a2c14 40px 70px,#a5552a 70px 84px),#3a1a10;
+  --page-bg:url('/theme-art/scenes/red-canyon.webp') center/cover no-repeat,#3a1a10;
   --text:#ffe9d6;
   --text-muted:#c0a999;
   --text-faint:#a1897b;

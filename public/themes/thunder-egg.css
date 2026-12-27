@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#5a4632;
-  --page-bg:radial-gradient(circle at 50% 50%,#d8c8f0 0 40px,#a88ad8 41px 60px,#e8e0f8 61px 66px,#7a5aa8 67px 90px,#8a7458 91px 140px,transparent 141px),radial-gradient(#3a2a1a44 1.5px,transparent 1.9px) 0 0/8px 8px,#5a4632;
+  --page-bg:url('/theme-art/scenes/thunder-egg.webp') center/cover no-repeat,#5a4632;
   --text:#22182e;
   --text-muted:#60586b;
   --text-faint:#807789;

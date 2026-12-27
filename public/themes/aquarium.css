@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#06324f;
-  --page-bg:repeating-linear-gradient(170deg,#ffffff08 0 30px,transparent 30px 80px),radial-gradient(ellipse 20px 8px,#0a2236 98%,transparent) 0 0/180px 140px,linear-gradient(180deg,#0a5a85,#06324f 60%,#03192b);
+  --page-bg:url('/theme-art/scenes/aquarium.webp') center/cover no-repeat,#06324f;
   --text:#e6f7ff;
   --text-muted:#a4bfcf;
   --text-faint:#83a3b7;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=aquarium] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 20px 8px,#02121f88 98%,transparent) 0 0/180px 140px;animation:aquarium-drift 60s linear infinite}
-@keyframes aquarium-drift{to{background-position:-1800px 140px}}

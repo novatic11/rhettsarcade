@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0b1230;
-  --page-bg:repeating-radial-gradient(circle at 50% 120%,#c9a24a22 0 1px,transparent 1px 80px),radial-gradient(#ffffffaa 0.9px,transparent 1.3px) 0 0/43px 43px,linear-gradient(180deg,#05081c,#16204a);
+  --page-bg:url('/theme-art/scenes/observatory.webp') center/cover no-repeat,#0b1230;
   --text:#f1ecdc;
   --text-muted:#aeadae;
   --text-faint:#8d8e97;

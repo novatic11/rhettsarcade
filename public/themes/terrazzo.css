@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f3eee6;
-  --page-bg:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'120'%20height%3D'120'%20viewBox%3D'0%200%20120%20120'%3E%3Cg%3E%3Cpath%20d%3D'M10%2014l9-4%203%208-8%203z'%20fill%3D'%23e07a5f'%2F%3E%3Cpath%20d%3D'M62%2030l12%202-4%209-9-3z'%20fill%3D'%233d405b'%2F%3E%3Cpath%20d%3D'M96%2074l8%206-7%206-5-8z'%20fill%3D'%2381b29a'%2F%3E%3Cpath%20d%3D'M30%2080l10-3%202%209-9%202z'%20fill%3D'%23f2cc8f'%2F%3E%3Cpath%20d%3D'M80%20104l6-6%206%206-6%205z'%20fill%3D'%23e07a5f'%2F%3E%3Cpath%20d%3D'M14%2052l5%200%201%205-5%201z'%20fill%3D'%2381b29a'%2F%3E%3Cpath%20d%3D'M100%2018l6%202-2%206-5-3z'%20fill%3D'%23f2cc8f'%2F%3E%3Ccircle%20cx%3D'50'%20cy%3D'60'%20r%3D'2.5'%20fill%3D'%233d405b'%2F%3E%3Ccircle%20cx%3D'110'%20cy%3D'48'%20r%3D'2'%20fill%3D'%23e07a5f'%2F%3E%3Ccircle%20cx%3D'60'%20cy%3D'110'%20r%3D'2'%20fill%3D'%233d405b'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),#f3eee6;
+  --page-bg:url('/theme-art/scenes/terrazzo.webp') center/cover no-repeat,#f3eee6;
   --text:#2b2a33;
   --text-muted:#6b696e;
   --text-faint:#8a898b;

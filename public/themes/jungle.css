@@ -10,7 +10,7 @@
   --ds:1.15;
   --label-tracking:.12em;
   --bg:#0d2a14;
-  --page-bg:radial-gradient(ellipse 40px 90px at 0 0,#1f5a2a 98%,transparent) 0 0/120px 140px,radial-gradient(ellipse 30px 70px at 100% 0,#174a22 98%,transparent) 60px 20px/140px 160px,#0d2a14;
+  --page-bg:url('/theme-art/scenes/jungle.webp') center/cover no-repeat,#0d2a14;
   --text:#eaffde;
   --text-muted:#a9c4a4;
   --text-faint:#89a687;

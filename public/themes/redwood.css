@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1f140f;
-  --page-bg:linear-gradient(90deg,transparent 0 8%,#6b2f1a 8% 16%,transparent 16% 41%,#5a2716 41% 47%,transparent 47% 77%,#73341d 77% 86%,transparent 86%),radial-gradient(ellipse at 50% 10%,#d8e3d455,transparent 60%),linear-gradient(180deg,#3a2a20,#1f140f);
+  --page-bg:url('/theme-art/scenes/redwood.webp') center/cover no-repeat,#1f140f;
   --text:#f5ece2;
   --text-muted:#b8ada4;
   --text-faint:#9a8e85;

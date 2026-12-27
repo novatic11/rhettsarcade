@@ -10,7 +10,7 @@
   --ds:1.05;
   --label-tracking:.12em;
   --bg:#3b2c20;
-  --page-bg:linear-gradient(135deg,transparent 46%,#2a1f16 46% 54%,transparent 54%) 0 0/220px 220px,conic-gradient(from 200deg at 80% 10%,#ffe8b322 0 25deg,transparent 25deg),#3b2c20;
+  --page-bg:url('/theme-art/scenes/dusty-attic.webp') center/cover no-repeat,#3b2c20;
   --text:#f6ead8;
   --text-muted:#c2b5a3;
   --text-faint:#a99a89;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=dusty-attic] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#fff2d066 1px,transparent 2px) 0 0/63px 71px;animation:attic-drift 40s linear infinite}
-@keyframes attic-drift{to{background-position:-63px -710px}}

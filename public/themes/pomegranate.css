@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#3d0612;
-  --page-bg:radial-gradient(ellipse 7px 9px at 50% 50%,#e0213f 60%,#ff6b7e 70%,transparent 75%) 0 0/20px 22px,#3d0612;
+  --page-bg:url('/theme-art/scenes/pomegranate.webp') center/cover no-repeat,#3d0612;
   --text:#ffeef0;
   --text-muted:#bfa8ac;
   --text-faint:#9f8589;
@@ -94,4 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=pomegranate] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,transparent 20%,#1a0207 75%);}

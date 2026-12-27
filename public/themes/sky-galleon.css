@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#7fc4ef;
-  --page-bg:radial-gradient(ellipse 80px 30px,#ffffff 98%,transparent) 0 80%/300px 200px,radial-gradient(ellipse 60px 24px,#ffffffcc 98%,transparent) 150px 30%/300px 200px,linear-gradient(180deg,#4fa8e0,#bfe6ff);
+  --page-bg:url('/theme-art/scenes/sky-galleon.webp') center/cover no-repeat,#7fc4ef;
   --text:#2a1d10;
   --text-muted:#675a4a;
   --text-faint:#857866;

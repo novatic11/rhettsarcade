@@ -1,0 +1,6 @@
+// veil 0.050
+vec4 paint(vec2 p){vec3 c=g3(p.y,C(0x123c22),C(0x4f8f4c),C(0xc6dd86));c+=C(0xf6f0a0)*.4*exp(-length(p-vec2(A*.55,.95))*2.5);
+ for(int i=0;i<4;i++){float f=float(i),z=f/3.;vec3 k=c;foliage(k,p*vec2(1.,1.)+f*2.3,15.-3.4*f,mix(C(0x2f6a3c),C(0x06180c),z),mix(C(0x9cc46a),C(0x3c8a3a),z),1.);float e=.34+.13*f;vec2 q=abs(vec2(p.x/A,p.y)-vec2(.55,.60))/vec2(.62-.02*f,.58);float d=pow(pow(q.x,2.6)+pow(q.y,2.6),1./2.6)+.35*(fb(p*4.+f*5.)-.5);put(c,k*(.55+.45*S(1.25,.7,d)),S(1.-.17*(3.-f)*.9,1.-.17*(3.-f)*.9+.03,d+.0));}
+ for(int i=0;i<6;i++){float f=float(i),x=A*(.08+.17*f+.06*h1(vec2(f,2.))),e=.45+.35*h1(vec2(f,3.));float xx=x+.03*sin(p.y*4.+f*2.);put(c,mix(C(0x173d18),C(0x5c8f36),S(.004,-.004,p.x-xx)),on(abs(p.x-xx)-.0035)*step(1.-e,p.y));for(int j=0;j<9;j++){float y=1.-e+float(j)*.065;if(y>1.)break;float sd=mod(float(j),2.)*2.-1.;vec2 q=rot(p-vec2(x+.03*sin(y*4.+f*2.),y),sd>0.?-.5:3.64);float t=q.x/.055;if(t>0.&&t<1.)put(c,mix(C(0x1f5a22),C(0x86bf48),.3+.7*t)*(1.-.25*step(0.,q.y)),on(abs(q.y)-.020*sin(t*PI)*(1.2-t*.6)));}}
+ return vec4(c,1);}
+vec3 live(vec2 p,vec2 uv){vec3 c=bg(uv+vec2(.0025*sin(T*.7+p.y*5.+p.x*3.)*uv.y,.0015*sin(T*.9+p.x*6.)));vec2 d=p-vec2(A*.5,1.2);c+=C(0xf4f4b0)*.35*pow(fb3(vec2(atan(d.x,-d.y)*8.,T*.05)),2.2)*S(1.4,.2,length(d));c=mix(c,C(0xc9e0a8),.13*mist(p,1.));flies(c,p,4.,C(0xfaffb0)*.3);return vig(c,p,.6);}

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f1e5cf;
-  --page-bg:repeating-linear-gradient(90deg,#d8c7a444 0 1px,transparent 1px 14px),#f1e5cf;
+  --page-bg:url('/theme-art/scenes/sushi-counter.webp') center/cover no-repeat,#f1e5cf;
   --text:#1b1b1b;
   --text-muted:#5f5e5b;
   --text-faint:#827f7b;

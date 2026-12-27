@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f2efe8;
-  --page-bg:repeating-conic-gradient(#1b1b1b 0 25%,#f2efe8 0 50%) 0 0/22px 22px;
+  --page-bg:url('/theme-art/scenes/bistro-tiles.webp') center/cover no-repeat,#f2efe8;
   --text:#1b1b1b;
   --text-muted:#5f5f5d;
   --text-faint:#82817e;
@@ -94,4 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=bistro-tiles] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#f2efe8f0,#f2efe8f0);}

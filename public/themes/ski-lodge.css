@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#4a2a1a;
-  --page-bg:repeating-linear-gradient(180deg,#5a341f 0 34px,#3f2414 34px 38px);
+  --page-bg:url('/theme-art/scenes/ski-lodge.webp') center/cover no-repeat,#4a2a1a;
   --text:#2a1a12;
   --text-muted:#675a52;
   --text-faint:#867a71;

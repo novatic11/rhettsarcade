@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2f5a2a;
-  --page-bg:repeating-radial-gradient(ellipse at 50% 140%,#7fb24a 0 18px,#5d9a3a 18px 22px,#8cc05a 22px 40px,#4a7f2e 40px 44px);
+  --page-bg:url('/theme-art/scenes/terraced-hills.webp') center/cover no-repeat,#2f5a2a;
   --text:#1e2e14;
   --text-muted:#5f6b55;
   --text-faint:#7f8975;

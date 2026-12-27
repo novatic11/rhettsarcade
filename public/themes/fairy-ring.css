@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#122a1e;
-  --page-bg:radial-gradient(circle,#c8ffb8 1px,transparent 3px) 0 0/41px 47px,repeating-radial-gradient(circle at 50% 70%,#e0402a33 0 14px,transparent 14px 300px),radial-gradient(ellipse at 50% 70%,#2a5a3a,#122a1e 60%);
+  --page-bg:url('/theme-art/scenes/fairy-ring.webp') center/cover no-repeat,#122a1e;
   --text:#f2fff0;
   --text-muted:#b1c2b3;
   --text-faint:#90a495;

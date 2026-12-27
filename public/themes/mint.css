@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2b1c14;
-  --page-bg:radial-gradient(circle,#3b2618 4px,transparent 5px) 0 0/50px 50px,#2b1c14;
+  --page-bg:url('/theme-art/scenes/mint.webp') center/cover no-repeat,#2b1c14;
   --text:#1f140d;
   --text-muted:#52574b;
   --text-faint:#6b786a;

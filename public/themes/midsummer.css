@@ -10,7 +10,7 @@
   --ds:1.1;
   --label-tracking:.12em;
   --bg:#2a2148;
-  --page-bg:linear-gradient(180deg,#f7b98a 0,#c78ab8 30%,#5a4a8a 60%,#2a2148);
+  --page-bg:url('/theme-art/scenes/midsummer.webp') center/cover no-repeat,#2a2148;
   --text:#fbf0ff;
   --text-muted:#c0b5ce;
   --text-faint:#a297b5;

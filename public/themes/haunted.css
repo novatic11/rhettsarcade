@@ -10,7 +10,7 @@
   --ds:1.25;
   --label-tracking:.12em;
   --bg:#0d0a14;
-  --page-bg:radial-gradient(ellipse at 50% 0%,#3a2a5a77,transparent 60%),radial-gradient(ellipse at 50% 120%,#1a3a2a66,transparent 50%),#0d0a14;
+  --page-bg:url('/theme-art/scenes/haunted.webp') center/cover no-repeat,#0d0a14;
   --text:#e9e4f5;
   --text-muted:#aaa5b5;
   --text-faint:#8a8695;
@@ -95,5 +95,3 @@
   --tint-against:#ffffff;
 }
 html[data-theme=haunted] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){text-shadow:0 0 16px #9be56488}
-html[data-theme=haunted] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 10%,#ffb34722,transparent 60%);animation:candle 3s ease-in-out infinite}
-@keyframes candle{50%{opacity:.4}}

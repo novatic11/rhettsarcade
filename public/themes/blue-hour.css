@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1b2a55;
-  --page-bg:linear-gradient(180deg,#3b5aa0,#1b2a55 60%,#141d3c),linear-gradient(90deg,#ffd98a 0 2px,transparent 2px) 0 100%/24px 30% no-repeat;
+  --page-bg:url('/theme-art/scenes/blue-hour.webp') center/cover no-repeat,#1b2a55;
   --text:#edf1ff;
   --text-muted:#b0b8d2;
   --text-faint:#929cbc;

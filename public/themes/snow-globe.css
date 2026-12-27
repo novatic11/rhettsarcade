@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#dfeef8;
-  --page-bg:radial-gradient(circle at 50% 45%,#ffffff 0 34%,#cfe4f3 35% 36%,transparent 37%),#dfeef8;
+  --page-bg:url('/theme-art/scenes/snow-globe.webp') center/cover no-repeat,#dfeef8;
   --text:#1a2a3a;
   --text-muted:#5f6a75;
   --text-faint:#818a93;
@@ -94,5 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=snow-globe] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#ffffff 1.5px,transparent 2.5px) 0 0/37px 41px,radial-gradient(circle,#ffffffcc 1px,transparent 2px) 18px 20px/29px 31px;animation:globe-drift 14s linear infinite}
-@keyframes globe-drift{to{background-position:40px 410px}}

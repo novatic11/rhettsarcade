@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#3a1a1a;
-  --page-bg:repeating-linear-gradient(95deg,#3a1a1a 0 10px,#43201f 10px 13px,#3a1a1a 13px 30px);
+  --page-bg:url('/theme-art/scenes/rosewood.webp') center/cover no-repeat,#3a1a1a;
   --text:#fbebe8;
   --text-muted:#c6afad;
   --text-faint:#ab9190;

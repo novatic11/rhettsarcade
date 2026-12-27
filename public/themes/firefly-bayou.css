@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0b1a14;
-  --page-bg:radial-gradient(circle,#f6ff8a 1.5px,transparent 3px) 0 0/97px 83px,radial-gradient(circle,#f6ff8acc 1px,transparent 2.5px) 30px 40px/131px 109px,linear-gradient(180deg,#10261d,#06100c);
+  --page-bg:url('/theme-art/scenes/firefly-bayou.webp') center/cover no-repeat,#0b1a14;
   --text:#eef7e6;
   --text-muted:#acb8a9;
   --text-faint:#8b998b;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=firefly-bayou] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#f6ff8a 2px,transparent 6px) 0 0/173px 151px;animation:firefly-blink 3s ease-in-out infinite alternate}
-@keyframes firefly-blink{from{opacity:.2}to{opacity:1}}

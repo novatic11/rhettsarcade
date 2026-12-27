@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1d2214;
-  --page-bg:radial-gradient(circle,#c8e83a55 0 4px,transparent 10px) 0 0/90px 110px,radial-gradient(circle,#ff8a3a44 0 4px,transparent 10px) 45px 55px/90px 110px,#1d2214;
+  --page-bg:url('/theme-art/scenes/goblin-market.webp') center/cover no-repeat,#1d2214;
   --text:#f2f6dc;
   --text-muted:#b6bba2;
   --text-faint:#989d86;
@@ -94,4 +94,5 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=goblin-market] .game-card:nth-child(3n){transform:rotate(-1deg)}html[data-theme=goblin-market] .game-card:nth-child(3n+1){transform:rotate(.8deg)}
+html[data-theme=goblin-market] .game-card:nth-child(3n){transform:rotate(-1deg)}
+html[data-theme=goblin-market] .game-card:nth-child(3n+1){transform:rotate(.8deg)}

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#5a2c05;
-  --page-bg:radial-gradient(circle,#ffe3a855 2px,transparent 3px) 0 0/57px 63px,radial-gradient(circle,#ffe3a833 4px,transparent 5px) 20px 30px/91px 77px,radial-gradient(ellipse at 40% 30%,#f2a32c,#b5600e 50%,#5a2c05);
+  --page-bg:url('/theme-art/scenes/amber-resin.webp') center/cover no-repeat,#5a2c05;
   --text:#fff3dc;
   --text-muted:#d3bb9c;
   --text-faint:#bc9e7d;

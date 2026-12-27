@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#5b3417;
-  --page-bg:radial-gradient(ellipse at 50% 0%,#a26a3a55,transparent 60%),radial-gradient(#00000018 0.6px,transparent 1px) 0 0/3px 3px,#5b3417;
+  --page-bg:url('/theme-art/scenes/saddle-leather.webp') center/cover no-repeat,#5b3417;
   --text:#fff0dc;
   --text-muted:#dcc6b0;
   --text-faint:#c3a589;

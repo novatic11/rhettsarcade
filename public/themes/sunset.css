@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#3a1544;
-  --page-bg:linear-gradient(180deg,#ff9a3c 0%,#ff5e7e 35%,#8a3aa8 70%,#2a1040 100%);
+  --page-bg:url('/theme-art/scenes/sunset.webp') center/cover no-repeat,#3a1544;
   --text:#fff0e6;
   --text-muted:#bfadb4;
   --text-faint:#9f8b9b;

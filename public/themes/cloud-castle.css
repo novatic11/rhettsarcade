@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f6e8fb;
-  --page-bg:radial-gradient(ellipse 90px 30px,#ffffff 98%,transparent) 0 100%/280px 120px repeat-x,radial-gradient(ellipse 120px 40px,#ffe8f4 98%,transparent) 140px 100%/280px 140px repeat-x,linear-gradient(180deg,#c8d8ff,#f6e8fb 60%);
+  --page-bg:url('/theme-art/scenes/cloud-castle.webp') center/cover no-repeat,#f6e8fb;
   --text:#2a2448;
   --text-muted:#6a667f;
   --text-faint:#8a879a;

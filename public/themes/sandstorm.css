@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#a8743a;
-  --page-bg:radial-gradient(circle at 70% 30%,#ffe8b844 0 30px,transparent 60px),repeating-linear-gradient(175deg,#c8904a 0 3px,#a8743a 3px 9px);
+  --page-bg:url('/theme-art/scenes/sandstorm.webp') center/cover no-repeat,#a8743a;
   --text:#2a1808;
   --text-muted:#665440;
   --text-faint:#84725c;

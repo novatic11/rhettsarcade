@@ -10,7 +10,7 @@
   --ds:1.1;
   --label-tracking:.12em;
   --bg:#0e0609;
-  --page-bg:radial-gradient(ellipse 50% 100% at 50% 100%,transparent 97%,#5a0a1a55 98% 99%,transparent 99%) 0 0/180px 240px,radial-gradient(ellipse at 50% 0%,#5a0a1a66,transparent 60%),#0e0609;
+  --page-bg:url('/theme-art/scenes/gothic-rose.webp') center/cover no-repeat,#0e0609;
   --text:#f6e6ea;
   --text-muted:#b4a4a9;
   --text-faint:#938388;

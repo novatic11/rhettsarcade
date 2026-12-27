@@ -10,7 +10,7 @@
   --ds:1.1;
   --label-tracking:.12em;
   --bg:#0e1a1a;
-  --page-bg:radial-gradient(circle at 50% 100%,transparent 20px,#c9a24a33 21px 22px,transparent 23px) 0 0/60px 30px,#0e1a1a;
+  --page-bg:url('/theme-art/scenes/artdeco.webp') center/cover no-repeat,#0e1a1a;
   --text:#f2e6c8;
   --text-muted:#afac97;
   --text-faint:#8e8f7e;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0d1f17;
-  --page-bg:linear-gradient(#9fe0b822 2px,transparent 2px) 0 0/90px 90px,linear-gradient(90deg,#9fe0b822 2px,transparent 2px) 0 0/90px 90px,radial-gradient(ellipse at 50% 0%,#ff7ad966,transparent 60%),radial-gradient(ellipse 60px 120px at 15% 90%,#1f5a3a 98%,transparent),radial-gradient(ellipse 80px 140px at 88% 95%,#246a44 98%,transparent),#0d1f17;
+  --page-bg:url('/theme-art/scenes/greenhouse.webp') center/cover no-repeat,#0d1f17;
   --text:#eafff2;
   --text-muted:#aabfb3;
   --text-faint:#899f94;

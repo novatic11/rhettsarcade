@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0d1020;
-  --page-bg:linear-gradient(#ffd96b66 0 0) 0 0/0 0,linear-gradient(0deg,#060814 0 22%,transparent 22%),repeating-linear-gradient(90deg,#0a0d1c 0 60px,#11152a 60px 100px,#0a0d1c 100px 130px) 0 100%/100% 34% no-repeat,linear-gradient(180deg,#1e2350,#0d1020);
+  --page-bg:url('/theme-art/scenes/rooftop.webp') center/cover no-repeat,#0d1020;
   --text:#eef0ff;
   --text-muted:#adb0c2;
   --text-faint:#8c90a3;

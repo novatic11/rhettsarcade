@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1f5a52;
-  --page-bg:radial-gradient(circle,#4a9a4a 0 24px,transparent 25px) 0 0/110px 100px,radial-gradient(circle,#f2a8c8 0 6px,transparent 7px) 0 0/110px 100px,radial-gradient(circle,#5aaa52 0 18px,transparent 19px) 55px 50px/110px 100px,#1f5a52;
+  --page-bg:url('/theme-art/scenes/lily-pond.webp') center/cover no-repeat,#1f5a52;
   --text:#122a24;
   --text-muted:#556861;
   --text-faint:#778780;

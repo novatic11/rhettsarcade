@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f6dca6;
-  --page-bg:repeating-linear-gradient(180deg,#e9b66b 0 22px,#d48b3a 22px 26px,#f6dca6 26px 30px);
+  --page-bg:url('/theme-art/scenes/pancake-stack.webp') center/cover no-repeat,#f6dca6;
   --text:#3a2208;
   --text-muted:#756249;
   --text-faint:#93816a;

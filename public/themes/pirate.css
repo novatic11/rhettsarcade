@@ -10,7 +10,7 @@
   --ds:1.2;
   --label-tracking:.12em;
   --bg:#d9c08a;
-  --page-bg:radial-gradient(ellipse at center,#ecd9a8,#c4a265 85%);
+  --page-bg:url('/theme-art/scenes/pirate.webp') center/cover no-repeat,#d9c08a;
   --text:#3a2410;
   --text-muted:#705c42;
   --text-faint:#8b785b;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#070b18;
-  --page-bg:radial-gradient(circle at 50% 18%,#f3f1e3 0 34px,#f3f1e333 35px,transparent 90px),repeating-linear-gradient(180deg,transparent 0 9px,#f3f1e31a 9px 11px) 50% 100%/40% 55% no-repeat,linear-gradient(180deg,#0c1430,#070b18);
+  --page-bg:url('/theme-art/scenes/moon-tide.webp') center/cover no-repeat,#070b18;
   --text:#eef0f8;
   --text-muted:#abaeba;
   --text-faint:#898d9a;

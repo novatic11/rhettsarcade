@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#eaf4fb;
-  --page-bg:radial-gradient(ellipse at 50% 0%,#ffffff,transparent 60%),linear-gradient(180deg,#f4faff,#d5e8f5);
+  --page-bg:url('/theme-art/scenes/arctic.webp') center/cover no-repeat,#eaf4fb;
   --text:#13293d;
   --text-muted:#5a6977;
   --text-faint:#7d8994;
@@ -94,5 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=arctic] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(#ffffffcc 2px,transparent 2.4px) 0 0/60px 60px,radial-gradient(#ffffff99 1.5px,transparent 1.9px) 0 0/90px 90px;animation:snow-fall 20s linear infinite}
-@keyframes snow-fall{to{background-position:0 600px,30px 900px}}

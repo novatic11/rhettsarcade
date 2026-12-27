@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1a0533;
-  --page-bg:radial-gradient(circle at 50% 62%,#ffb34766 0 90px,transparent 91px),linear-gradient(180deg,#14022b 0,#3a0b5c 45%,#ff2e88 62%,#14022b 62.2%);
+  --page-bg:url('/theme-art/scenes/synthwave.webp') center/cover no-repeat,#1a0533;
   --text:#ffe9fb;
   --text-muted:#bda6c3;
   --text-faint:#9c84a6;
@@ -95,4 +95,3 @@
   --tint-against:#ffffff;
 }
 html[data-theme=synthwave] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){color:#ffe9fb;text-shadow:0 0 6px #ff2e88,0 0 18px #ff2e88}
-html[data-theme=synthwave] body::before{content:'';position:fixed;left:-50%;right:-50%;bottom:0;height:38vh;z-index:-1;pointer-events:none;background:linear-gradient(#00e5ffaa 2px,transparent 2px) 0 0/60px 60px,linear-gradient(90deg,#00e5ffaa 2px,transparent 2px) 0 0/60px 60px;transform:perspective(260px) rotateX(60deg);transform-origin:bottom}

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f4dcc6;
-  --page-bg:radial-gradient(ellipse 14px 40px,#7aaa7a 98%,transparent) 0 100%/90px 120px repeat-x,radial-gradient(circle,#ff7aa8 0 5px,transparent 6px) 0 calc(100% - 78px)/90px 120px repeat-x,#f4dcc6;
+  --page-bg:url('/theme-art/scenes/cactus-garden.webp') center/cover no-repeat,#f4dcc6;
   --text:#2a1d14;
   --text-muted:#6a5e56;
   --text-faint:#8a7f77;

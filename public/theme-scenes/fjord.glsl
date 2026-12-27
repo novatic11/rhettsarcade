@@ -1,0 +1,5 @@
+// veil 0.080
+vec4 paint(vec2 p){vec3 c=g3(p.y,C(0xd6e2e6),C(0xa9bfca),C(0x5f7f94));clouds(c,p,.78,.9,vec2(A*.5,1.2),C(0xeef4f5),C(0x7f97a5),.9);
+ for(int i=0;i<4;i++){float f=float(i),sd=mod(f,2.)*2.-1.,e=(p.x-A*.52)*sd,k=.28+max(e+.03-.10*f+.0,-.3)*(1.9-.12*f)*.62+.18*(mtl(p.x*(1.3+f*.3),f+2.)-.55);k=min(k,1.3-.1*f);float m=on(p.y-k)*step(-.1+.0*f,e+.12);vec2 q=p*vec2(3.,1.6)+f*4.;float a=rg(q),b=rg(q+vec2(.07,.03));vec3 h=mix(C(0x2c3f42),C(0x9fb4ae),clamp(.42+(a-b)*4.,0.,1.));h=mix(h,C(0x3f6242),S(.5,.18,p.y+.12*fb(p*6.))*.8);h=mix(h,C(0xf0f5f8),S(.55,.75,p.y+.15*(a-.5))*.8);h=mix(h,C(0xb7c9d1),.62*(1.-f/3.));put(c,h,m*step(.26,p.y));}
+ return vec4(c,1);}
+vec3 live(vec2 p,vec2 uv){vec3 c;if(p.y>.28){c=bg(uv);c=mix(c,C(0xe4ecee),.5*S(.55,.3,p.y)*S(.45,.8,mist(p,1.2)));}else c=water(p,.28,C(0x16333f),.8,.45);vec2 q=p-vec2(A*.60+.01*sin(T*.1),.215+.0015*sin(T));float hull=max(abs(q.x+.004)-.024-.5*q.y,abs(q.y)-.006);put(c,C(0x7a2a20),on(hull));put(c,C(0xf4f0e4),on(max(max(-q.x+.001,q.x*1.0+(q.y-.075)*.38-.0),.010-q.y))*step(q.y,.075));put(c,C(0xe2dccb),on(max(max(q.x+.003,-q.x+(q.y-.06)*.36),.010-q.y))*step(q.y,.06));return vig(c,p,.4);}

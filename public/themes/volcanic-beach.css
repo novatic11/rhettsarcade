@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#121315;
-  --page-bg:repeating-linear-gradient(90deg,#1d1f22 0 22px,#16181a 22px 26px) 0 0/100% 40% no-repeat,radial-gradient(#ffffff10 1px,transparent 1.4px) 0 0/5px 5px,#121315;
+  --page-bg:url('/theme-art/scenes/volcanic-beach.webp') center/cover no-repeat,#121315;
   --text:#f0f2f2;
   --text-muted:#b0b2b3;
   --text-faint:#919394;

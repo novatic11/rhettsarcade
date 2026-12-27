@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#121521;
-  --page-bg:linear-gradient(90deg,#ffd58a 0 70px,transparent 70px 110px) 0 60%/110px 46px repeat-x,linear-gradient(180deg,#0b0e18,#1f2335);
+  --page-bg:url('/theme-art/scenes/night-train.webp') center/cover no-repeat,#121521;
   --text:#fff2e2;
   --text-muted:#ceb6a6;
   --text-faint:#b59888;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=night-train] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#ffd58a 0 70px,transparent 70px 110px) 0 60%/110px 46px repeat-x;opacity:.5;animation:night-train-drift 6s linear infinite}
-@keyframes night-train-drift{to{background-position:-1100px 60%}}

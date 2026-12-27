@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e8f0f2;
-  --page-bg:linear-gradient(170deg,#3a7ab855 0 25%,transparent 25%),linear-gradient(190deg,transparent 60%,#2a5a8a44 60%),linear-gradient(#c8d6dc 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,#c8d6dc 1px,transparent 1px) 0 0/28px 28px,#e8f0f2;
+  --page-bg:url('/theme-art/scenes/bathhouse.webp') center/cover no-repeat,#e8f0f2;
   --text:#13232b;
   --text-muted:#5a656b;
   --text-faint:#7d868a;

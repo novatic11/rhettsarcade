@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#b3122e;
-  --page-bg:radial-gradient(circle,#ffffff66 1.5px,transparent 2.5px) 0 0/29px 37px,radial-gradient(circle,#ffffff44 2.5px,transparent 3.5px) 11px 19px/53px 47px,linear-gradient(180deg,#e0284a,#8a0d22);
+  --page-bg:url('/theme-art/scenes/cherry-soda.webp') center/cover no-repeat,#b3122e;
   --text:#3a0610;
   --text-muted:#754d54;
   --text-faint:#937177;
@@ -96,5 +96,3 @@
 }
 html[data-theme=cherry-soda] .main-shell>main{width:calc(100% - 36px);margin:18px auto 0;background:var(--surface-bg);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg)}
 html[data-theme=cherry-soda] .main-shell>footer{background:var(--surface);color:var(--text);border-radius:var(--radius);margin:18px;padding:10px 16px}
-html[data-theme=cherry-soda] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#ffffff55 2px,transparent 3px) 0 0/41px 57px;animation:cherry-soda-drift 12s linear infinite}
-@keyframes cherry-soda-drift{to{background-position:0 -570px}}

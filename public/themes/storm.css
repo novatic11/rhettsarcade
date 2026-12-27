@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1b2330;
-  --page-bg:repeating-linear-gradient(100deg,transparent 0 18px,#ffffff0d 18px 19px,transparent 19px 47px),linear-gradient(180deg,#2c3646,#141a24);
+  --page-bg:url('/theme-art/scenes/storm.webp') center/cover no-repeat,#1b2330;
   --text:#e6edf7;
   --text-muted:#acb3bf;
   --text-faint:#8e97a3;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=storm] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:#e8f0ff;opacity:0;animation:storm-flash 9s infinite}
-@keyframes storm-flash{0%,93%,97%,100%{opacity:0}94%,98%{opacity:.12}}

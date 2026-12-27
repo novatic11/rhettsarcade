@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#a88d6a;
-  --page-bg:radial-gradient(#5a4630 2.4px,transparent 2.8px) 0 0/22px 22px,#a88d6a;
+  --page-bg:url('/theme-art/scenes/workshop.webp') center/cover no-repeat,#a88d6a;
   --text:#1f1a12;
   --text-muted:#5c564d;
   --text-faint:#7a746a;

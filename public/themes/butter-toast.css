@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e6b26a;
-  --page-bg:radial-gradient(#c98a3a55 1.6px,transparent 2px) 0 0/9px 9px,#e6b26a;
+  --page-bg:url('/theme-art/scenes/butter-toast.webp') center/cover no-repeat,#e6b26a;
   --text:#3a2408;
   --text-muted:#745f40;
   --text-faint:#917d5c;

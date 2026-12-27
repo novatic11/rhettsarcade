@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f2f0ea;
-  --page-bg:radial-gradient(ellipse 40% 30% at 20% 90%,#1a1a1a22,transparent),radial-gradient(ellipse 30% 40% at 80% 85%,#1a1a1a18,transparent),radial-gradient(ellipse 50% 20% at 60% 95%,#1a1a1a2a,transparent),#f2f0ea;
+  --page-bg:url('/theme-art/scenes/ink-wash.webp') center/cover no-repeat,#f2f0ea;
   --text:#141414;
   --text-muted:#595958;
   --text-faint:#7c7b79;

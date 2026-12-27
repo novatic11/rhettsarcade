@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2f4a22;
-  --page-bg:radial-gradient(circle,#e0362a 0 11px,#ff6b5a 12px 13px,transparent 14px) 0 0/96px 110px,radial-gradient(ellipse 14px 6px,#5d8f3a 98%,transparent) 48px 55px/96px 110px,#2f4a22;
+  --page-bg:url('/theme-art/scenes/tomato-garden.webp') center/cover no-repeat,#2f4a22;
   --text:#2b1a10;
   --text-muted:#6b5d53;
   --text-faint:#8a7e74;

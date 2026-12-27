@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f6e7ef;
-  --page-bg:radial-gradient(ellipse 120px 40px at 20% 100%,#ffffff 98%,transparent) 0 100%/240px 120px repeat-x,radial-gradient(ellipse 160px 50px at 70% 100%,#fdf6fb 98%,transparent) 0 100%/320px 150px repeat-x,linear-gradient(180deg,#b9c6ef,#f2c7d9 50%,#fde7d6);
+  --page-bg:url('/theme-art/scenes/cloud-sea.webp') center/cover no-repeat,#f6e7ef;
   --text:#2c2a48;
   --text-muted:#6b6a7f;
   --text-faint:#8b8a9a;

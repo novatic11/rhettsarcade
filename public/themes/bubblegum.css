@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#ffd1e8;
-  --page-bg:radial-gradient(#ff9ccd 3px,transparent 3.4px) 0 0/26px 26px,#ffd1e8;
+  --page-bg:url('/theme-art/scenes/bubblegum.webp') center/cover no-repeat,#ffd1e8;
   --text:#4d1236;
   --text-muted:#825972;
   --text-faint:#9d7d90;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#ffe0f0;
-  --page-bg:radial-gradient(circle,#ffb8d8 0 16px,transparent 17px) 0 100%/48px 40px repeat-x,radial-gradient(circle,#b8e0ff 0 14px,transparent 15px) 24px calc(100% - 20px)/48px 40px repeat-x,linear-gradient(180deg,#e8f6ff,#ffe0f0);
+  --page-bg:url('/theme-art/scenes/claw-machine.webp') center/cover no-repeat,#ffe0f0;
   --text:#2a1a3a;
   --text-muted:#6a5f75;
   --text-faint:#8a8193;

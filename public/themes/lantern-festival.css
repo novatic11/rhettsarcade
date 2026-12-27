@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#120a1e;
-  --page-bg:radial-gradient(ellipse 11px 14px,#ffb347 60%,#ff8a2a 80%,transparent 85%) 0 0/97px 131px,radial-gradient(ellipse 8px 10px,#ffd27a 60%,#ffb34766 80%,transparent 85%) 40px 60px/71px 89px,radial-gradient(ellipse at 50% 100%,#3a1a2a,#120a1e 70%);
+  --page-bg:url('/theme-art/scenes/lantern-festival.webp') center/cover no-repeat,#120a1e;
   --text:#fff2e0;
   --text-muted:#bbafaa;
   --text-faint:#998d8f;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=lantern-festival] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 9px 12px,#ffc86a 60%,#ff8a2a66 80%,transparent 85%) 0 0/113px 157px;animation:lanterns-drift 90s linear infinite}
-@keyframes lanterns-drift{to{background-position:0 -1570px}}

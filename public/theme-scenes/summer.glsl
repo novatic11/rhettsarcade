@@ -1,0 +1,4 @@
+// veil 0.140
+vec4 paint(vec2 p){vec2 q=p*13.;vec2 g=abs(fract(q)-.5);float e=max(g.x,g.y),r=h1(floor(q));vec3 c=mix(C(0x4fcfe2),C(0x8fe8f0),r*.6+.3*fb(p*4.));c=mix(c,C(0xd8fafa),S(.445,.465,e));c*=.94+.10*S(.44,.36,e);float y=fract(p.x/A*3.+.5);c=mix(c,mix(C(0x1f6fb8),C(0x3a94d8),r),step(abs(y-.5),.035)*S(.465,.445,e));return vec4(c,1);}
+vec3 live(vec2 p,vec2 uv){vec2 w=vec2(fb3(p*3.5+T*.22),fb3(p*3.5+7.-T*.2))-.5;vec3 c=bg(uv+w*.045);float k=caust(p*2.3);c+=vec3(1.,1.,.94)*k*.55;c*=.93+.14*w.x+.0;c+=vec3(1)*pow(max(w.x+w.y+.05,0.),3.)*3.;
+ vec2 o=vec2(A*.86+.02*sin(T*.2),.20+.015*cos(T*.17)),q=rot(p-o,T*.05);float d=length(q),R=.105,rr=.042,t=abs(d-R);vec2 sh=p-o-vec2(.02,-.03);c*=1.-.28*S(rr+.015,rr-.015,abs(length(sh)-R));if(t<rr){float a=atan(q.y,q.x),z=sqrt(1.-pow(t/rr,2.));vec3 s=mod(floor(a/PI*5.+10.),2.)<1.?C(0xff5d7a):vec3(1.);s*=.62+.42*z;vec2 n=(p-o)/d*(d-R)/rr;s+=.65*S(.35,.0,length(n-vec2(-.4,.5)));put(c,s,S(rr,rr-2.*px,t));}return c;}

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#dbe8f4;
-  --page-bg:radial-gradient(circle at 50% 120%,transparent 0 46%,#ff5a5a55 46% 49%,#ffa83a55 49% 52%,#ffe03a55 52% 55%,#5ad17a55 55% 58%,#3a9aff55 58% 61%,#8a5ad655 61% 64%,transparent 64%),linear-gradient(180deg,#b8d4ef,#eef4fa);
+  --page-bg:url('/theme-art/scenes/rainbow-arc.webp') center/cover no-repeat,#dbe8f4;
   --text:#1a2638;
   --text-muted:#5f6774;
   --text-faint:#818892;

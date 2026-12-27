@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fbf6f1;
-  --page-bg:radial-gradient(circle,#e85a7a 0 7px,#ffb3c7 8px 12px,transparent 13px) 0 0/120px 110px,radial-gradient(circle,#b35ae8 0 6px,#e0b3ff 7px 11px,transparent 12px) 60px 55px/120px 110px,radial-gradient(circle,#ffa83a 0 5px,#ffd8a3 6px 10px,transparent 11px) 30px 80px/120px 110px,#fbf6f1;
+  --page-bg:url('/theme-art/scenes/flower-show.webp') center/cover no-repeat,#fbf6f1;
   --text:#2d2228;
   --text-muted:#6c6469;
   --text-faint:#8c8589;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a3442;
-  --page-bg:radial-gradient(ellipse 3px 5px,#cfe2ff55 60%,transparent 70%) 0 0/29px 41px,radial-gradient(ellipse 2px 4px,#cfe2ff44 60%,transparent 70%) 13px 20px/37px 53px,radial-gradient(circle at 20% 70%,#ffc46a33 0 40px,transparent 41px),radial-gradient(circle at 70% 40%,#ff7a8a22 0 60px,transparent 61px),#2a3442;
+  --page-bg:url('/theme-art/scenes/rainy-window.webp') center/cover no-repeat,#2a3442;
   --text:#eef3fa;
   --text-muted:#b6bdc7;
   --text-faint:#99a2ad;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=rainy-window] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 2px 5px,#cfe2ff66 60%,transparent 70%) 0 0/43px 61px;animation:rainy-drift 8s linear infinite}
-@keyframes rainy-drift{to{background-position:0 610px}}

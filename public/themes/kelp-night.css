@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#020a14;
-  --page-bg:repeating-radial-gradient(ellipse at 50% 120%,transparent 0 30px,#3ad8ff22 31px 33px,transparent 34px 60px),radial-gradient(circle,#3ad8ff88 1px,transparent 3px) 0 0/29px 31px,#020a14;
+  --page-bg:url('/theme-art/scenes/kelp-night.webp') center/cover no-repeat,#020a14;
   --text:#e0f8ff;
   --text-muted:#9fb4bf;
   --text-faint:#7e919f;

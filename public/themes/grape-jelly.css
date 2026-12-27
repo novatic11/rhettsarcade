@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#4b1d6b;
-  --page-bg:radial-gradient(ellipse at 30% 20%,#9b59d0aa,transparent 60%),radial-gradient(ellipse at 80% 100%,#2a0a40,transparent 60%),#4b1d6b;
+  --page-bg:url('/theme-art/scenes/grape-jelly.webp') center/cover no-repeat,#4b1d6b;
   --text:#f8edff;
   --text-muted:#c9b2d9;
   --text-faint:#b194c6;

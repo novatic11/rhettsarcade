@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1f2a24;
-  --page-bg:linear-gradient(180deg,transparent 0 92%,#4a3220 92%) 0 0/100% 160px,#1f2a24;
+  --page-bg:url('/theme-art/scenes/apothecary.webp') center/cover no-repeat,#1f2a24;
   --text:#1e1a12;
   --text-muted:#5d574b;
   --text-faint:#7c7668;

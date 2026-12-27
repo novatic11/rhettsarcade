@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e9e2d0;
-  --page-bg:repeating-conic-gradient(#c9b48a 0 25%,#f1e8d2 0 50%) 0 0/56px 56px;
+  --page-bg:url('/theme-art/scenes/chess-club.webp') center/cover no-repeat,#e9e2d0;
   --text:#141414;
   --text-muted:#5b5956;
   --text-faint:#7e7c77;
@@ -94,4 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=chess-club] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#e9e2d0e8,#e9e2d0e8);}

@@ -163,7 +163,7 @@ export function renderShop({root}){
   root.append(bar);
  }
  async function buy(item){
-  try{await account.buy(item.id);shopMessage='You bought '+item.name+'!'+(item.kind==='theme'?' Turn it on below or in Settings.':' Equip it below.');confirming=null;}
+  try{await account.buy(item.id);shopMessage='You bought '+item.name+'!'+(item.kind==='theme'?' Turn it on below or in Themes.':' Equip it below.');confirming=null;}
   catch(e){shopMessage=e.message;confirming=null;}
   rerender();
  }
@@ -190,7 +190,7 @@ export function renderShop({root}){
   return box;
  }
  const themeSection=el('section','shop-section'),themeGrid=el('div','shop-grid shop-themes');
- themeSection.append(el('h2','','Today’s themes'),el('p','shop-section-note','Each one is a whole new look for the launcher, inspired by something you might remember. Themes you own are always in Settings.'));
+ themeSection.append(el('h2','','Today’s themes'),el('p','shop-section-note','Each one is a whole new look for the launcher, inspired by something you might remember. Themes you own are always in the Themes tab.'));
  for(const item of stock.themes.map(shopItem).filter(Boolean)){
   const card=el('article','shop-card'+(p?.items.includes(item.id)?' shop-owned-card':'')),preview=el('span','theme-preview');
   preview.dataset.theme=item.theme;window.arcadeThemes?.ensure?.(item.theme);preview.setAttribute('aria-hidden','true');

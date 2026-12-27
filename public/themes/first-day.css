@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f6c429;
-  --page-bg:repeating-linear-gradient(90deg,#3a2a0a 0 1px,transparent 1px 12px) 0 0/100% 14px repeat-x,#f6c429;
+  --page-bg:url('/theme-art/scenes/first-day.webp') center/cover no-repeat,#f6c429;
   --text:#1d1a10;
   --text-muted:#615e54;
   --text-faint:#838076;

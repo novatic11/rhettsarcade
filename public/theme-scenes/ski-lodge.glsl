@@ -1,0 +1,6 @@
+// veil 0.100
+vec4 paint(vec2 p){float w=.115,i=floor(p.y/w),y=fract(p.y/w),z=sqrt(max(0.,1.-pow(y*2.-1.,2.)));vec3 c=wood(vec2(p.x+i*3.7,(p.y-i*w)*.7+i),1.3,C(0x4a2511),C(0xa8683a));float cr=rg(vec2(p.x*2.+i*5.,y*3.));c*=1.-.5*S(.86,.95,cr)*S(.2,.5,z);c*=.22+.95*z*(.65+.5*y);put(c,mix(C(0xb09a80),C(0x6a5846),vn(p*90.)),S(.10,.05,min(y,1.-y))*.75);
+ vec2 o=vec2(A*.80,.60),q=p-o;float f=box(q,vec2(.20,.24),.006);c*=1.-.45*exp(-max(f,0.)*22.);
+ if(f<0.){float g=box(q,vec2(.17,.21),.004);vec3 k=wood(q.yx*3.,2.,C(0x3a1c0e),C(0x85502c))*(.7+.5*S(-.03,.0,g));if(g<0.){vec2 u=vec2(q.x+3.,q.y+.5);k=g3(q.y*2.2+.5,C(0x8fb0d0),C(0x4a6ea0),C(0x1c3560));stars(k,q+4.,18.,.8);mts(k,u,.52,.12,3.,2.,C(0x3f5c8a),C(0xc0d6ee),.0);put(k,mix(C(0x12302c),C(0xe4f0f6),S(.5,.75,gn(u*110.))*.7),pines(u,.38,.14,.04,2.));put(k,C(0xc6daea),on(u.y-.37-.01*sin(u.x*20.)));float b=min(abs(q.x),abs(q.y))-.007;put(k,wood(q.yx*3.,2.,C(0x3a1c0e),C(0x7a4826)),on(b));put(k,vec3(.95),S(.02,.0,q.y+.205-.018*fb3(q.xx*20.)));}c=k;}
+ c+=C(0xff9040)*.35*exp(-length(p-vec2(A*.35,-.1))*1.7);return vec4(c,f<-.034?1.:0.);}
+vec3 live(vec2 p,vec2 uv){vec4 b=bg4(uv);vec3 c=b.rgb;if(b.a>.9)c+=flakes(p*1.8,.6,1.)*.8;float f=.75+.25*fb3(vec2(T*2.2,1.));c+=C(0xff8a38)*.24*f*exp(-length(p-vec2(A*.35,-.1))*1.9);return vig(c,p,.6);}

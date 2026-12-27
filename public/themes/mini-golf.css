@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2fa84a;
-  --page-bg:radial-gradient(#2a9a42 1px,transparent 1.4px) 0 0/5px 5px,#2fa84a;
+  --page-bg:url('/theme-art/scenes/mini-golf.webp') center/cover no-repeat,#2fa84a;
   --text:#132a18;
   --text-muted:#5a6a5d;
   --text-faint:#7d8a80;

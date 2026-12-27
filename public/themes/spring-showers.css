@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e3f1f4;
-  --page-bg:repeating-linear-gradient(100deg,transparent 0 30px,#7aa8c822 30px 31px),#e3f1f4;
+  --page-bg:url('/theme-art/scenes/spring-showers.webp') center/cover no-repeat,#e3f1f4;
   --text:#1d2e35;
   --text-muted:#616d72;
   --text-faint:#838c90;
@@ -94,5 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=spring-showers] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,transparent 48%,#5a8ab866 50%,transparent 52%) 0 0/40px 60px;animation:spring-rain-drift 4s linear infinite}
-@keyframes spring-rain-drift{to{background-position:-100px 600px}}

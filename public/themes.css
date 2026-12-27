@@ -139,7 +139,7 @@
   --font-mono:Consolas,ui-monospace,monospace;
   --display-weight:600;--display-tracking:-.02em;--display-case:none;--ds:1;--label-tracking:.1em;
   --bg:#bfe9ff;
-  --page-bg:radial-gradient(1200px 380px at 50% 112%,#55c42c 0%,#7fd34a 38%,transparent 72%),radial-gradient(900px 300px at 8% 108%,#3fae22 0%,transparent 70%),linear-gradient(180deg,#45b2ef 0%,#6cc6f6 24%,#a3dffc 52%,#d9f4ff 76%,#eafaff 100%);
+  --page-bg:url('/theme-art/scenes/aero.webp') center/cover no-repeat,#7cc8f0;
   --text:#0d2c48;--text-muted:#36556f;--text-faint:#46647d;--heading:#063a66;
   --accent:#119ae0;--accent-strong:#0a84c9;--accent-text:#055c94;--on-accent:#ffffff;--accent-soft:#119ae01f;--accent-2:#3fae22;
   --success:#1f6e12;--success-soft:#dff6d4;--danger:#cf2f46;--danger-soft:#ffe1e6;--warning:#b87600;
@@ -170,7 +170,7 @@
   --font-mono:'VT323',ui-monospace,Consolas,monospace;
   --display-weight:400;--display-tracking:0;--display-case:uppercase;--ds:.58;--label-tracking:.08em;
   --bg:#12002a;
-  --page-bg:linear-gradient(180deg,#0a0018 0%,#1a0038 55%,#3b0a52 100%);
+  --page-bg:url('/theme-art/scenes/retro.webp') center/cover no-repeat,#12002a;
   --text:#f6ecff;--text-muted:#c4a8f0;--text-faint:#9479c2;--heading:#ffffff;
   --accent:#ff2e97;--accent-strong:#ff5cae;--accent-text:#2de2e6;--on-accent:#12002a;--accent-soft:#ff2e9729;--accent-2:#2de2e6;
   --success:#58ff8a;--success-soft:#58ff8a1f;--danger:#ff5c7a;--danger-soft:#ff5c7a29;--warning:#ffe14d;
@@ -242,16 +242,7 @@ html[data-theme=xp] ::selection{background:#316ac5;color:#fff}
 html[data-theme=xp] *{scrollbar-color:#a9c2f4 #f0efe6}
 
 /* ----- Frutiger Aero: glass panels, sky and bubbles ----- */
-html[data-theme=aero] body{background-attachment:fixed}
-html[data-theme=aero] body::before{background:
-  radial-gradient(circle at 35% 30%,#ffffffee 0 6%,#ffffff40 30%,#ffffff14 55%,#ffffff70 68%,transparent 70%) 6% 22%/120px 120px no-repeat,
-  radial-gradient(circle at 35% 30%,#ffffffee 0 6%,#ffffff40 30%,#ffffff14 55%,#ffffff70 68%,transparent 70%) 88% 14%/180px 180px no-repeat,
-  radial-gradient(circle at 35% 30%,#ffffffee 0 6%,#ffffff40 30%,#ffffff14 55%,#ffffff70 68%,transparent 70%) 72% 58%/70px 70px no-repeat,
-  radial-gradient(circle at 35% 30%,#ffffffee 0 6%,#ffffff40 30%,#ffffff14 55%,#ffffff70 68%,transparent 70%) 22% 72%/90px 90px no-repeat,
-  radial-gradient(circle at 35% 30%,#ffffffee 0 6%,#ffffff40 30%,#ffffff14 55%,#ffffff70 68%,transparent 70%) 52% 8%/46px 46px no-repeat,
-  radial-gradient(circle at 35% 30%,#ffffffee 0 6%,#ffffff40 30%,#ffffff14 55%,#ffffff70 68%,transparent 70%) 95% 82%/130px 130px no-repeat;
-  opacity:.85}
-html[data-theme=aero] body::after{content:'';position:fixed;inset:-20% -10% auto auto;width:80vw;height:70vh;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,#ffffff80,transparent);transform:rotate(-18deg);opacity:.55}
+html[data-theme=aero] body{background-attachment:fixed}
 html[data-theme=aero] .sidebar,html[data-theme=aero] .topbar{border-color:#ffffffcc;box-shadow:0 0 0 1px #0b5a9a14,0 8px 30px #0b5a9a1f}
 html[data-theme=aero] :is(.primary,.chip-active,.filters .selected,#reload-game,.request-bottom button){text-shadow:0 1px 1px #04406b99}
 /* Text that sits straight on the sky gets a soft white halo so it reads at any scroll position. */
@@ -279,10 +270,9 @@ html[data-theme=retro] .card-body h3{font-family:var(--font-display);font-size-a
 html[data-theme=retro] :is(.page-heading h1,.hub-heading h1,.sd-heading h1,.secret-heading h1,#player-error h1){font-size:24px}
 html[data-theme=retro] .feature-info h2{font-size:32px}
 html[data-theme=retro] :is(.collection-heading h2,.choice-heading,.dialog-heading h2,.save-transfer h2,.update-body h2,.teaser-post h2,.own-requests h2,#request-inbox h2,.request-dialog h2,.card-body h3){font-size:16px}
-@media (max-width:640px){html[data-theme=retro] body::before{height:28vh;opacity:.35}html[data-theme=retro] .feature-info h2{font-size:24px}html[data-theme=retro] :is(.page-heading h1,.hub-heading h1,.sd-heading h1,.secret-heading h1){font-size:16px;line-height:1.5}}
+@media (max-width:640px){html[data-theme=retro] .feature-info h2{font-size:24px}html[data-theme=retro] :is(.page-heading h1,.hub-heading h1,.sd-heading h1,.secret-heading h1){font-size:16px;line-height:1.5}}
 html[data-theme=retro] :is(.eyebrow,.breadcrumb,.sidebar-label,.feature-category,.card-meta,.new-update,.feature-bottom,.collection-note,.teaser-byline,.continue-game small){letter-spacing:.06em}
 html[data-theme=retro] :is(.primary,.play-link,.filters button,.secondary-action,.random,.sd-tab){text-transform:uppercase;letter-spacing:.05em}
-html[data-theme=retro] body::before{content:'';position:fixed;left:-50%;right:-50%;bottom:-8vh;height:46vh;z-index:-1;pointer-events:none;background:linear-gradient(#ff2e9799 2px,transparent 2px) 0 0/80px 44px,linear-gradient(90deg,#ff2e9799 2px,transparent 2px) 0 0/80px 44px;transform:perspective(320px) rotateX(62deg);transform-origin:50% 100%;mask-image:linear-gradient(transparent,#000 45%);opacity:.5}
 html[data-theme=retro] body::after{content:'';position:fixed;inset:0;z-index:50;pointer-events:none;background:repeating-linear-gradient(180deg,#00000038 0 1px,transparent 1px 3px);opacity:.45}
 html[data-theme=retro] :is(h1,.feature-info h2){text-shadow:3px 3px 0 #ff2e97,0 0 18px #ff2e9766}
 html[data-theme=retro] :is(.collection-heading h2,.choice-heading,.hub-heading h1,.sd-heading h1,.dialog-heading h2){text-shadow:2px 2px 0 #8c2fd6}
@@ -301,5 +291,4 @@ html[data-theme=retro] .online-dot,html[data-theme=retro] .status-dot{border-rad
 html[data-theme=retro] .request-notification-count,html[data-theme=retro] .nav-count{border-radius:0}
 html[data-theme=retro] ::selection{background:#ff2e97;color:#12002a}
 html[data-theme=retro] *{scrollbar-color:#8c4fd6 #0a0018}
-html[data-profile=chromebook][data-theme=retro] body::after,html[data-profile=chromebook][data-theme=retro] body::before{display:none}
-html[data-profile=chromebook][data-theme=aero] body::before,html[data-profile=chromebook][data-theme=aero] body::after{display:none}
+html[data-profile=chromebook][data-theme=retro] body::after{display:none}

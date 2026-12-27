@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0f3b3f;
-  --page-bg:linear-gradient(90deg,transparent 40%,#ffffff22 43% 57%,transparent 60%),conic-gradient(from 270deg at 50% 100%,transparent 0 30deg,#ff6b6b18 30deg 40deg,#ffd93d18 40deg 50deg,#6bff9e18 50deg 60deg,#6bc5ff18 60deg 70deg,#b56bff18 70deg 80deg,transparent 80deg),linear-gradient(180deg,#1d5b4a,#0f3b3f);
+  --page-bg:url('/theme-art/scenes/waterfall.webp') center/cover no-repeat,#0f3b3f;
   --text:#eafcf9;
   --text-muted:#aac5c4;
   --text-faint:#89aaaa;

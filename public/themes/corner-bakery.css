@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fdf3ea;
-  --page-bg:linear-gradient(180deg,#f4a6b8 0 22px,#fffaf5 22px 44px) 0 0/100% 44px repeat-y,#fdf3ea;
+  --page-bg:url('/theme-art/scenes/corner-bakery.webp') center/cover no-repeat,#fdf3ea;
   --text:#3a2418;
   --text-muted:#75645a;
   --text-faint:#93847b;
@@ -94,4 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=corner-bakery] body{background:repeating-linear-gradient(90deg,#f4a6b8 0 26px,#fffaf5 26px 52px) 0 0/100% 70px no-repeat,#fdf3ea}

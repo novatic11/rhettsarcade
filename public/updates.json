@@ -1,5 +1,19 @@
 [
  {
+  "id": "themes-tab-400",
+  "gameId": null,
+  "date": "2026-12-27T22:18:17.720Z",
+  "title": "Themes tab, 100 new themes and 217 repainted",
+  "summary": "Every theme now lives in one Themes tab, and most of them are full painted scenes that move.",
+  "changes": [
+   "A new Themes tab in the menu: search, filter by kind, sort, save favorites and switch themes with one click.",
+   "100 new themes, such as Longship, Event Horizon, Jellyfish Drift, Clock Tower and Strawberry Cake. There are 400 in all.",
+   "217 themes have been repainted as detailed scenes. Rainy Window now has real-looking drops running down the glass.",
+   "Preview any theme before you own it, and see which ones are in the Shop today.",
+   "Jump to (Ctrl K) can switch to any theme you own by name."
+  ]
+ },
+ {
   "id": "gacha-27-packs",
   "gameId": null,
   "date": "2026-12-27T20:36:45.277Z",

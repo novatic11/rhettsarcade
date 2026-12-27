@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#4a4a4e;
-  --page-bg:linear-gradient(#3a3a3e 2px,transparent 2px) 0 0/60px 30px,linear-gradient(90deg,#3a3a3e 2px,transparent 2px) 0 0/60px 60px,linear-gradient(90deg,#3a3a3e 2px,transparent 2px) 30px 30px/60px 60px,#5a5a5e;
+  --page-bg:url('/theme-art/scenes/castle-keep.webp') center/cover no-repeat,#4a4a4e;
   --text:#1e1a14;
   --text-muted:#5d584f;
   --text-faint:#7d776c;

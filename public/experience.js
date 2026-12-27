@@ -7,6 +7,7 @@ import {packsNow,GACHA_PACK} from './gacha-model.js';
 import {nextRestock,dailyStock} from './rewards-model.js';
 import {questRows,weeklyRows,nextQuestReset} from './quests-model.js';
 import {publicUpdateFeed} from './arcade-model.js';
+import {applyTheme} from './theme-gallery.js';
 
 const q=(s,root=document)=>root.querySelector(s),qa=(s,root=document)=>[...root.querySelectorAll(s)];
 const html=document.documentElement,library=q('#library');
@@ -225,7 +226,7 @@ function arcadeEntries(icon){
 }
 function pageEntries(){
  const label=link=>link.textContent.replace(/\s+/g,' ').replace(/\bNEW\b/,'').replace(/\d+$/,'').trim();
- const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Gem Arcade':'Gacha, Trading Cards and the Casino','Profile':'Username, picture, level and rewards','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Theme, volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
+ const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Gem Arcade':'Gacha, Trading Cards and the Casino','Profile':'Username, picture, level and rewards','Themes':'Every look for the launcher, yours and in the Shop','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
  return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};}).flatMap(e=>e.title==='Gem Arcade'?[e,...arcadeEntries(e.icon)]:[e]);
 }
 function actionEntries(query){
@@ -243,6 +244,10 @@ function gameEntries(){
   if(game.external){window.open(game.url,'_blank','noopener');return;}
   const a=el('a','launch');a.href='?play='+encodeURIComponent(game.id);a.hidden=true;document.body.append(a);a.click();a.remove();
  },details:()=>window.arcadeHub?.details(game.id)}));
+}
+// Typing part of a theme's name offers to put it on. Only themes you own are listed.
+function themeEntries(){
+ return (window.arcadeThemes?.list()||[]).filter(t=>t.unlocked).map(t=>({group:'Themes',title:t.name,note:'Launcher theme',icon:svg('<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2.100-1 1.700-2.200-.5-1.500.4-2.800 2-2.800h2.100a2.700 2.700 0 0 0 2.700-2.700c0-5.100-3.800-9.300-8.500-9.300z"/>'),hint:'Use',words:t.name+' '+t.id.replaceAll('-',' ')+' theme',run:()=>{applyTheme(t.id);dispatchEvent(new Event('arcade-themes-owned'));}}));
 }
 function rank(entry,words){
  if(entry.always)return 0;if(!words.length)return 1;const hay=(entry.title+' '+entry.words+' '+entry.note).toLowerCase(),title=entry.title.toLowerCase();
@@ -266,9 +271,9 @@ function buildPalette(){
 }
 function renderPalette(text){
  const query=text.trim(),words=query.toLowerCase().split(/\s+/).filter(Boolean),list=q('.palette-list',palette);
- let entries=[...actionEntries(query),...pageEntries(),...gameEntries()].map(entry=>({entry,score:rank(entry,words)})).filter(x=>x.score>=0);
+ let entries=[...actionEntries(query),...pageEntries(),...gameEntries(),...(words.length?themeEntries():[])].map(entry=>({entry,score:rank(entry,words)})).filter(x=>x.score>=0);
  if(words.length)entries.sort((a,b)=>b.score-a.score);
- const groups=['Actions','Pages','Games'],limit={Actions:words.length?6:4,Pages:words.length?8:20,Games:words.length?12:8};
+ const groups=['Actions','Pages','Games','Themes'],limit={Themes:6,Actions:words.length?6:4,Pages:words.length?8:20,Games:words.length?12:8};
  paletteItems=[];list.replaceChildren();
  for(const group of groups){
   const rows=entries.filter(x=>x.entry.group===group).slice(0,limit[group]);if(!rows.length)continue;

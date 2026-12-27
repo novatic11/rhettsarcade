@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1a0b14;
-  --page-bg:repeating-conic-gradient(from 0deg at 50% -20%,#c8202f 0 6deg,#fff3e0 6deg 12deg) 0 0/100% 46% no-repeat,#1a0b14;
+  --page-bg:url('/theme-art/scenes/carnival.webp') center/cover no-repeat,#1a0b14;
   --text:#fff3e0;
   --text-muted:#bfafa6;
   --text-faint:#9f8d8a;

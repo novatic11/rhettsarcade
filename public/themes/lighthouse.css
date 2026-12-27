@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#12324a;
-  --page-bg:conic-gradient(from 230deg at 85% 15%,#fff7c844 0 30deg,transparent 30deg) ,linear-gradient(180deg,#1d4f72,#12324a 60%,#0b2133);
+  --page-bg:url('/theme-art/scenes/lighthouse.webp') center/cover no-repeat,#12324a;
   --text:#14212c;
   --text-muted:#586167;
   --text-faint:#7b8184;

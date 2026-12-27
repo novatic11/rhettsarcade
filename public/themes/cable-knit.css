@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e8dfcf;
-  --page-bg:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'40'%20height%3D'40'%20viewBox%3D'0%200%2040%2040'%3E%3Cpath%20d%3D'M10%200c10%2010%2010%2010%200%2020s-10%2010%200%2020M30%200c-10%2010-10%2010%200%2020s10%2010%200%2020'%20fill%3D'none'%20stroke%3D'%23cdbfa6'%20stroke-width%3D'5'%2F%3E%3C%2Fsvg%3E"),#e8dfcf;
+  --page-bg:url('/theme-art/scenes/cable-knit.webp') center/cover no-repeat,#e8dfcf;
   --text:#3a2f22;
   --text-muted:#72695c;
   --text-faint:#8e8579;

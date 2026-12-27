@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#02090e;
-  --page-bg:linear-gradient(#29e5ff1f 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,#29e5ff1f 1px,transparent 1px) 0 0/36px 36px,radial-gradient(ellipse at 50% 100%,#29e5ff33,transparent 60%),#02090e;
+  --page-bg:url('/theme-art/scenes/hologram.webp') center/cover no-repeat,#02090e;
   --text:#dffaff;
   --text-muted:#9eb5bb;
   --text-faint:#7d9399;

@@ -1,0 +1,3 @@
+// veil 0.120
+vec4 paint(vec2 p){vec3 c=g3(clamp((p.y-.34)/.66,0.,1.),C(0x7a1a8a),C(0x2a0858),C(0x0c0020));stars(c,p,14.,1.1);float n=fb(p*2.4);c+=C(0x2de2e6)*.18*S(.5,.85,n);for(int l=0;l<3;l++){float f=float(l);city(c,p,.33,.34-.07*f,.10-.018*f,f+5.,mix(C(0x4a1a78),C(0x0c0224),f/2.),l==1?C(0x2de2e6):C(0xff5ab0),.30);}return vec4(c,1);}
+vec3 live(vec2 p,vec2 uv){float hz=.34;if(p.y>hz)return bg(uv);float d=hz-p.y,z=.16/(d+.006),x=(p.x-A*.5)*z*2.2;float wz=fwidth(z)*1.6,wx=fwidth(x)*1.6;float g=max(S(.022+wx,.0,abs(fract(x)-.5)),S(.03+wz*2.,.0,abs(fract(z*2.2+T*.5)-.5)));vec3 c=C(0x0c0020)+blur(vec2(uv.x,hz+d*1.1),2.5)*.5;c+=C(0xff2e97)*g*S(.0,.05,d)+C(0xff5ab0)*.7*exp(-d*60.);return c;}

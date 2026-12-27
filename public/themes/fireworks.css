@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#07081a;
-  --page-bg:repeating-conic-gradient(from 0deg at 20% 25%,#ffd23a33 0 9deg,transparent 0 18deg),repeating-conic-gradient(from 0deg at 75% 35%,#ff5ab433 0 11.25deg,transparent 0 22.5deg),repeating-conic-gradient(from 0deg at 50% 15%,#5aff9a2a 0 12.857142857142858deg,transparent 0 25.714285714285715deg),#07081a;
+  --page-bg:url('/theme-art/scenes/fireworks.webp') center/cover no-repeat,#07081a;
   --text:#f6f2ff;
   --text-muted:#b1afbf;
   --text-faint:#8f8d9f;
@@ -94,4 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=fireworks] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 25%,transparent 0 60px,#07081a 140px),radial-gradient(circle at 75% 35%,transparent 0 50px,#07081a00 120px);}

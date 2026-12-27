@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a1d12;
-  --page-bg:radial-gradient(circle,#00000055 0 3px,transparent 4px) 0 0/30px 30px,linear-gradient(180deg,#3a2818,#1f150c);
+  --page-bg:url('/theme-art/scenes/steampunk.webp') center/cover no-repeat,#2a1d12;
   --text:#f3e2c4;
   --text-muted:#bcab90;
   --text-faint:#a18f77;

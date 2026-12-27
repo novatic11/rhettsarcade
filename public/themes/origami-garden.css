@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f4f1ea;
-  --page-bg:linear-gradient(135deg,#e8e2d4 25%,transparent 25%) 0 0/60px 60px,linear-gradient(225deg,#efeae0 25%,transparent 25%) 0 0/60px 60px,#f4f1ea;
+  --page-bg:url('/theme-art/scenes/origami-garden.webp') center/cover no-repeat,#f4f1ea;
   --text:#24221e;
   --text-muted:#666462;
   --text-faint:#878583;

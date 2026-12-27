@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f0f0ea;
-  --page-bg:linear-gradient(#d0d0c8 2px,transparent 2px) 0 0/26px 26px,linear-gradient(90deg,#d0d0c8 2px,transparent 2px) 0 0/26px 26px,#f0f0ea;
+  --page-bg:url('/theme-art/scenes/subway.webp') center/cover no-repeat,#f0f0ea;
   --text:#111111;
   --text-muted:#585858;
   --text-faint:#7c7c7c;
@@ -95,4 +95,5 @@
   --tint-against:#1a1a1a;
 }
 html[data-theme=subway] .sidebar nav a::before,html[data-theme=subway] .sidebar nav button::before{content:'';width:14px;height:14px;border-radius:50%;flex:none;background:#ff6319;margin-right:2px}
-html[data-theme=subway] .sidebar nav li:nth-child(3n+2) a::before{background:#00933c}html[data-theme=subway] .sidebar nav li:nth-child(3n) a::before{background:#fccc0a}
+html[data-theme=subway] .sidebar nav li:nth-child(3n+2) a::before{background:#00933c}
+html[data-theme=subway] .sidebar nav li:nth-child(3n) a::before{background:#fccc0a}

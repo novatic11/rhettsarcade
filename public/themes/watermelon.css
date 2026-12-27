@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#ff5f6d;
-  --page-bg:radial-gradient(ellipse 4px 7px,#1b1b1b 98%,transparent) 0 0/70px 80px,radial-gradient(ellipse 4px 7px,#1b1b1b 98%,transparent) 35px 40px/70px 80px,#ff5f6d;
+  --page-bg:url('/theme-art/scenes/watermelon.webp') center/cover no-repeat,#ff5f6d;
   --text:#3a0f12;
   --text-muted:#755455;
   --text-faint:#937676;

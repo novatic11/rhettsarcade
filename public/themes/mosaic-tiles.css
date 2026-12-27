@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e9e4da;
-  --page-bg:linear-gradient(#e9e4da 2px,transparent 2px) 0 0/16px 16px,linear-gradient(90deg,#e9e4da 2px,transparent 2px) 0 0/16px 16px,repeating-conic-gradient(#3a7ca5 0 25%,#81c3d7 0 50%) 0 0/32px 32px,repeating-conic-gradient(#f6c445 0 25%,#2f6690 0 50%) 0 0/64px 64px;
+  --page-bg:url('/theme-art/scenes/mosaic-tiles.webp') center/cover no-repeat,#e9e4da;
   --text:#1d2b38;
   --text-muted:#606970;
   --text-faint:#81888d;

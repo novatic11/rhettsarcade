@@ -37,8 +37,8 @@ test('usernames are checked for length, characters and manners',()=>{
  assert.match(usernameProblem('sh1thead'),/friendlier/);assert.equal(usernameProblem('ClassicGamer'),'');assert.equal(usernameProblem('Bassist'),'');
 });
 test('every shop item and catalog reward is defined',()=>{
- // 300 themes in all (6 free + 294 in the Shop) and 1500 profile pictures to buy, each its own subject.
- assert.equal(SHOP.filter(i=>i.kind==='theme').length+6,300);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,1500);assert.equal(new Set(SHOP.filter(i=>i.kind==='pfp').map(i=>i.name)).size,1500);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
+ // 400 themes in all (6 free + 394 in the Shop) and 1500 profile pictures to buy, each its own subject.
+ assert.equal(SHOP.filter(i=>i.kind==='theme').length+6,400);assert.equal(SHOP.filter(i=>i.kind==='pfp').length,1500);assert.equal(new Set(SHOP.filter(i=>i.kind==='pfp').map(i=>i.name)).size,1500);assert.equal(new Set(SHOP.map(i=>i.id)).size,SHOP.length);
  assert.ok(SHOP.some(i=>i.name==='Liminal'));
  for(const item of SHOP.filter(i=>i.kind==='pfp'))assert.ok(fs.existsSync(new URL('../public/pfps/'+item.pfp+'.svg',import.meta.url)),item.pfp);
  assert.ok(catalogs.achievements.has('first-launch'));assert.ok(catalogs.achievements.size>60);assert.ok(catalogs.quests.size>20);

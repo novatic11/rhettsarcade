@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e7f3b8;
-  --page-bg:linear-gradient(180deg,#e7f3b8 0 80%,#c9955a 80% 86%,#e7f3b8 86%) 0 0/100% 260px;
+  --page-bg:url('/theme-art/scenes/key-lime.webp') center/cover no-repeat,#e7f3b8;
   --text:#26300c;
   --text-muted:#666e50;
   --text-faint:#868c73;

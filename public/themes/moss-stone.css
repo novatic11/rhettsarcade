@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2f3a2c;
-  --page-bg:radial-gradient(ellipse 60px 40px at 30% 40%,#5e6b5a 98%,transparent) 0 0/180px 140px,radial-gradient(ellipse 50px 34px at 80% 80%,#56624f 98%,transparent) 0 0/180px 140px,#2f3a2c;
+  --page-bg:url('/theme-art/scenes/moss-stone.webp') center/cover no-repeat,#2f3a2c;
   --text:#eef3e6;
   --text-muted:#b8bfb1;
   --text-faint:#9da597;

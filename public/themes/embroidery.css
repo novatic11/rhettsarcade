@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#efe6d4;
-  --page-bg:repeating-radial-gradient(circle at 50% 50%,#c9a77233 0 10px,transparent 10px 220px),repeating-linear-gradient(0deg,#d8ccb544 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,#d8ccb544 0 1px,transparent 1px 5px),#efe6d4;
+  --page-bg:url('/theme-art/scenes/embroidery.webp') center/cover no-repeat,#efe6d4;
   --text:#3a2c1e;
   --text-muted:#74695b;
   --text-faint:#91877a;

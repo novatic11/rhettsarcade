@@ -10,7 +10,7 @@
   --ds:1.2;
   --label-tracking:.12em;
   --bg:#fdfaf0;
-  --page-bg:repeating-linear-gradient(170deg,transparent 0 20px,#ff5a5a22 20px 26px,transparent 26px 60px,#5ab8ff22 60px 66px,transparent 66px 100px,#ffd23a33 100px 106px);
+  --page-bg:url('/theme-art/scenes/crayon-box.webp') center/cover no-repeat,#fdfaf0;
   --text:#24201a;
   --text-muted:#66635f;
   --text-faint:#878481;

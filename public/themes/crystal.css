@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#140a24;
-  --page-bg:conic-gradient(from 30deg at 20% 30%,#2b1250,#140a24,#3a1a6a,#140a24,#2b1250),#140a24;
+  --page-bg:url('/theme-art/scenes/crystal.webp') center/cover no-repeat,#140a24;
   --text:#f2e9ff;
   --text-muted:#b3a9c3;
   --text-faint:#9388a5;

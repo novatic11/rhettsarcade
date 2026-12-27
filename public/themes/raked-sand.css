@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e6e0d2;
-  --page-bg:repeating-radial-gradient(circle at 30% 40%,#c8bfaa 0 2px,transparent 2px 14px),repeating-linear-gradient(0deg,#c8bfaa 0 2px,transparent 2px 14px);
+  --page-bg:url('/theme-art/scenes/raked-sand.webp') center/cover no-repeat,#e6e0d2;
   --text:#26241e;
   --text-muted:#64625b;
   --text-faint:#83817a;
@@ -94,4 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=raked-sand] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#e6e0d2bb,#e6e0d2bb);}

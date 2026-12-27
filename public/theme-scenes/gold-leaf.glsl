@@ -1,0 +1,4 @@
+// veil 0.100
+float H(vec2 p){vec2 w=p+.05*vec2(fb3(p*6.),fb3(p*6.+4.));return .020*fb(w*7.)+.010*rg(w*vec2(9.,11.))+.004*fb(p*40.);}
+vec4 paint(vec2 p){vec2 g=p*vec2(2.7,2.7)+.02*vec2(fb3(p*9.),fb3(p*9.+3.));g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g),f=fract(g);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y));vec3 n=nrm(p,.002,1.4);n=normalize(n+vec3((h2(id)-.5)*.35,0.));vec3 k=mix(C(0xa8701a),C(0xffd870),.5+.5*n.y+.25*(h1(id)-.5));vec3 c=lite(k,n,14.,.45);c*=1.-.35*S(.018,.0,e);c+=.10*S(.05,.02,e);float cr=fb(p*3.3+id*4.)+.35*S(.10,.0,e)*fb(p*18.);float m=S(.70,.74,cr);c=mix(c,mix(C(0x5a1c14),C(0x9a3424),fb(p*20.)),m);return vec4(vig(c,p,.35),1.-m);}
+vec3 live(vec2 p,vec2 uv){vec4 b=bg4(uv);vec3 c=b.rgb;float s=fb3(p*2.2+vec2(T*.05,-T*.03));c*=.86+.36*S(.3,.7,s);vec2 g=floor(p*55.);float h=h1(g);c+=C(0xfff4c8)*b.a*step(.88,h)*pow(.5+.5*sin(T*1.3+h*300.),14.)*S(.35,.0,length(fract(p*55.)-.5));return c;}

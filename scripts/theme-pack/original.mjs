@@ -30,7 +30,7 @@ const HAND=new Set(['Caveat','Kalam','Gaegu','Amatic SC','Permanent Marker','Roc
 const MONO=new Set(['IBM Plex Mono','Space Mono','JetBrains Mono','Courier Prime','Fira Code','VT323','Share Tech Mono','Cutive Mono','Major Mono Display','Silkscreen','Press Start 2P','Special Elite']);
 const fam=n=>n.replace(/ /g,'+');
 /** Fonts for a theme: body, display (optional) and font options. */
-function F(body,display,o={}){
+export function F(body,display,o={}){
  const w=o.weight||700,same=!display||display===body;
  const parts=['family='+fam(body)+(ONE.has(body)?'':':wght@'+[...new Set([400,700,...(same?[w]:[])])].sort((x,y)=>x-y).join(';'))];
  if(!same)parts.push('family='+fam(display)+(ONE.has(display)?'':':wght@'+w));

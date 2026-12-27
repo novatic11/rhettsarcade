@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f2e2b8;
-  --page-bg:repeating-linear-gradient(80deg,#e6cc8a 0 3px,transparent 3px 9px) 0 100%/100% 34% no-repeat,linear-gradient(180deg,#a8d1ef 0 66%,#f2e2b8 66%);
+  --page-bg:url('/theme-art/scenes/prairie.webp') center/cover no-repeat,#f2e2b8;
   --text:#2e2410;
   --text-muted:#6d6450;
   --text-faint:#8c8370;

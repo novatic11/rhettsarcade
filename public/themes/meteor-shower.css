@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#060b24;
-  --page-bg:repeating-linear-gradient(135deg,transparent 0 160px,#ffffff55 160px 161px,transparent 161px 163px) 0 0/400px 400px,radial-gradient(#ffffff88 0.9px,transparent 1.3px) 0 0/41px 41px,linear-gradient(180deg,#0a1440,#060b24);
+  --page-bg:url('/theme-art/scenes/meteor-shower.webp') center/cover no-repeat,#060b24;
   --text:#eef1ff;
   --text-muted:#abafc3;
   --text-faint:#898ea5;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=meteor-shower] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(135deg,transparent 48%,#ffffffcc 50%,transparent 52%) 0 0/220px 220px;opacity:.25;animation:meteor-drift 6s linear infinite}
-@keyframes meteor-drift{to{background-position:220px 220px}}

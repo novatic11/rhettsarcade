@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#120c08;
-  --page-bg:radial-gradient(circle at 20% 80%,#ffb35a33,transparent 30%),radial-gradient(circle at 80% 70%,#ffb35a26,transparent 28%),#120c08;
+  --page-bg:url('/theme-art/scenes/candlelight.webp') center/cover no-repeat,#120c08;
   --text:#fbeedc;
   --text-muted:#b9ad9f;
   --text-faint:#988d80;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=candlelight] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 80%,#ffb35a22,transparent 30%);animation:candle 3s ease-in-out infinite alternate}
-@keyframes candle{50%{opacity:.5}}

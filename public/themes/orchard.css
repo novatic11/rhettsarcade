@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f4efe2;
-  --page-bg:radial-gradient(circle,#d8382a 0 6px,transparent 7px) 0 0/80px 80px,radial-gradient(circle,#6c9a3e 0 10px,transparent 11px) 40px 40px/80px 80px,#f4efe2;
+  --page-bg:url('/theme-art/scenes/orchard.webp') center/cover no-repeat,#f4efe2;
   --text:#2e2414;
   --text-muted:#6d6557;
   --text-faint:#8c8579;

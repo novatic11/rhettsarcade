@@ -10,7 +10,7 @@
   --ds:1.15;
   --label-tracking:.12em;
   --bg:#0a0a0d;
-  --page-bg:radial-gradient(circle,#e8c24a 1.5px,transparent 2.5px) 0 0/61px 67px,radial-gradient(circle,#ffffff 1px,transparent 2px) 30px 30px/53px 59px,#0a0a0d;
+  --page-bg:url('/theme-art/scenes/countdown.webp') center/cover no-repeat,#0a0a0d;
   --text:#f8f2e2;
   --text-muted:#b4afa5;
   --text-faint:#918e87;
@@ -95,5 +95,3 @@
   --tint-against:#ffffff;
 }
 html[data-theme=countdown] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){background:linear-gradient(180deg,#fff3b0,#e8c24a,#9a7420);-webkit-background-clip:text;background-clip:text;color:transparent}
-html[data-theme=countdown] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#e8c24a 1.5px,transparent 2.5px) 0 0/61px 67px;animation:countdown-drift 18s linear infinite}
-@keyframes countdown-drift{to{background-position:0 670px}}

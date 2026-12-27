@@ -10,7 +10,7 @@
   --ds:1.5;
   --label-tracking:.12em;
   --bg:#f7f1e3;
-  --page-bg:linear-gradient(90deg,#e8b8b833 50%,transparent 50%) 0 0/28px 28px,linear-gradient(#e8b8b833 50%,transparent 50%) 0 0/28px 28px,#f7f1e3;
+  --page-bg:url('/theme-art/scenes/cottage.webp') center/cover no-repeat,#f7f1e3;
   --text:#3a2e22;
   --text-muted:#756c61;
   --text-faint:#938b81;

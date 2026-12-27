@@ -1,0 +1,5 @@
+// veil 0.120
+float rk(vec2 p){float a=length((p-vec2(A*.30,.62))*vec2(.85,1.)),b=length((p-vec2(A*.76,.36))*vec2(.9,1.)),d=p.y+.02*sin(p.x*2.);float w=min(a,b);return w<.29?w:d;}
+float H(vec2 p){float r=rk(p);return .0065*sin(r*190.)+.0035*fb(p*40.)+.0012*vn(p*500.);}
+vec4 paint(vec2 p){vec3 k=mix(C(0xd8c8a8),C(0xf4ead2),fb(p*4.))*(.93+.10*vn(p*420.));vec3 c=lite(k,nrm(p,.0016,1.),8.,.02);for(int i=0;i<3;i++){vec2 o=i==0?vec2(A*.30,.62):i==1?vec2(A*.76,.36):vec2(A*.80,.42);vec2 s=i==0?vec2(.105,.085):i==1?vec2(.095,.080):vec2(.050,.045);vec2 q=(p-o)/s;float a=atan(q.y,q.x),r=length(q)+.22*(fb3(vec2(cos(a),sin(a))*1.4+float(i)*5.)-.5);shade(c,length((p-o-vec2(.020,-.030))/s)-1.,.5,.55);if(r<1.){vec3 z=ball(stone(p*4.,C(0x3a3e40),C(0x9a9c98)),q*.95,.0);z=mix(z,mix(C(0x2a4418),C(0x8ab04a),fb(p*60.)),S(.5,.62,fb(p*14.)+.25*q.y));put(c,z,S(1.,.96,r));}}return vec4(c,1);}
+vec3 live(vec2 p,vec2 uv){vec3 c=bg(uv);float s=S(.50,.60,fb3(vec2(p.x*3.-p.y*1.4,p.y*3.)+vec2(sin(T*.25)*.12,0)))*S(.5,1.3,p.y+p.x*.25);c*=1.-.26*s;petals(c,p,2.2,.011,vec2(.018,-.028),C(0xf0a0b8),C(0xffe0e8),.7);return c;}

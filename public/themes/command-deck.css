@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#121417;
-  --page-bg:radial-gradient(#ffffff44 0.8px,transparent 1.2000000000000002px) 0 0/47px 47px,linear-gradient(180deg,#121417 0 70%,#1a1d22 70%);
+  --page-bg:url('/theme-art/scenes/command-deck.webp') center/cover no-repeat,#121417;
   --text:#f2ede4;
   --text-muted:#b2b0ab;
   --text-faint:#92918f;

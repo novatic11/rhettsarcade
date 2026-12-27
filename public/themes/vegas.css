@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0b0612;
-  --page-bg:radial-gradient(ellipse at 20% 0%,#ff2a6d44,transparent 60%),radial-gradient(ellipse at 80% 0%,#ffd23f33,transparent 60%),#0b0612;
+  --page-bg:url('/theme-art/scenes/vegas.webp') center/cover no-repeat,#0b0612;
   --text:#fff3e0;
   --text-muted:#b9ada6;
   --text-faint:#968a89;

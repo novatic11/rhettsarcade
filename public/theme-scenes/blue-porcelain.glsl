@@ -1,0 +1,6 @@
+// veil 0.140
+float bl(vec2 q,float N,float R,float w){float a=atan(q.y,q.x),r=length(q),s=abs(fract(a/6.2832*N)-.5)*2.;return r-R*(1.-w*s*s);}
+vec4 paint(vec2 p){float sp=.25;vec2 g=p/sp,i=floor(g);vec2 q=(fract(g)-.5)*sp;vec2 aq=abs(q);vec3 w=mix(C(0xf0f4f6),C(0xffffff),fb(p*4.)),b=C(0x1c3f94);float wash=.65+.5*fb(p*34.),m=0.;float r=length(q);bool odd=mod(i.x+i.y,2.)<1.;
+ if(odd){for(int k=0;k<3;k++){float f=float(k);float d=bl(rot(q,f*.39),8.,.092-.028*f,.42);m=max(m,on(d)*(.35+.28*f));m=max(m,S(.003,.001,abs(d)));}m*=1.-on(r-.012);m=max(m,S(.0028,.001,abs(r-.108)));}else{for(int k=0;k<4;k++){vec2 z=rot(q,float(k)*1.5708+.785);float u=z.x/.10;if(u>0.&&u<1.){float d=abs(z.y)-.020*sin(u*3.14);m=max(m,on(d)*(.4+.5*step(0.,z.y)));}z=rot(q,float(k)*1.5708);float c1=abs(length(z-vec2(.062,.0))-.022);m=max(m,S(.0035,.0012,c1));m=max(m,on(length(z-vec2(.062,0))-.008));}m=max(m,on(r-.015));}
+ float cr=length(aq-sp*.5);m=max(m,S(.0035,.0015,abs(cr-.042)));m=max(m,on(cr-.028)*.7);vec3 c=mix(w,mix(C(0x4a78c8),b,clamp(m*wash,0.,1.)),S(.0,.6,m*wash+.05*m));float e=sp*.5-max(aq.x,aq.y);c*=.72+.28*S(.001,.005,e);c+=.10*S(.010,.004,e)*S(.002,.004,e)*step(0.,q.y-q.x);float cr2=S(.004,.0,vor(p*9.,1.).y);c*=1.-.10*cr2;return vec4(c,1);}
+vec3 live(vec2 p,vec2 uv){vec3 c=bg(uv);return c+.12*S(.25,.0,abs(p.x*.6+p.y-1.1-.3*sin(T*.12)));}

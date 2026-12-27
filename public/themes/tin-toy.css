@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#c8202f;
-  --page-bg:radial-gradient(#ffffff22 2px,transparent 2.4px) 0 0/16px 16px,#c8202f;
+  --page-bg:url('/theme-art/scenes/tin-toy.webp') center/cover no-repeat,#c8202f;
   --text:#1a1a33;
   --text-muted:#5f5c68;
   --text-faint:#817d83;

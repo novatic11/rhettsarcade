@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a1b14;
-  --page-bg:radial-gradient(ellipse at 80% 0%,#6b432955,transparent 60%),#2a1b14;
+  --page-bg:url('/theme-art/scenes/coffee.webp') center/cover no-repeat,#2a1b14;
   --text:#2a1b14;
   --text-muted:#66584e;
   --text-faint:#84766b;

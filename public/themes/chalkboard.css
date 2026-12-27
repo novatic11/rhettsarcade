@@ -10,7 +10,7 @@
   --ds:1.15;
   --label-tracking:.12em;
   --bg:#2f4a3a;
-  --page-bg:radial-gradient(ellipse at 40% 30%,#ffffff12,transparent 60%),#2f4a3a;
+  --page-bg:url('/theme-art/scenes/chalkboard.webp') center/cover no-repeat,#2f4a3a;
   --text:#f4f4ec;
   --text-muted:#bbc4b9;
   --text-faint:#9eaca0;

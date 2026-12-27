@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#eaf4fb;
-  --page-bg:repeating-radial-gradient(ellipse at 30% 50%,transparent 0 60px,#bcd7ea55 61px 62px,transparent 63px 110px),linear-gradient(90deg,transparent 49.6%,#d64545 49.6% 50.4%,transparent 50.4%),#eaf4fb;
+  --page-bg:url('/theme-art/scenes/ice-rink.webp') center/cover no-repeat,#eaf4fb;
   --text:#13283d;
   --text-muted:#5a6977;
   --text-faint:#7d8994;

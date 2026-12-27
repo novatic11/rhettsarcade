@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0a0a12;
-  --page-bg:linear-gradient(#00f0ff14 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#00f0ff14 1px,transparent 1px) 0 0/48px 48px,#0a0a12;
+  --page-bg:url('/theme-art/scenes/cyberpunk.webp') center/cover no-repeat,#0a0a12;
   --text:#eafcff;
   --text-muted:#a9b6bc;
   --text-faint:#89939a;

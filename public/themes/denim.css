@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#24406b;
-  --page-bg:repeating-linear-gradient(135deg,#2a4a7a 0 2px,#203a62 2px 4px),#24406b;
+  --page-bg:url('/theme-art/scenes/denim.webp') center/cover no-repeat,#24406b;
   --text:#eef3fb;
   --text-muted:#bdcadd;
   --text-faint:#98abc6;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#efe4cc;
-  --page-bg:radial-gradient(circle at 100% 100%,transparent 18px,#2f4f7f33 19px 21px,transparent 22px) 0 0/44px 22px,#efe4cc;
+  --page-bg:url('/theme-art/scenes/ukiyoe.webp') center/cover no-repeat,#efe4cc;
   --text:#1d2433;
   --text-muted:#5e6166;
   --text-faint:#7f8080;

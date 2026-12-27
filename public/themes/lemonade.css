@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fff7c2;
-  --page-bg:repeating-linear-gradient(90deg,#fff7c2 0 28px,#fff0a0 28px 56px);
+  --page-bg:url('/theme-art/scenes/lemonade.webp') center/cover no-repeat,#fff7c2;
   --text:#3d3200;
   --text-muted:#77704d;
   --text-faint:#948e73;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a5a5a;
-  --page-bg:linear-gradient(90deg,#c8503a 0 40px,#e8b83a 40px 80px,#3a6aa8 80px 120px,#e8e0d0 120px 160px,#8a3a5a 160px 200px) 0 0/200px 26% repeat-x,linear-gradient(180deg,transparent 26%,#2a5a5a 26%);
+  --page-bg:url('/theme-art/scenes/canal-town.webp') center/cover no-repeat,#2a5a5a;
   --text:#1a2626;
   --text-muted:#5e6562;
   --text-faint:#7f8480;

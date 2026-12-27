@@ -1,0 +1,3 @@
+// veil 0.080
+vec4 paint(vec2 p){vec4 v=vor(p*vec2(15.,13.),.75);vec3 c;float h=h1(v.zw);vec2 q=gV/.52;float m=fb3(p*1.7+3.);float mem=S(.018,.0,abs(m-.5));float e=v.y;vec3 k=mix(C(0x7a0418),C(0xe0183a),S(.5,-.5,q.y+q.x*.3)*.7+.3*h);k+=C(0xff6a7a)*.45*S(.35,.0,length(q-vec2(.18,-.32)));k*=.55+.6*S(.0,.22,e);k=mix(k,C(0x4a0210),.55*S(.20,.05,length(q*vec2(1.5,1.))));k+=vec3(1.,.93,.93)*.9*S(.12,.04,length((q-vec2(-.26,.36))*vec2(1.,1.5)));k+=C(0xffb0b8)*.22*S(.05,.0,abs(e-.09))*S(-.2,.7,q.x-q.y);c=mix(C(0x2a020a),k,S(.02,.06,e));c=mix(c,mix(C(0xe8c88a),C(0xfff0cc),fb(p*20.))*(.8+.2*S(.0,.02,abs(m-.5))),mem);return vec4(vig(c,p,.5),1);}
+vec3 live(vec2 p,vec2 uv){vec3 c=bg(uv);return c*(.92+.5*S(.28,.0,abs(p.x*.7+p.y-mod(T*.10,2.8)+.4)));}

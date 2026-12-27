@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0f2a1e;
-  --page-bg:radial-gradient(circle at 35% 35%,#ffffff88 0 4px,transparent 5px),radial-gradient(circle,#c8203a 0 22px,transparent 23px) 0 0/120px 120px,radial-gradient(circle,#e8c24a 0 18px,transparent 19px) 60px 60px/120px 120px,#0f2a1e;
+  --page-bg:url('/theme-art/scenes/ornament.webp') center/cover no-repeat,#0f2a1e;
   --text:#f6f0e2;
   --text-muted:#b3b9ab;
   --text-faint:#919e8f;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#160b1f;
-  --page-bg:radial-gradient(circle at 84% 14%,#ffe9a8 0 46px,#ffe9a833 47px,transparent 90px),#160b1f;
+  --page-bg:url('/theme-art/scenes/halloween.webp') center/cover no-repeat,#160b1f;
   --text:#fff1e0;
   --text-muted:#bdaeab;
   --text-faint:#9c8c91;

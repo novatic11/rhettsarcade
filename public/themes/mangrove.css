@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0f241c;
-  --page-bg:radial-gradient(ellipse at 70% 0%,#4f8f4a44,transparent 60%),repeating-linear-gradient(100deg,transparent 0 40px,#1b3a2b66 40px 44px,transparent 44px 90px),#0f241c;
+  --page-bg:url('/theme-art/scenes/mangrove.webp') center/cover no-repeat,#0f241c;
   --text:#e4f3df;
   --text-muted:#a6b8a7;
   --text-faint:#879b8b;

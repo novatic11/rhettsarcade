@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#ffe8c2;
-  --page-bg:radial-gradient(circle at 80% 10%,#ffffff 0 40px,#fff3c2 41px 70px,transparent 120px),repeating-linear-gradient(180deg,transparent 0 12px,#ff8a3a0d 12px 14px),linear-gradient(180deg,#ffd27a,#ffe8c2);
+  --page-bg:url('/theme-art/scenes/heatwave.webp') center/cover no-repeat,#ffe8c2;
   --text:#3a1a08;
   --text-muted:#755d4c;
   --text-faint:#937e6f;

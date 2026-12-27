@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1a0e10;
-  --page-bg:radial-gradient(ellipse 14px 18px,#e8302a 60%,#ff6a4a 75%,transparent 80%) 0 20px/90px 200px repeat-x,radial-gradient(ellipse at 50% 100%,#3a1a1a,#1a0e10 70%);
+  --page-bg:url('/theme-art/scenes/lantern-alley.webp') center/cover no-repeat,#1a0e10;
   --text:#fdeee6;
   --text-muted:#bcada9;
   --text-faint:#9b8c8a;

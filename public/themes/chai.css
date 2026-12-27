@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e8d2b4;
-  --page-bg:radial-gradient(ellipse at 70% 0%,#fff3e0,transparent 60%),#e8d2b4;
+  --page-bg:url('/theme-art/scenes/chai.webp') center/cover no-repeat,#e8d2b4;
   --text:#3b2414;
   --text-muted:#735f4f;
   --text-faint:#8f7d6c;

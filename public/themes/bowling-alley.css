@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1b0f2e;
-  --page-bg:repeating-linear-gradient(90deg,#c98a4a 0 7px,#b87a3c 7px 14px) 50% 100%/50% 45% no-repeat,radial-gradient(ellipse at 50% 0%,#ff3fa455,transparent 60%),#1b0f2e;
+  --page-bg:url('/theme-art/scenes/bowling-alley.webp') center/cover no-repeat,#1b0f2e;
   --text:#fff0f8;
   --text-muted:#bfafc1;
   --text-faint:#9e8fa5;

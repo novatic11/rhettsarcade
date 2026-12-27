@@ -10,7 +10,7 @@
   --ds:1.2;
   --label-tracking:.12em;
   --bg:#f2f0ec;
-  --page-bg:linear-gradient(115deg,transparent 30%,#d8d4cc66 31%,transparent 33%),linear-gradient(160deg,transparent 50%,#cfcac166 51%,transparent 52%),#f2f0ec;
+  --page-bg:url('/theme-art/scenes/marble.webp') center/cover no-repeat,#f2f0ec;
   --text:#1f1d1a;
   --text-muted:#615f5d;
   --text-faint:#82807e;

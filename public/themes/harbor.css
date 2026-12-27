@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e4eef4;
-  --page-bg:linear-gradient(90deg,#d62828 0 16%,#f7b801 16% 33%,#1d3557 33% 50%,#f1faee 50% 66%,#2a9d8f 66% 83%,#e76f51 83%) 0 0/100% 10px no-repeat,linear-gradient(180deg,#e4eef4 0 60%,#8fb8cf 60%);
+  --page-bg:url('/theme-art/scenes/harbor.webp') center/cover no-repeat,#e4eef4;
   --text:#13283a;
   --text-muted:#5a6975;
   --text-faint:#7d8993;

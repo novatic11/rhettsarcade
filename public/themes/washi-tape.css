@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fbf8f1;
-  --page-bg:linear-gradient(-4deg,transparent 47%,#f7b6c288 47% 53%,transparent 53%) 0 0/100% 300px,linear-gradient(3deg,transparent 46%,#a8d8c888 46% 52%,transparent 52%) 0 120px/100% 300px,#fbf8f1;
+  --page-bg:url('/theme-art/scenes/washi-tape.webp') center/cover no-repeat,#fbf8f1;
   --text:#2c2a2a;
   --text-muted:#6b6a6a;
   --text-faint:#8b8a8a;

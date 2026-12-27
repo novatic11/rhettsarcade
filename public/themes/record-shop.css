@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#1b1a1a;
-  --page-bg:repeating-radial-gradient(circle at 50% 50%,#2a2828 0 1px,transparent 1px 7px),#1b1a1a;
+  --page-bg:url('/theme-art/scenes/record-shop.webp') center/cover no-repeat,#1b1a1a;
   --text:#f6efe6;
   --text-muted:#b8b2ac;
   --text-faint:#98948f;
@@ -95,5 +95,3 @@
   --tint-against:#ffffff;
 }
 html[data-theme=record-shop] :is(.game-card,.sd-panel,.quest-card,.profile-panel,.profile-stat,.shop-card,.update-entry,.settings-form,.featured){border-radius:14px}
-html[data-theme=record-shop] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,transparent 0 60px,#1b1a1acc 62px);animation:record-spin 2s linear infinite}
-@keyframes record-spin{to{transform:rotate(360deg)}}

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e7e4ea;
-  --page-bg:radial-gradient(#8f5aa255 2.2px,transparent 2.6px) 0 0/14px 14px,linear-gradient(180deg,#d5d7dc 0 30%,#c8b3d6 30%);
+  --page-bg:url('/theme-art/scenes/heather-moor.webp') center/cover no-repeat,#e7e4ea;
   --text:#2e2433;
   --text-muted:#6a626e;
   --text-faint:#88828c;

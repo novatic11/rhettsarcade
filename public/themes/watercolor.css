@@ -10,7 +10,7 @@
   --ds:1.35;
   --label-tracking:.12em;
   --bg:#fbf8f2;
-  --page-bg:radial-gradient(ellipse at 15% 20%,#a8d8ea66,transparent 40%),radial-gradient(ellipse at 80% 15%,#f6c6ea66,transparent 40%),radial-gradient(ellipse at 60% 85%,#fce38a55,transparent 45%),#fbf8f2;
+  --page-bg:url('/theme-art/scenes/watercolor.webp') center/cover no-repeat,#fbf8f2;
   --text:#2f2a3a;
   --text-muted:#6d6973;
   --text-faint:#8d8990;

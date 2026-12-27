@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a2c30;
-  --page-bg:repeating-linear-gradient(45deg,#f2c200 0 18px,#1d1d1d 18px 36px) 0 100%/100% 34px repeat-x,repeating-linear-gradient(90deg,#3a3d42 0 60px,#33363a 60px 64px),#2a2c30;
+  --page-bg:url('/theme-art/scenes/assembly-line.webp') center/cover no-repeat,#2a2c30;
   --text:#f6f6f2;
   --text-muted:#bebfbd;
   --text-faint:#a1a3a3;

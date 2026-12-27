@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2c1a10;
-  --page-bg:repeating-linear-gradient(92deg,#3a2414 0 5px,#2c1a10 5px 13px,#45291a 13px 15px,#2c1a10 15px 30px);
+  --page-bg:url('/theme-art/scenes/walnut-desk.webp') center/cover no-repeat,#2c1a10;
   --text:#f6ebdc;
   --text-muted:#beafa0;
   --text-faint:#a19182;

@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0b1430;
-  --page-bg:radial-gradient(circle at 50% 100%,#ffc46a33,transparent 40%),radial-gradient(#cfe0ff55 0.9px,transparent 1.3px) 0 0/33px 33px,#0b1430;
+  --page-bg:url('/theme-art/scenes/winter-solstice.webp') center/cover no-repeat,#0b1430;
   --text:#eef3ff;
   --text-muted:#acb4c8;
   --text-faint:#8b94ac;

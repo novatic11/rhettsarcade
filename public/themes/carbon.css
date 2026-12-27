@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#141414;
-  --page-bg:repeating-linear-gradient(45deg,#1b1b1b 0 4px,#111 4px 8px),#141414;
+  --page-bg:url('/theme-art/scenes/carbon.webp') center/cover no-repeat,#141414;
   --text:#f1f1f1;
   --text-muted:#b2b2b2;
   --text-faint:#929292;

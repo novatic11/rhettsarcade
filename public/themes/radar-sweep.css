@@ -10,7 +10,7 @@
   --ds:1.1;
   --label-tracking:.12em;
   --bg:#020d05;
-  --page-bg:repeating-radial-gradient(circle at 50% 50%,#3aff6a33 0 1px,transparent 1px 70px),linear-gradient(#3aff6a22,#3aff6a22) 50% 0/1px 100% no-repeat,linear-gradient(#3aff6a22,#3aff6a22) 0 50%/100% 1px no-repeat,#020d05;
+  --page-bg:url('/theme-art/scenes/radar-sweep.webp') center/cover no-repeat,#020d05;
   --text:#d6ffe0;
   --text-muted:#98baa0;
   --text-faint:#789880;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=radar-sweep] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg at 50% 50%,#3aff6a44,transparent 60deg);animation:radar-spin 4s linear infinite}
-@keyframes radar-spin{to{transform:rotate(360deg)}}

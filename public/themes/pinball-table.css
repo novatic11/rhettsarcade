@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#120a24;
-  --page-bg:radial-gradient(circle,#ff3a6a 0 18px,#ffd23a 19px 23px,transparent 24px) 20% 30%/220px 220px,radial-gradient(circle,#3ad1ff 0 16px,#ffffff 17px 20px,transparent 21px) 70% 60%/240px 240px,linear-gradient(180deg,#24104a,#120a24);
+  --page-bg:url('/theme-art/scenes/pinball-table.webp') center/cover no-repeat,#120a24;
   --text:#fff2fb;
   --text-muted:#bcafc0;
   --text-faint:#9a8da2;

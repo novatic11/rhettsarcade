@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fff1f4;
-  --page-bg:radial-gradient(ellipse at 20% 0%,#ffd6e0,transparent 60%),radial-gradient(ellipse at 90% 100%,#ffe6ec,transparent 60%),#fff5f7;
+  --page-bg:url('/theme-art/scenes/sakura.webp') center/cover no-repeat,#fff1f4;
   --text:#4a2531;
   --text-muted:#80666f;
   --text-faint:#9b878e;
@@ -94,5 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=sakura] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 5px 3px,#f7a1b8 98%,transparent) 0 0/140px 160px,radial-gradient(ellipse 4px 6px,#ffc2d1 98%,transparent) 70px 80px/170px 190px;animation:sakura-fall 18s linear infinite}
-@keyframes sakura-fall{to{background-position:140px 640px,-100px 760px}}

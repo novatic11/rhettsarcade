@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#c79a63;
-  --page-bg:repeating-linear-gradient(90deg,#c79a63 0 6px,#c2955e 6px 12px);
+  --page-bg:url('/theme-art/scenes/cardboard.webp') center/cover no-repeat,#c79a63;
   --text:#2a1a08;
   --text-muted:#543f26;
   --text-faint:#795e3d;

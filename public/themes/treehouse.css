@@ -10,7 +10,7 @@
   --ds:1.1;
   --label-tracking:.12em;
   --bg:#3f6b2f;
-  --page-bg:radial-gradient(circle,#5c8f3e 0 26px,transparent 27px) 0 0/80px 70px,radial-gradient(circle,#4a7a32 0 20px,transparent 21px) 40px 35px/80px 70px,#3f6b2f;
+  --page-bg:url('/theme-art/scenes/treehouse.webp') center/cover no-repeat,#3f6b2f;
   --text:#2a1a08;
   --text-muted:#543d21;
   --text-faint:#6a4f2e;

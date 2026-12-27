@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#050b18;
-  --page-bg:radial-gradient(ellipse 80% 30% at 30% 10%,#21f0a055,transparent),radial-gradient(ellipse 60% 25% at 70% 18%,#8b5cf655,transparent),linear-gradient(180deg,#071226,#02060e);
+  --page-bg:url('/theme-art/scenes/aurora.webp') center/cover no-repeat,#050b18;
   --text:#e8f6ff;
   --text-muted:#a6b3c1;
   --text-faint:#8592a2;
@@ -94,6 +94,4 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=aurora] body{background-size:200% 100%,200% 100%,100% 100%;animation:aurora-wave 18s ease-in-out infinite alternate}
-@keyframes aurora-wave{to{background-position:100% 0,0 0,0 0}}
 html[data-theme=aurora] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){background:linear-gradient(90deg,#3ef0b0,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}

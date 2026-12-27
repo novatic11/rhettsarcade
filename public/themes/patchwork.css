@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f6ead8;
-  --page-bg:repeating-conic-gradient(#e9b8a8 0 25%,#cfe0c3 0 50%) 0 0/80px 80px,repeating-conic-gradient(#f6d38f 0 25%,#b9cde6 0 50%) 0 0/160px 160px;
+  --page-bg:url('/theme-art/scenes/patchwork.webp') center/cover no-repeat,#f6ead8;
   --text:#33261c;
   --text-muted:#70665c;
   --text-faint:#8f857c;

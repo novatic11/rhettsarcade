@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#01040a;
-  --page-bg:radial-gradient(circle,#ffffff33 1px,transparent 2px) 0 0/37px 41px,radial-gradient(circle,#5affd8 0 2px,#5affd844 3px,transparent 10px) 30% 60%/400px 300px,radial-gradient(circle,#ff5ad8 0 2px,#ff5ad844 3px,transparent 10px) 70% 30%/500px 400px,#01040a;
+  --page-bg:url('/theme-art/scenes/deep-trench.webp') center/cover no-repeat,#01040a;
   --text:#e6f6ff;
   --text-muted:#a3b0b9;
   --text-faint:#818d96;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=deep-trench] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#ffffff44 1px,transparent 2px) 0 0/53px 59px;animation:trench-drift 40s linear infinite}
-@keyframes trench-drift{to{background-position:0 590px}}

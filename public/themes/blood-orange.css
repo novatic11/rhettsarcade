@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#5a0d14;
-  --page-bg:repeating-conic-gradient(from 0deg at 50% 50%,#b3172a 0 28deg,#f1b48a 28deg 30deg) 50% 50%/600px 600px,#5a0d14;
+  --page-bg:url('/theme-art/scenes/blood-orange.webp') center/cover no-repeat,#5a0d14;
   --text:#fff0e8;
   --text-muted:#c5aba7;
   --text-faint:#a88987;
@@ -94,4 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=blood-orange] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,transparent 30%,#2a0509dd 70%);}

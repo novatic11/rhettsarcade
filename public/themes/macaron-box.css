@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fff6f3;
-  --page-bg:radial-gradient(ellipse 24px 14px,#ffc4d6 98%,transparent) 0 0/110px 90px,radial-gradient(ellipse 24px 14px,#c8e8c0 98%,transparent) 55px 45px/110px 90px,radial-gradient(ellipse 24px 14px,#fff0a8 98%,transparent) 55px 0/110px 90px,radial-gradient(ellipse 24px 14px,#dccbff 98%,transparent) 0 45px/110px 90px,#fff6f3;
+  --page-bg:url('/theme-art/scenes/macaron-box.webp') center/cover no-repeat,#fff6f3;
   --text:#3a2a33;
   --text-muted:#756a70;
   --text-faint:#938a8f;

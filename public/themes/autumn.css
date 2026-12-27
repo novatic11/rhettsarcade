@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#2a1610;
-  --page-bg:repeating-linear-gradient(90deg,#3a1d14 0 40px,#331a12 40px 80px);
+  --page-bg:url('/theme-art/scenes/autumn.webp') center/cover no-repeat,#2a1610;
   --text:#fbe9d7;
   --text-muted:#c1ad9d;
   --text-faint:#a48f81;

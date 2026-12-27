@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f3d9a6;
-  --page-bg:radial-gradient(ellipse at 80% 0%,#fff3c4,transparent 60%),linear-gradient(180deg,#f9e2b0,#e9bd7a);
+  --page-bg:url('/theme-art/scenes/desert.webp') center/cover no-repeat,#f3d9a6;
   --text:#3b2410;
   --text-muted:#755f4a;
   --text-faint:#917d66;
@@ -94,4 +94,3 @@
   --tint-amount:46%;
   --tint-against:#1a1a1a;
 }
-html[data-theme=desert] body::before{content:'';position:fixed;inset:auto 0 0 0;height:30vh;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 60% 100% at 20% 100%,#d9a35c 98%,transparent) ,radial-gradient(ellipse 70% 80% at 85% 100%,#c98d48 98%,transparent)}

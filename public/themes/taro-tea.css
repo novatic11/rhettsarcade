@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#e7d8f3;
-  --page-bg:radial-gradient(circle,#3a2a3a 0 7px,#5a4a5a 8px,transparent 9px) 0 100%/34px 34px repeat-x,linear-gradient(180deg,#f3ebfa,#d8c3ec);
+  --page-bg:url('/theme-art/scenes/taro-tea.webp') center/cover no-repeat,#e7d8f3;
   --text:#2e2340;
   --text-muted:#6b6279;
   --text-faint:#8a8295;

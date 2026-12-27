@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#eef6e4;
-  --page-bg:radial-gradient(ellipse at 80% 0%,#ffe08a,transparent 60%),linear-gradient(180deg,#bfe6ff 0 40%,#eef6e4 40%);
+  --page-bg:url('/theme-art/scenes/solarpunk.webp') center/cover no-repeat,#eef6e4;
   --text:#1d2e1a;
   --text-muted:#616d5f;
   --text-faint:#838c81;

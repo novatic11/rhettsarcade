@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#7a4116;
-  --page-bg:radial-gradient(circle,#ffffffaa 1.2px,transparent 2px) 0 0/47px 53px,linear-gradient(150deg,#b3661f,#7a4116 60%,#5a2e0e);
+  --page-bg:url('/theme-art/scenes/salted-caramel.webp') center/cover no-repeat,#7a4116;
   --text:#fff2e0;
   --text-muted:#e7d5c1;
   --text-faint:#caa788;

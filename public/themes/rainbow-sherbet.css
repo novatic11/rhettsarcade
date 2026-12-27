@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#fff0e6;
-  --page-bg:linear-gradient(180deg,#ff8fab 0,#ffc078 33%,#b6e388 66%,#fff0e6) 0 0/100% 260px no-repeat,#fff0e6;
+  --page-bg:url('/theme-art/scenes/rainbow-sherbet.webp') center/cover no-repeat,#fff0e6;
   --text:#3a2230;
   --text-muted:#75646e;
   --text-faint:#93858d;

@@ -10,7 +10,7 @@
   --ds:1.05;
   --label-tracking:.12em;
   --bg:#2e2e2c;
-  --page-bg:radial-gradient(circle,#4a4a46 0 14px,#2a2a28 15px 17px,transparent 18px) 0 0/44px 44px,#2e2e2c;
+  --page-bg:url('/theme-art/scenes/typewriter.webp') center/cover no-repeat,#2e2e2c;
   --text:#1a1a1a;
   --text-muted:#5c5b57;
   --text-faint:#7d7b76;

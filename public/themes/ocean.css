@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#03203a;
-  --page-bg:radial-gradient(ellipse at 40% -10%,#2aa6c955,transparent 60%),linear-gradient(180deg,#0a4a6e,#03203a 55%,#010c18);
+  --page-bg:url('/theme-art/scenes/ocean.webp') center/cover no-repeat,#03203a;
   --text:#e2f5ff;
   --text-muted:#a1bacb;
   --text-faint:#819db0;
@@ -94,5 +94,3 @@
   --tint-amount:100%;
   --tint-against:#ffffff;
 }
-html[data-theme=ocean] body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#bdf4ff55 2px,transparent 3px) 10% 100%/120px 160px,radial-gradient(circle,#bdf4ff44 3px,transparent 4px) 60% 100%/180px 220px;animation:ocean-bubbles 14s linear infinite}
-@keyframes ocean-bubbles{to{background-position:10% -160px,60% -220px}}

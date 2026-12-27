@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#0b0b10;
-  --page-bg:radial-gradient(circle at 80% 18%,#4a8fe0 0 26px,#4a8fe055 27px,transparent 40px),radial-gradient(ellipse 120% 40% at 50% 100%,#7a7a80 98%,transparent),radial-gradient(#ffffff66 0.8px,transparent 1.2000000000000002px) 0 0/61px 61px,#0b0b10;
+  --page-bg:url('/theme-art/scenes/moon-base.webp') center/cover no-repeat,#0b0b10;
   --text:#f0f0f6;
   --text-muted:#b0b0b6;
   --text-faint:#909097;

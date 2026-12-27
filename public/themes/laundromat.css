@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#d9f0ec;
-  --page-bg:radial-gradient(circle,#8fbfd8 0 22px,#ffffff 23px 28px,transparent 29px) 0 0/90px 90px,repeating-conic-gradient(#d9f0ec 0 25%,#c4e6e0 0 50%) 0 0/30px 30px;
+  --page-bg:url('/theme-art/scenes/laundromat.webp') center/cover no-repeat,#d9f0ec;
   --text:#1f3236;
   --text-muted:#627072;
   --text-faint:#848e90;

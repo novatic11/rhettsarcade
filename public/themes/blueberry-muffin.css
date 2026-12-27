@@ -10,7 +10,7 @@
   --ds:1;
   --label-tracking:.12em;
   --bg:#f6e3bf;
-  --page-bg:radial-gradient(circle,#4b3b8f 0 7px,#6a5ac0 8px,transparent 9px) 0 0/70px 64px,radial-gradient(circle,#4b3b8f 0 5px,transparent 6px) 35px 30px/70px 64px,#f6e3bf;
+  --page-bg:url('/theme-art/scenes/blueberry-muffin.webp') center/cover no-repeat,#f6e3bf;
   --text:#2d2340;
   --text-muted:#6c6271;
   --text-faint:#8c8289;
