@@ -36,7 +36,7 @@ export async function createRenderer(canvas,progress){
   o.ready=()=>{if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('Shader: '+(gl.getShaderInfoLog(a)||gl.getShaderInfoLog(b)||gl.getProgramInfoLog(p)));
    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name.replace('[0]','');o.u[n]=gl.getUniformLocation(p,n);}
    const k=gl.getUniformBlockIndex(p,'Frame');if(k!==gl.INVALID_INDEX)gl.uniformBlockBinding(p,k,0);const th=gl.getUniformBlockIndex(p,'Theme');if(th!==gl.INVALID_INDEX)gl.uniformBlockBinding(p,th,1);gl.useProgram(p);for(const[n,t]of Object.entries(UNIT))if(o.u[n])gl.uniform1i(o.u[n],t);};progs.push(o);return o;}
- const UNIT={uLM:0,uLF:1,uNoise:2,uShadow:3,uAlb:4,uNrm:5,uZone:6,uMap:7,uPanels:8,uWet:9,uP0:10,uP1:11,uT:12,uB:13,uDist:14,uSign:15,uKind:20,uSign2:21};
+ const UNIT={uLM:0,uLF:1,uNoise:2,uShadow:3,uAlb:4,uNrm:5,uZone:6,uMap:7,uPanels:8,uWet:9,uP0:10,uP1:11,uT:12,uB:13,uDist:14,uSign:15,uKind:20,uSign2:21,uSoft:22,uShore:23};
  const HANDS={torch:16,compass:18};
  const P={world:program(S.WORLD_VS,S.WORLD_FS,'#define REFLECT\n'),worldLite:program(S.WORLD_VS,S.WORLD_FS),worldS:program(S.WORLD_VS,S.EMPTY_FS,'#define SHADOW\n'),
   prop:program(S.DYN_VS,S.DYN_FS,'#define INST\n'),propS:program(S.DYN_VS,S.EMPTY_FS,'#define INST\n#define SHADOW\n'),view:program(S.DYN_VS,S.DYN_FS,'#define VIEW\n'),
@@ -81,7 +81,11 @@ export async function createRenderer(canvas,progress){
  function place(map,[lm,lf,pb]){const{N,SIZE,NC,LM,LW,FS,PG}=dims(map),hi=map.hi;
  const {S:surf,LH}=buildSurfaces(map),tex=[],keep=(n,t,g=gl.TEXTURE_2D)=>tex.push([n,t,g]);
  const L=map.wild,sky=L?.sky||0,tall=sky?L.tall||0:0,inRoof=(x,z)=>map.roofed.some(r=>x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3]),bufs=[],hold=(t,d)=>{const b=buf(t,d);bufs.push(b);return b;};
- if(L){const k=new Uint8Array(N*N);for(let i=0;i<N*N;i++)k[i]=map.zone[i]|(sky&&!inRoof((i%N+.5)*T,((i/N|0)+.5)*T)?0:4)|(map.wave?.[i]?map.wave[i]===2?24:8:0);keep('uKind',tex2('uKind',N,N,gl.R8UI,gl.RED_INTEGER,k));}
+ if(L){const k=new Uint8Array(N*N);for(let i=0;i<N*N;i++)k[i]=map.zone[i]|(sky&&!inRoof((i%N+.5)*T,((i/N|0)+.5)*T)?0:4)|(map.wave?.[i]?map.wave[i]===2?24:8:0);keep('uKind',tex2('uKind',N,N,gl.R8UI,gl.RED_INTEGER,k));
+  // The same, blurred, so that the edge of water or of a path is a line and not a flight of steps. Walls take no part.
+  const src=[0,1,2,3].map(q=>i=>map.zone[i]===q),z4=[...src,i=>!!map.wave?.[i],i=>map.wave?.[i]===2],K=[1,4,6,4,1],use=z4.map((f,q)=>{for(let i=0;i<N*N;i++)if(map.g[i]!==1&&f(i))return true;return false;}),out=[new Uint8Array(N*N*4),new Uint8Array(N*N*2)],wt=new Float32Array(N*N),tmp=new Float32Array(N*N),blur=f=>{const r=new Float32Array(N*N);for(let z=0;z<N;z++)for(let x=0;x<N;x++){let s=0;for(let e=-2;e<3;e++){const X=x+e;if(X>=0&&X<N&&f(z*N+X))s+=K[e+2];}tmp[z*N+x]=s;}for(let z=0;z<N;z++)for(let x=0;x<N;x++){let s=0;for(let e=-2;e<3;e++){const Z=z+e;if(Z>=0&&Z<N)s+=K[e+2]*tmp[Z*N+x];}r[z*N+x]=s;}return r;};
+  wt.set(blur(i=>map.g[i]!==1));z4.forEach((f,q)=>{if(!use[q])return;const r=blur(i=>map.g[i]!==1&&f(i)),[A,w,o]=q<4?[out[0],4,q]:[out[1],2,q-4];for(let i=0;i<N*N;i++)A[i*w+o]=wt[i]?Math.round(r[i]/wt[i]*255):f(i)?255:0;});
+  keep('uSoft',tex2('uSoft',N,N,gl.RGBA8,gl.RGBA,out[0],gl.LINEAR));keep('uShore',tex2('uShore',N,N,gl.RG8,gl.RG,out[1],gl.LINEAR));}
  const zones=buildZones(map),panels=new Uint8Array(PG*PG),wet=new Uint8Array(SIZE*SIZE),cells=map.g.slice();for(const w of map.windows||[])for(let x=Math.ceil((w.x-1.4)*4);x<(w.x+1.4)*4;x++)cells[Math.round(w.z*4)*N+x]=5;if(hi)for(let i=0;i<N*N;i++)cells[i]|=hi[i]<<4;
  for(const l of map.lights)if(!l.off)for(const k of[0,1])panels[l.cz*PG+l.cx+k]=l.id===255?255:l.id?l.id+1:1;
  for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){let w=0;for(const[a,b,r]of map.wet)w=Math.max(w,Math.min(1,(r-Math.hypot(a-x-.5,b-z-.5))/(r*.62)));wet[z*SIZE+x]=w*255;}
@@ -90,10 +94,10 @@ export async function createRenderer(canvas,progress){
  for(const[n,o]of[['uP0',0],['uP1',4]]){const d=new Uint8Array(SIZE*SIZE*8);for(let i=0;i<SIZE*SIZE*2;i++)for(let k=0;k<4;k++)d[i*4+k]=pb[i*8+o+k];const t=gl.createTexture();keep(n,t,gl.TEXTURE_3D);bind(n,t,gl.TEXTURE_3D);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,SIZE,SIZE,2,0,gl.RGBA,gl.UNSIGNED_BYTE,d);para(gl.TEXTURE_3D,gl.LINEAR,gl.LINEAR,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_WRAP_R,gl.CLAMP_TO_EDGE);}
  // Building geometry, grouped by 8 m chunk.
  const mid=(NC>>1)*NC+(NC>>1),verts=[],idx=[],chunks=Array.from({length:NC*NC},()=>({q:[],i:0,n:0,s:0,props:[]}));
- const V=(p,u,v,d,mat,id=0)=>{verts.push([p[0],p[1],p[2],u,v,d,mat,id]);return verts.length-1;};
- const up=(o,s,a,b,off=0)=>[0,1,2].map(k=>o[k]+s.u[k]*a+s.v[k]*b+s.n[k]*off);
+ const V=(p,u,v,d,mat,id=0,n=0)=>{verts.push([p[0],p[1],p[2],u,v,d,mat,id,n]);return verts.length-1;};
+ const up=(o,s,a,b,off=0)=>{const p=[0,1,2].map(k=>o[k]+s.u[k]*a+s.v[k]*b+s.n[k]*off);if(s.bend){const t=Math.max(0,Math.min(1,a/s.L)),[A,B]=s.bend;p[0]+=A.x+(B.x-A.x)*t;p[2]+=A.z+(B.z-A.z)*t;}return p;},lean=(s,a)=>{if(!s.bend)return 0;const q=s.bend[a>s.L/2?1:0].n;return 1+Math.round((Math.atan2(q[1],q[0])/6.28318+1)%1*254);};
  for(const s of surf){if(sky===3&&s.d<4&&(s.a<=3||s.a>=N-4))continue;const c=chunks[s.chunk],lu=a=>(s.ax+.5+Math.max(0,Math.min(1,a/s.L))*(s.w-1))/LW,lv=b=>(s.ay+.5+b/s.W*(s.h-1))/LH,mat=s.d<4?0:3;
-  const Q=(a0,b0,a1,b1,of,d=s.d,mt=mat,top)=>c.q.push([[a0,b0,of],[a1,b0,of],[a1,b1,top??of],[a0,b1,top??of]].map(([a,b,f])=>V(up(s.o,s,a,b,f),lu(a),lv(Math.min(b,s.W)),d,mt)));
+  const Q=(a0,b0,a1,b1,of,d=s.d,mt=mat,top)=>c.q.push([[a0,b0,of],[a1,b0,of],[a1,b1,top??of],[a0,b1,top??of]].map(([a,b,f])=>V(up(s.o,s,a,b,f),lu(a),lv(Math.min(b,s.W)),d,mt,0,d<4?lean(s,a):0)));
   Q(0,0,s.L,s.W,0);if(sky&&tall&&s.d<4&&s.y1>H-.01&&!inRoof(s.o[0]+s.u[0]*.1-s.n[0]*.1,s.o[2]+s.u[2]*.1-s.n[2]*.1))Q(0,s.W,s.L,s.W+tall*(map.rise?map.rise(s.o[0]+s.u[0]*.1-s.n[0]*.1,s.o[2]+s.u[2]*.1-s.n[2]*.1):1),0);if((!L||L.trim)&&s.d<4&&s.y0===0&&s.W>.5){Q(-.014,0,s.L+.014,.095,.014,s.d,3);Q(-.014,.095,s.L+.014,.108,.014,s.d,3,.002);}}
  const flat=chunks.map(()=>[]);for(let z=0;z<NC;z++)for(let x=0;x<NC;x++){const c=z*NC+x,w=CH*T;for(const[d,y,off]of sky||hi?[[4,0,0]]:[[4,0,0],[5,H,FS]])flat[c].push([[x,z],[x+1,z],[x+1,z+1],[x,z+1]].map(([a,b])=>V([a*w,y,b*w],(Math.min(Math.max(a*w*LM,.5),FS-.5)+off)/LW,Math.min(Math.max(b*w*LM,.5),FS-.5)/LH,d,d===4?1:2)));}
  const LUf=(x,z,off)=>[(Math.min(Math.max(x*LM,.5),FS-.5)+off)/LW,Math.min(Math.max(z*LM,.5),FS-.5)/LH];
@@ -108,7 +112,7 @@ export async function createRenderer(canvas,progress){
  for(const l of map.lights)if(!l.off){const c=Math.floor(l.z/8)*NC+Math.floor(l.x/8);chunks[c].q.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>V([l.x+a*.6,(l.y||H)-.006,l.z+b*.3],(a+1)/2*60000/65535,(b+1)/2*60000/65535,5,5,l.id===255?255:l.id?l.id+1:1)));}
  chunks.forEach((c,k)=>{c.i=idx.length;for(const q of c.q)idx.push(q[0],q[1],q[2],q[0],q[2],q[3]);c.s=idx.length-c.i;for(const q of flat[k])idx.push(q[0],q[1],q[2],q[0],q[2],q[3]);c.n=idx.length-c.i;c.q=null;c.x=(k%NC+.5)*8;c.z=((k/NC|0)+.5)*8;});
  map.props.forEach(p=>p.mv||chunks[Math.floor(p.z/8)*NC+Math.floor(p.x/8)].props.push(p));
- const vb=new ArrayBuffer(verts.length*20),vf=new Float32Array(vb),vs=new Uint16Array(vb),vu=new Uint8Array(vb);verts.forEach((v,i)=>{vf.set(v.slice(0,3),i*5);vs[i*10+6]=Math.round(v[3]*65535);vs[i*10+7]=Math.round(v[4]*65535);vu.set([v[5],v[6],v[7],0],i*20+16);});
+ const vb=new ArrayBuffer(verts.length*20),vf=new Float32Array(vb),vs=new Uint16Array(vb),vu=new Uint8Array(vb);verts.forEach((v,i)=>{vf.set(v.slice(0,3),i*5);vs[i*10+6]=Math.round(v[3]*65535);vs[i*10+7]=Math.round(v[4]*65535);vu.set([v[5],v[6],v[7],v[8]],i*20+16);});
  const worldVAO=gl.createVertexArray();gl.bindVertexArray(worldVAO);hold(gl.ARRAY_BUFFER,vb);hold(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx));gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_SHORT,true,20,12);gl.enableVertexAttribArray(2);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,20,16);gl.bindVertexArray(null);
  // The sewer's flood: a sheet over the channels that rises when the water comes, lower at the edges of the wide rooms.
  let flood=null;if(map.safe){const c=[],i=[],open=(x,z)=>map.at(Math.floor(x*4),Math.floor(z*4))!==1,zn=(x,z)=>map.zone[Math.floor(z*4)*N+Math.floor(x*4)],lift=(x,z)=>[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]].some(([a,b])=>open(x+a,z+b)&&zn(x+a,z+b))?0:1;for(let z=4;z<SIZE-4;z+=.5)for(let x=4;x<SIZE-4;x+=.5){if(!open(x+.25,z+.25)&&!open(x+.1,z+.1)&&!open(x+.4,z+.4)||zn(x+.25,z+.25))continue;const n=c.length;for(const[a,b]of[[0,0],[.5,0],[.5,.5],[0,.5]])c.push([x+a,z+b,lift(x+a,z+b)]);i.push(n,n+1,n+2,n,n+2,n+3);}
@@ -166,9 +170,10 @@ export async function createRenderer(canvas,progress){
  apply({});use('level');
  // ---- visibility: sweep rays through the floor plan every frame and draw only the chunks they reach ----
  const RAYS=900,rays=Array.from({length:RAYS},(_,i)=>i*Math.PI*2/RAYS);
- function sweep(px,pz){const{N,NC}=here,g=here.map.g,seen=here.seen;if(here.wild&&[1,2,3,6].includes(here.wild.sky)){seen.fill(frame);return;}const jit=(frame*.618%1)*Math.PI*2/RAYS;
+ // Round walls are drawn up to two tiles away from the steps they replace, so there the view goes a little way into them.
+ function sweep(px,pz){const{N,NC}=here,curve=!!here.map.curve,g=here.map.g,seen=here.seen;if(here.wild&&[1,2,3,6].includes(here.wild.sky)){seen.fill(frame);return;}const jit=(frame*.618%1)*Math.PI*2/RAYS;
   for(let r=0;r<RAYS;r++){const dx=Math.cos(rays[r]+jit),dz=Math.sin(rays[r]+jit),sx=dx>0?1:-1,sz=dz>0?1:-1,ax=T/Math.abs(dx),az=T/Math.abs(dz);let x=px/T|0,z=pz/T|0,tx=((dx>0?x+1:x)*T-px)/dx,tz=((dz>0?z+1:z)*T-pz)/dz;
-   for(let n=0;n<700;n++){seen[(z>>5)*NC+(x>>5)]=frame;if(g[z*N+x]===1)break;if(tx<tz){tx+=ax;x+=sx;}else{tz+=az;z+=sz;}if(x<0||z<0||x>=N||z>=N)break;}}}
+   let wall=0;for(let n=0;n<700;n++){seen[(z>>5)*NC+(x>>5)]=frame;if(g[z*N+x]===1&&(!curve||wall++>1)){if(curve)for(const e of[-2,2]){const X=x+e>>5,Z=z+e>>5;if(X>=0&&X<NC)seen[(z>>5)*NC+X]=frame;if(Z>=0&&Z<NC)seen[Z*NC+(x>>5)]=frame;}break;}if(tx<tz){tx+=ax;x+=sx;}else{tz+=az;z+=sz;}if(x<0||z<0||x>=N||z>=N)break;}}}
  function visible(cam,vp){frame++;const{chunks,seen,mid}=here,E=here.SIZE-.3;sweep(Math.min(E,Math.max(.3,cam[0])),Math.min(E,Math.max(.3,cam[2])));const out=[];
   for(let c=0;c<chunks.length;c++){if(frame-seen[c]>24)continue;const k=chunks[c];let no=false;
    for(let pl=0;pl<5&&!no;pl++){const s=pl&1?-1:1,r=pl>>1,A=pl===4?[vp[3],vp[7],vp[11],vp[15]]:[0,1,2,3].map(j=>vp[j*4+3]+s*vp[j*4+r]);const e=4.02,cy=here.cy;if(A[0]*k.x+A[1]*cy+A[2]*k.z+A[3]+Math.abs(A[0])*e+Math.abs(A[1])*(cy+.02)+Math.abs(A[2])*e<0)no=true;}

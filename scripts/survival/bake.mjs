@@ -22,7 +22,10 @@ const texels=[];
 const tile=v=>Math.floor((v+.5)/LM/T);for(let z=0;z<FS;z++)for(let x=0;x<FS;x++){const G=tile(z)*N+tile(x);if(g[G]!==1){texels.push([z*LW+x,(x+.5)/LM,.004,(z+.5)/LM,4]);if(g[G]!==2&&covered[G])texels.push([z*LW+x+FS,(x+.5)/LM,(HI?HI[G]:H)-.004,(z+.5)/LM,5]);}}
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 for(const s of S)for(let j=0;j<s.h;j++)for(let i=0;i<s.w;i++){const a=cl(i/(s.w-1)*s.L,.03,s.L-.03),b=cl(j/(s.h-1)*s.W,.02,s.W-.02);
- texels.push([(s.ay+j)*LW+s.ax+i,s.o[0]+s.u[0]*a+s.v[0]*b+s.n[0]*.004,s.o[1]+s.v[1]*b+s.n[1]*.004,s.o[2]+s.u[2]*a+s.v[2]*b+s.n[2]*.004,s.d]);}
+ const k=(s.ay+j)*LW+s.ax+i;
+ // Round walls: light the smooth line, not the steps, from a hand's width in front of it.
+ if(s.bend){const t=a/s.L,[A,B]=s.bend,x=A.n[0]+(B.n[0]-A.n[0])*t,z=A.n[1]+(B.n[1]-A.n[1])*t,l=Math.hypot(x,z)||1,X=s.o[0]+s.u[0]*a+A.x+(B.x-A.x)*t+x/l*.2,Z=s.o[2]+s.u[2]*a+A.z+(B.z-A.z)*t+z/l*.2;if(g[Math.floor(Z/T)*N+Math.floor(X/T)]===0){texels.push([k,X,s.o[1]+b,Z,s.d,[x/l,0,z/l]]);continue;}}
+ texels.push([k,s.o[0]+s.u[0]*a+s.v[0]*b+s.n[0]*.004,s.o[1]+s.v[1]*b+s.n[1]*.004,s.o[2]+s.u[2]*a+s.v[2]*b+s.n[2]*.004,s.d]);}
 const probes=[];for(let y=0;y<2;y++)for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++)probes.push([x+.5,y?2:.55,z+.5]);
 
 // ---- tracing ----
@@ -84,7 +87,7 @@ if(!isMainThread){
      direct(x,y,z,null,(dx,dy,dz,e,id)=>add(dx,dy,dz,e,id?4:0));
      for(let i=0;i<rays;i++){const u=1-2*(i+rnd())/rays,f=i*2.399963+rnd(),r=Math.sqrt(1-u*u),dx=r*Math.cos(f),dz=r*Math.sin(f);if(!trace(x,y,z,dx,u,dz,60))continue;radiance(x,y,z,dx,u,dz);const w=4/rays;add(dx,u,dz,(out[0]*.3+out[1]*.6+out[2]*.1)*w,0);add(dx,u,dz,out[3]*w,4);}
      continue;}
-    const[k,x,y,z,d]=texels[q],n=NRM[d];
+    const[k,x,y,z,d,curved]=texels[q],n=curved||NRM[d];
     if(job==='direct'){const[a,f,d1,s1]=direct(x,y,z,n),o=k*4;for(let c=0;c<3;c++)nxt[o+c]=dir[o+c]=steady[c]+d1*DCOL[c]+s1*SCOL[c];nxt[o+3]=dir[o+3]=f;continue;}
     let R=0,G=0,B=0,F=0;const t1=n[1]?[1,0,0]:[-n[2],0,n[0]],t2=n[1]?[0,0,1]:[0,1,0],rot=rnd()*6.283,jr=rnd();
     for(let i=0;i<rays;i++){const u=(i+jr)/rays,r=Math.sqrt(u),f=i*2.399963+rot,c=Math.sqrt(1-u),a=r*Math.cos(f),b=r*Math.sin(f),dx=t1[0]*a+t2[0]*b+n[0]*c,dy=t1[1]*a+t2[1]*b+n[1]*c,dz=t1[2]*a+t2[2]*b+n[2]*c;

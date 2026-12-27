@@ -105,6 +105,16 @@ export function buildMap(seed=7){
  return{g,rooms,props,lights,src,wet,spawn,tv,lamp,dark,at,freeAt,near,sites,exits,water};
 }
 
+// Round rooms and caves are cut out of square tiles. This moves the corners of their walls onto the smooth line the steps follow.
+// Returns, for a corner of the grid, how far it moves, or null where it must stay: straight rooms, doorways and behind anything that hangs on a wall.
+export function bend(m){
+ if(!m.curve)return null;const{N}=dims(m),hi=m.hi,W=[.5,1,1.5,1.5,1,.5],done=new Map(),pins=m.props.filter(p=>p.wall||p.way),solid=(x,z)=>x<0||z<0||x>=N||z>=N||m.g[z*N+x]===1?1:0;
+ const field=(x,z)=>{let s=0;for(let j=0;j<6;j++)for(let i=0;i<6;i++)s+=W[i]*W[j]*solid(x-3+i,z-3+j);return s/36;};
+ const slope=(x,z)=>[(field(x+1,z)-field(x-1,z))/2,(field(x,z+1)-field(x,z-1))/2];
+ return(x,z)=>{const k=z*(N+1)+x;if(done.has(k))return done.get(k);let o=null,curve=false,h=-1,ok=true;
+  for(const[a,b]of[[-1,-1],[0,-1],[-1,0],[0,0]]){const X=x+a,Z=z+b;if(X<0||Z<0||X>=N||Z>=N){ok=false;break;}const i=Z*N+X,c=m.g[i];if(c===1)continue;if(c)ok=false;if(m.curve[i])curve=true;if(hi){if(h>=0&&h!==hi[i])ok=false;h=hi[i];}}
+  if(ok&&curve&&!pins.some(p=>Math.hypot(p.x-x*T,p.z-z*T)<(p.wall||1)+.5)){const g=slope(x,z),l=Math.hypot(...g);if(l>.05){const d=Math.max(-.2/T,Math.min(.2/T,(.5-field(x,z))/l))*T;o={x:g[0]/l*d,z:g[1]/l*d,n:[-g[0]/l,-g[1]/l]};}}
+  done.set(k,o);return o;};}
 // Surfaces as rectangles, each with its own piece of the light atlas.
 export function buildSurfaces(m){
  const{N,NC,LM,FS,LW}=dims(m),hi=m.hi,{at}=m,S=[],face=[0,1,2,3,4,5].map(()=>new Int32Array(N*N).fill(-1));
@@ -121,8 +131,9 @@ export function buildSurfaces(m){
    }}}
  for(let z=0;z<N;z++)for(const[c,d,y]of[[LINT,5,LINTEL],[LOW,4,HALF]]){let run=null;for(let x=0;x<=N;x++){const ok=x<N&&at(x,z)===c;
   if(run&&(!ok||x%CH===0)){run.L=(x-run.b)*T;S.push(run);run=null;}if(ok){run??={d,a:z,b:x,y0:y,y1:y};face[d][z*N+x]=S.length;}}}
+ const at_=bend(m);
  for(const s of S){const n=DIR[s.d];s.n=n;
-  if(s.d<4){const p=(s.a+(s.d%2?0:1))*T;s.o=n[0]?[p,s.y0,s.b*T]:[s.b*T,s.y0,p];s.u=n[0]?[0,0,1]:[1,0,0];s.v=[0,1,0];s.W=s.y1-s.y0;}
+  if(s.d<4){const p=(s.a+(s.d%2?0:1))*T;s.o=n[0]?[p,s.y0,s.b*T]:[s.b*T,s.y0,p];s.u=n[0]?[0,0,1]:[1,0,0];s.v=[0,1,0];s.W=s.y1-s.y0;if(at_){const l=Math.round(s.L/T),A=n[0]?[s.a+(s.d%2?0:1),s.b]:[s.b,s.a+(s.d%2?0:1)],p=at_(...A),q=at_(...(n[0]?[A[0],A[1]+l]:[A[0]+l,A[1]]));if(p||q){const f=[n[0],n[2]];s.bend=[p||{x:0,z:0,n:f},q||{x:0,z:0,n:f}];}}}
   else{s.o=[s.b*T,s.y0,s.a*T];s.u=[1,0,0];s.v=[0,0,1];s.W=T;}
   s.w=Math.round(s.L*LM)+1;s.h=Math.max(3,Math.round(s.W*LM)+1);[s.ax,s.ay]=chart(s.w,s.h);
   s.chunk=Math.min(NC-1,Math.floor((s.o[2]+s.u[2]*.1)/T/CH))*NC+Math.min(NC-1,Math.floor((s.o[0]+s.u[0]*.1)/T/CH));}

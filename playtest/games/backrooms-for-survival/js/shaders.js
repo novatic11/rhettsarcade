@@ -177,6 +177,10 @@ void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
  else if(a==18u){mat2 r=rot(TIME*.45);p.xz=r*p.xz;n.xz=r*n.xz;}
  else if(a==19u){mat2 r=rot(st>98.?sin(TIME*2.7)*.22:sin(TIME*.8+seed*6.)*.02);p.y-=2.24;p.yz=r*p.yz;n.yz=r*n.yz;p.y+=2.24;}
  else if(a==20u)p.y+=st*.04;
+ else if(a==23u){mat2 r=rot(TIME*(st>50.?15.:st>1.?1.6:0.));p.y-=2.4;p.xy=r*p.xy;n.xy=r*n.xy;p.y+=2.4;}
+ else if(a==24u){p*=vec3(sqrt(st*.01),st*.01,sqrt(st*.01));p.x+=.07*p.y*sin(TIME*7.+seed*9.+p.y*4.);p.z+=.06*p.y*sin(TIME*6.1+seed*5.+p.y*3.);}
+ else if(a==25u){p.xy+=.03*p.z*vec2(sin(TIME*31.+p.z*9.),cos(TIME*27.+p.z*7.));}
+ else if(a==26u){p.xz*=.15+.0085*st;p.y=.58+(p.y-.58)*max(st*.01,.004);}
  else if(a==21u)p.y=.45+(p.y-.45)*max(st*.0101,.004);
  else if(a==22u)p.z=mod(p.z+2.+TIME*2.4,4.)-2.;
  if(st>120.){float k=(st-120.)*.011;p*=1.+k*vec3(.55,1.,.55)*sin(TIME*2.2);}
@@ -310,7 +314,7 @@ void main(){
  else if(sf==21.)c=vC.rgb*vG.x*6.+c*.25;
  else if(sf==22.)c+=vC.rgb*vG.x*6.*step(98.,vS.z);
  else if(sf==23.)c+=vC.rgb*vG.x*6.*step(vS.z,1.);
- else if(sf==24.){float f=texture(uNoise,vec2(vP.x*1.7+vP.z*1.3+vS.y,vP.y*.9-TIME*1.5)).r;float e=pow(clamp(dot(n,V),0.,1.),1.3);c=mix(vec3(2.6,.55,.06),vec3(5.5,3.2,.95),e*f*1.5)*(.35+1.1*f)*e;}
+ else if(sf==24.){float f=texture(uNoise,vec2(vP.x*1.7+vP.z*1.3+vS.y,vP.y*.9-TIME*1.5)).r;float e=pow(clamp(dot(n,V),0.,1.),1.3);c=mix(vec3(2.6,.55,.06),vec3(5.5,3.2,.95),e*f*1.5)*(.35+1.1*f)*e*min(1.,.62/uMisc.z);}
  else if(sf>=27.){vec3 t=alb;c=t*(vS.z>98.?3.2:1.9)+c*.15;}
  else if(sf==20.){vec3 wn=normalize(vec3((texture(uNoise,vP.xz*.5+TIME*.05).rg-.5)*.5,1.).xzy);float fr=.03+.9*pow(1.-max(dot(wn,V),0.),5.);c=(tWater.a>.5?tWater.rgb*2.+.01:vC.rgb*.6)*irr+irr*vec3(.7,.85,.85)*fr;}
 #endif

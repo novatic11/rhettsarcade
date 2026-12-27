@@ -8,16 +8,44 @@ export function clearSpot(b,x,z,r,ok=()=>true){for(let q=0;q<900;q++){const X=x+
 const many=(b,t,n)=>Array.from({length:n},()=>b.mover(t,b.ways[0].x,b.ways[0].z));
 const hoops=b=>[b.mover('hoop',60,60),b.mover('hoop',60,60)];
 // Ways out that were added once a level's light was finished: put on the nearest wall with clear floor in front of it.
-const MORE={city:[['train',84,84],['stacks',120,40],['beams',40,130]],air:[['train',84,130],['freight',120,30],['beams',40,30]],hotel:[['mirror',72,40],['snow',120,72],['loop',30,110]],doors:[['mirror',20,60],['chess',100,60],['minute',60,110]],attic:[['toy',60,100]],arcade:[['toy',100,76],['phase',20,40]],elec:[['moon',72,20],['core',110,120]],pools:[['moon',84,150],['ship',20,60]],ocean:[['ship',72,100]],mall:[['gallery',84,30],['fair',30,84]],office:[['school',72,20],['loop',20,120]],rink:[['school',60,100],['diner',20,60]],gallery:[['stacks',84,40]],suburb:[['golf',100,100],['diner',40,40]],park:[['golf',72,20],['yard',72,120]],wheat:[['fair',110,40]],toy:[['fair',60,14],['line',100,100]],ship:[['freight',24,48]],sewer:[['freight',72,30],['mine',30,80]],hedge:[['reserve',40,120]],snow:[['reserve',120,130],['ice',30,120]],caves:[['reserve',100,100],['mine',40,110]],freight:[['ice',70,20],['line',24,30]],reserve:[['yard',120,72]],moon:[['phase',90,60]],train:[['minute',84,20]]};
+const MORE={city:[['road',120,120],['train',84,84],['stacks',120,40],['beams',40,130]],air:[['train',84,130],['freight',120,30],['beams',40,30]],hotel:[['boo',40,110],['mirror',72,40],['snow',120,72],['loop',30,110]],doors:[['mirror',20,60],['chess',100,60],['minute',60,110]],attic:[['toy',60,100]],arcade:[['toy',100,76],['phase',20,40]],elec:[['moon',72,20],['core',110,120]],pools:[['glass',120,120],['moon',84,150],['ship',20,60]],ocean:[['ship',72,100]],mall:[['laser',130,84],['road',84,150],['gallery',84,30],['fair',30,84]],office:[['school',72,20],['loop',20,120]],rink:[['school',60,100],['diner',20,60]],gallery:[['stacks',84,40],['laser',40,100]],suburb:[['golf',100,100],['diner',40,40]],park:[['road',30,120],['golf',72,20],['yard',72,120]],wheat:[['fair',110,40]],toy:[['laser',20,60],['fair',60,14],['line',100,100]],ship:[['freight',24,48],['boo',72,20]],sewer:[['freight',72,30],['mine',30,80]],hedge:[['reserve',40,120],['glass',100,30]],snow:[['reserve',120,130],['ice',30,120]],caves:[['reserve',100,100],['mine',40,110]],freight:[['wind',70,80],['ice',70,20],['line',24,30]],reserve:[['yard',120,72],['glass',72,120]],moon:[['phase',90,60],['orrery',30,60]],train:[['minute',84,20],['wind',84,90]],dark:[['boo',72,20]],minute:[['orrery',20,20]],phase:[['orrery',80,80]],stacks:[['fire',52,90]],chess:[['fire',100,60]],school:[['fire',100,30]],golf:[['wind',30,100]]};
 export function more(b){for(const[to,x,z]of MORE[b.k]||[]){const kind=exitKind(b.k,to),K={...KIND[kind]},S=b.zoneN/4;if(kind==='ladder')K.wide=1.9;let best=null,bd=1e9;
   for(let r=0;r<70&&!best;r+=2)for(let i=0;i<20;i++){const X=x+Math.cos(i*P/10)*r,Z=z+Math.sin(i*P/10)*r;if(X<4||Z<4||X>S-4||Z>S-4||b.at(Math.floor(X*4),Math.floor(Z*4))!==0)continue;for(const a of[0,Q,P,-Q]){let f;try{f=b.face(X,Z,a,K.wide,K.out+1.6);}catch{continue;}
     const d=Math.hypot(f[0]-x,f[1]-z),s=Math.sin(a),c=Math.cos(a);if(d>=bd||b.ways.some(w=>Math.hypot(w.x-f[0],w.z-f[1])<6)||b.gates.some(g=>Math.hypot(g.x-f[0],g.z-f[1])<4))continue;
     // Nothing may stand in the way out, or in the path to it.
-    if(b.props.some(p=>{if(['paper','lamp','doormat','puddle'].includes(p.t)||p.hy&&b.k!=='mall')return false;const u=(p.x-f[0])*s+(p.z-f[1])*c,v=(p.x-f[0])*c-(p.z-f[1])*s;return u>-.3&&u<K.out+2.6&&Math.abs(v)<K.wide+.7;}))continue;bd=d;best=[...f,a];}}
+    if(b.props.some(p=>{if(['paper','lamp','doormat','puddle'].includes(p.t)||p.hy&&b.k!=='mall')return false;const u=(p.x-f[0])*s+(p.z-f[1])*c,v=(p.x-f[0])*c-(p.z-f[1])*s;if(/balcony|upshop/.test(p.t))return u>-1&&u<4&&Math.abs(v)<4.2;return u>-.3&&u<K.out+2.6&&Math.abs(v)<K.wide+.7;}))continue;bd=d;best=[...f,a];}}
   // Open ground has no flat walls, so there it brings a piece of wall of its own.
   if(!best){for(let r=0;r<60&&!best;r+=2)for(let i=0;i<20&&!best;i++){const X=Math.round(x+Math.cos(i*P/10)*r),Z=Math.round(z+Math.sin(i*P/10)*r);if(X<8||Z<8||X>S-8||Z>S-8||!b.freeAt(X,Z,K.wide+1.6)||b.pool[Z*4*b.zoneN+X*4]||b.ways.some(w=>Math.hypot(w.x-X,w.z-Z)<8)||b.props.some(p=>Math.hypot(p.x-X,p.z-Z)<K.wide+K.out+1.8))continue;best=[X,Z];}
    if(!best)throw new Error(b.k+': no room for a way to '+to);b.stand(to,...best,[0,Q,P,-Q][Math.floor((best[0]+best[1])%4)]);continue;}b.way(to,...best);}}
+// Furniture for halls that were left bare. It goes in the middle of open floor only, away from ways out, tasks and everything else that stands there.
+// Each group is a list of [prop, x, z, angle] around its middle.
+const DESK=[['desk',0,0,0],['chair',0,.75,P],['pc',0,0,0]],WAIT=[['bench',0,-.75,P],['bench',0,.75,0],['plant',1.35,0,0]],LOUNGE=[['sofa',0,-1.05,0],['armchair',-1.5,.5,1.2],['table',0,.45,0]];
+const DRESS={
+ office:[70,5.2,[[...DESK],[['desk',-.8,0,0],['chair',-.8,.75,P],['desk',.8,0,0],['chair',.8,.75,P],['cabinet',1.95,0,0]],[['cabinet',-.5,0,0],['cabinet',.05,0,0],['cabinet',.6,0,0],['boxes',1.4,.2,.4]],[['cooler',0,0,0],['plant',.6,.1,0],['bin',-.55,0,0]],[['table',0,0,0],['chair',0,.95,P],['chair',0,-.95,0],['chair',1.05,0,-Q]]]],
+ doors:[26,7,[LOUNGE,[['planter',0,0,0]],[['statue',0,0,0]],WAIT,[['table',0,0,0],['chair',.95,0,-Q],['chair',-.95,0,Q]]]],
+ minute:[22,7,[WAIT,[['planter',0,0,0]],[['suitcase',0,0,.4],['suitcase',.7,.3,1.2],['bench',.2,-.8,P]],[['statue',0,0,0]]]],
+ school:[24,5.5,[[['table',0,0,0],['stool',0,.95,0],['stool',0,-.95,0],['stool',1,0,0],['stool',-1,0,0]],[['bench',0,-.6,P],['bench',0,.6,0]],[['boxes',0,0,.3],['ladder',1.2,0,.2]]]],
+ gallery:[18,7,[[['bench',0,-.35,P],['bench',0,.35,0]],[['statue',0,0,0]],[['planter',0,0,0]]]],
+ stacks:[20,6,[[['table',0,0,0],['chair',0,.95,P],['chair',0,-.95,0],['floorlamp',1.1,.4,0]],[['armchair',-.6,0,.7],['floorlamp',.2,-.2,0],['armchair',.9,.2,-.8]],[['boxes',0,0,.3],['boxes',.95,.2,1.4],['ladder',-1.2,0,0]]]],
+ attic:[34,5,[[['sheeted',0,0,.3]],[['trunk',0,0,.2],['boxes',1.2,.1,.9]],[['armchair',0,0,.8],['floorlamp',.9,-.2,0],['trunk',-1.3,.2,1.1]],[['boxes',0,0,.1],['boxes',.95,.1,1.1],['boxes',.4,.95,2]]]],
+ ship:[12,5.5,[[['coilrope',0,0,0],['boxes',1.1,.1,.4]],[['trunk',0,0,.3],['coilrope',1.05,.2,0]]]],
+ freight:[26,6,[[['boxes',0,0,.1],['boxes',1,.05,1.6],['boxes',.5,.95,.4]],[['coil',0,0,0]],[['boxes',0,0,.4],['ladder',1.3,0,.2],['cement',-1.2,.2,.3]]]],
+ core:[14,6.5,[[...DESK],[['cabinet',-.3,0,0],['cabinet',.3,0,0],['boxes',1.3,0,.3]]]],
+ rink:[16,6,[[['table',0,0,0],['chair',.95,0,-Q],['chair',-.95,0,Q]],[['bench',0,-.35,P],['bench',0,.35,0]]]],
+ arcade:[16,6,[[['table',0,0,0],['stool',.95,0,0],['stool',-.95,0,0]],[['plant',0,0,0],['bin',.6,.1,0]]]],
+};
+export function dress(b,o){const D=DRESS[b.k];if(!D)return;let seed=77;const R=()=>(seed=Math.imul(seed,48271)%2147483647,(seed&0xfffff)/0x100000),S=b.zoneN/4,[n,gap,sets]=D,keep=[],was=b.props.slice(),mine=[];
+ // Every place the plan mentions stays clear.
+ const walk=(v,d)=>{if(!v||typeof v!=='object'||d>5||ArrayBuffer.isView(v))return;if(Array.isArray(v)){if(v.length===2&&v.every(q=>typeof q==='number')){keep.push([v[0],v[1],2.2]);return;}if(v.length===4&&v.every(q=>typeof q==='number')&&v[2]>v[0]&&v[3]>v[1]){if(v[2]-v[0]<9&&v[3]-v[1]<9)keep.push([(v[0]+v[2])/2,(v[1]+v[3])/2,Math.hypot(v[2]-v[0],v[3]-v[1])/2+1.2]);return;}}
+  if(typeof v.x==='number'&&typeof v.z==='number')keep.push([v.x,v.z,2.6]);for(const q of Object.values(v))walk(q,d+1);};walk(o,0);
+ for(const w of b.ways)keep.push([w.x+Math.sin(w.a)*1.6,w.z+Math.cos(w.a)*1.6,4.2]);for(const g of b.gates)keep.push([g.x,g.z,4]);
+ for(let q=0;q<n*160&&mine.length<n;q++){const x=3+R()*(S-6),z=3+R()*(S-6),a=Math.floor(R()*4)*Q;if(b.k==='stacks'&&x>30&&x<65&&z>18&&z<71)continue;/* the shelves slide here */if(!b.freeAt(x,z,3)||mine.some(m=>Math.hypot(m[0]-x,m[1]-z)<gap))continue;let ok=true;for(let r=0;r<=3&&ok;r+=.75)for(let e=0;e<8&&ok;e++)ok=!b.wade(x+Math.cos(e*P/4)*r,z+Math.sin(e*P/4)*r);
+  if(!ok||keep.some(([X,Z,r])=>Math.hypot(X-x,Z-z)<r+1.4)||was.some(p=>!['paper','drip','lamp'].includes(p.t)&&!(p.hy&&!p.wall)&&Math.hypot(p.x-x,p.z-z)<3.3))continue;
+  const s=Math.sin(a),c=Math.cos(a);for(const[t,X,Z,e]of sets[Math.floor(R()*sets.length)])b.add(t,x+c*X+s*Z,z-s*X+c*Z,a+e);mine.push([x,z]);}}
 export const EXTRA={
+ laser:b=>({lasers:Array.from({length:19},()=>b.mover('las_L',20,60)),relics:[0,1,2].map(i=>b.mover('relic'+i,20,14))}),
+ glass:(b,o)=>({blooms:many(b,'bloom',o.beds.reduce((a,q)=>a+q.goals.length,0))}),
+ fire:b=>({blazes:many(b,'blaze',17),ash:many(b,'smoulder',14),foam:b.mover('foam',60,60)}),
  mine:b=>({cart:b.mover('minecart',60,46),ores:many(b,'orelamp',7)}),
  core:b=>({rods:many(b,'corerod',4),lamps_:many(b,'rodlamp',4)}),
  yard:b=>({heads:many(b,'towerhead',4),pools_:many(b,'spotpool',4)}),
