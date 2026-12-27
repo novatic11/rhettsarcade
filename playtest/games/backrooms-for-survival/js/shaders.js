@@ -181,6 +181,7 @@ void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
  else if(a==24u){p*=vec3(sqrt(st*.01),st*.01,sqrt(st*.01));p.x+=.07*p.y*sin(TIME*7.+seed*9.+p.y*4.);p.z+=.06*p.y*sin(TIME*6.1+seed*5.+p.y*3.);}
  else if(a==25u){p.xy+=.03*p.z*vec2(sin(TIME*31.+p.z*9.),cos(TIME*27.+p.z*7.));}
  else if(a==26u){p.xz*=.15+.0085*st;p.y=.58+(p.y-.58)*max(st*.01,.004);}
+ else if(a==27u){mat2 r=rot(-st*.0121);p.z-=.13;p.yz=r*p.yz;n.yz=r*n.yz;p.z+=.13;}
  else if(a==21u)p.y=.45+(p.y-.45)*max(st*.0101,.004);
  else if(a==22u)p.z=mod(p.z+2.+TIME*2.4,4.)-2.;
  if(st>120.){float k=(st-120.)*.011;p*=1.+k*vec3(.55,1.,.55)*sin(TIME*2.2);}

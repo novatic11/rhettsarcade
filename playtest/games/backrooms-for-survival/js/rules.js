@@ -5,6 +5,7 @@ import {RULES2} from './rules2.js';
 import {RULES3} from './rules3.js';
 import {RULES4} from './rules4.js';
 import {RULES5} from './rules5.js';
+import {RULES6} from './rules6.js';
 import {SUBRULES} from './twists.js';
 import {Mini,MINIS} from './minis.js';
 import {cl,near,hyp,turn,speed,pickN,heard,pours,drive,P} from './kit.js';
@@ -194,6 +195,6 @@ export const RULES={
   run(g,s){if(s.want&&g.call('clump',3,g.hide(f=>f<18?1e6:Math.abs(f-26)))){s.want=0;g.mob.goal=s.rung;}}}};
 const PART=['crank handle','brake pin','last bolt'];
 
-Object.assign(RULES,RULES2,RULES3,RULES4,RULES5,SUBRULES);
+Object.assign(RULES,RULES2,RULES3,RULES4,RULES5,RULES6,SUBRULES);
 // Under the subway you still get about by train.
 for(const k in SUBRULES)if(k.startsWith('train_'))for(const f of['at','door','hop','ride','always'])RULES[k][f]=RULES2.train[f];

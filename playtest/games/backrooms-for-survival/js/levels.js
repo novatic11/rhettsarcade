@@ -10,6 +10,7 @@ import {BUILD2} from './levels2.js';
 import {BUILD3} from './levels3.js';
 import {BUILD4} from './levels4.js';
 import {BUILD5} from './levels5.js';
+import {BUILD6} from './levels6.js';
 import {UPS} from './props-wild.js';
 import {NEEDS} from './twists.js';
 const Q=Math.PI/2,P=Math.PI;
@@ -154,7 +155,7 @@ const BUILD={
   for(const r of[[40,69.5,44,72],[96,69.5,100,72],[70.75,92,73.25,96],[70.75,44,73.25,48],[112,56,114.5,60],[29,48,31.5,52],[84,110,88,112.5],[56,30,60,32.5],[120,90,124,92.5],[92,40,94.5,44]]){const x=(r[0]+r[2])/2,z=(r[1]+r[3])/2,v=r[2]-r[0]>r[3]-r[1];low.push({x0:r[0]-.2,z0:r[1]-.2,x1:r[2]+.2,z1:r[3]+.2,v,fx:b.add('tide',x,z,v?0:Q)});}
   b.glow('lighthouse',133.5,91.25,-Q,{y:9.4,gain:60,r:.5});for(const[x,z,a]of[[74.6,100,.1],[21,62,1.5],[90.6,124,-.1],[116,80,.2],[47.6,24,0],[62,34.4,Q]])b.add('boat',x,z,a);
   const beacons=[[31,127.6],[112,110.2],[112,32],[32,32]].map(([x,z],i)=>b.glow('beacon',x,z,0,{y:2.3,gain:11,r:.25,src:i,c:[1,.74,.40]}));
-  b.way('dark',67,64.3,0);b.stand('caves',113.2,28,0);b.stand('pools',30.2,129,P);
+  b.way('dark',67,64.3,0);b.stand('caves',113.2,28,0);b.stand('pools',27.9,129,P);
   for(const[x,z]of[[68,68],[77,75],[30,103]])b.glow('oillamp',x,z,0,{y:1.6,gain:7});for(const[x,z]of[[70.9,84],[73.1,104],[70.9,56],[73.1,36],[36,69.7],[56,71.8],[86,69.7],[106,71.8],[40,112.3],[56,110.2],[104,112.3],[29.1,88],[31.3,70],[29.1,40],[40,30.2],[80,32.3],[104,30.2],[114.3,46],[112.2,78],[114.3,100],[92.2,120],[52.3,20],[50.2,86],[60,103.8],[94.3,60],[20,58.2],[126,92.3]])b.glow('pierlamp',x,z,0,{y:1.15,gain:2.8,r:.12});
   b.add('table',75.4,68);b.add('chair',76.6,68,-Q);b.add('bed',66,75,Q);b.wall('cabinet',79.5,66,-Q,.4);b.wall('painting0',76,64.3,0,.6);b.add('boat',30,106.2,Q);b.wall('bookcase',27,96.3,0,1);b.scatter(['coilrope','box','coilrope','boxes'],22,.35);return finish(b,{beacons,low,windows:[]});},
  // Crawling tunnels that open without warning into caverns with their own lakes.
@@ -343,5 +344,5 @@ const BUILD={
   const g=at(14,14);for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4]])b.add('statue',g.x+x,g.z+z,R()*6);const f=at(15,3);for(const[x,z]of[[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4],[3.4,3.4]])b.add('planter',f.x+x,f.z+z);const h=at(2,15);b.add('swing',h.x-2.8,h.z+3,0);for(const[i,j]of[[9,1],[1,9]]){const q=at(i,j);b.add('statue',q.x,q.z,1);b.add('bench',q.x+2.6,q.z+2.8,P);}for(const[i,j,r]of big)b.glow('gardenlamp',at(i,j).x+r-1.1,at(i,j).z-r+1.1,0,{y:1.9,gain:7});
   const edge=(to,i,j,a)=>{const q=at(i,j);b.way(to,q.x,q.z,a);};edge('wheat',5,0,0);edge('pools',n-1,9,-Q);edge('works',7,n-1,P);return finish(b,{bells,dens:{hedge:[[130,12]]}});},
 };
-Object.assign(BUILD,BUILD2(finish),BUILD3(finish),BUILD4(finish),BUILD5(finish));
+Object.assign(BUILD,BUILD2(finish),BUILD3(finish),BUILD4(finish),BUILD5(finish),BUILD6(finish));
 export const buildLevel=k=>{const s=LEVELS[k].plan||k,b=start(s,LEVELS[s].n*131+17);if(s!==k)b.sub=k;return BUILD[s](b);};

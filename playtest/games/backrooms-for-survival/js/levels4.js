@@ -63,7 +63,7 @@ export const BUILD4=finish=>({
   const walk=[];const v=(x,z0,z1)=>{b.water(x-.625+.125,z0,x+.625+.125,z1,0);b.paint(x-.5,z0,x+.75,z1,3);walk.push({x0:x+.125,z0,x1:x+.125,z1,d:[0,1],L:z1-z0});},h=(z,x0,x1)=>{b.water(x0,z-.5,x1,z+.75,0);b.paint(x0,z-.5,x1,z+.75,3);walk.push({x0,z0:z+.125,x1,z1:z+.125,d:[1,0],L:x1-x0});};
   v(60,28,46);v(60,74,92);h(60,28,46);h(60,74,92);h(22,34,52);h(22,68,86);v(98,34,52);v(98,68,86);h(98,68,86);h(98,34,52);v(22,34,52);v(22,68,86);
   const lamps=[[19,19],[101,19],[101,101],[19,101],[103,60]].map(([x,z])=>b.add('warnlamp',x,z,0));for(const r of pl)for(const x of[r[0]+.6,r[2]-.6])for(const z of[r[1]+.6,r[3]-.6])b.add('girderpost',x,z,0);b.block(55,55,65,57);b.block(55,63,65,65);b.add('towercrane',69,69,.8);
-  for(const[x,z]of[[50,60],[70,52],[60,60],[25,25],[95,25],[95,95],[25,95],[60,21],[99,60],[60,99],[21,60]])b.glow('worklamp',x,z,x<60?Q:-Q,{y:1.9,gain:7,r:.3});
+  for(const[x,z]of[[50,60],[70,52],[60,60],[25,25],[95,25],[95,95],[25,95],[60,21],[99,60],[63.5,99],[21,63.5]])b.glow('worklamp',x,z,x<60?Q:-Q,{y:1.9,gain:7,r:.3});
   b.way('city',60,65,0);b.stand('air',18,60,Q);b.stand('yard',60,103,P);b.scatter(['crate','boxes','coil','cement'],30,.7,[16,16,104,104],1);b.scatter(['cement','boxes','crate'],10,.7,[47,47,73,73],2);return finish(b,{walk,lamps,pl});},
  // One counter, one cook, and a queue.
  diner(b){const{R}=b;b.hall(10,16,62,24,1,1);b.hall(10,24,62,60,0,1);b.cut(12,24,58,24.5,3);b.paint(10,24,62,24.5,1);b.cut(58,24,61,24.5,0);b.cut(10,24,12,24.5,1);b.cut(61,24,62,24.5,1);

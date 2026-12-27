@@ -1,7 +1,7 @@
 // How the automated player beats each level that has its own kind of task. Called every frame with everything a player could see or work out.
 // Returns what to do now: t (where to walk, and what to use there), v (how fast), wait, act (press Use on whatever is offered), drive.
 const hyp=Math.hypot;
-export const bots=({pours,JUGS,twinPaths,knightPath,shine,points,edge,R3,R4,R5})=>{
+export const bots=({pours,JUGS,twinPaths,knightPath,shine,points,edge,R3,R4,R5,R6})=>{
 const roomGrid=(g,m)=>{const C=m.N/4,ok=new Uint8Array(C*C);for(let z=0;z<C;z++)for(let x=0;x<C;x++)ok[z*C+x]=g.roomy(x+.5,z+.5)?1:0;const wide=ok.slice();for(let z=1;z<C-1;z++)for(let x=1;x<C-1;x++)for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])if(!ok[(z+b)*C+x+a])wide[z*C+x]=0;return{C,ok:wide};};
 const pathTo=(R,to)=>{const f=new Int32Array(R.C*R.C).fill(1e9),q=[Math.floor(to[1])*R.C+Math.floor(to[0])];f[q[0]]=0;for(let i=0;i<q.length;i++){const c=q[i];for(const d of[1,-1,R.C,-R.C])if(R.ok[c+d]&&f[c+d]>f[c]+1){f[c+d]=f[c]+1;q.push(c+d);}}return f;};
 // Drives any vehicle along the widest route to a place.
@@ -116,4 +116,14 @@ return{
  _dash({S}){return{t:T('hoop',S.at,'-'),v:S.n?4.6:3,soft:true};},
  _count({S,g}){const q=S.p.find(q=>!q.seen);if(q)return{t:T('teapot',q.at,'-'),v:3.6};const n=S.r?S.p.filter(q=>q.blue).length:S.p.length,b=S.b[n-3];return{t:T('bell',g.beside({x:b[0],z:b[1]},.9),'Ring the bell for '+n),v:3.6};},
  _rain({S,p}){return{t:T('star',S.at,'-'),v:4.2,soft:true};},
+ // ---- the sixth batch ----
+ // The shortest list of turns that puts a stage right.
+ shade({g,S,p,m}){const l=m.stages.map((t,n)=>[g.used.has(n)?1e9:g.dist([t.pieces[0].x,t.pieces[0].z],p.x,p.z),n]).sort((a,b)=>a[0]-b[0])[0];if(l[0]>1e8&&g.used.has(l[1]))return;const n=l[1],M=R6.LINKED[n],q=[[S.k[n],null]],seen=new Set([S.k[n].join()]);let first=null;while(q.length&&first===null){const[k,f]=q.shift();M.forEach((d,i)=>{if(first!==null)return;const b=k.map((v,j)=>(v+d[j])%8),f0=f===null?i:f;if(b.every(R6.shaped)){first=f0;return;}if(!seen.has(b.join())){seen.add(b.join());q.push([b,f0]);}});}const e=m.stages[n].pieces[first];return{t:T('sculpture',g.beside(e,1.2),'Turn'),v:3.4,only:i=>i.n===n&&i.i===first};},
+ tilt({g,S,p,m}){const a=g.rule.aims(g,S);if(S.ride)return{wait:true};if(!a)return;if(p.z>79||p.x>72.5)return{t:T('plunger',g.beside(m.plunger,.95),'Pull'),v:3.4,ok:true};if(p.z>71&&S.n===2)return{t:T('drain',[42,83],'-'),v:3,ok:true};if(S.n===0){const b=m.bumps.filter((b,i)=>!S.lit.has(i)).sort((a,b)=>hyp(a.x-p.x,a.z-p.z)-hyp(b.x-p.x,b.z-p.z))[0],d=hyp(b.x-p.x,b.z-p.z);if(d<3){p.vx=(b.x-p.x)/d*3;p.vz=(b.z-p.z)/d*3;return{wait:true,glide:true};}}return{t:S.n===2?T('jackpot',a[1],'Climb'):T(a[0],a[1],'-'),v:4.6,soft:S.n<2,ok:true};},
+ domino({g,S,p,m,st}){if(S.back)return{wait:true};if(S.r<0)return{t:T('first',g.nearest(m.runs.map((r,n)=>g.used.has(n)?null:g.rule.first(g,r))),'Push'),v:4.2,ok:true};const r=m.runs[S.r],up=S.up[S.r],need=r.loose.map((i,k)=>[i,k]).filter(([i,k])=>i>S.f&&up[k]<(i-S.f)*R6.STEP/r.v+.5);if(!need.length)return{wait:true};const[i,k]=need[0],d=r.l[i],eta=(i-S.f)*R6.STEP/r.v,at=g.beside(d,1.1);if(eta>R6.HOLDS-1.2)return hyp(at[0]-p.x,at[1]-p.z)<.6?{wait:true}:{t:T('red one',at,'-'),v:4.6,ok:true};return{t:T('red one',at,'Stand'),v:4.6,ok:true,only:n=>n.k===k};},
+ dance({S,p}){if(S.f<0)return{v:3};const f=R6.FLOORS[S.f],l=S.set.map(c=>R6.tileAt(f,c%f.n,Math.floor(c/f.n))).sort((a,b)=>hyp(a[0]-p.x,a[1]-p.z)-hyp(b[0]-p.x,b[1]-p.z))[0];if(!l||hyp(l[0]-p.x,l[1]-p.z)<.4)return{wait:true};return{t:T('tile',l,'-'),v:4.2,ok:true,soft:true};},
+ seat({g,S,p,m}){const i=m.tables.map((t,i)=>[g.used.has(i)?1e9:g.dist(g.beside(t.bell,.9),p.x,p.z),i]).sort((a,b)=>a[0]-b[0])[0][1],q=S.q[i],t=m.tables[i];if(g.used.has(i))return;const bad=q.now.findIndex((v,k)=>v!==q.sol[k]);if(bad<0)return{t:T('bell',g.beside(t.bell,.9),'Ring'),v:3};const pick=S.sel?q.now.findIndex(v=>v===q.sol[S.sel[1]]):bad,e=t.guests[pick];return{t:T('guest',g.beside(e,.95),S.sel?'Swap':'Move'),v:3,ok:true,only:n=>n.i===i&&n.k===pick};},
+ _hush({g,S,p}){const loud=g.rule.loud(S);return{v:loud?4.4:S.n>.55?1.2:2.3};},
+ _ducks({S}){return{v:2.6,soft:true};},
+ _warm({g,S,p}){const[d,k]=g.rule.best(g,S,p);if(d<=1.35)return{act:true,wait:true};return{t:T('warm place',S.at[k],'-'),v:3.4,ok:true};},
  chauffeur};};

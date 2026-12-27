@@ -108,12 +108,13 @@ export function buildMap(seed=7){
 // Round rooms and caves are cut out of square tiles. This moves the corners of their walls onto the smooth line the steps follow.
 // Returns, for a corner of the grid, how far it moves, or null where it must stay: straight rooms, doorways and behind anything that hangs on a wall.
 export function bend(m){
- if(!m.curve)return null;const{N}=dims(m),hi=m.hi,W=[.5,1,1.5,1.5,1,.5],done=new Map(),pins=m.props.filter(p=>p.wall||p.way),solid=(x,z)=>x<0||z<0||x>=N||z>=N||m.g[z*N+x]===1?1:0;
- const field=(x,z)=>{let s=0;for(let j=0;j<6;j++)for(let i=0;i<6;i++)s+=W[i]*W[j]*solid(x-3+i,z-3+j);return s/36;};
- const slope=(x,z)=>[(field(x+1,z)-field(x-1,z))/2,(field(x,z+1)-field(x,z-1))/2];
+ if(!m.curve)return null;const{N}=dims(m),hi=m.hi,W=[.5,1,1.5,1.5,1,.5],done=new Map(),pins=m.props.filter(p=>p.wall||p.way),solid=(x,z,h)=>x<0||z<0||x>=N||z>=N||m.g[z*N+x]===1||hi&&hi[z*N+x]<h?1:0;
+ // Where the ceiling steps down, the lower part counts as outside, so the step follows the same smooth line.
+ const field=(x,z,h)=>{let s=0;for(let j=0;j<6;j++)for(let i=0;i<6;i++)s+=W[i]*W[j]*solid(x-3+i,z-3+j,h);return s/36;};
+ const slope=(x,z,h)=>[(field(x+1,z,h)-field(x-1,z,h))/2,(field(x,z+1,h)-field(x,z-1,h))/2];
  return(x,z)=>{const k=z*(N+1)+x;if(done.has(k))return done.get(k);let o=null,curve=false,h=-1,ok=true;
-  for(const[a,b]of[[-1,-1],[0,-1],[-1,0],[0,0]]){const X=x+a,Z=z+b;if(X<0||Z<0||X>=N||Z>=N){ok=false;break;}const i=Z*N+X,c=m.g[i];if(c===1)continue;if(c)ok=false;if(m.curve[i])curve=true;if(hi){if(h>=0&&h!==hi[i])ok=false;h=hi[i];}}
-  if(ok&&curve&&!pins.some(p=>Math.hypot(p.x-x*T,p.z-z*T)<(p.wall||1)+.5)){const g=slope(x,z),l=Math.hypot(...g);if(l>.05){const d=Math.max(-.2/T,Math.min(.2/T,(.5-field(x,z))/l))*T;o={x:g[0]/l*d,z:g[1]/l*d,n:[-g[0]/l,-g[1]/l]};}}
+  for(const[a,b]of[[-1,-1],[0,-1],[-1,0],[0,0]]){const X=x+a,Z=z+b;if(X<0||Z<0||X>=N||Z>=N){ok=false;break;}const i=Z*N+X,c=m.g[i];if(c===1)continue;if(c)ok=false;if(m.curve[i])curve=true;if(hi)h=Math.max(h,hi[i]);}
+  if(ok&&curve&&!pins.some(p=>Math.hypot(p.x-x*T,p.z-z*T)<(p.wall||1)+.5)){const g=slope(x,z,h),l=Math.hypot(...g);if(l>.05){const d=Math.max(-.2/T,Math.min(.2/T,(.5-field(x,z,h))/l))*T;o={x:g[0]/l*d,z:g[1]/l*d,n:[-g[0]/l,-g[1]/l]};}}
   done.set(k,o);return o;};}
 // Surfaces as rectangles, each with its own piece of the light atlas.
 export function buildSurfaces(m){
