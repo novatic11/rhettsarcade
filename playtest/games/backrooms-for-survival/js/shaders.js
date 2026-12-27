@@ -176,6 +176,10 @@ void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
  else if(a==17u){mat2 r=rot(TIME*.9*step(98.,st)+.4);p.y-=6.2;p.xy=r*p.xy;p.y+=6.2;n.xy=r*n.xy;}
  else if(a==18u){mat2 r=rot(TIME*.45);p.xz=r*p.xz;n.xz=r*n.xz;}
  else if(a==19u){mat2 r=rot(st>98.?sin(TIME*2.7)*.22:sin(TIME*.8+seed*6.)*.02);p.y-=2.24;p.yz=r*p.yz;n.yz=r*n.yz;p.y+=2.24;}
+ else if(a==20u)p.y+=st*.04;
+ else if(a==21u)p.y=.45+(p.y-.45)*max(st*.0101,.004);
+ else if(a==22u)p.z=mod(p.z+2.+TIME*2.4,4.)-2.;
+ if(st>120.){float k=(st-120.)*.011;p*=1.+k*vec3(.55,1.,.55)*sin(TIME*2.2);}
 #endif
  else if(a==10u){mat2 q=rot(st*.0628*2.);p.y-=1.14;p.xy=q*p.xy;n.xy=q*n.xy;p.y+=1.14;}
  mat2 r=rot(-aI.z);p.xz=r*p.xz;n.xz=r*n.xz;p.xz+=aI.xy;
@@ -241,7 +245,7 @@ void main(){
  gP=mains(vP.xz);vec3 V=uCam.xyz-vP;float dist=length(V);V/=dist;vec3 n=normalize(vN);if(dot(n,V)<-.3)n=-n;vec3 alb=vC.rgb;float rough=vC.a,sf=vS.x,spec=.04;
  uint z=texelFetch(uZone,clamp(ivec2(vP.xz),ivec2(0),textureSize(uZone,0)-1),0).r;
  vec2 k=vL.xy*vec2(1.7,2.3)+vL.zx*vec2(2.1,.7)+vS.y*7.;vec4 q=texture(uNoise,k);
- alb*=.78+.44*q.r;
+ alb*=.78+.44*q.r;if(uTint.w<0.&&alb.b>alb.r)alb=uTint.rgb*(.25+3.*dot(alb,vec3(.33)));
 #ifdef VIEW
  vec3 ng=n;if(sf==19.){ // bare skin: baked colour, creases and pores, plus finer pores up close
   vec4 t=texture(uSkin,vG);alb=t.rgb*t.rgb;rough=t.a;vec3 m=texture(uSkinN,vG).xyz*2.-1.,w=vL*430.;m+=(vec3(texture(uNoise,w.xy*.031).a,texture(uNoise,w.yz*.031+.3).a,texture(uNoise,w.zx*.031+.6).a)-.5)*.10*step(.3,rough);

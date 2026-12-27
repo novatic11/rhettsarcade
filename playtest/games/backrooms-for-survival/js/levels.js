@@ -5,6 +5,7 @@ import {rng,topOf,blocked} from './map.js';
 import {base,done} from './depths.js';
 import {LEVELS,exitKind} from './tree.js';
 import {KIND} from './props-exits.js';
+import {EXTRA} from './extras.js';
 const Q=Math.PI/2,P=Math.PI;
 let N=384,SIZE=96; // of the level being built
 // These hang from the ceiling, so they go up with it.
@@ -62,8 +63,8 @@ function start(k,seed){
  b.scatter=(ts,n,r,[x0,z0,x1,z1]=[3,3,SIZE-3,SIZE-3],zone=-1)=>{for(let q=0,c=0;q<n*60&&c<n;q++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0),i=Math.floor(z*4)*N+Math.floor(x*4);if(!b.freeAt(x,z,r+.1)||b.pool[i]||zone>=0&&b.zone[i]!==zone||b.props.some(p=>Math.hypot(p.x-x,p.z-z)<r+(p.way?2.6:p.wall?1.3:p.t==="paper"?.3:1.25)))continue;b.add(typeof ts==='string'?ts:ts[Math.floor(R()*ts.length)],x,z,R()*6.28);c++;}};
  return b;}
 // Every space that can be stood in needs to be found by the compass, so the finished map says where the arriving player stands.
-const finish=(b,o)=>{const L=LEVELS[b.k],w=b.ways[0],wave=b.pool.slice();for(const g of b.gates)if(g.pool)for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)b.pool[z*N+x]=0;for(let i=0;i<N;i++)for(let j=0;j<2;j++)b.g[j*N+i]=b.g[(N-1-j)*N+i]=b.g[i*N+j]=b.g[i*N+N-1-j]=1;
- const m=done(b,{name:b.k,wild:L,N,lm:L.lm,hi:b.hi.some(v=>v)?b.hi:null,zone:b.zone,pool:b.pool.some(v=>v)?b.pool:null,ways:b.ways,roofed:b.roofed,roofs:b.roofs,sky:L.sky,wave:b.pool.some(v=>v)?wave:null,areas:[{n:b.k,at:[w.x,w.z],creature:L.who[0]||null}],dens:{},wet:[],folk:[],...o});
+const finish=(b,o)=>{b.moves=p=>{p.mv=1;p.home={x:p.x,z:p.z,a:p.a,v:0};return p;};b.mover=(t,x,z,a=0)=>{const p=b.moves(b.add(t,x,z,a));p.off=true;return p;};Object.assign(o,EXTRA[b.k]?.(b,o));const L=LEVELS[b.k],w=b.ways[0],wave=b.pool.slice();for(const g of b.gates)if(g.pool)for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)b.pool[z*N+x]=0;for(let i=0;i<N;i++)for(let j=0;j<2;j++)b.g[j*N+i]=b.g[(N-1-j)*N+i]=b.g[i*N+j]=b.g[i*N+N-1-j]=1;
+ const m=done(b,{movers:b.props.filter(p=>p.mv),name:b.k,wild:L,N,lm:L.lm,hi:b.hi.some(v=>v)?b.hi:null,zone:b.zone,pool:b.pool.some(v=>v)?b.pool:null,ways:b.ways,roofed:b.roofed,roofs:b.roofs,sky:L.sky,wave:b.pool.some(v=>v)?wave:null,areas:[{n:b.k,at:[w.x,w.z],creature:L.who[0]||null}],dens:{},wet:[],folk:[],...o});
  m.arrive=from=>{const e=b.ways.find(q=>q.to===from)||b.ways[0];const s=Math.sin(e.a),c=Math.cos(e.a),free=(d,o,n)=>{for(let q=0;q<=n;q+=.25)if(blocked(m,e.x+s*(d+q)+c*o,e.z+c*(d+q)-s*o))return false;return true;};
   // Step out into clear floor, a little to the side if something stands in the way.
   let to=[KIND[e.kind].out+1.2,0];for(const n of[1.5,.25,0]){const l=[];for(const d of[1.2,1.45,.95,1.8,2.2])for(const o of[0,.35,-.35,.7,-.7,1.05,-1.05])l.push([KIND[e.kind].out+d,o]);const f=l.find(q=>free(...q,n));if(f){to=f;break;}}return{x:e.x+s*to[0]+c*to[1],z:e.z+c*to[0]-s*to[1],yaw:e.a+P,way:e};};const s=m.arrive(null);m.spawn=[s.x,s.z];m.yaw=s.yaw;return m;};
@@ -159,7 +160,7 @@ const BUILD={
   const houses=[];let n=0,src=0;const LOT=[[6,13,1,1],[20.5,13,1,1],[56,13,1,0],[72,13,1,1],[104,13,1,1],[120,13,1,0],[6,42,-1,1],[21,46,1,0],[104,42,-1,1],[121,42,-1,1],[6,74,-1,0],[21,78,1,1],[56,74,-1,1],[73,78,1,1],[6,106,-1,1],[22,106,-1,0],[56,106,-1,1],[104,106,-1,1],[121,106,-1,0]];
   for(const[x,z0,s,open]of LOT){const w=11.5+(n%3)*.5,z1=z0+(n%2?10:11),x1=x+w,q=n++,lit=open&&src<11?src++:-1,dz=s>0?z1-.25:z0,dx=x+3+(q%3)*2.2;b.block(x,z0,x1,z1);b.roofed.push([x,z0,x1,z1]);b.roofs.push([x-.5,z0-.5,x1+.5,z1+.5,1.8+(q%4)*.5]);
    if(lit<0){b.wall('hdoor',dx,s>0?z1+.5:z0-.5,s>0?0:P,.6);}else{b.room(x+.25,z0+.25,x1-.25,z1-.25,2);b.room(dx-.625,dz,dx+.625,dz+.25,2,2);const cx=x+w/2,cz=(z0+z1)/2,L=b.glow('floorlamp',x1-1.1,cz-s*3.6,0,{y:1.8,gain:9,r:.22,src:houses.length,c:[1,.78,.46]});
-     b.lights.push({x:dx+1.6,y:1.9,z:s>0?z1+.4:z0-.4,n:[0,-1,0],u:[.25,0,0],v:[0,0,.25],id:b.src.length,gain:5,off:1});b.add('sofa',cx+1,cz-s*4.05,s>0?0:P);b.add('table',cx+1,cz-s*1.6);if(q%3)b.add('tvset',cx+1,cz+s*.9,s>0?P:0);else b.add('armchair',cx-1.5,cz-s*1.4,Q);b.wall(q%4===1?'bookcase':'painting'+q%3,x+.4,cz-s,Q,q%4===1?1:.6);houses.push({q,lamp:L,at:[x1-1.9,cz-s*3.2],n:q+1});}
+     b.lights.push({x:dx+1.6,y:1.9,z:s>0?z1+.4:z0-.4,n:[0,-1,0],u:[.25,0,0],v:[0,0,.25],id:b.src.length,gain:5,off:1});b.add('sofa',cx+1,cz-s*4.05,s>0?0:P);b.add('table',cx+1,cz-s*1.6);if(q%3)b.add('tvset',cx+1,cz+s*.9,s>0?P:0);else b.add('armchair',cx-1.5,cz-s*1.4,Q);b.wall(q%4===1?'bookcase':'painting'+q%3,x+.4,cz-s,Q,q%4===1?1:.6);houses.push({q,lamp:L,at:[x1-1.9,cz-s*3.2],n:q+1,porch:[dx,s>0?z1+.95:z0-.95]});}
    for(const e of[1,-1]){const wx=dx+(e>0?3.2:-2.4);if(wx>x+1&&wx<x1-1)b.hang('housewin',wx,s>0?z1+.5:z0-.5,s>0?0:P,.55,{house:lit});}
    b.add('mailbox',dx+1.5,s>0?z1+4.6:z0-4.4,s>0?0:P);if(R()<.6)b.add('hedgelet',x+1.2,s>0?z1+.8:z0-.8,0);}
   // The park, the playground, the store and the last field.
@@ -208,7 +209,7 @@ const BUILD={
   const heaters=[[0,1],[11,0],[2,0],[6,1],[8,1]].map(([f,e])=>{const r=flats[f].r[e===1?1:2];return b.wall('radiator',(r[0]+r[2])/2,(r[1]+r[3])/2,e?-Q:Q,.6);});
   const clocks=[0,1,2,3,4,5,7,8,9,10,11].map(f=>{const d=flats[f].bed;return b.add('alarm',d[0]+.62,d[1]-.72,.3);});
   b.way('office',7.5,6,0);b.way('attic',114.4,68,-Q);b.way('doors',60,107,P);for(const z of[7.5,56.5,105.5])b.lamps(12,z,112,z,7,1,{gain:.8,dead:.15,flick:.02});for(const z of[32,81]){b.lamps(12,z,46,z,7,1,{gain:.8,dead:.1});b.lamps(75,z,110,z,7,1,{gain:.8,dead:.1});}b.lamps(7.5,14,7.5,103,9,9,{gain:.8});b.lamps(113,14,113,103,9,9,{gain:.8});b.lamps(51,13,70,53,6,6,{gain:1.1});b.lamps(51,62,70,101,6,6);
-  for(const[x,z,a]of[[20,6,0],[80,6,0],[90,107,P],[25,107,P],[96,55,0]])b.hang('painting'+(x%3|0),x,z,a,.6);b.scatter(['paper','plant','boxes'],30,.4);return finish(b,{heaters,clocks});},
+  for(const[x,z,a]of[[20,6,0],[80,6,0],[90,107,P],[25,107,P],[96,55,0]])b.hang('painting'+(x%3|0),x,z,a,.6);b.scatter(['paper','plant','boxes'],30,.4);return finish(b,{heaters,clocks,flats});},
  // Attics opening off attics: a ridge you can barely see, a chimney hall, crawl spaces and a round tower.
  attic(b){const{R}=b;const G=[[6,6,44,38,3],[44.25,6,84,28,1],[84.25,6,114,46,5],[6,38.25,30,82,1],[30.25,38.25,84,74,7],[84.25,46.25,114,84,2],[6,82.25,48,114,4],[48.25,74.25,84,114,2],[84.25,84.25,114,114,0]];for(const[x0,z0,x1,z1,h]of G)b.hall(x0,z0,x1,z1,0,h);b.room(44.25,28.25,84,38,0);b.hall(44.25,28.25,84,38,0,0);
   const D=(x,z,v)=>v?b.room(x-.125,z-.75,x+.25,z+.75,0,2):b.room(x-.75,z-.125,x+.75,z+.25,0,2);for(const[x,z,v]of[[44,14,1],[44,33,1],[84,16,1],[84,33,1],[64,28,0],[18,38,0],[40,38,0],[70,38,0],[100,46,0],[30,60,1],[84,60,1],[16,82,0],[40,74,0],[62,74,0],[48,100,1],[84,79,1],[84,102,1],[104,84,0]])D(x,z,v);b.room(36,73.9,44,82.5,0);

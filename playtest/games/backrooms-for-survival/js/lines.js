@@ -144,6 +144,6 @@ export const LINES={
   "It heard every step. Crouch near corners, you elephant.",
   "Pipes. Heat. Everything down here is running, and nobody is running it. Perpetual motion, and I can’t even publish."]};
 // Readouts with changing numbers are shown but not spoken.
-export const SILENT=/^Gauge \d /;
+export const SILENT=/^(Gauge \d |Your compass is here)/;
 // A short, stable file name for a line.
 export const lineId=s=>{let a=2166136261,b=5381;for(const c of s){const k=c.codePointAt(0);a=Math.imul(a^k,16777619)>>>0;b=(Math.imul(b,33)+k)>>>0;}return a.toString(36)+b.toString(36);};
