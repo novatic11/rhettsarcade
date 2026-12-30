@@ -213,7 +213,7 @@ select{font:600 15px var(--din);color:var(--ink);background:#fff;border:1px soli
 <div id="pad"><div id="stick"></div></div><div id="touch"><button id="go">Power</button><button id="slow">Brake</button></div>
 <div id="menu" hidden><section><div class="top"><h1>Flight paused</h1><span id="stats"></span></div><div class="pauseGrid"><div class="flightActions"><button id="resume">Resume flight <kbd>P</kbd></button><button id="selectRoute">Flight board <kbd>M</kbd></button><button id="openAtlas">World map <kbd>N</kbd></button><button id="garage2">Aircraft hangar <kbd>G</kbd></button><button id="watch">Instant replay <kbd>F</kbd></button><button id="retry">Restart mission <kbd>B</kbd></button><button id="cam">Camera: Chase</button><button id="reset">Recover to airfield <kbd>R</kbd></button><button id="replayLesson">Play tutorial</button><button id="mainMenu">Save and return to title</button></div>
 <div class="settings"><h2>Settings</h2><p>Mouse steering <input id="mouse" type="checkbox" checked></p><p>Sensitivity <input id="sens" type="range" min="55" max="175" value="100"></p><p>Wingtip smoke <input id="smoke" type="checkbox"></p><p>Engine volume <input id="engineVolume" type="range" min="0" max="100"></p><p>Wind volume <input id="windVolume" type="range" min="0" max="100"></p><p>Time of day <select id="light"><option value="0">Midday</option><option value="1">Afternoon</option><option value="2">Sunset</option><option value="3">Moonlight</option></select></p><p>Day and night cycle <input id="cycle" type="checkbox" checked></p><p title="Lower resolution, shorter view distance, no trees or jet exhaust, 30 fps cap">Low power mode <input id="lowPower" type="checkbox"></p></div>
-<div class="keys"><h2>Controls</h2><p>Turn<kbd>Mouse or A D</kbd></p><p>Climb, dive<kbd>Mouse or W S</kbd></p><p>Throttle<kbd>Wheel or Q E</kbd></p><p>Full power, brake<kbd>Shift, Space</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera, cockpit<kbd>C V</kbd></p><p>Mission action<kbd>J</kbd></p><p>Smoke, hide HUD<kbd>T H</kbd></p><p>Skip time ahead<kbd>L</kbd></p><small>Move the mouse further out to turn or climb harder. Bring it back to the centre, or let go of the keys, and the plane flies straight and level.</small></div></div></section></div></div>
+<div class="keys"><h2>Controls</h2><p>Turn<kbd>Mouse or A D</kbd></p><p>Climb, dive<kbd>Mouse or W S</kbd></p><p>Throttle<kbd>Wheel or Q E</kbd></p><p>Full power<kbd>Shift</kbd></p><p>Brake, tighter turns<kbd>Space</kbd></p><p>Look around<kbd>Right-drag</kbd></p><p>Camera, cockpit<kbd>C V</kbd></p><p>Mission action<kbd>J</kbd></p><p>Smoke, hide HUD<kbd>T H</kbd></p><p>Skip time ahead<kbd>L</kbd></p><small>Move the mouse further out to turn or climb harder. Bring it back to the centre, or let go of the keys, and the plane flies straight and level.</small></div></div></section></div></div>
 <div id="atlas" hidden><canvas id="atlasCanvas"></canvas><div class="atlasBar"><div><b>World map</b><small id="atlasInfo"></small></div><span class="atlasTip">Drag to move, scroll to zoom. Click an airfield to fly there, or a pin to see its mission</span><button id="atlasClose">Close map</button></div></div>
 <div id="fleet" hidden><aside><h2>Hangar</h2><small id="hangarCash"></small><div id="roster"></div></aside>
 <div id="showroom"><div id="rotatePreview"></div><div id="planeInfo"><small id="category"></small><h2 id="planeTitle"></h2><div id="details"></div></div><div id="sheetSpecs"></div>
@@ -2717,20 +2717,22 @@ $('orbitPad').onlostpointercapture=()=>{if(replay)replay.drag=null};
 $('orbitPad').onwheel=e=>{e.preventDefault();replay.range=clamp(replay.range*Math.exp(.001*e.deltaY),.54,4)};
 
 let apollo=null,warp=0;
+let camTurn=0,camPitch=0,camBank=0,boomFit=1,frameDt=1/60,keyX=0,keyY=0,mouseAt=[0,0],mouseRest=null;
 let dropCam=0,propAngle=0,brakeFlap=0,cameraDistance=15.5,orbit=false,look=0,tiltOffset=0,lookX=0,lookY=0;
 let pos,yaw,pitch,bank,velocity,throttle,power,dist,clock,last,turn,paused=false,viewMode=0,keys={},jx=0,jy=0,active=false,mx=0,my=0,alpha=0,impact=0;
 
 
 // Body axes: right, up, forward. Integrate linear momentum in world
 // space, angular rates in body space. Positive stick Y pulls up.
-let body,vel,spin,pull,swing,gLoad,slip,elevator,rollInput,edgeX=0,edgeY=0;
+let body,vel,spin,pull,swing,gLoad,slip,elevator,rollInput;
 let smoke=!!logbook.smoke,historyPts=[],noteUntil=0;
 function message(str){$('toast').dataset.kind='';$('toast').innerHTML='<div></div><small id="rewardLine"></small>';if($('toast').firstChild)$('toast').firstChild.textContent=str;else $('toast').textContent=str;noteUntil=clock+2.2}
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function initializeAirframe(){
  const trim=9.81/(.0095*95*95*Math.exp(-pos[1]/9200)*5.35);
  body=basis(yaw,trim,0);vel=basis(yaw,0,0).slice(6).map(x=>x*airframe().speed);
- pitch=alpha=trim;spin=pull=swing=slip=elevator=rollInput=0;gLoad=1
+ pitch=alpha=trim;spin=pull=swing=slip=elevator=rollInput=0;gLoad=1;
+ camPitch=pitch;camTurn=camBank=0;boomFit=1
 }
 // A pass counts only after the tail has cleared the far side of a span.
 let chain=0,seenSpans=new Set(),candidate=null,chainEnd=0;
@@ -2759,24 +2761,26 @@ function checkSpans(was){
 }
 // Simple steering. Left and right turn the plane, up and down set how steeply it climbs or dives.
 // Let go and it levels its wings and flies straight on. There is nothing to balance: no stalls, slips or rolls.
-const LEAN=1.05,CLIMB=.72,DIVE=.8;
+const LEAN=1.14,CLIMB=.72,DIVE=.8;
 function fly(dt,dx,dy){
  let plane=airframe(),scale=plane.speed/95,V=max(velocity,1),agile=min(plane.roll,1.3),pace=V/plane.speed;
  let rho=Math.exp(-pos[1]/9200),q=.0095*rho*V*V/(scale*scale);
  propAngle+=dt*(18+power*(plane.old?49:94));
  // Turning: the stick sets the turn rate, and the wings lean to match it.
  let wasBank=bank,wasPitch=pitch;
- rollInput=mix(rollInput,dx,1-Math.exp(-dt*(3+2*agile)));
+ // Straightening out or reversing a turn is quicker than starting one, so the plane stops turning when asked.
+ let easing=abs(dx)<abs(rollInput)||dx*rollInput<0;
+ rollInput=mix(rollInput,dx,1-Math.exp(-dt*((easing?7:5)+2.5*agile)));
  elevator=mix(elevator,dy,1-Math.exp(-dt*9));
  bank=rollInput*LEAN;
- swing=rollInput*(.38+.24*agile)*(clamp(1.25-.25*pace,.8,1.15)+.3*brakeFlap);
+ swing=rollInput*(.62+.36*agile)*(clamp(1.25-.25*pace,.85,1.15)+.45*brakeFlap);
  yaw+=swing*dt;yaw=Math.atan2(sin(yaw),cos(yaw));
  // Climbing: the stick sets the angle. A slow plane lowers its own nose until it has speed again.
  let steepest=apollo?.n===1?1.3:CLIMB,lift=smooth(clamp((pace-.42)/.24));
  let aim=min(elevator*(elevator>0?steepest:DIVE),mix(-.22,steepest,lift));
- pitch+=(aim-pitch)*(1-Math.exp(-dt*(1.9+.7*agile)));
+ pitch+=(aim-pitch)*(1-Math.exp(-dt*(3+agile)));
  spin=(bank-wasBank)/dt;pull=(pitch-wasPitch)/dt;
- alpha=slip=0;gLoad=clamp(1+2.4*abs(rollInput)**1.5+pull*1.6,-1,4.8);
+ alpha=slip=0;gLoad=clamp(1+2.4*abs(rollInput)**1.5+pull*1.05,-1,4.8);
  // Speed: thrust against drag, with climbs costing a little and dives paying back.
  let thrust=(9.3*power*power+(plane.prop?0:3.8)*smooth(clamp((power-.78)/.22)))*Math.sqrt(rho);
  if(plane.prop)thrust*=clamp(plane.speed/max(V,5),.32,1.3);
@@ -2886,22 +2890,25 @@ function mixFlightSound(seat){
  tune(windCut.frequency,540+speed*1180+strain*380+brakeFlap*230,.32);
  tune(windPitch.playbackRate,.84+speed*.24+ripple,.49)
 }
-function center(){edgeX=edgeY=mx=my=0;$('target').style.display='none'}
+function center(){mx=my=0;$('target').style.display='none'}
 $('sky').oncontextmenu=e=>e.preventDefault();
 $('sky').onpointerdown=e=>{if(e.button===2&&!paused&&!landing){orbit=true;center();lookX=e.clientX;lookY=e.clientY;$('sky').setPointerCapture(e.pointerId)}};
 $('sky').onlostpointercapture=()=>orbit=false;
 document.onpointermove=e=>{
 if(orbit){look=clamp((e.clientX-lookX)*6/innerWidth,-PI,PI);tiltOffset=clamp((lookY-e.clientY)*3/innerHeight,-1.1,1.1);return}
-if(landing||impact||e.pointerType!='mouse'||paused||!$('mouse').checked||e.target!==$('sky')){center();return}
-let area=innerHeight*.469*100/+$('sens').value;
+if(landing||impact||e.pointerType!='mouse'||paused||!$('mouse').checked||e.target!==$('sky')&&(!e.target.closest?.('#hud')||e.target.closest('button'))){center();return}
+mouseAt=[e.clientX,e.clientY];
+if(mouseRest&&!dragFlight&&hypot(e.clientX-mouseRest[0],e.clientY-mouseRest[1])<36)return;
+mouseRest=null;
+// Full deflection sits well inside the window, the same distance out in every direction.
+let area=min(innerWidth*.3,innerHeight*.42)*100/+$('sens').value;
 let x=e.clientX-innerWidth/2,y=innerHeight/2-e.clientY;
-let axis=v=>Math.sign(v)*Math.pow(clamp((abs(v)-min(10,innerHeight*.015))/area),1.47);
-edgeX=clamp(x/(innerWidth*.5),-1,1);edgeY=clamp(y/(innerHeight*.5),-1,1);
-mx=axis(x*innerHeight/innerWidth);my=axis(y);
+let axis=v=>Math.sign(v)*Math.pow(clamp((abs(v)-min(10,innerHeight*.015))/area),1.3);
+mx=axis(x);my=axis(y);
 
 
 active=true;
-let dot=$('target').style;dot.left=clamp(e.clientX,13,innerWidth-13)+'px';dot.top=clamp(e.clientY,13,innerHeight-13)+'px';dot.borderColor=max(abs(edgeX),abs(edgeY))>=.8?'#ffc577':'white';dot.display=(mx||my)?'block':'none'};
+let dot=$('target').style;dot.left=clamp(e.clientX,13,innerWidth-13)+'px';dot.top=clamp(e.clientY,13,innerHeight-13)+'px';dot.borderColor=max(abs(mx),abs(my))>=.98?'#ffc577':'white';dot.display=(mx||my)?'block':'none'};
 // Dragging also works when the cursor travels beyond the viewport.
 document.onmouseleave=()=>{if(!dragFlight)center()};
 let dragFlight=false;
@@ -3021,6 +3028,7 @@ verts.push(...point,u,v,kind,opacity,temp,id)}}
 fxMesh.n=verts.length/9;gl.bindBuffer(gl.ARRAY_BUFFER,fxMesh.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
 gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);let total=fxMesh.n;fxMesh.n=clouds;if(clouds)draw(fxMesh,zero,I,6);else{fxMesh.n=total;draw(fxMesh,zero,I,7)}if(total>clouds&&clouds){gl.uniform1f(U.mode,7);gl.drawArrays(gl.TRIANGLES,clouds,total-clouds)}gl.depthMask(true);gl.disable(gl.BLEND)
 }
+const keyRamp=(v,to,dt)=>!to?0:v*to<=0?to*.5:clamp(v+to*dt*2,-1,1);
 function step(dt){
 if(panelMode||parked>=0)return;
 if(finishCard&&clock>finishCard.at&&!impact){showFinish();return}
@@ -3028,7 +3036,11 @@ if(landing){approach(dt);return}
 if(impact>0){clock+=dt;wt+=dt;impact-=dt;if(impact<1.6&&!run)setText('toast',touchFlight()?'Recovering':'Press R to recover');if(impact<=0)crashed();return}
 brakeFlap=mix(brakeFlap,keys.Space?1:0,1-Math.exp(-dt*5));cameraDistance=mix(cameraDistance,viewMode==1?26:viewMode==3?11.3:15.5,1-Math.exp(-dt*4.8));
 if(!orbit){look*=Math.exp(-dt*6);tiltOffset*=Math.exp(-dt*6)}
-clock+=dt;wt+=dt;advanceDay(dt);let k=keys,dx=clamp(mx+jx+!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft),-1,1),dy=clamp(my+jy+!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown),-1,1);
+clock+=dt;wt+=dt;advanceDay(dt);let k=keys,kx=!!(k.KeyD||k.ArrowRight)-!!(k.KeyA||k.ArrowLeft),ky=!!(k.KeyW||k.ArrowUp)-!!(k.KeyS||k.ArrowDown);
+// Keys take over from a resting mouse, which wakes when it next moves. A tap nudges, a hold builds to full.
+if((kx||ky)&&!dragFlight){center();mouseRest=mouseAt}
+keyX=keyRamp(keyX,kx,dt);keyY=keyRamp(keyY,ky,dt);
+let dx=kx?keyX:clamp(mx+jx,-1,1),dy=ky?keyY:clamp(my+jy,-1,1);
 throttle=clamp(throttle+dt*.46*((k.KeyE||0)-(k.KeyQ||0)));
 power=mix(power,k.Space?0:(k.ShiftLeft||k.ShiftRight)?1:throttle,1-Math.exp(-dt*2.85));
 if(apollo?.n===2){if(slot===APOLLO&&!run){ascend(dt);return}apollo=null;warp=0}
@@ -3790,22 +3802,27 @@ function sampleTiming(ms){
 function render(){
 let [x,y,z]=pos,m=body,back=cameraDistance*max(1,airframe().span/5.5);
 let seat=viewMode===2&&!impact;
-// The boom turns and climbs with the plane but stays nearly level in a turn, with a small
-// angular lag under load. The pilot's view is rigidly attached.
+// The boom follows a smoothed copy of the turn, climb and lean, so quick stick work never jolts the view.
+// In a turn the view looks ahead into it. The pilot's view is rigidly attached.
+let follow=rate=>1-Math.exp(-(paused&&!replay?0:frameDt)*rate);
+camTurn=mix(camTurn,swing,follow(4.5));camPitch=mix(camPitch,pitch,follow(5.5));camBank=mix(camBank,bank,follow(4.5));
 let lean=!impact&&!welcome&&!replay&&tracking()&&(goal().kind==='drop'||goal().kind==='fire'&&run.tank>=.3)&&hypot(pos[0]-targetOf()[0],pos[2]-targetOf()[2])<1500;
-dropCam=mix(dropCam,lean?1:0,paused?1:.045);$('aim').style.opacity=1-dropCam;
-let mount=compose(compose(impact||welcome||apollo?.n===2?m:basis(yaw,pitch*.82,bank*.2),basis(-swing*.085,-pull*.065,-spin*.092)),basis(look,tiltOffset,0));
-let v=seat?compose(m,basis(clamp(look,-2.05,2.05),clamp(tiltOffset-.159,-1.02,.87),0)):compose(mount,basis(0,-.13-.3*dropCam,0));
+dropCam=mix(dropCam,lean?1:0,paused?1:follow(2.8));$('aim').style.opacity=1-dropCam;
+let mount=compose(impact||welcome||apollo?.n===2?compose(m,basis(0,0,-spin*.092)):basis(yaw-camTurn*.05,camPitch*.82,camBank*.16),basis(look,tiltOffset,0));
+let v=seat?compose(m,basis(clamp(look,-2.05,2.05),clamp(tiltOffset-.159,-1.02,.87),0)):compose(mount,basis(impact||welcome||apollo?.n===2?0:camTurn*.17*(1-dropCam),-.13-.3*dropCam,0));
 let eye=seat?add(pos,transform(m,[0,.855,.56])):add(pos,transform(mount,[0,back*(.31+.42*dropCam),-back*(1-.1*dropCam)]));
 if(warp>0&&!impact)eye=add(add(eye,v.slice(0,3),warp*.16*sin(clock*47)*sin(clock*13)),v.slice(3,6),warp*.14*sin(clock*53+1)*sin(clock*17));
 if(!seat){
  eye[1]=max(eye[1],ground(eye[0],eye[2])+1);
  if(!impact&&!welcome&&pos[1]<700){
- let boom=sub(eye,pos);
+ let boom=sub(eye,pos),fit=1;
  for(let fraction=.12;fraction<=1.001;fraction+=.08){
- if(collision(...add(pos,boom,fraction))){eye=add(pos,boom,max(.08,fraction-.1));break}
+ if(collision(...add(pos,boom,fraction))){fit=max(.08,fraction-.1);break}
  }
- }
+ // Pull in at once when a wall is in the way, then ease back out.
+ boomFit=min(fit,mix(boomFit,1,follow(2.5)));
+ if(boomFit<.995)eye=add(pos,boom,boomFit)
+ }else boomFit=1
 }
 if(replay&&replay.angle!==2){
  let f=replay,az=yaw+f.az,range=back*f.range*1.34;
@@ -3822,7 +3839,7 @@ if(welcome){
  eye=add(pos,[-sin(a)*range,range*(portrait?.247:.287),-cos(a)*range]);v=basis(a-u,vertical,0);
  m=compose(body,basis(0,.016*sin(clock*.7),-.095+.045*sin(clock*.6)))
  }
- let heading=Math.atan2(v[6],v[8]),camPitch=Math.asin(clamp(v[7],-1,1));
+ let heading=Math.atan2(v[6],v[8]),viewPitch=Math.asin(clamp(v[7],-1,1));
 const showHUD=!welcome&&!replay;
 if(showHUD){
  $('hud').classList.toggle('pilot',seat);
@@ -3836,13 +3853,13 @@ let distance=24+23*(1-Math.exp(-age*1.33))+age*2;
 heading=yaw+.19*age;let shake=Math.exp(-age*6)*.035;
 eye=add(originPoint,[-sin(heading)*distance,9+age*4,-cos(heading)*distance]);
 eye[1]=max(eye[1],ground(eye[0],eye[2])+9);
-camPitch=Math.atan2(originPoint[1]+5+age*3.5-eye[1],distance);
-v=basis(heading+shake*sin(age*85),camPitch+shake*cos(age*94),shake*sin(age*62))}
+viewPitch=Math.atan2(originPoint[1]+5+age*3.5-eye[1],distance);
+v=basis(heading+shake*sin(age*85),viewPitch+shake*cos(age*94),shake*sin(age*62))}
 let w=innerWidth,h=innerHeight,dpr=quality*(lowPower?min(devicePixelRatio,1,1100/w):min(devicePixelRatio,1.6,1900/w));
 if(gl.canvas.width!=Math.round(w*dpr)||gl.canvas.height!=Math.round(h*dpr)){gl.canvas.width=Math.round(w*dpr);gl.canvas.height=Math.round(h*dpr);gl.viewport(0,0,gl.canvas.width,gl.canvas.height)}
 gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.aspect,w/h);const lens=(seat?1.32:clamp(1.54-.002*(velocity-85),1.22,1.65))*(1-.26*warp)*min(1,w/h*1.36);gl.uniform1f(U.space,welcome?0:smooth(clamp((eye[1]-5500)/17000)));gl.uniform1f(U.zoom,lens);gl.uniform1f(U.time,clock);gl.uniform1f(U.light,sunLight());gl.uniform3fv(U.eye,eye);gl.uniformMatrix3fv(U.view,false,[v[0],v[3],v[6],v[1],v[4],v[7],v[2],v[5],v[8]]);
 if(showHUD){careerHUD(eye,v,lens,w/h);apolloHUD()}
-world(x,z,heading,camPitch,eye,v,lens,w/h);
+world(x,z,heading,viewPitch,eye,v,lens,w/h);
 gl.uniform1f(U.planeId,slot);gl.uniform1f(U.thrust,power);
 gl.uniform3fv(U.control,[rollInput*.34,elevator*.21,brakeFlap*.38]);
 drawFieldwork(eye);let shipPos=pos;
@@ -4252,7 +4269,7 @@ $('smoke').checked=smoke;cancelRun();initHangar();startScreen();globalThis.addEv
 // Low power mode draws at most 30 frames a second.
 let lastDraw=0;
 function frame(t){if(lowPower&&t-lastDraw<31){requestAnimationFrame(frame);return}lastDraw=t;
-let elapsed=t-(last||t),dt=min(.08,elapsed/1000);last=t;
+let elapsed=t-(last||t),dt=min(.08,elapsed/1000);last=t;frameDt=dt;
 sampleTiming(elapsed);streamFrame();
 if(ending)endingFrame(dt);else if(replay)showFilm(dt);else if(welcome){clock+=dt;wt+=dt;propAngle+=dt*37;render()}else if(hang)previewFrame(dt);else if(!paused){while(dt>0){step(min(dt,.006));dt-=.006}recordPose();render()}else if(atlas){wt+=dt*3;drawAtlas()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);

@@ -75,6 +75,11 @@ test('only Rhett can schedule and place a release, and the game unlocks at the C
   assert.equal(card.beforeId, 'second');
   assert.equal(card.upcoming, false);
   assert.equal(card.url, game.url);
+  assert.equal(card.updatedAt, card.releasedAt);
+  game.updatedAt = '2027-08-12T00:00:00.000Z';
+  card = (await list()).games[0];
+  assert.equal(card.updatedAt, game.updatedAt);
+  assert.equal(card.releasedAt, new Date(releaseAt).toISOString());
   assert.equal(await (await file('index.html')).text(), '<h1>Demo</h1>');
   const afterCatalogRemoval = await handlePlaytestReleases(new Request(root + 'releases'), env, [], main, []);
   assert.equal((await afterCatalogRemoval.json()).games[0].url, game.url);

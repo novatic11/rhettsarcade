@@ -1,5 +1,19 @@
 [
  {
+  "id": "take-flight-sharper-turns",
+  "gameId": "take-flight",
+  "date": "2026-12-30T01:17:51.963Z",
+  "title": "Sharper turns and a smoother camera",
+  "summary": "Every plane in Take Flight turns much tighter, and the camera looks into the turn so you can see where you are going.",
+  "changes": [
+   "Planes turn about 55% faster and straighten out sooner. Hold the brake to turn tighter still.",
+   "You no longer need to push the mouse to the edge of the screen for a full turn.",
+   "Quick key taps make small corrections. Using the keys now overrides a mouse that is resting off to one side.",
+   "The camera glides through turns, climbs and dives without jolting, and eases back out after passing close to a building.",
+   "Steering keeps working when the cursor passes over the map."
+  ]
+ },
+ {
   "id": "themes-tab-400",
   "gameId": null,
   "date": "2026-12-27T22:18:17.720Z",
