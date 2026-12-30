@@ -177,7 +177,7 @@ export async function createRenderer(canvas,progress){
  // Round walls are drawn up to two tiles away from the steps they replace, so there the view goes a little way into them.
  function sweep(px,pz){const{N,NC}=here,curve=!!here.map.curve,g=here.map.g,seen=here.seen;if(here.wild&&[1,2,3,6].includes(here.wild.sky)){seen.fill(frame);return;}const jit=(frame*.618%1)*Math.PI*2/RAYS;
   for(let r=0;r<RAYS;r++){const dx=Math.cos(rays[r]+jit),dz=Math.sin(rays[r]+jit),sx=dx>0?1:-1,sz=dz>0?1:-1,ax=T/Math.abs(dx),az=T/Math.abs(dz);let x=px/T|0,z=pz/T|0,tx=((dx>0?x+1:x)*T-px)/dx,tz=((dz>0?z+1:z)*T-pz)/dz;
-   let wall=0;for(let n=0;n<700;n++){seen[(z>>5)*NC+(x>>5)]=frame;if(g[z*N+x]===1&&(!curve||wall++>1)){if(curve)for(const e of[-2,2]){const X=x+e>>5,Z=z+e>>5;if(X>=0&&X<NC)seen[(z>>5)*NC+X]=frame;if(Z>=0&&Z<NC)seen[Z*NC+(x>>5)]=frame;}break;}if(tx<tz){tx+=ax;x+=sx;}else{tz+=az;z+=sz;}if(x<0||z<0||x>=N||z>=N)break;}}}
+   let wall=0;for(let n=0;n<1400;n++){seen[(z>>5)*NC+(x>>5)]=frame;if(g[z*N+x]===1&&(!curve||wall++>1)){if(curve)for(const e of[-2,2]){const X=x+e>>5,Z=z+e>>5;if(X>=0&&X<NC)seen[(z>>5)*NC+X]=frame;if(Z>=0&&Z<NC)seen[Z*NC+(x>>5)]=frame;}break;}if(tx<tz){tx+=ax;x+=sx;}else{tz+=az;z+=sz;}if(x<0||z<0||x>=N||z>=N)break;}}}
  function visible(cam,vp){frame++;const{chunks,seen,mid}=here,E=here.SIZE-.3;sweep(Math.min(E,Math.max(.3,cam[0])),Math.min(E,Math.max(.3,cam[2])));const out=[];
   for(let c=0;c<chunks.length;c++){if(frame-seen[c]>24)continue;const k=chunks[c];let no=false;
    for(let pl=0;pl<5&&!no;pl++){const s=pl&1?-1:1,r=pl>>1,A=pl===4?[vp[3],vp[7],vp[11],vp[15]]:[0,1,2,3].map(j=>vp[j*4+3]+s*vp[j*4+r]);const e=4.02,cy=here.cy;if(A[0]*k.x+A[1]*cy+A[2]*k.z+A[3]+Math.abs(A[0])*e+Math.abs(A[1])*(cy+.02)+Math.abs(A[2])*e<0)no=true;}
