@@ -33,7 +33,7 @@ export function sample(clip,u,out){
 const Q=new T.Quaternion(),E=new T.Euler(),F=V(),PO=V();
 
 export class Animator{
- constructor(inst,R,o={}){this.b=inst.bones;this.R=R;this.o={stride:1.5,lift:.28,duty:.58,bob:.05,lean:.05,sway:.05,arms:'swing',swing:.6,elbow:.35,out:.12,roll:.05,heavy:1,...o};this.ph=Math.random();this.t=Math.random()*9;this.p={};this.act=null;this.actT=0;this.w=0;this.vx=this.vz=0;this.sq=0;this.sqv=0;this.tw=0;this.lx=this.lz=0;this.down={};this.len=R.leg[0]+R.leg[1];this.air=0;this.rec=0;this.step=null;this.extra=null;this.kick={R:0,L:0};this.stag=0;this.cad=1;this.hipQ=new T.Quaternion();}
+ constructor(inst,R,o={}){this.b=inst.bones;this.R=R;this.o={stride:1.5,lift:.28,duty:.58,bob:.05,lean:.05,sway:.05,arms:'swing',swing:.6,elbow:.35,out:.12,roll:.05,heavy:1,...o};this.ph=Math.random();this.t=Math.random()*9;this.p={};this.act=null;this.actT=0;this.w=0;this.vx=this.vz=0;this.sq=0;this.sqv=0;this.tw=0;this.lx=this.lz=0;this.down={};this.len=R.leg[0]+R.leg[1];this.air=0;this.rec=0;this.step=null;this.extra=o.extra||null;this.kick={R:0,L:0};this.stag=0;this.cad=1;this.hipQ=new T.Quaternion();}
  play(clip,speed=1,hold=false){this.act=clip;this.actT=0;this.actS=speed;this.hold=hold;}
  stop(){this.act=null;}
  thump(v){this.sqv-=v;}

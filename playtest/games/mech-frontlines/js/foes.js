@@ -2,6 +2,7 @@
 // skeleton; every head has moving parts of its own (doors, drums, blades, lids).
 import{Model,MAT,paint,cloth,glow,V,PI,T,rand,clamp}from'./kit.js';
 import{rig}from'./anim.js';
+import{LOOK2}from'./foes2.js';
 const sides=(m,fn)=>{for(const[n,x]of[['L',1],['R',-1]])m.in(null,null,[x,1,1],()=>fn(n,x));};
 
 // ---------- the body ----------
@@ -120,6 +121,7 @@ Object.assign(LOOK,{
  laundry:{head:'washer',shell:'#c79a3a',tools:['plate','plate'],fuse:[['ac','chest',[.055,-.08,.24],[0,0,0],.52],['vacuum','chest',[.68,.46,.04],[0,.15,0],1.25],['dryer','chest',[-.66,.46,.04],[0,-.1,0],1.3],['dish','chest',[0,-.1,-.5],[0,PI,0],.75]],body:{coat:'#1f3b46',style:'jump',apron:'#c79a3a',...hulk},spin:[0,.44,.31],door:[-.28,.44,.345]},
  night:{head:'tv',shell:'#30323a',tools:['cone','plug'],fuse:[['radio','chest',[0,.0,.3],[0,0,0],.72],['lamp','chest',[.62,.45,0],[0,.1,0],1.35],['camera','chest',[-.62,.45,.02],[0,-.1,0],1.35],['printer','chest',[0,.05,-.46],[0,PI,0],1],['clock','head',[0,.6,-.02],[0,0,0],.8]],body:{coat:'#17151f',lapel:'#6b3bd0',shirt:'#c9c4d8',tie:'#6b3bd0',...hulk}},
 });
+Object.assign(LOOK,LOOK2);
 const PARTS=['lid','door','door2','spin'];
 function mount(m,[type,parent,p,r,s],i,out){const L=LOOK[type],pre='m'+i,q=new T.Quaternion().setFromEuler(new T.Euler(...r)),at=v=>V(...v).multiplyScalar(s).applyQuaternion(q).add(V(...p));
  for(const n of PARTS)if(L[n]){const w=at(L[n]);m.bone(pre+n,parent,w.x,w.y,w.z);}m.on(parent);const on=m.on;m.in(null,r,s,()=>{m.top.setPosition(...p);m.on=n=>{const k=PARTS.includes(n);on.call(m,k?pre+n:n);k?m.top.setPosition(0,0,0):m.top.setPosition(...p);return m;};bare=true;H[L.head](m,{});bare=false;});delete m.on;
@@ -127,6 +129,7 @@ function mount(m,[type,parent,p,r,s],i,out){const L=LOOK[type],pre='m'+i,q=new T
  const h=at([0,type==='lamp'?.5:.35,.35]);out.push({k:type,pre,b:parent,o:h});}
 const rigOf=(b,o={})=>{const w=b.w||1,t=b.t||1;return{waist:.13,sh:[.205*w+.02*(t-1),.355,0],arm:[.31*(1+(t-1)*.18),.33*(1+(t-1)*.18)],leg:[.45,.45,.09],hip:.99,hw:.095*w,neck:[.475,0],knee:1,...o};};
 export function buildFoe(type,o={}){
+ if(LOOK[type].build){const L=LOOK[type],m=new Model(.22);m.R=rig(m,structuredClone(L.rig));if(L.spin)m.bone('spin',...L.spin);if(L.lid)m.bone('lid','head',...L.lid);if(L.door)m.bone('door','chest',...L.door);L.build(m,o);return m.finish({R:m.R,look:L,type});}
  const L=LOOK[type],b={shell:o.head||L.shell,tools:L.tools,...L.body,...(o.body||{}),armor:o.armor},m=new Model(.22);m.R=rig(m,rigOf(b));
  for(const n of['lid','door','door2','spin'])if(L[n])m.bone(n,'head',...L[n]);
  if(o.arm)b.arm=o.arm;man(m,b);m.on('head');H[L.head](m,{...o});if(o.extra)o.extra(m);const mounts=L.fuse?[{k:L.head,pre:'',b:'head',o:V(0,.45,.35)}]:null;if(L.fuse)L.fuse.forEach((q,i)=>mount(m,q,i,mounts));

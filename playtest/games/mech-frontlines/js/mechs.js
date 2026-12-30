@@ -1,19 +1,22 @@
-// The player's machines: six frames, their weapons, and the three Mega Mechs. Everything is built as separate parts:
+// The player's machines and their weapons (more in mechs2.js). Everything is built as separate parts:
 // a dark working skeleton of drums, pistons and hoses, with armour plates hung over it.
 import{Model,MAT,paint,cloth,glow,V,PI,rand}from'./kit.js';
 import{rig}from'./anim.js';
+import{FRAMES4,MEGAS4}from'./mechs4.js';
+import{FRAMES3}from'./mechs3.js';
+import{FRAMES2,MEGAS2,gun2,pod2,buildMine}from'./mechs2.js';
 
-const sides=(m,fn)=>{for(const[n,x]of[['L',1],['R',-1]])m.in(null,null,[x,1,1],()=>fn(n));};   // drawn as the left side, outward is +x
-const drum=(m,r,w,o={})=>{m.m('dark').rod('x',r,w,{n:18,...o});m.m('steel').rod('x',r*.62,w*1.12,{n:14,...o});m.m('gun').rod('x',r*.3,w*1.22,{n:6,...o});};
+export const sides=(m,fn)=>{for(const[n,x]of[['L',1],['R',-1]])m.in(null,null,[x,1,1],()=>fn(n));};   // drawn as the left side, outward is +x
+export const drum=(m,r,w,o={})=>{m.m('dark').rod('x',r,w,{n:18,...o});m.m('steel').rod('x',r*.62,w*1.12,{n:14,...o});m.m('gun').rod('x',r*.3,w*1.22,{n:6,...o});};
 const lampRow=(m,n,dx,sz,p,c='#ffd9a0',g=2)=>{for(let i=0;i<n;i++)m.m(glow(c,g)).box(sz,sz*.5,sz*.3,{b:0,p:[p[0]+(i-(n-1)/2)*dx,p[1],p[2]]});};
-function fist(m,k=1,o={}){ // hand hanging down from the wrist, palm facing inward (-x)
+export function fist(m,k=1,o={}){ // hand hanging down from the wrist, palm facing inward (-x)
  m.in(o.p,o.r,k,()=>{m.m('dark').cyl(.17,.2,.14,{p:[0,-.02,0],n:12});m.m(o.m||'gun').box(.26,.3,.36,{p:[0,-.2,0],b:.05,bx:.9});m.m('steel').box(.08,.2,.3,{p:[.13,-.2,0]});
   for(let i=0;i<4;i++){const z=.135-i*.09;m.m('dark').rod('z',.045,.08,{p:[.03,-.36,z],n:8});m.m(o.m||'gun').box(.09,.17,.075,{p:[.02,-.44,z],r:[0,0,-.35]});m.m('dark').rod('z',.036,.076,{p:[-.02,-.53,z],n:8});m.m('gun').box(.075,.14,.07,{p:[-.075,-.565,z],r:[0,0,-1.25]});}
   m.m('gun').box(.09,.17,.09,{p:[-.1,-.3,.2],r:[.5,0,-.5]}).box(.07,.13,.075,{p:[-.17,-.41,.22],r:[.2,0,-.2]});});
 }
 
 // ---------- weapons: +z forward, +y up, origin at the mount ----------
-export function gun(m,id){
+export function gun(m,id){const g=gun2(m,id);if(g)return g;
  const drumMag=(r,w,p)=>{m.m('dark').rod('x',r,w,{p,n:18});m.m('steel').rod('x',r*.7,w*1.08,{p,n:18});};
  switch(id){
  case'cannon':m.m('gun').box(.34,.4,1.3,{p:[0,0,.35]});m.m('dark').box(.26,.12,1.1,{p:[0,.25,.3]});m.m('steel').rod('z',.115,1.15,{p:[0,.02,1.5],n:14});m.m('dark').rod('z',.085,.7,{p:[0,.02,2.15],n:14});for(let i=0;i<5;i++)m.m('gun').ring(.15,.05,.07,{p:[0,.02,1.15+i*.16],r:[PI/2,0,0],n:14});m.m('dark').box(.3,.24,.34,{p:[0,.02,2.5],b:.05});m.m('black').box(.32,.09,.1,{p:[0,.05,2.44]}).box(.32,.09,.1,{p:[0,.05,2.58]});m.m('hazard').box(.36,.1,.14,{p:[0,-.02,.8]});m.m('gun').box(.24,.55,.36,{p:[.1,-.42,.35],r:[.12,0,0]});m.m('brass');for(let i=0;i<4;i++)m.rod('x',.035,.2,{p:[.2,-.02-i*.09,.35],n:8});m.bolts([[.12,.12,1.01],[-.12,.12,1.01],[.12,-.12,1.01],[-.12,-.12,1.01]],.03);return[0,.02,2.7];
@@ -25,7 +28,7 @@ export function gun(m,id){
  case'arc':m.m('gun').box(.5,.44,1,{p:[0,0,.25]});m.m('copper');for(let i=0;i<9;i++)m.ring(.2-.004*i,.06,.055,{p:[0,.02,.85+i*.085],r:[PI/2,0,0],n:18});m.m('dark').rod('z',.12,1,{p:[0,.02,1.2]});for(let i=0;i<3;i++){const a=i/3*2*PI+PI/2;m.m('steel').tube([[Math.cos(a)*.16,.02+Math.sin(a)*.16,1.6],[Math.cos(a)*.34,.02+Math.sin(a)*.34,1.95],[Math.cos(a)*.12,.02+Math.sin(a)*.12,2.35]],.045);}m.m(glow('#c39bff',3)).ball(.12,.12,.12,{p:[0,.02,2.02]});m.m('cream').rod('x',.12,.62,{p:[0,.2,.1]});return[0,.02,2.35];
  }
 }
-export function pod(m,id){
+export function pod(m,id){const g=pod2(m,id);if(g)return g;
  switch(id){
  case'missiles':m.m('dark').cyl(.16,.2,.35,{p:[0,.1,0]});m.in([0,.55,0],[-.18,0,0],null,()=>{m.m('gun').box(.95,.66,1.05,{b:.07});for(let i=0;i<4;i++)for(let j=0;j<3;j++){const p=[-.34+i*.225,-.2+j*.2,.53];m.m('black').rod('z',.088,.05,{p,n:12});m.m(paint('#b8412c')).in([p[0],p[1],.5],[PI/2,0,0],null,()=>m.lathe([[.065,-.02],[.05,.05],[0,.1]],{n:10}));}m.m('hazard').box(.98,.07,.2,{p:[0,.3,-.2]});m.m('steel').box(.1,.5,.9,{p:[.5,0,0]}).box(.1,.5,.9,{p:[-.5,0,0]});});return[0,.65,.7];
  case'mortar':m.m('dark').cyl(.3,.36,.25,{p:[0,.1,0]});m.in([0,.35,-.1],[-.75,0,0],null,()=>{m.m('gun').rod('z',.26,1.7,{p:[0,0,.4],n:18});m.m('steel').ring(.33,.09,.2,{p:[0,0,1.2],r:[PI/2,0,0],n:18}).ring(.31,.07,.3,{p:[0,0,.1],r:[PI/2,0,0],n:18});m.m('black').rod('z',.2,.02,{p:[0,0,1.27],n:16});m.m('hazard').ring(.27,.02,.12,{p:[0,0,.75],r:[PI/2,0,0],n:18});});m.piston([.25,.1,.2],[.2,.95,.55],.06);m.piston([-.25,.1,.2],[-.2,.95,.55],.06);return[0,1.3,.8];
@@ -34,7 +37,7 @@ export function pod(m,id){
 }
 
 // ---------- frames ----------
-const R0=o=>({knee:1,...o,hip:o.leg[0]+o.leg[1]+o.leg[2]});
+export const R0=o=>({knee:1,...o,hip:o.leg[0]+o.leg[1]+o.leg[2]});
 export const FRAMES={
  starter:{rig:()=>R0({waist:.5,sh:[1.18,.95,-.05],arm:[.95,.9],leg:[1.35,1.4,.42],hw:.58,neck:[1.42,.22]}),anim:{stride:1.05,lift:.2,arms:'aim',out:.1,bob:.035,sway:.05,upper:.35,heavy:1.1},gs:1,ps:1,pal:{a:'#c7a13a',b:'#4c5150',c:'#e7e2d2',g:'#ffb347'},
   build(m,A,B,C,G){
@@ -175,6 +178,7 @@ export const FRAMES={
    m.on('head');m.m('dark').cyl(.14,.18,.2,{p:[0,.02,0]});m.m(A).box(.42,.46,.5,{p:[0,.34,0],tx:.8,tz:.85,b:.09});m.m('dark').box(.32,.2,.1,{p:[0,.32,.24]});m.m(G).box(.13,.05,.05,{p:[.09,.35,.285],r:[0,.25,.2],b:.01}).box(.13,.05,.05,{p:[-.09,.35,.285],r:[0,-.25,-.2],b:.01});m.m(B).box(.18,.16,.14,{p:[0,.2,.25],bx:.6,b:.03});m.m(C).box(.1,.16,.12,{p:[0,.5,.27],b:.03});sides(m,()=>{m.m(C).plate([[0,0],[.1,-.02],[.62,.52],[.56,.56]],.045,{p:[.05,.5,.27],r:[0,.3,0]});m.m(A).box(.1,.3,.3,{p:[.23,.3,-.02],b:.03});});m.m(C).plate([[-.3,0],[.22,0],[.05,.3],[-.32,.24]],.06,{p:[0,.55,-.05],r:[0,-PI/2,0]});
    return{pod:[-.72,1.66,-.2],jets:[[.36,.35,-.9],[-.36,.35,-.9]]};}},
 };
+Object.assign(FRAMES,FRAMES2,FRAMES3,FRAMES4);
 export function buildFrame(id,weapon='cannon',shoulder='missiles',col){
  const F=FRAMES[id],m=new Model(id==='wisp'?.16:.8),p={...F.pal,...col},R=m.R=rig(m,F.rig()),fl=R.arm[1];
  // The gun hangs along the right forearm, so raising the forearm points it.
@@ -188,10 +192,10 @@ export function buildFrame(id,weapon='cannon',shoulder='missiles',col){
 }
 
 // ---------- Mega Mechs: about ten model units tall, drawn five times larger ----------
-const greeble=(m,w,h,n,seed,o={})=>{const r=rand(seed),k=m.mt;m.in(o.p,o.r,null,()=>{for(let i=0;i<n;i++){const a=.05+r()*.16,b=.04+r()*.14;m.m(['gun','dark','steel'][r()*3|0]).box(a*w,b*h,.03+r()*.06,{p:[(r()-.5)*w*.86,(r()-.5)*h*.86,.02],b:.008});}});m.mt=k;};
-const ladder=(m,h,o={})=>m.in(o.p,o.r,null,()=>{m.m('hazard');for(const x of[-.06,.06])m.box(.014,h,.014,{p:[x,0,0],b:0});for(let i=0;i<h/.09;i++)m.box(.12,.01,.01,{p:[0,-h/2+i*.09,0],b:0});});
-const deck=(m,w,d,o={})=>m.in(o.p,o.r,null,()=>{m.m('dark').box(w,.03,d,{b:0});m.m('hazard');for(const[x,z,a,b]of[[0,d/2,w,.01],[w/2,0,.01,d],[-w/2,0,.01,d]])for(const y of[.07,.13])m.box(a,.012,b,{p:[x,y,z],b:0});for(let i=0;i<=5;i++)m.box(.01,.13,.01,{p:[(i/5-.5)*w,.065,d/2],b:0});});
-const windows=(m,n,w,o={},c='#ffdc9a')=>m.in(o.p,o.r,null,()=>{for(let i=0;i<n;i++)m.m(i%4===2?'glass':glow(c,1.7)).box(w/n*.66,o.h||.06,.02,{p:[((i+.5)/n-.5)*w,0,0],b:0});});
+export const greeble=(m,w,h,n,seed,o={})=>{const r=rand(seed),k=m.mt;m.in(o.p,o.r,null,()=>{for(let i=0;i<n;i++){const a=.05+r()*.16,b=.04+r()*.14;m.m(['gun','dark','steel'][r()*3|0]).box(a*w,b*h,.03+r()*.06,{p:[(r()-.5)*w*.86,(r()-.5)*h*.86,.02],b:.008});}});m.mt=k;};
+export const ladder=(m,h,o={})=>m.in(o.p,o.r,null,()=>{m.m('hazard');for(const x of[-.06,.06])m.box(.014,h,.014,{p:[x,0,0],b:0});for(let i=0;i<h/.09;i++)m.box(.12,.01,.01,{p:[0,-h/2+i*.09,0],b:0});});
+export const deck=(m,w,d,o={})=>m.in(o.p,o.r,null,()=>{m.m('dark').box(w,.03,d,{b:0});m.m('hazard');for(const[x,z,a,b]of[[0,d/2,w,.01],[w/2,0,.01,d],[-w/2,0,.01,d]])for(const y of[.07,.13])m.box(a,.012,b,{p:[x,y,z],b:0});for(let i=0;i<=5;i++)m.box(.01,.13,.01,{p:[(i/5-.5)*w,.065,d/2],b:0});});
+export const windows=(m,n,w,o={},c='#ffdc9a')=>m.in(o.p,o.r,null,()=>{for(let i=0;i<n;i++)m.m(i%4===2?'glass':glow(c,1.7)).box(w/n*.66,o.h||.06,.02,{p:[((i+.5)/n-.5)*w,0,0],b:0});});
 export const MEGAS={
  colossus:{scale:5,rig:()=>R0({waist:.75,sh:[1.95,1.45,0],arm:[1.55,1.6],leg:[1.75,1.85,.75],hw:.95,neck:[2,.35]}),anim:{stride:.78,lift:.15,arms:'swing',swing:.35,elbow:.55,out:.24,bob:.025,sway:.06,roll:.045,heavy:2.4,crouch:.07},pal:{a:'#3d5468',b:'#24292e',c:'#d8812a',g:'#ffb24a'},hatch:[0,1.35,1.05],
   build(m,A,B,C,G){
@@ -262,7 +266,8 @@ export const MEGAS={
    m.on('hatch');m.m(A).box(.54,.52,.08,{p:[0,.28,.03],b:.04});m.pic('haz',.4,.12,{p:[0,.12,.075],paint:'#e0c23a'});
    m.on('head');m.m('dark').cyl(.34,.42,.24,{p:[0,.06,0],n:20});m.m(A).loft([{y:.98,x:.18,z:.2},{y:.9,x:.4,z:.42},{y:.65,x:.56,z:.58},{y:.35,x:.54,z:.56},{y:.18,x:.4,z:.42}],{n:28});m.m('black').box(.76,.26,.16,{p:[0,.54,.5],b:.08});for(const x of[-.19,.19])m.m(G).rod('z',.085,.08,{p:[x,.55,.62],n:20});m.m(C).box(.12,.1,.9,{p:[0,.98,-.02],b:.03});m.m('steel').rod('x',.03,1.5,{p:[0,.72,-.3]});for(const x of[-.75,.75]){m.m('chrome').in([x,.72,-.3],[-1.1,0,0],null,()=>m.lathe([[.02,0],[.14,.03],[.23,.11],[.22,.12],[.12,.05],[0,.03]],{n:24}));}}},
 };
-export function buildDrone(kind){const m=new Model(.3),S=paint('#5f7074',.45,.4),D=paint('#d9d4c4',.45,.3),G=glow(kind==='turret'?'#7dff9a':'#4dffc8',2.6);
+Object.assign(MEGAS,MEGAS2,MEGAS4);
+export function buildDrone(kind){if(kind==='mine')return buildMine(Model);const m=new Model(.3),S=paint('#5f7074',.45,.4),D=paint('#d9d4c4',.45,.3),G=glow(kind==='turret'?'#7dff9a':'#4dffc8',2.6);
  if(kind==='turret'){m.bone('base',null,0,0,0);m.m('dark').cyl(.3,.4,.2,{p:[0,.7,0],n:16});for(let i=0;i<3;i++)m.in([0,.65,0],[0,i*2.094,0],null,()=>{m.m(D).box(.18,.14,.9,{p:[0,-.24,.55],r:[.62,0,0],b:.04});m.m('steel').box(.3,.1,.34,{p:[0,-.58,1],b:.03});});m.bone('top','base',0,1.05,0);m.m('steel').cyl(.16,.2,.24,{p:[0,-.14,0]});m.m(D).box(.66,.46,.9,{p:[0,.16,0],b:.1,tz:.8});m.m(paint('#c25a1e')).box(.7,.08,.94,{p:[0,.0,0],b:.02});for(const x of[-.18,.18]){m.m('gun').rod('z',.07,1.1,{p:[x,.14,.85],n:12});m.m('dark').rod('z',.1,.22,{p:[x,.14,1.35],n:12});}m.m(G).box(.24,.07,.05,{p:[0,.3,.4],b:.01});m.m('steel').cyl(.012,.008,.6,{p:[.22,.62,-.2],n:6});}
  else{m.bone('base',null,0,0,0);m.bone('top','base',0,0,0);m.m(S).ball(.42,.26,.6,{n:20});m.m('black').box(.44,.14,.2,{p:[0,.02,.48],b:.04});for(const x of[-.1,.1])m.m(G).rod('z',.045,.06,{p:[x,.02,.58],n:12});for(const x of[-.75,.75]){m.m('dark').box(.5,.08,.16,{p:[x*.62,.06,0]});m.m('steel').ring(.34,.06,.14,{p:[x,.08,0],n:22});m.m(G).cyl(.24,.24,.02,{p:[x,.06,0],n:18});}m.m('gun').rod('z',.05,.7,{p:[0,-.2,.4]});m.m(paint('#e0c23a')).box(.1,.1,.8,{p:[0,.24,-.05],b:.03});}
  return m.finish();}

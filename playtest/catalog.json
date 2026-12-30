@@ -23,10 +23,11 @@
   },
   {
     "id": "mech-frontlines",
+    "updatedAt": "2026-12-30T07:23:26.119Z",
     "title": "Mech Frontlines",
     "genre": "Action",
-    "description": "The appliances have come alive, and they are getting bigger. Pilot one mech through ruined cities against people with phones, blenders and microwaves for heads, up to walking fridges as tall as buildings. Earn Scrap to buy eight mech bodies, new weapons and upgrades, or save for a Mega Mech and climb inside it in the middle of a fight. Beat four boss titans in 20 waves, then see how long you last in endless, where the fusion titans are waiting.",
-    "controls": "WASD to move · Mouse to aim · Left click fire · Right click shoulder weapon · E ability · Shift dash · Space jump · T call Mega Mech · B field shop · Esc pause",
+    "description": "The appliances have come alive, and they are getting bigger. Pilot one mech through ruined cities against people with phones, blenders and microwaves for heads, up to walking fridges as tall as buildings. Earn Scrap to buy from 38 mechs, new weapons and upgrades, or save for one of 12 Mega Mechs and climb inside it in the middle of a fight. A supply helicopter lands before every boss so you can spend your money. Beat four boss titans in 20 waves, then see how long you last in endless, where the fusion titans are waiting.",
+    "controls": "WASD to move · Mouse to aim · Left click fire · Right click shoulder weapon · E, Q, R, Z, X abilities · Shift dash · Space jump · T call Mega Mech · Enter send the helicopter off · Esc pause · F2 testing panel",
     "cover": "/api/playtest/game/mech-frontlines/cover.webp",
     "coverAlt": "A giant armored mech throws a glowing punch at a red oven-headed titan in a chef hat, with smaller appliance-headed enemies on a ruined street at sunset.",
     "url": "/api/playtest/game/mech-frontlines/index.html"

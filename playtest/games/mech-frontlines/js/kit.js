@@ -16,7 +16,7 @@ export const MAT={
  gun:S('#3b4046',.38,.85),copper:S('#b0663c',.35,.95),white:S('#dcdcd4',.4,.12),enamel:S('#e9e9e4',.2,.05),cream:S('#e4d9bd',.25,.05),hazard:S('#e0a41c',.5,.2),
  glass:S('#0b1216',.06,.4),shirt:S('#e6e6e2',.85,0,0,-1),
 };
-export const paint=(c,r=.45,m=.35)=>S(c,r,m),cloth=(c,r=.92)=>S(c,r,0,0,-1),glow=(c,g=2.2)=>S(c,.4,0,g);
+export const paint=(c,r=.45,m=.35)=>S(c,r,m),cloth=(c,r=.92)=>S(c,r,0,0,-1),glow=(c,g=2.2)=>S(c,.4,0,Math.min(g,2.45)); // above 2.5 the shader reads a stencil
 
 // ---------- picture atlas: screens (4x4 cells) and stencils ----------
 export const CELL={lock:0,low:1,stat:2,call:3,clock:4,heat:5,test:6,wave:7,frost:8,spin:9,tv:10,bars:11,n07:12,haz:13,mf:14,skull:15};
