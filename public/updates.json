@@ -14,6 +14,19 @@
   ]
  },
  {
+  "id": "arcade-music-player",
+  "gameId": null,
+  "date": "2026-12-30T23:30:32.733Z",
+  "title": "The Music Player",
+  "summary": "Play the soundtracks from your games while you’re around the arcade. Every song is free.",
+  "changes": [
+   "Listen to 68 songs from 24 games.",
+   "Find it in the menu under Explore, a new area it shares with the Wiki.",
+   "Play one game’s soundtrack, or shuffle everything.",
+   "The music pauses when you start a game and comes back when you leave it."
+  ]
+ },
+ {
   "id": "mech-frontlines-release",
   "gameId": "mech-frontlines",
   "date": "2026-12-30T23:02:03.119Z",

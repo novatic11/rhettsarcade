@@ -41,6 +41,7 @@ const ICONS={
  pad:'<path d="M7.5 7.5h9a4.500 4.500 0 0 1 4.400 5.400l-.7 3.400a2.300 2.300 0 0 1-4 1l-1.800-2.100H9.600l-1.800 2.100a2.300 2.300 0 0 1-4-1l-.7-3.400a4.500 4.500 0 0 1 4.400-5.400z"/><path d="M8.500 10v3M7 11.500h3"/>',
  film:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M10 9.200v5.600l4.800-2.800z"/>',
  palette:'<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2.100-1 1.700-2.200-.5-1.500.4-2.800 2-2.800h2.100a2.700 2.700 0 0 0 2.700-2.700c0-5.100-3.800-9.300-8.500-9.300z"/><circle cx="8" cy="11" r="1.200"/><circle cx="11" cy="7.500" r="1.200"/><circle cx="15.500" cy="8.500" r="1.200"/>',
+ music:'<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>',
  flag:'<path d="M5 21V4M5 4.5h11l-2 4 2 4H5"/>'
 };
 // mode: center (no target), spot (dim the page and light up one thing), page (show a whole page).
@@ -48,7 +49,7 @@ const ICONS={
 const studioOpen=()=>!!window.arcadeStudio?.status?.open;
 const ALL_STEPS=[
  {view:'home',mode:'center',icon:'joystick',title:'Welcome to the arcade',text:'Games to play, pets to collect, friends to chat with and a home page that shows what’s happening **today**. This tour takes about three minutes. Use the buttons or your arrow keys, and leave whenever you like.'},
- {view:'home',mode:'spot',icon:'menu',target:'.sidebar-scroll',phoneTarget:'.tabbar',title:'Everything, sorted',text:()=>'The menu is grouped into **Play**, '+(studioOpen()?'**Arcade Studio**, ':'')+'**Rewards**, **Social**, **You** and **Community**. A marker slides to wherever you are.',phoneText:'Home, Quests, the Shop and the Gem Arcade sit in the tab bar. **More** opens the full menu with everything else.'},
+ {view:'home',mode:'spot',icon:'menu',target:'.sidebar-scroll',phoneTarget:'.tabbar',title:'Everything, sorted',text:()=>'The menu is grouped into **Play**, **Explore**, '+(studioOpen()?'**Arcade Studio**, ':'')+'**Rewards**, **Social**, **You** and **Community**. A marker slides to wherever you are.',phoneText:'Home, Quests, the Shop and the Gem Arcade sit in the tab bar. **More** opens the full menu with everything else.'},
  {view:'home',mode:'spot',icon:'user',target:'.sidebar-bottom',phoneTarget:'.nav-toggle',title:'Your player card',text:'Your picture, **level**, XP bar and **Tokens** live here. Link a save password and make a profile to start earning.',phoneText:'Open the menu to find your player card with your picture, **level**, XP and **Tokens**.'},
  {view:'home',mode:'spot',icon:'bolt',target:'.palette-open',title:'Jump anywhere',text:'**Jump to** finds any page, plays any game or runs a quick action. On a keyboard press **Ctrl K** (⌘K on a Mac). Press **/** to search your games.',phoneText:'Tap the lightning bolt to jump to any page or game. The search box filters your collection.'},
  {view:'home',mode:'spot',icon:'star',target:'.featured',title:'Rhett’s Choice',text:'A game Rhett picked for you, with a note about why. A new pick arrives **every day at midnight** Central.'},
@@ -56,8 +57,9 @@ const ALL_STEPS=[
  {view:'home',mode:'spot',icon:'grid',target:'#collection .toolbar',title:'Your collection',text:'Filter by genre or **Mobile Friendly**, sort by name or latest update, or switch to compact cards. **Surprise me** picks a game at random.'},
  {view:'home',mode:'spot',icon:'heart',target:'#game-grid .game-card',title:'Every game card',text:'Tap **♡** to favorite a game, **Details** for controls, features and update notes, and **Play** to start. The **trophy** shows that game’s achievements and what they pay. The newest update wears a badge.'},
  {view:'playtest',mode:'page',icon:'flask',title:'Playtest',text:'Play games **before they’re released** and help shape them. Playtest asks for a password from Rhett.'},
- {view:'wiki',mode:'page',icon:'book',title:'Wiki',text:'Type **anything from any game**, like a weapon, an enemy or a level, and see what it is and what it’s for.'},
  {view:'junkyard',mode:'page',icon:'box',title:'Archives',text:'Games that were set aside are still here and still playable, saves included.'},
+ {view:'wiki',mode:'page',icon:'book',title:'Wiki',text:'Type **anything from any game**, like a weapon, an enemy or a level, and see what it is and what it’s for.'},
+ {view:'music',mode:'page',icon:'music',title:'Music Player',text:'Free **soundtracks** from the games. Pick a song or shuffle them all, and it keeps playing while you look around. It pauses when you start a game.'},
  {view:'create',mode:'page',icon:'blocks',title:'Make your own game',text:'**Arcade Studio** lets you build platformers, tower defense, 3D sandboxes and more **without writing code**. Pick a starting point, change anything, test it and publish.',when:studioOpen},
  {view:'community',mode:'page',icon:'people',title:'Community games',text:'Play the games other players made. **Like**, favorite and comment on them, or **remix** one into your own.',when:studioOpen},
  {view:'quests',mode:'page',icon:'quests',title:'Quests',text:'Five **daily quests** and a pair of **weekly quests** across your games. Finish them for XP and Tokens. Daily quests reset at midnight Central.'},

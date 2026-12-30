@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>Music recorder</title>
+<script type="module">
+// Renders one song faster than real time: the game's music code gets an offline AudioContext and timers that follow its clock.
+import {TRACKS} from './tracks.js';
+const id=new URLSearchParams(location.search).get('id'),track=TRACKS.find(t=>t.id===id),post=(kind,body)=>fetch('/_'+kind+'?id='+id,{method:'POST',body}).then(r=>r.text());
+let next;
+try{
+ const RATE=44100,TAIL=.5,BLOCK=track.fine?512:1792;
+ let seed=[...id].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619),2166136261)>>>0;
+ Math.random=()=>{seed=(seed+0x6D2B79F5)>>>0;let t=Math.imul(seed^seed>>>15,seed|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};
+ const c=new OfflineAudioContext(2,Math.ceil((track.secs+TAIL)*RATE),RATE),pause=c.suspend.bind(c),go=c.resume.bind(c);
+ Object.defineProperty(c,'state',{get:()=>'running'});c.resume=c.suspend=c.close=async()=>{};
+ window.AudioContext=window.webkitAudioContext=function(){return c;};
+ const timers=new Map(),frames=[];let n=0,last=0;
+ window.setTimeout=(fn,ms=0)=>{timers.set(++n,{fn,at:c.currentTime+ms/1000});return n;};
+ window.setInterval=(fn,ms=0)=>{timers.set(++n,{fn,at:c.currentTime+ms/1000,every:Math.max(.004,ms/1000)});return n;};
+ window.clearTimeout=window.clearInterval=k=>timers.delete(k);
+ const tick=()=>{const t=c.currentTime;for(const [k,x] of [...timers])if(timers.has(k)&&x.at<=t){if(x.every)x.at=Math.max(x.at+x.every,t);else timers.delete(k);x.fn();}for(const f of frames)f(t-last,t);last=t;};
+ const h={clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),frame:fn=>frames.push(fn),
+  text:async p=>{const r=await fetch('/games/'+p);if(!r.ok)throw Error('Missing '+p);return(await r.text()).replaceAll('\r\n','\n');},
+  cut(src,a,b,keep){const i=src.indexOf(a),j=src.indexOf(b,i+a.length);if(i<0||j<0)throw Error('Could not find '+(i<0?a:b));return src.slice(i,j+(keep?b.length:0));},
+  run:(code,vars={})=>new Function(...Object.keys(vars),code)(...Object.values(vars))};
+ await track.play(h);tick();
+ for(let f=BLOCK;f<c.length;f+=BLOCK)pause(f/RATE).then(()=>{try{tick();}catch(e){failed=e;}go();});
+ let failed=null;
+ const b=await c.startRendering();if(failed)throw failed;
+ const L=b.getChannelData(0),R=b.getChannelData(1),out=new Float32Array(L.length*2);for(let i=0;i<L.length;i++){out[i*2]=L[i];out[i*2+1]=R[i];}
+ next=await post('save',out.buffer);
+}catch(e){next=await post('fail',String(e?.stack||e));}
+if(next)location.replace('?id='+next);
+</script>
