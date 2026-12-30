@@ -61,9 +61,10 @@ const ALL_STEPS=[
  {view:'quests',mode:'page',icon:'quests',title:'Quests',text:'Five **daily quests** and a pair of **weekly quests** across your games. Finish them for XP and Tokens. Daily quests reset at midnight Central.'},
  {view:'shop',mode:'page',icon:'bag',title:'The Shop',text:'Spend Tokens on **launcher themes** and **profile pictures**. The stock changes every day, and you can preview a theme before you buy it.'},
  {view:'themes',mode:'page',icon:'palette',title:'Themes',text:'Every look for the launcher in one place. **Search**, filter by kind and tap the heart on the ones you love. Pick a theme to put it on, or **preview** one you don’t own yet.'},
- {view:'token-arcade',mode:'page',icon:'token',title:'Gem Arcade',text:()=>'Home of the Gacha, Trading Cards and the '+(family()?'Prize Arcade':'Casino')+'. **Gems** refill on their own over five hours, and you can buy more with Tokens.'},
- {view:'gacha',mode:'page',icon:'capsule',title:'Gacha',text:'Spend Gems on mystery capsules with **pets** inside. Three packs are on at a time and they change at **noon and midnight** Central. **Equip** a pet to earn extra Tokens, and sell the ones you don’t need.'},
- {view:'cards',mode:'page',icon:'cards',title:'Trading Cards',text:'Open **packs** starring characters from across the arcade, fill your collection and hunt for Holo, Gold and Shiny versions. You can **trade** cards with your friends too.'},
+ {view:'token-arcade',mode:'page',icon:'token',title:'Gem Arcade',text:()=>'Home of the Gacha, Trading Cards, Card Clash and the '+(family()?'Prize Arcade':'Casino')+'. **Gems** refill on their own over five hours, and you can buy more with Tokens.'},
+ {view:'gacha',mode:'page',icon:'capsule',title:'Gacha',text:'Spend Gems on mystery capsules with **pets** inside. Three packs are on at a time and they change at **noon and midnight** Central. **Equip** a pet to earn extra Tokens, and sell or **fuse** the ones you don’t need.'},
+ {view:'cards',mode:'page',icon:'cards',title:'Trading Cards',text:'Open **packs** starring characters from across the arcade, fill your collection and hunt for Holo, Gold and Shiny versions. You can **trade** cards with your friends too, and **star** the ones you want so they know what to offer.'},
+ {view:'clash',mode:'page',icon:'cards',title:'Card Clash',text:'Your Trading Cards can **battle**. Build a deck of 20 or borrow one, then beat Solo opponents for **Gems** or play a **friend** live.'},
  {view:'casino',mode:'page',icon:'dice',title:()=>family()?'Prize Arcade':'Casino',text:()=>family()?'Play games for a shot at more **Tokens**, plus rare free themes and profile pictures.':'Slots, roulette, horse races and more, all played with **Tokens**. A lucky win can bring a rare free theme or profile picture.'},
  {view:'profile',mode:'page',icon:'user',title:'Profile',text:'Choose a **username** and **profile picture**, watch your level climb and see every reward you’ve earned.'},
  {view:'friends',mode:'page',icon:'user',title:'Friends',text:'Add people by **username**, see who’s online and what they’re playing, and jump into the same game. You need a save password and a username to use Social.'},
@@ -104,7 +105,7 @@ async function findTarget(step){
  return null;
 }
 function navRing(step){
- const view=step.view==='junkyard'?null:['gacha','cards','casino'].includes(step.view)?'token-arcade':step.view;
+ const view=step.view==='junkyard'?null:['gacha','cards','clash','casino'].includes(step.view)?'token-arcade':step.view;
  const link=narrow.matches?(view&&q('.tabbar [data-hub-nav="'+view+'"]')):(step.view==='junkyard'?q('#junkyard-nav'):q('.sidebar [data-hub-nav="'+view+'"]'));
  return visible(link)?link:null;
 }

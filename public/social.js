@@ -335,6 +335,8 @@ function conversation(main,id){
    if(game){const img=el('img');img.src=game.cover;img.alt='';card.append(img);}
    card.append(el('small','',m.mine?'You sent an invite':'Game invite'),el('strong','',m.game.title));
    if(game){const play=el('a','primary launch','Play');play.textContent=m.game.room?'Join match':'Play';play.href='?play='+encodeURIComponent(m.game.id)+(m.game.room?'&room='+encodeURIComponent(m.game.room):'');card.append(play);}
+   // Card Clash is a page of the launcher, not a game with a player of its own.
+   else if(m.game.id==='card-clash'&&m.game.room){const join=el('a','primary','Join battle');join.href='?view=clash&room='+encodeURIComponent(m.game.room);join.dataset.hubNav='clash';card.append(join);}
    b.append(card);
   }else b.append(el('span','chat-text',m.kind==='deleted'?'This message was deleted':m.text));
   const meta=el('span','chat-meta',clock(m.at));
@@ -418,6 +420,12 @@ function groupInfo(id){
 }
 
 // ---------- Multiplayer ----------
+/** Card Clash is part of the launcher, so it has its own entry here. */
+function clashCard(){
+ const card=el('article','multi-game'),img=el('img'),copy=el('div','multi-copy'),modes=el('ul','multi-modes'),play=el('a','primary','Play multiplayer');
+ img.src='covers/card-clash.svg';img.alt='';modes.append(el('li','','1v1 Battle'));play.href='?view=clash&multiplayer=1';play.dataset.hubNav='clash';play.setAttribute('aria-label','Play Card Clash multiplayer');
+ copy.append(el('h2','','Card Clash'),el('p','','Bring a deck of your Trading Cards, or borrow one, and battle a friend live.'),modes,play);card.append(img,copy);return card;
+}
 // Lists every game with a "multiplayer" entry in games.json. Its button opens the game with ?multiplayer=1,
 // which the game answers by going straight to its own multiplayer menu.
 export function renderMultiplayer({root}){mount('multiplayer',root,node=>{
@@ -430,6 +438,6 @@ export function renderMultiplayer({root}){mount('multiplayer',root,node=>{
    img.src=g.cover;img.alt='';modes.append(...(g.multiplayer.modes||[]).map(m=>el('li','',m)));
    play.href='?play='+encodeURIComponent(g.id)+'&multiplayer=1';play.setAttribute('aria-label','Play '+g.title+' multiplayer');
    copy.append(el('h2','',g.title),el('p','',g.multiplayer.text||g.description),modes,play);card.append(img,copy);return card;
-  }));
+  }).concat(clashCard()));
  };
 });}

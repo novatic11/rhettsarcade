@@ -5,7 +5,8 @@ import playtest from "../../../../../playtest/catalog.json";
 import { handleSocial } from "../../../../../lib/social.mjs";
 
 const catalogs = {
-  games: new Map([...playtest, ...archives, ...main].map(game => [game.id, game])),
+  // Card Clash is part of the launcher, so it isn't in games.json, but friends can be invited to a match.
+  games: new Map([...playtest, ...archives, ...main, { id: "card-clash", title: "Card Clash" }].map(game => [game.id, game])),
   invitable: new Set([...main, ...archives].map(game => game.id)),
 };
 

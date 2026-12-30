@@ -6,7 +6,7 @@ import {handleVault} from '../lib/save-vault.mjs';
 import {handleProfile} from '../lib/profiles.mjs';
 import {handleSocial} from '../lib/social.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
-import {CARDS,BINDER_MAX} from '../public/cards-model.js';
+import {CARDS,BINDER_MAX,WISH_MAX} from '../public/cards-model.js';
 
 const origin='https://arcade.example',options={games:new Map(),invitable:new Set()};
 function database(){
@@ -26,6 +26,7 @@ async function world(...names){
   const call=async(action,data,query='')=>{const r=await handleSocial(new Request(origin+'/api/saves/social/'+action+query,{method:data?'POST':'GET',headers:headers(cookie),...(data?{body:JSON.stringify(data)}:{})}),env,options);return {status:r.status,data:await r.json()};};
   people[name]={call,vault,
    async ok(...a){const r=await call(...a);assert.equal(r.status,200,a[0]+': '+r.data.message);return r.data;},
+   wish:(card,on=true)=>handleProfile(new Request(origin+'/api/saves/profile/wish',{method:'POST',headers:headers(cookie),body:JSON.stringify({card,on})}),env,{}),
    sell:uids=>handleProfile(new Request(origin+'/api/saves/profile/sell-cards',{method:'POST',headers:headers(cookie),body:JSON.stringify({uids,currency:'gems'})}),env,{}),
    give(card=CARDS[0].id,flags=0){const u=uid();DB.sql.prepare('INSERT INTO arcade_cards VALUES (?,?,?,?,?)').run(vault,u,card,flags,1);return u;},
    uids:()=>DB.sql.prepare('SELECT uid FROM arcade_cards WHERE vault_id=? ORDER BY uid').all(vault).map(r=>r.uid)};
@@ -117,4 +118,16 @@ test('a trade can’t push a binder past its limit',async()=>{
  assert.deepEqual(Ada.uids(),a);
  DB.sql.prepare('DELETE FROM arcade_cards WHERE vault_id=? AND uid=(SELECT MAX(uid) FROM arcade_cards WHERE vault_id=?)').run(Bob.vault,Bob.vault);
  await Bob.ok('trade-accept',{id:sent});assert.equal(Bob.uids().length,BINDER_MAX);assert.deepEqual(Ada.uids(),[b]);
+});
+
+test('friends see each other’s wishlists, and nobody else does',async()=>{
+ const {people:{Ada,Bob},befriend}=await world('Ada','Bob');Ada.give();Bob.give();
+
+ assert.equal((await Bob.wish(CARDS[5].id)).status,200);
+ assert.equal((await Ada.call('trade-binder',null,'?username=Bob')).status,403);await befriend('Ada','Bob');
+ assert.deepEqual((await Ada.ok('trade-binder',null,'?username=Bob')).wishes,[CARDS[5].id]);assert.deepEqual((await Ada.ok('trades')).friends[0].wishes,[CARDS[5].id]);assert.deepEqual((await Bob.ok('trades')).friends[0].wishes,[]);
+ assert.deepEqual((await (await Bob.wish(CARDS[5].id,false)).json()).wishes,[]);
+ for(const bad of ['nope','__proto__',null])assert.equal((await Bob.wish(bad)).status,404);
+ for(let i=0;i<WISH_MAX;i++)assert.equal((await Bob.wish(CARDS[i].id)).status,200);
+ assert.equal((await Bob.wish(CARDS[WISH_MAX].id)).status,409);assert.equal((await Bob.wish(CARDS[0].id)).status,200);
 });

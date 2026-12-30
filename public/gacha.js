@@ -1,6 +1,6 @@
 // Gacha page: the three packs on sale with their flagships, the opening show, and your pets.
 import {account} from './account.js';
-import {GACHA_PACK,GACHA_PACKS,PET,PETS,PET_TIERS,PET_TIER_KEYS,GUARANTEE,packPets,packsNow,petPrice,pullPrice,nextPackChange} from './gacha-model.js';
+import {GACHA_PACK,GACHA_PACKS,PET,PETS,PET_TIERS,PET_TIER_KEYS,GUARANTEE,packPets,packsNow,petPrice,FUSE_COUNT,FUSE_INTO,fusePool,pullPrice,nextPackChange} from './gacha-model.js';
 import {GEM_CAP} from './cards-model.js';
 import {petSVG,keysSVG,capsuleSVG,lockSVG,bigKeySVG} from './pets-art.js';
 import {liveGems,setWallet,loadGems,gemIcon,gemCounter,walletArea,onGems,tickGems} from './gems.js';
@@ -148,7 +148,7 @@ function petsView(view){
  else{const c=el('div');c.append(el('small','','No pet equipped'),el('strong','',mine.size?'Pick a pet to bring along':'Your first pet is one pull away'),el('span','','The equipped pet adds its bonus to the Tokens you earn.'));hero.append(svg(keysSVG(),'ga-hero-keys'),c);}
  const bar=el('div','ga-pets-bar');bar.append(el('strong','',mine.size+' of '+PETS.length+' pets'));
  const pick=el('div','ga-toggle');for(const [k,label]of [['mine','Mine'],['all','All pets']]){const b=btn(label,'',()=>{show=k;render();});b.setAttribute('aria-pressed',String(show===k));pick.append(b);}
- const side=el('div','ga-pets-side');if(data.pets.some(p=>p[1]>1))side.append(btn('Sell duplicates','ga-plain',sellDuplicates));side.append(pick);bar.append(side);wrap.append(hero,bar);
+ const side=el('div','ga-pets-side');if(mine.size){const f=btn('Fuse pets','ga-plain ga-fuse-open',()=>fuseDialog());if(canFuse()){f.classList.add('can');f.title='You have enough spares to fuse';}side.append(f);}if(data.pets.some(p=>p[1]>1))side.append(btn('Sell duplicates','ga-plain',sellDuplicates));side.append(pick);bar.append(side);wrap.append(hero,bar);
  const cell=pet=>{const copies=mine.get(pet.id)||0,b=btn('','ga-cell pet-still'+(copies?'':' ga-missing')+(data.equipped===pet.id?' ga-on':'')+(pet.flagship?' ga-cell-g':''),()=>petDialog(pet.id));b.style.setProperty('--tier',PET_TIERS[pet.tier].color);
   b.append(svg(petSVG(pet.id,{shine:false}),'ga-cell-art'),el('strong','',copies?pet.name:'???'),el('small','',PET_TIERS[pet.tier].name+' · +'+pet.boost+'%'));if(copies>1)b.append(el('i','ga-count','×'+copies));if(data.equipped===pet.id)b.append(el('i','ga-eq','Equipped'));b.setAttribute('aria-label',(copies?pet.name:'Not found yet')+', '+PET_TIERS[pet.tier].name+', +'+pet.boost+'% Tokens'+(copies>1?', '+copies+' copies':'')+(data.equipped===pet.id?', equipped':''));return b;};
  const order=(a,b)=>PET_TIERS[b.tier].rank-PET_TIERS[a.tier].rank||a.name.localeCompare(b.name);
@@ -186,6 +186,38 @@ function sellDuplicates(){
  const g=btn('','primary',()=>go('gems'));g.append(document.createTextNode('Sell for '),gemIcon(),document.createTextNode(n(total('gems'))));g.setAttribute('aria-label','Sell for '+n(total('gems'))+' Gems');row.append(g,btn('Sell for '+tokenText(total('tokens')),'primary',()=>go('tokens')));
  const list=el('div','ga-dupe-list');for(const [id,c]of extra){const r=el('div','ga-odds-row');r.append(svg(petSVG(id,{shine:false}),'pet-still'),el('span','',PET[id].name),el('b','','×'+c));list.append(r);}
  d.body.append(el('p','ga-note','You keep one of every pet and sell the other '+(count===1?'one.':n(count)+'.')),list,row);d.open();
+}
+// ---------- Fusion ----------
+const FUSION={id:'fusion',name:'Pet Fusion',colors:['#b26bff','#5af0ff','#1a0b33'],fusion:true};
+/** Spare pets of one rarity: [[id,spares],…]. The first copy of each pet is never a spare. */
+const spares=tier=>data.pets.filter(([id,copies])=>copies>1&&PET[id].tier===tier).map(([id,copies])=>[id,copies-1]).sort((a,b)=>b[1]-a[1]||PET[a[0]].name.localeCompare(PET[b[0]].name));
+const spareCount=tier=>spares(tier).reduce((a,p)=>a+p[1],0);
+const canFuse=()=>Object.keys(FUSE_INTO).find(t=>spareCount(t)>=FUSE_COUNT);
+function fuseDialog(){
+ const d=dialog('MY PETS','Pet fusion','ga-fuse'),tiers=Object.keys(FUSE_INTO);let tier=canFuse()||tiers.find(t=>spareCount(t))||tiers[0],used=[],shown=0,ghost=0;
+ const pick=el('div','ga-fuse-tiers'),slots=el('div','ga-fuse-slots'),status=el('p','ga-note'),grid=el('div','ga-fuse-grid'),row=el('div','ga-sell');status.setAttribute('role','status');pick.setAttribute('role','group');pick.setAttribute('aria-label','Rarity to fuse');
+ const left=(id,have)=>have-used.filter(x=>x===id).length;
+ const auto=btn('Pick for me','secondary-action',()=>{for(const [id,have]of spares(tier))while(used.length<FUSE_COUNT&&left(id,have)>0)used.push(id);sound('tick');paint();fuse.focus();});
+ const fuse=btn('Fuse','primary',async()=>{
+  if(busy||used.length!==FUSE_COUNT)return;const from=[...used],count={};for(const id of from)count[id]=(count[id]||0)+1;
+  busy=true;fuse.disabled=auto.disabled=true;
+  try{const r=await account.fusePets(Object.entries(count));take(r);d.close();opening(FUSION,[r.fused],from);}
+  catch(e){notice(e.message);busy=false;if(e.status===409){data.status='idle';d.close();if(here())render();}else paint();}
+ });
+ for(const t of tiers){const b=btn('','',()=>{tier=t;used=[];sound('tick');paint();});b.dataset.t=t;b.style.setProperty('--tier',PET_TIERS[t].color);b.append(el('b','',PET_TIERS[t].name),el('small','',(c=>c===1?'1 spare':c+' spares')(spareCount(t))));pick.append(b);}
+ function paint(){
+  const next=PET_TIERS[FUSE_INTO[tier]],list=spares(tier),total=spareCount(tier);
+  for(const b of pick.children)b.setAttribute('aria-pressed',String(b.dataset.t===tier));
+  slots.replaceChildren(...Array.from({length:FUSE_COUNT},(_,i)=>{const id=used[i];if(!id)return el('span','ga-fuse-slot');const b=btn('','ga-fuse-slot pet-still',()=>{used.splice(i,1);sound('tick');paint();});b.style.setProperty('--tier',PET_TIERS[tier].color);b.innerHTML=petSVG(id,{shine:false});b.setAttribute('aria-label','Take out '+PET[id].name);b.title='Take out '+PET[id].name;return b;}));
+  if(used.length>shown)[...slots.children].slice(shown,used.length).forEach((x,i)=>{x.classList.add('in');x.style.animationDelay=i*45+'ms';});shown=used.length;
+  const arrow=el('span','ga-fuse-arrow','→'),result=el('span','ga-fuse-slot ga-fuse-result','?');arrow.setAttribute('aria-hidden','true');result.style.setProperty('--tier',next.color);result.title='A random '+next.name+' pet';slots.append(arrow,result);clearInterval(ghost);
+  // Once it's ready, the last slot flicks through the outlines of what could come out.
+  if(used.length===FUSE_COUNT){result.classList.add('ready');if(!reduced()){const pool=fusePool(tier);let last='';const flick=()=>{const p=pool.filter(x=>x.id!==last)[Math.floor(Math.random()*(pool.length-1))];if(!p)return;last=p.id;result.innerHTML=petSVG(p.id,{shine:false});};flick();ghost=setInterval(()=>{if(!result.isConnected)return clearInterval(ghost);if(!document.hidden)flick();},420);}}
+  grid.replaceChildren(...list.map(([id,have])=>{const l=left(id,have),b=btn('','ga-fuse-pet pet-still',()=>{if(used.length>=FUSE_COUNT)return;used.push(id);sound('tick');paint();[...grid.children].find(x=>x.dataset.id===id&&!x.disabled)?.focus();});b.dataset.id=id;b.disabled=!l||used.length>=FUSE_COUNT;b.style.setProperty('--tier',PET_TIERS[tier].color);b.append(svg(petSVG(id,{shine:false})),el('span','',PET[id].name),el('i','ga-count','×'+l));b.title='Add '+PET[id].name;b.setAttribute('aria-label','Add '+PET[id].name+', '+l+(l===1?' spare':' spares')+' left');return b;}));
+  status.textContent=total<FUSE_COUNT?'You need '+FUSE_COUNT+' spare '+PET_TIERS[tier].name+' pets. You have '+total+'.':used.length<FUSE_COUNT?'Pick '+(FUSE_COUNT-used.length)+' more.':'Ready! These five become one random '+next.name+' pet.';
+  fuse.classList.toggle('ready',used.length===FUSE_COUNT);fuse.disabled=used.length!==FUSE_COUNT;auto.disabled=total<FUSE_COUNT||used.length===FUSE_COUNT;
+ }
+ row.append(auto,fuse);d.body.append(el('p','ga-note','Five spare pets of one rarity become one random pet of the next rarity. You always keep one of each. Fusion goes up to Epic.'),pick,slots,status,grid,row);paint();d.open();
 }
 async function sellPets(pets,currency){
  if(busy)return false;busy=true;
@@ -229,18 +261,18 @@ function capsule(pack,small){
  const c=el('div','ga-cap'+(small?' ga-cap-small':''));
  c.append(el('i','ga-cap-light'),svg(capsuleSVG('bottom',pack.colors),'ga-cap-bottom'),svg(capsuleSVG('top',pack.colors),'ga-cap-top'),svg(lockSVG(),'ga-cap-lockbox'),el('i','ga-cap-crack'));return c;
 }
-/** The opening show. `pulled` is [[petId,isNew],…]. */
-function opening(pack,pulled){
- const d=el('dialog','ga-open'),stage=el('div','ga-stage'),say=el('p','ga-say'),skip=btn('Skip','ga-skip');d.setAttribute('aria-label','Opening '+pack.name);say.setAttribute('role','status');
+/** The opening show. `pulled` is [[petId,isNew],…]. A fusion also has `from`, the pets that went in. */
+function opening(pack,pulled,from=[]){
+ const d=el('dialog','ga-open'),stage=el('div','ga-stage'),say=el('p','ga-say'),skip=btn('Skip','ga-skip');d.setAttribute('aria-label',pack.fusion?pack.name:'Opening '+pack.name);say.setAttribute('role','status');
  d.style.setProperty('--a',pack.colors[0]);d.style.setProperty('--b',pack.colors[1]);d.style.setProperty('--c',pack.colors[2]);d.append(el('i','ga-open-bg'),stage,say,skip);document.body.append(d);
- const fx=particles(d);let tap=null,skipped=false,closed=false,again=0,scene=null;
+ const fx=particles(d);let tap=null,skipped=false,closed=false,again=0,refuse=false,scene=null;
  // A click anywhere, Space or Enter all count as a tap.
  const nextTap=(auto=0)=>new Promise(r=>{if(skipped||closed)return r();const t=auto?setTimeout(()=>done(),auto):0,done=()=>{clearTimeout(t);tap=null;r();};tap=done;});
  const press=()=>{const f=tap;if(f)f();};
  d.addEventListener('click',e=>{if(!e.target.closest('button'))press();});
  d.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();press();}});
  d.addEventListener('cancel',e=>{e.preventDefault();if(d.classList.contains('ga-done'))d.close();else skip.click();});
- d.addEventListener('close',()=>{closed=true;scene?.skip();fx.stop();d.remove();busy=false;if(here())render();if(again)pull(pack.id,again);});
+ d.addEventListener('close',()=>{closed=true;scene?.skip();fx.stop();d.remove();busy=false;if(here())render();if(again)pull(pack.id,again);if(refuse)fuseDialog();});
  // During a cutscene, Skip only ends that cutscene.
  skip.onclick=()=>{if(scene){scene.skip();return;}skipped=true;press();};d.tabIndex=-1;d.showModal();d.focus();
  const middle=node=>{const r=node.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
@@ -262,7 +294,13 @@ function opening(pack,pulled){
   const [x,y]=middle(stage);fx.burst(x,y-60,[tier.color,'#fff',pack.colors[0],pack.colors[1]],26+r*26,1+r*.12);if(r===4)setTimeout(()=>{if(!closed)fx.burst(x,y-60,['#ffe27a','#ffa53a','#fff'],60,1.3);},420);if(r===5)for(let i=0;i<3;i++)setTimeout(()=>{if(!closed)fx.burst(x+(i-1)*220,y-40,['#ff4d7d','#ffd3e0','#fff'],50,1.1);},300+i*260);if(r===6){setTimeout(()=>fx.burst(x-240,y,['#ffe27a','#ff5bb0','#fff'],70,1),380);setTimeout(()=>fx.burst(x+240,y,['#ffe27a','#5af0ff','#fff'],70,1),640);}
   await wait([520,520,520,520,900,1300,2000][r]);
  }
+ /** The five pets circle, then rush into the middle. */
+ async function melt(){
+  const ring=el('div','ga-melt');from.forEach((id,i)=>{const a=svg(petSVG(id,{shine:false}),'pet-still');a.style.setProperty('--at',i*72+'deg');ring.append(a);});stage.append(ring);say.textContent='Fusing…';sound('rise');await wait(1500);
+  if(!closed){const [x,y]=middle(stage);fx.burst(x,y,[...pack.colors.slice(0,2),'#fff'],50,.9);sound('thud');}ring.remove();say.textContent='';
+ }
  async function single(){
+  if(from.length&&!reduced()){await melt();if(closed)return;}
   const [id,fresh]=pulled[0],cap=capsule(pack),key=svg(bigKeySVG(),'ga-key');cap.append(key);stage.append(cap);cap.classList.add('ga-drop');sound('drop');await wait(850);cap.classList.remove('ga-drop');cap.classList.add('ga-ready');
   const steps=3;say.textContent='Tap to turn the key';
   for(let i=0;i<steps&&!skipped;i++){
@@ -296,11 +334,16 @@ function opening(pack,pulled){
  function result(id,fresh){const p=PET[id],t=PET_TIERS[p.tier],b=el('span','ga-result pet-still'+(p.flagship?' ga-cell-g':''));b.style.setProperty('--tier',t.color);b.append(svg(petSVG(id,{shine:p.flagship}),'ga-cell-art'),el('strong','',p.name),el('small','',t.name+' · +'+p.boost+'%'));if(fresh)b.append(el('i','ga-count ga-new','New!'));return b;}
  function finish(){
   if(closed)return;d.classList.add('ga-done');skip.remove();say.textContent='';
-  const row=el('div','ga-after'),count=pulled.length,price=pullPrice(count),more=btn('','ga-draw ga-draw-'+count,()=>{again=count;d.close();}),c=el('span');c.append(gemIcon(),document.createTextNode(n(price)));more.append(el('strong','','Draw '+count+' again'),c);if(liveGems()<price||!packs().includes(pack.id)){more.disabled=true;more.title='You need '+n(price-liveGems())+' more Gems';}
-  // Offer to equip the best pull when it beats the current pet.
+  const row=el('div','ga-after');
+  if(pack.fusion){if(canFuse())row.append(btn('Fuse more','ga-plain',()=>{refuse=true;d.close();}));equipOffer(row);row.append(btn('Done','ga-plain',()=>d.close()));d.append(row);row.lastChild.focus({preventScroll:true});return;}
+  const count=pulled.length,price=pullPrice(count),more=btn('','ga-draw ga-draw-'+count,()=>{again=count;d.close();}),c=el('span');c.append(gemIcon(),document.createTextNode(n(price)));more.append(el('strong','','Draw '+count+' again'),c);if(liveGems()<price||!packs().includes(pack.id)){more.disabled=true;more.title='You need '+n(price-liveGems())+' more Gems';}
+  equipOffer(row);
+  row.append(more,btn('Done','ga-plain',()=>d.close()));d.append(row);row.lastChild.focus({preventScroll:true});
+ }
+ /** Offers to equip the best pull when it beats the current pet. */
+ function equipOffer(row){
   const best=pulled.map(p=>p[0]).sort((a,b)=>rank(b)-rank(a))[0],cur=data.equipped?PET[data.equipped].boost:0;
   if(PET[best].boost>cur){const e=btn('Equip '+PET[best].name+' (+'+PET[best].boost+'%)','ga-plain ga-equip',async()=>{e.disabled=true;try{const r=await account.equipPet(best);data.equipped=r.equipped;sound('equip');e.textContent=PET[best].name+' equipped';}catch(err){notice(err.message);e.disabled=false;}});row.append(e);}
-  row.append(more,btn('Done','ga-plain',()=>d.close()));d.append(row);row.lastChild.focus({preventScroll:true});
  }
  (pulled.length===1?single():five()).catch(e=>{console.error(e);if(!closed)d.close();});
 }

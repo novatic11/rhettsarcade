@@ -18,6 +18,9 @@ export const PET_TIER_KEYS=['c','u','r','e','l','m','g'];
  *  on average, so pulling and reselling always loses. */
 export const PET_PRICES={c:[15,1],u:[30,1],r:[50,2],e:[100,4],l:[250,10],m:[500,20],g:[3000,100]};
 export const petPrice=(id,currency)=>PET_PRICES[PET[id].tier][currency==='tokens'?1:0];
+// ---------- Fusion ----------
+/** Five spare pets of one rarity make one random pet of the next. It stops at Epic, so Legendary and up only come from packs. */
+export const FUSE_COUNT=5,FUSE_INTO={c:'u',u:'r',r:'e'};
 /** A pack's first flagship is a 0.02% pull and its second is 0.01%. */
 export const FLAGSHIP_ODDS=[.0002,.0001];
 export const PULL_PRICE=250,PULL_COUNTS=[1,5];
@@ -128,6 +131,8 @@ for(const p of GACHA_PACKS){
  });
 }
 export const PETS=Object.values(PET);
+/** Every pet a fusion of this rarity can make, all equally likely. */
+export const fusePool=tier=>PETS.filter(p=>p.tier===FUSE_INTO[tier]);
 const LISTS=Object.fromEntries(GACHA_PACKS.map(p=>[p.id,[...Object.values(p.pets).flat().map(id=>PET[id]),...p.flagships]]));
 /** Everything in a pack: its regular pets from most to least common, then its two flagships. */
 export const packPets=id=>LISTS[id]||[];

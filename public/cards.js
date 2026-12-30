@@ -1,6 +1,6 @@
 // Trading Cards page: Gems, the Card Shop, pack opening and your collection.
 import {account} from './account.js';
-import {CARD,PACKS,PACK,TIERS,TIER_KEYS,VARIANTS,VARIANT_KEYS,GEM_CAP,MS_PER_GEM,PACK_SIZE,BINDER_MAX,packPrice,cardOdds,rarityScore,variantList,cardValue,tokenValue,cardNumber,packCards,GEMS_PER_TOKEN} from './cards-model.js';
+import {CARD,PACKS,PACK,TIERS,TIER_KEYS,VARIANTS,VARIANT_KEYS,GEM_CAP,MS_PER_GEM,PACK_SIZE,BINDER_MAX,WISH_MAX,packPrice,cardOdds,rarityScore,variantList,cardValue,tokenValue,cardNumber,packCards,GEMS_PER_TOKEN} from './cards-model.js';
 import {artSVG,silhouetteSVG} from './cards-art.js';
 import {SETTINGS_KEY,readJSON} from './arcade-model.js';
 import {createTrading} from './cards-trade.js';
@@ -18,10 +18,10 @@ const TIER_RANK=t=>TIERS[t].rank;
 function timeLeft(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m '+String(s%60).padStart(2,'0')+'s':s+'s';}
 const oneIn=p=>p>0?'1 in '+n(Math.max(1,Math.round(1/p))):'—';
 
-let state={status:'idle',error:'',cards:[],variant:'',root:null,opening:false};
+let state={status:'idle',error:'',cards:[],wishes:new Set(),variant:'',root:null,opening:false};
 // The hub shares one container between pages, so check that Trading Cards is the page in it.
 const here=()=>!!state.root?.classList.contains('cards-page');
-let prefs={q:'',pack:'all',tier:'all',variant:'all',sort:'rare',missing:false,dupes:false};
+let prefs={q:'',pack:'all',tier:'all',variant:'all',sort:'rare',missing:false,dupes:false,wish:false};
 try{prefs={...prefs,...JSON.parse(localStorage.getItem(PREFS_KEY)||'{}'),q:''};}catch{}
 const savePrefs=()=>{try{localStorage.setItem(PREFS_KEY,JSON.stringify({...prefs,q:''}));}catch{}};
 let seen=new Set();try{seen=new Set(JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'));}catch{}
@@ -49,17 +49,17 @@ function load(force=false){
  if(loading)return loading;if(state.status==='ready'&&!force)return Promise.resolve();
  state.status='loading';state.error='';const who=state.who;
  return loading=(async()=>{
-  try{const r=await account.cards();if(who!==state.who)return;setWallet(r.wallet,r.serverNow);state.cards=r.cards;trading.setMine(r.cards);state.status='ready';}
+  try{const r=await account.cards();if(who!==state.who)return;setWallet(r.wallet,r.serverNow);state.cards=r.cards;state.wishes=new Set(r.wishes);trading.setMine(r.cards);state.status='ready';}
   catch(e){if(who!==state.who)return;state.status='error';state.error=e.message;}
  })().finally(()=>{loading=null;if(here()&&!state.opening)render();});
 }
 /** Starts over when a different profile signs in. */
 function sameProfile(){
  const who=account.state.status==='ready'&&account.state.profile?account.state.profile.username:null;
- if(who===state.who)return;state.who=who;state.status='idle';state.cards=[];trading.reset();
+ if(who===state.who)return;state.who=who;state.status='idle';state.cards=[];state.wishes=new Set();trading.reset();
 }
 /** Your cards, straight from the server, for trading. */
-async function binder(){sameProfile();if(!state.who)throw Error('Sign in and choose a username to trade.');const r=await account.cards();setWallet(r.wallet,r.serverNow);if(!state.opening){state.cards=r.cards;trading.setMine(r.cards);if(state.status!=='loading')state.status='ready';}return r.cards;}
+async function binder(){sameProfile();if(!state.who)throw Error('Sign in and choose a username to trade.');const r=await account.cards();setWallet(r.wallet,r.serverNow);state.wishes=new Set(r.wishes);if(!state.opening){state.cards=r.cards;trading.setMine(r.cards);if(state.status!=='loading')state.status='ready';}return r.cards;}
 /** Opens the trade window, on any page. */
 export function startTrade(friend,options={}){sameProfile();return trading.build({friend,...options});}
 // A friend answered an offer, or sent one.
@@ -74,6 +74,29 @@ function stacks(){
  return [...map.values()].filter(s=>s.card);
 }
 const owned=()=>new Set(state.cards.map(c=>c[1]));
+
+// ---------- Wishlist ----------
+addEventListener('arcade-wishes',e=>{state.wishes=new Set(e.detail);});
+/** A button that stars a card. `has` says whether it is on the list right now; `done` runs after a change. */
+export function wishButton(id,has,done){
+ const b=btn('','secondary-action tc-wish-btn',async()=>{
+  const on=b.getAttribute('aria-pressed')!=='true';b.disabled=true;
+  try{const list=await account.wish(id,on);sound('flip');paint(on);if(on&&document.documentElement.dataset.motion!=='reduced')b.firstChild.animate([{scale:.4,rotate:'-70deg'},{scale:1.7,rotate:'8deg',offset:.55},{scale:1,rotate:'0deg'}],{duration:420,easing:'ease-out'});notice(on?CARD[id].name+' is on your wishlist ('+list.length+' of '+WISH_MAX+'). Friends will see it when they trade with you.':CARD[id].name+' is off your wishlist.');done?.(list);}
+  catch(e){notice(e.message);}
+  b.disabled=false;
+ });
+ const paint=on=>{b.setAttribute('aria-pressed',String(on));b.replaceChildren(el('span','tc-wish-star',on?'★':'☆'),document.createTextNode(on?' On your wishlist':' Add to wishlist'));};paint(has);return b;
+}
+/** A card you haven't found yet: its name, where it comes from and a star. */
+function missingDialog(card,changed){
+ const d=el('dialog','tc-odds tc-missing-dialog'),head=el('header','dialog-heading'),c=el('div'),x=btn('×','dialog-close',()=>d.close()),body=el('div','tc-odds-body');d.setAttribute('aria-label',card.name);x.setAttribute('aria-label','Close');
+ c.append(el('p','eyebrow','NOT COLLECTED YET'),el('h2','',card.name));head.append(c,x);
+ const node=cardNode(card,0,{missing:true});node.querySelector('.tc-name').textContent=card.name;
+ const facts=el('p','tc-odds-note',TIERS[card.tier].name+' from the '+PACK[card.pack].name+'. Pull rate: '+oneIn(cardOdds(card))+' cards.');
+ const spots=el('p','tc-sell-note'),count=()=>{spots.textContent=state.wishes.size+' of '+WISH_MAX+' wishlist spots used. Friends see your wishlist when they trade with you.';};count();
+ body.append(node,facts,wishButton(card.id,state.wishes.has(card.id),()=>{count();changed?.();}),spots);d.append(head,body);
+ document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();
+}
 
 // ---------- Card element ----------
 function hueFor(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return 120+h%160;}
@@ -101,6 +124,7 @@ export function cardNode(card,flags=0,opts={}){
  box.append(inner);
  if(opts.count>1)box.append(el('span','tc-count','×'+opts.count));
  if(opts.isNew)box.append(el('span','tc-new','NEW'));
+ if(opts.wished){const w=el('span','tc-wish','★');w.title='On the wishlist';box.append(w);box.setAttribute('aria-label',label+', on the wishlist');}
  if(!opts.missing)tilt(box);
  return box;
 }
@@ -276,7 +300,7 @@ function stage(pack,variant,pulls){
    s.dataset.tier=p.card.tier;sound('reveal',p.card.tier);
    if(r>=2||v.length)burst(s,TIERS[p.card.tier].color,10+r*10,.6+r*.15);
    if(r>=4){flash.classList.add('tc-flash-on');s.classList.add('tc-quake');setTimeout(()=>{flash.classList.remove('tc-flash-on');s.classList.remove('tc-quake');},500);}
-   const chips=[];if(r>=3)chips.push([TIERS[p.card.tier].name.toUpperCase()+'!','tier']);for(const k of v)chips.push([VARIANTS[k].name.toUpperCase(),k]);if(p.isNew)chips.push(['NEW','new']);
+   const chips=[];if(r>=3)chips.push([TIERS[p.card.tier].name.toUpperCase()+'!','tier']);for(const k of v)chips.push([VARIANTS[k].name.toUpperCase(),k]);if(p.isNew)chips.push(['NEW','new']);if(state.wishes.has(p.card.id))chips.push(['★ ON YOUR WISHLIST','tier']);
    banner.replaceChildren(...chips.map(([t,k],i)=>{const b=el('span','tc-chip tc-chip-'+k,t);b.style.setProperty('--d',i*.08+'s');if(k==='tier')b.style.setProperty('--tier',TIERS[p.card.tier].color);return b;}));banner.className='tc-banner tc-banner-on';
    live.textContent=p.card.name+', '+TIERS[p.card.tier].name+(v.length?', '+v.map(k=>VARIANTS[k].name).join(' '):'')+(p.isNew?', new':'');
    current=c;busy=false;
@@ -321,7 +345,7 @@ function collection(){
  const total=state.cards.length,unique=have.size,catalogSize=Object.keys(CARD).length,value=state.cards.reduce((a,c)=>a+cardValue(c[1],c[2]),0);
  const stats=el('div','tc-col-stats');
  for(const [k,v]of [['Cards',n(total)+' / '+n(BINDER_MAX)],['Collected',unique+' / '+catalogSize],['Binder value',null]]){const s=el('div','tc-stat');s.append(el('span','',k),v===null?gemAmount(value):el('strong','',v));stats.append(s);}
- const title=el('div');title.append(el('h2','','Your collection'),el('p','tc-section-note','Rarest first. Click a card to see its pull rate, trade it or sell it.'));
+ const title=el('div');title.append(el('h2','','Your collection'),el('p','tc-section-note','Rarest first. Click a card to see its pull rate, trade it or sell it. Star the ones you want so friends know what to offer.'));
  head.append(title,stats);sec.append(head);
  // Per-pack completion chips double as a pack filter.
  const chips=el('div','tc-pack-chips');
@@ -338,26 +362,30 @@ function collection(){
   select('variant','Variant',[['all','Any version'],['special','Any special'],...VARIANT_KEYS.map(k=>[k,VARIANTS[k].name]),['plain','Plain only']]),
   select('sort','Sort',[['rare','Rarest first'],['new','Newest'],['copies','Most copies'],['value','Highest value'],['name','Name'],['number','Pack order']]));
  const toggle=(key,label)=>{const b=btn(label,'tc-toggle',()=>{prefs[key]=!prefs[key];savePrefs();b.setAttribute('aria-pressed',String(prefs[key]));paint();});b.setAttribute('aria-pressed',String(prefs[key]));return b;};
+ const wishToggle=toggle('wish','');
  const dupes=all.filter(s=>s.uids.length>1),sellD=btn('Sell duplicates','secondary-action tc-sell-dupes',()=>sellDuplicates());sellD.disabled=!dupes.length;
- bar.append(toggle('dupes','Duplicates'),toggle('missing','Show missing'),sellD);
+ bar.append(wishToggle,toggle('dupes','Duplicates'),toggle('missing','Show missing'),sellD);
  sec.append(bar);
  const count=el('p','tc-result-count');count.setAttribute('role','status');const grid=el('div','tc-grid');sec.append(count,grid);
  let list=[];
  function paint(){
+  wishToggle.textContent='★ Wishlist '+state.wishes.size+'/'+WISH_MAX;
+  const wish=id=>!prefs.wish||state.wishes.has(id);
   const q=prefs.q.trim().toLowerCase(),match=c=>(!q||(c.name+' '+c.sub).toLowerCase().includes(q))&&(prefs.pack==='all'||c.pack===prefs.pack)&&(prefs.tier==='all'||c.tier===prefs.tier);
   const vmatch=f=>prefs.variant==='all'||(prefs.variant==='special'?f>0:prefs.variant==='plain'?f===0:!!(f&VARIANTS[prefs.variant].bit));
-  list=all.filter(s=>match(s.card)&&vmatch(s.flags)&&(!prefs.dupes||s.uids.length>1));
+  list=all.filter(s=>wish(s.card.id)&&match(s.card)&&vmatch(s.flags)&&(!prefs.dupes||s.uids.length>1));
   const sorters={rare:(a,b)=>rarityScore(a.card.id,a.flags)-rarityScore(b.card.id,b.flags),new:(a,b)=>b.at-a.at,copies:(a,b)=>b.uids.length-a.uids.length||rarityScore(a.card.id,a.flags)-rarityScore(b.card.id,b.flags),value:(a,b)=>cardValue(b.card.id,b.flags)-cardValue(a.card.id,a.flags),name:(a,b)=>a.card.name.localeCompare(b.card.name),number:(a,b)=>PACKS.indexOf(PACK[a.card.pack])-PACKS.indexOf(PACK[b.card.pack])||cardNumber(a.card)-cardNumber(b.card)};
   list.sort(sorters[prefs.sort]||sorters.rare);
   let missing=[];
-  if(prefs.missing&&!prefs.dupes&&(prefs.variant==='all'||prefs.variant==='plain'))missing=Object.values(CARD).filter(c=>!have.has(c.id)&&match(c)).sort((a,b)=>cardOdds(a)-cardOdds(b));
+  if((prefs.missing||prefs.wish)&&!prefs.dupes&&(prefs.variant==='all'||prefs.variant==='plain'))missing=Object.values(CARD).filter(c=>!have.has(c.id)&&wish(c.id)&&match(c)).sort((a,b)=>cardOdds(a)-cardOdds(b));
   grid.replaceChildren();
   const frag=document.createDocumentFragment();
-  list.forEach((s,i)=>{const key=s.key,isNew=!seen.has(key);frag.append(cardNode(s.card,s.flags,{count:s.uids.length,isNew,lazy:true,onClick:()=>viewer(list,i)}));});
-  for(const c of missing)frag.append(cardNode(c,0,{missing:true}));
+  list.forEach((s,i)=>{const key=s.key,isNew=!seen.has(key);frag.append(cardNode(s.card,s.flags,{count:s.uids.length,isNew,wished:state.wishes.has(s.card.id),lazy:true,onClick:()=>viewer(list,i,paint)}));});
+  for(const c of missing){const node=cardNode(c,0,{missing:true,wished:state.wishes.has(c.id),onClick:()=>missingDialog(c,paint)});if(prefs.wish)node.querySelector('.tc-name').textContent=c.name;frag.append(node);}
   grid.append(frag);
   count.textContent=!state.cards.length?'':list.length+(list.length===1?' card':' cards')+' shown'+(missing.length?' · '+missing.length+' still to find':'');
-  if(!state.cards.length&&!missing.length){const empty=el('div','tc-empty');empty.append(el('strong','','Your binder is empty.'),el('p','','Open a pack above to start your collection.'));grid.append(empty);}
+  if(prefs.wish&&!list.length&&!missing.length)grid.append(el('p','tc-empty',state.wishes.size?'No cards on your wishlist match those filters.':'Your wishlist is empty. Turn on “Show missing”, click a card you want and add it.'));
+  else if(!state.cards.length&&!missing.length){const empty=el('div','tc-empty');empty.append(el('strong','','Your binder is empty.'),el('p','','Open a pack above to start your collection.'));grid.append(empty);}
   else if(!list.length&&!missing.length)grid.append(el('p','tc-empty','No cards match those filters.'));
   // Everything shown once counts as seen next time.
   setTimeout(()=>{for(const s of all)seen.add(s.key);saveSeen();},0);
@@ -367,7 +395,7 @@ function collection(){
 }
 
 // ---------- Viewer ----------
-function viewer(list,index){
+function viewer(list,index,changed){
  const d=el('dialog','tc-viewer');document.body.append(d);
  let i=index,confirm=null;
  const draw=()=>{
@@ -401,7 +429,7 @@ function viewer(list,index){
    if(s.uids.length>1){const extra=s.uids.length-1,x=btn('','secondary-action',()=>{confirm={count:extra,currency:'gems'};draw();});x.append(document.createTextNode('Sell '+extra+' extra for '),gemIcon(),el('span','',n(value*extra)));sell.append(x);}
   }
   if(!confirm)sell.append(btn('Trade with a friend','secondary-action',()=>{d.close();startTrade(null,{give:[s.uids[s.uids.length-1]]});}));
-  info.append(sell,el('p','tc-sell-note','Gems are the good deal. Tokens pay just 1 per '+GEMS_PER_TOKEN+' Gems of value.'));
+  info.append(sell,wishButton(card.id,state.wishes.has(card.id),changed),el('p','tc-sell-note','Gems are the good deal. Tokens pay just 1 per '+GEMS_PER_TOKEN+' Gems of value.'));
   const nav=el('div','tc-viewer-nav'),prev=btn('‹','tc-nav',()=>{i=(i-1+list.length)%list.length;confirm=null;draw();}),nxt=btn('›','tc-nav',()=>{i=(i+1)%list.length;confirm=null;draw();});
   prev.setAttribute('aria-label','Previous card');nxt.setAttribute('aria-label','Next card');prev.disabled=nxt.disabled=list.length<2;
   nav.append(prev,el('span','',(i+1)+' / '+list.length),nxt);info.append(nav);
@@ -432,4 +460,4 @@ function sellDuplicates(){
  row.append(g,t);body.append(row,el('p','tc-sell-note','Tokens pay just 1 per '+GEMS_PER_TOKEN+' Gems of value.'));d.append(head,body);
  document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();
 }
-const trading=createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,owned,changed:()=>load(true)});
+const trading=createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,owned,wishes:()=>state.wishes,changed:()=>load(true)});

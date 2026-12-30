@@ -7,7 +7,7 @@ import {handleProfile} from '../lib/profiles.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
 import {GEM_CAP} from '../public/cards-model.js';
 import {achievementReward} from '../public/rewards-model.js';
-import {GACHA_PACKS,PETS,PET,PET_TIERS,FLAGSHIP_ODDS,GUARANTEE,PULL_PRICE,packPets,packsNow,nextPackChange,rollPets,boosted,pullPrice,petPrice,PET_PRICES} from '../public/gacha-model.js';
+import {GACHA_PACKS,PETS,PET,PET_TIERS,FLAGSHIP_ODDS,GUARANTEE,PULL_PRICE,packPets,packsNow,nextPackChange,rollPets,boosted,pullPrice,petPrice,PET_PRICES,fusePool} from '../public/gacha-model.js';
 import {petSVG,keysSVG,capsuleSVG} from '../public/pets-art.js';
 
 const origin='https://arcade.example',HOUR=3600000,DAY=24*HOUR;
@@ -146,4 +146,23 @@ test('pulling and reselling always loses, even with the guarantee',()=>{
 test('a full wallet of free Gems pays for exactly one Draw 5',async()=>{
  const p=await player();assert.equal(GEM_CAP,pullPrice(5));
  const r=await p.ok('gacha-pull',{pack:packsNow()[0],count:5});assert.equal(r.pulled.length,5);assert.equal(r.wallet.now,0);
+});
+
+test('five spare pets fuse into one of the next rarity, and one of each always stays',async()=>{
+ const p=await player(),copies=(id,n)=>p.DB.sql.prepare('INSERT INTO arcade_pets VALUES (?,?,?,1) ON CONFLICT DO UPDATE SET copies=excluded.copies').run(p.vault,id,n),of=t=>PETS.filter(x=>x.tier===t).map(x=>x.id);
+ for(const [from,to]of [['c','u'],['u','r'],['r','e']]){
+  const [a,b]=of(from);p.DB.sql.prepare('DELETE FROM arcade_pets').run();copies(a,4);copies(b,3);
+  const r=await p.ok('gacha-fuse',{pets:[[a,3],[b,2]]});assert.equal(PET[r.fused[0]].tier,to);assert.equal(r.fused[1],true);
+  assert.deepEqual(Object.fromEntries(r.pets.map(x=>x.slice(0,2))),{[a]:1,[b]:1,[r.fused[0]]:1});assert.deepEqual(fusePool(from).map(x=>x.tier).filter(t=>t!==to),[]);
+ }
+ // Selling five always pays more than selling what they make, so fusing can't be farmed.
+ for(const [f,t]of [['c','u'],['u','r'],['r','e']])for(const i of [0,1])assert.ok(PET_PRICES[f][i]*5>PET_PRICES[t][i]);
+});
+test('bad fusions change nothing',async()=>{
+ const p=await player(),c=PETS.filter(x=>x.tier==='c').map(x=>x.id),u=PETS.find(x=>x.tier==='u').id,e=PETS.find(x=>x.tier==='e').id;
+ for(const id of [c[0],c[1],u,e])p.DB.sql.prepare('INSERT INTO arcade_pets VALUES (?,?,6,1)').run(p.vault,id);p.DB.sql.prepare('UPDATE arcade_pets SET copies=5 WHERE pet_id=?').run(c[1]);
+ for(const pets of [null,[],[[c[0],4]],[[c[0],6]],[[c[0],4],[u,1]],[[e,5]],[[c[0],2],[c[0],3]],[['__proto__',5]],[[c[0],5.5]],[[c[0],-1],[c[1],6]]])assert.equal((await p.call('gacha-fuse',{pets})).status,400,JSON.stringify(pets));
+ assert.equal((await p.call('gacha-fuse',{pets:[[c[1],5]]})).status,409);
+ const both=await Promise.all([1,2].map(()=>p.call('gacha-fuse',{pets:[[c[0],5]]})));assert.deepEqual(both.map(r=>r.status).sort(),[200,409]);
+ assert.equal((await p.ok('gacha')).pets.reduce((a,x)=>a+x[1],0),23-5+1);
 });

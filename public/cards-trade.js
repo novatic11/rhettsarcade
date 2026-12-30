@@ -23,7 +23,7 @@ function ago(at,now){const m=Math.max(0,Math.round((now-at)/60000));return m<1?'
 const OUTCOME={accepted:'Traded',declined:'Declined',cancelled:'Cancelled',countered:'Answered with a new offer',void:'No longer possible: a card moved on, or you’re not friends any more',expired:'Ran out after 7 days'};
 
 /** kit: helpers from cards.js. binder() resolves to your cards; changed() reloads them after a trade. */
-export function createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,owned,changed}){
+export function createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,owned,wishes,changed}){
  const blank=()=>({status:'idle',data:null,error:'',confirm:null,busy:false});
  let T=blank(),body=null;
  const link=(text,view,cls)=>{const a=el('a',cls,text);a.href='?view='+view;a.dataset.hubNav=view;return a;};
@@ -98,8 +98,8 @@ export function createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,o
    h.textContent='New trade';wait('Loading your friends…');
    try{const data=await api('trades');take(data);if(!d.isConnected)return;
     if(!data.friends.length){const a=link('Find friends','friends','primary');a.addEventListener('click',()=>d.close());main.replaceChildren(box('Add a friend to start trading.','You can trade with anyone on your friends list.',a));return;}
-    const list=el('ul','tc-friend-list');
-    for(const f of data.friends){const li=el('li'),b=btn('','tc-friend',()=>choose(f.username)),text=el('span');text.append(el('strong','',f.username),el('small','',f.cards?plural(f.cards,'card'):'No cards yet'));b.append(avatarNode(f),text,el('span','tc-friend-go',f.cards?'›':''));b.disabled=!f.cards;li.append(b);list.append(li);}
+    const list=el('ul','tc-friend-list'),have=owned();
+    for(const f of data.friends){const li=el('li'),b=btn('','tc-friend',()=>choose(f.username)),text=el('span'),wants=(f.wishes||[]).filter(id=>have.has(id)).length;text.append(el('strong','',f.username),el('small','',f.cards?plural(f.cards,'card'):'No cards yet'));if(wants)text.append(el('small','tc-friend-wants','★ Wants '+plural(wants,'card')+' you have'));b.append(avatarNode(f),text,el('span','tc-friend-go',f.cards?'›':''));b.disabled=!f.cards;li.append(b);list.append(li);}
     main.replaceChildren(el('p','tc-section-note','Who do you want to trade with?'),list);list.querySelector('button:not(:disabled)')?.focus();
    }catch(e){problem(e,pick);}
   }
@@ -109,25 +109,25 @@ export function createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,o
     const [mine,theirs]=await Promise.all([binder(),api('trade-binder',null,'?username='+encodeURIComponent(username))]);if(!d.isConnected)return;
     mineNow=mine;
     if(!mine.length||!theirs.cards.length){main.replaceChildren(box(mine.length?theirs.username+' has no cards yet.':'You have no cards yet.',mine.length?'':'Open a pack first, then come back to trade.',counter?null:btn('Back','secondary-action',pick)));return;}
-    table(theirs.username,mine,theirs.cards);
+    table(theirs.username,mine,theirs.cards,new Set(theirs.wishes));
    }catch(e){problem(e,()=>choose(username));}
   }
-  function table(username,mine,theirs){
+  function table(username,mine,theirs,theirWishes){
    const foot=el('footer','tc-trade-foot'),status=el('p','tc-trade-status'),sums=el('div','tc-trade-sums'),send=btn(counter?'Send counter-offer':'Send offer','primary',submit);status.setAttribute('role','status');
    const have=new Set(mine.map(c=>c[1])),theirHave=new Set(theirs.map(c=>c[1]));
-   const W=column('You want','Search '+username+'’s cards',theirs,want,[['Ones I’m missing',g=>!have.has(g.card.id)]]);
-   const G=column('You give','Search your cards',mine,give,[['My duplicates',g=>g.uids.length>1],[username+' is missing',g=>!theirHave.has(g.card.id)]]);
+   const W=column('You want','Search '+username+'’s cards',theirs,want,wishes(),[['★ My wishlist',g=>wishes().has(g.card.id)],['Ones I’m missing',g=>!have.has(g.card.id)]]);
+   const G=column('You give','Search your cards',mine,give,theirWishes,[['★ '+username+'’s wishlist',g=>theirWishes.has(g.card.id)],['My duplicates',g=>g.uids.length>1],[username+' is missing',g=>!theirHave.has(g.card.id)]]);
    const cols=el('div','tc-trade-cols');cols.append(W.node,G.node);
    const right=el('div','tc-trade-send');if(!friend)right.append(btn('Change friend','details-link',pick));right.append(send);foot.append(sums,status,right);main.replaceChildren(cols,foot);update();
    function update(){
     const a=W.picked(),b=G.picked();sums.replaceChildren(el('span','','You get'),gemAmount(worth(a)),el('span','','You give'),gemAmount(worth(b)));
     send.disabled=!a.length||!b.length;status.textContent=!a.length?'Pick a card you want.':!b.length?'Pick a card to give.':'';
    }
-   function column(title,label,cards,start,filters){
+   function column(title,label,cards,start,wished,filters){
     const node=el('section','tc-trade-col'),top=el('div','tc-side-head'),count=el('span','tc-trade-count'),tray=el('div','tc-tray'),bar=el('div','tc-trade-bar'),search=el('input','tc-search'),grid=el('div','tc-trade-grid');
-    const byUid=new Map(cards.map(c=>[c[0],c])),chosen=new Set(start.filter(u=>byUid.has(u))),groups=groupCards(cards),on=new Set();let limit=SHOWN;
+    const byUid=new Map(cards.map(c=>[c[0],c])),chosen=new Set(start.filter(u=>byUid.has(u))),groups=groupCards(cards).sort((a,b)=>wished.has(b.card.id)-wished.has(a.card.id)),on=new Set();let limit=SHOWN;
     top.append(el('h3','',title),count);search.type='search';search.placeholder=label;search.setAttribute('aria-label',label);search.oninput=()=>{limit=SHOWN;paint();};bar.append(search);
-    filters.forEach(([text],i)=>{const b=btn(text,'tc-toggle',()=>{on.has(i)?on.delete(i):on.add(i);b.setAttribute('aria-pressed',String(on.has(i)));limit=SHOWN;paint();});b.setAttribute('aria-pressed','false');bar.append(b);});
+    filters.forEach(([text,test],i)=>{if(text[0]==='★'&&!groups.some(test))return;const b=btn(text,'tc-toggle',()=>{on.has(i)?on.delete(i):on.add(i);b.setAttribute('aria-pressed',String(on.has(i)));limit=SHOWN;paint();});b.setAttribute('aria-pressed','false');bar.append(b);});
     const picked=()=>[...chosen].map(u=>byUid.get(u));
     const left=g=>g.uids.filter(u=>!chosen.has(u));
     function add(g){const free=left(g);if(!free.length)return;if(chosen.size>=SIDE_MAX){status.textContent='Up to '+SIDE_MAX+' cards on each side.';return;}chosen.add(free[free.length-1]);sound('flip');refreshTray();mark(g);}
@@ -141,7 +141,7 @@ export function createTrading({el,btn,n,cardNode,gemAmount,notice,sound,binder,o
     }
     function paint(){
      const q=search.value.trim().toLowerCase(),list=groups.filter(g=>(!q||(g.card.name+' '+g.card.sub+' '+TIERS[g.card.tier].name+' '+VARIANT_KEYS.filter(k=>g.flags&VARIANTS[k].bit).map(k=>VARIANTS[k].name).join(' ')).toLowerCase().includes(q))&&[...on].every(i=>filters[i][1](g)));
-     cells.clear();grid.replaceChildren(...list.slice(0,limit).map(g=>{const c=cardNode(g.card,g.flags,{count:g.uids.length,lazy:true,onClick:()=>add(g)});c.title=g.card.name+' · '+TIERS[g.card.tier].name;c.setAttribute('aria-label','Add '+c.getAttribute('aria-label'));cells.set(g.key,c);mark(g);return c;}));
+     cells.clear();grid.replaceChildren(...list.slice(0,limit).map(g=>{const c=cardNode(g.card,g.flags,{count:g.uids.length,wished:wished.has(g.card.id),lazy:true,onClick:()=>add(g)});c.title=g.card.name+' · '+TIERS[g.card.tier].name;c.setAttribute('aria-label','Add '+c.getAttribute('aria-label'));cells.set(g.key,c);mark(g);return c;}));
      if(list.length>limit)grid.append(btn('Show more ('+(list.length-limit)+')','secondary-action tc-trade-more',()=>{limit+=SHOWN;paint();}));
      if(!list.length)grid.append(el('p','tc-empty','No cards match.'));
     }

@@ -422,3 +422,14 @@ html[data-profile=chromebook] .tc-rays{animation:none}
  .tc-swap{grid-template-columns:1fr}
  .tc-swap-arrow{justify-self:center;transform:rotate(90deg)}
 }
+
+/* ---------- Wishlist ---------- */
+.tc-wish{position:absolute;z-index:6;bottom:-8px;right:-6px;display:grid;place-items:center;width:28px;height:28px;border:2px solid #fff;border-radius:50%;background:#e8367f;color:#fff;font:900 15px/1 var(--font-body);box-shadow:0 3px 10px #0007;pointer-events:none}
+.tc-wish-btn{min-height:44px;margin-top:10px}.tc-wish-btn[aria-pressed=true]{border-color:#e8367f;background:color-mix(in srgb,#e8367f 20%,transparent)}
+button.tc-missing{pointer-events:auto;cursor:pointer}button.tc-missing:hover .tc-face{opacity:.8}
+.tc-missing-dialog{width:min(420px,calc(100vw - 28px))}.tc-missing-dialog .tc-odds-body{display:flex;flex-direction:column;align-items:center;text-align:center}.tc-missing-dialog .tc-card{width:190px;margin:8px 0 14px}
+.tc-friend small.tc-friend-wants{color:var(--accent-text,var(--accent));font-weight:700}
+.tc-wish-star{display:inline-block}.tc-wish-btn[aria-pressed=true] .tc-wish-star{color:#ff7db2}
+.tc-wish{animation:tc-wish-in .3s cubic-bezier(.3,1.6,.5,1) both}@keyframes tc-wish-in{from{scale:0;rotate:-60deg}}
+[data-motion=reduced] .tc-wish{animation:none}
+button.tc-missing{transition:translate .15s}button.tc-missing:hover{translate:0 -3px}[data-motion=reduced] button.tc-missing{transition:none}

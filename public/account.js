@@ -63,6 +63,8 @@ export const account={
  // Trading Cards: Gems wallet and binder.
  cards:()=>api('cards'),
  openPack:(pack,variant)=>api('open-pack',{pack,variant}),
+ /** Puts a card on your wishlist or takes it off. */
+ async wish(card,on){const {wishes}=await api('wish',{card,on});dispatchEvent(new CustomEvent('arcade-wishes',{detail:wishes}));return wishes;},
  async sellCards(uids,currency){const result=await api('sell-cards',{uids,currency});if(result.profile)setProfile(result.profile);return result;},
  async buyGems(bundle){const result=await api('buy-gems',{bundle});if(result.profile)setProfile(result.profile);return result;},
  // The shared Gems wallet, and the Gacha's pets.
@@ -70,7 +72,15 @@ export const account={
  gacha:()=>api('gacha'),
  pullPets:(pack,count)=>api('gacha-pull',{pack,count}),
  async sellPets(pets,currency){const result=await api('gacha-sell',{pets,currency});if(result.profile)setProfile(result.profile);return result;},
+ /** Turns five spare pets of one rarity into one of the next. pets: [[id,count],…]. */
+ fusePets:pets=>api('gacha-fuse',{pets}),
  async equipPet(pet){const result=await api('gacha-equip',{pet});if(result.profile)setProfile(result.profile);return result;},
+ // Card Clash: decks, Solo battles and their prizes.
+ clash:()=>api('clash'),
+ saveDeck:(id,name,deck)=>api('clash-save',{id,name,deck}),
+ deleteDeck:id=>api('clash-delete',{id}),
+ startClash:(foe,level,deck,rules)=>api('clash-start',{foe,level,rules,...deck}),
+ finishClash:(battle,log)=>api('clash-finish',{battle,log}),
  syncRewards:()=>syncRewards()
 };
 window.arcadeAccount=account;

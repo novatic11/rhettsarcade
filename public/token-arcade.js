@@ -1,4 +1,4 @@
-// Gem Arcade: the page that holds the Gacha, Trading Cards and the Casino.
+// Gem Arcade: the page that holds the Gacha, Trading Cards, Card Clash and the Casino.
 import {account} from './account.js';
 import {CARD} from './cards-model.js';
 import {cardNode} from './cards.js';
@@ -6,6 +6,7 @@ import {PET,PET_TIERS,GACHA_PACK,packPets,packsNow} from './gacha-model.js';
 import {petSVG,keysSVG} from './pets-art.js';
 import {walletArea,loadGems,tickGems,gemCounter} from './gems.js';
 import {accountGate} from './gacha.js';
+import {battleCard} from './clash-view.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const art=html=>{const s=el('span','ta-pet');s.innerHTML=html;return s;};
@@ -18,7 +19,7 @@ export function renderTokenArcade(options){root=options.root;render();}
 function game(id,title,text,currency,scene,href='?view='+id){
  const a=el('a','ta-game ta-'+id);a.href=href;a.dataset.hubNav=id;
  const stage=el('span','ta-scene');stage.setAttribute('aria-hidden','true');stage.append(...scene);
- const copy=el('span','ta-copy'),foot=el('span','ta-foot');foot.append(el('span','ta-currency ta-'+currency,currency==='gems'?'Plays with Gems':'Plays with Tokens'),el('b','ta-go','Play'));
+ const copy=el('span','ta-copy'),foot=el('span','ta-foot');foot.append(el('span','ta-currency ta-'+currency,currency==='gems'?'Plays with Gems':currency==='cards'?'Plays with your cards':'Plays with Tokens'),el('b','ta-go','Play'));
  copy.append(el('strong','',title),el('span','ta-text',text),foot);a.append(stage,copy);return a;
 }
 const DICE={1:[[50,50]],3:[[28,28],[50,50],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
@@ -39,7 +40,8 @@ function render(){
  const cards=game('cards','Trading Cards','Open packs, fill your binder, and trade with friends.','gems',fan);
  const badge=document.querySelector('#trade-offers');if(badge&&!badge.hidden&&badge.textContent.trim())cards.append(el('span','ta-badge',badge.textContent.trim()+(badge.textContent.trim()==='1'?' trade offer':' trade offers')));
  const casino=game('casino',family()?'Prize Arcade':'Casino',family()?'Spin, scoop and race for more Tokens.':'Slots, roulette, a horse race and more.','tokens',[art(die(5,'#ff5d6e')),art(die(6,'#ffd34a')),art(die(3,'#5ab8ff'))],family()?'?view=prize-arcade':'?view=casino');
- grid.append(gacha,cards,casino);root.append(grid);
+ const clash=game('clash','Card Clash','Your cards can battle now. Build a deck, beat eight opponents for Gems, or take on a friend.','cards',[battleCard('dvd-count-barkula'),battleCard('rb-helios')]);
+ grid.append(gacha,cards,casino,clash);root.append(grid);
  if(p){
   const pet=p.pet&&PET[p.pet.id],bar=el('a','ta-equipped');bar.href='?view=gacha';bar.dataset.hubNav='gacha';bar.dataset.gachaTab='pets';
   if(pet){bar.style.setProperty('--tier',PET_TIERS[pet.tier].color);bar.append(art(petSVG(pet.id)));const t=el('span');t.append(el('small','','Equipped pet'),el('strong','',pet.name),el('span','','+'+pet.boost+'% Tokens from quests, achievements and bonuses'));bar.append(t,el('b','ta-go','Change'));}

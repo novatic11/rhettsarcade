@@ -405,3 +405,33 @@ html:has(.ga-open){overflow:hidden}
 .ga-sell .tc-gem-icon{width:17px;height:17px;flex:none}
 .ga-pets-side{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:10px}
 .ga-dupe-list{max-height:38dvh;overflow:auto;margin:10px 0}
+
+/* ---------- Pet fusion ---------- */
+.ga-fuse{width:min(560px,calc(100vw - 28px))}
+.ga-fuse-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.ga-fuse-tiers button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;padding:7px;border:2px solid var(--line);border-radius:var(--radius-sm);background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.ga-fuse-tiers b{color:var(--heading)}.ga-fuse-tiers small{color:var(--text-muted);font-size:13px}
+.ga-fuse-tiers [aria-pressed=true]{border-color:var(--tier);background:color-mix(in srgb,var(--tier) 18%,transparent)}
+.ga-fuse-slots{display:grid;grid-template-columns:repeat(5,1fr) auto 1.25fr;align-items:center;gap:7px}
+.ga-fuse-slot{display:grid;place-items:center;aspect-ratio:1;min-width:0;padding:3px;border:2px dashed var(--line-strong,var(--line));border-radius:14px;background:transparent;color:var(--text)}
+button.ga-fuse-slot{border-style:solid;border-color:var(--tier);background:color-mix(in srgb,var(--tier) 16%,transparent);cursor:pointer}
+.ga-fuse-slot svg{width:100%;height:100%}.ga-fuse-arrow{color:var(--text-muted);font-size:22px}
+.ga-fuse-result{border-style:solid;border-color:var(--tier);background:color-mix(in srgb,var(--tier) 24%,transparent);color:var(--heading);font:var(--display-weight) 30px/1 var(--font-display)}
+.ga-fuse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;max-height:34dvh;overflow:auto;margin:10px 0;padding:8px 8px 4px 2px}
+.ga-fuse-pet{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 5px;border:var(--border-w) solid var(--line);border-bottom:3px solid var(--tier);border-radius:12px;background:transparent;color:var(--text);font:600 12.5px/1.2 var(--font-body);cursor:pointer}
+.ga-fuse-pet>span:first-child{width:54px;height:54px}.ga-fuse-pet svg{width:100%;height:100%}.ga-fuse-pet:disabled{opacity:.45;cursor:default}.ga-fuse-pet:hover:not(:disabled){background:color-mix(in srgb,var(--tier) 16%,transparent)}
+.ga-melt{position:relative;width:min(380px,80vw);aspect-ratio:1;animation:ga-melt-turn 1.5s cubic-bezier(.6,0,.9,.5) both}
+.ga-melt>span{position:absolute;inset:34%;animation:ga-melt-in 1.5s cubic-bezier(.7,0,.9,.4) both}.ga-melt svg{width:100%;height:100%}
+@keyframes ga-melt-turn{to{rotate:540deg}}
+@keyframes ga-melt-in{0%{opacity:0;transform:rotate(var(--at)) translateY(-125%) rotate(calc(var(--at)*-1)) scale(.6)}20%,55%{opacity:1;transform:rotate(var(--at)) translateY(-125%) rotate(calc(var(--at)*-1))}100%{opacity:1;transform:rotate(var(--at)) translateY(0) scale(.15);filter:brightness(3)}}
+.ga-fuse .ga-sell{position:sticky;bottom:0;z-index:2;margin:0 -22px -22px;padding:12px 22px 18px;background:var(--dialog-bg,var(--surface-solid,var(--bg)))}
+@media (max-width:760px){.ga-fuse-slots{grid-template-columns:repeat(5,1fr) auto 1.2fr;gap:4px}.ga-fuse-slot{border-radius:10px}.ga-fuse-arrow{font-size:16px}.ga-fuse-grid{max-height:none}}
+.ga-fuse-open.can::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#7cf7c0;box-shadow:0 0 8px #7cf7c0;vertical-align:1px}
+.ga-fuse-slot{transition:border-color .2s,background-color .2s}.ga-fuse-slot.in{animation:ga-slot-in .26s cubic-bezier(.3,1.5,.5,1) both}button.ga-fuse-slot:hover svg{opacity:.55}
+.ga-fuse-pet{transition:background-color .15s,translate .15s,opacity .15s}.ga-fuse-pet:hover:not(:disabled){translate:0 -2px}.ga-fuse-pet:active:not(:disabled){translate:0 1px}
+.ga-fuse-result.ready{animation:ga-result 1.3s ease-in-out infinite}.ga-fuse-result svg{filter:brightness(0) opacity(.6)}
+.ga-fuse .primary.ready{animation:ga-ready-btn 1.3s ease-in-out infinite}
+@keyframes ga-slot-in{from{scale:.5;opacity:0}}
+@keyframes ga-result{50%{box-shadow:0 0 20px color-mix(in srgb,var(--tier) 65%,transparent)}}
+@keyframes ga-ready-btn{50%{filter:brightness(1.16)}}
+[data-motion=reduced] :is(.ga-fuse-slot,.ga-fuse-pet,.ga-fuse .primary){animation:none!important;transition:none!important}

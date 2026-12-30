@@ -1,5 +1,33 @@
 [
  {
+  "id": "pet-fusion-card-wishlists",
+  "gameId": null,
+  "date": "2026-12-30T02:12:23.141Z",
+  "title": "Pet fusion and card wishlists",
+  "summary": "Turn spare pets into something rarer, and show friends which cards you’re after.",
+  "changes": [
+   "Fuse five spare pets of one rarity into a random pet of the next. It goes up to Epic, and you always keep one of each.",
+   "Find it under My pets in the Gacha.",
+   "Star up to 20 cards for your wishlist, even ones you haven’t found yet. Click a missing card to see its name and pull rate.",
+   "When you trade, cards on your friend’s wishlist come first and have a star.",
+   "You can also add cards to your wishlist from Card Clash’s deck builder."
+  ]
+ },
+ {
+  "id": "card-clash",
+  "gameId": null,
+  "date": "2026-12-30T02:04:33.977Z",
+  "title": "Card Clash: battle with your Trading Cards",
+  "summary": "Every Trading Card can now fight. Build a deck of 20, power up your Fighters and score three points before your opponent does.",
+  "changes": [
+   "Find Card Clash in the Gem Arcade. All 582 cards have battle stats, attacks or effects.",
+   "No cards yet? Borrow any of eight loaner decks for free, even as a guest.",
+   "Beat eight Solo opponents on Easy, Medium and Hard to win Gems.",
+   "Open a room and battle a friend live from Card Clash or the Multiplayer page.",
+   "The deck builder shows which cards you own and can fill a deck for you."
+  ]
+ },
+ {
   "id": "take-flight-sharper-turns",
   "gameId": "take-flight",
   "date": "2026-12-30T01:17:51.963Z",

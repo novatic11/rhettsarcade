@@ -37,6 +37,8 @@ export const PACKS=[
  {id:'ucr',name:'Undercroft Pack',price:120,games:['the-undercroft','the-undercroft-2'],color:'#77e8cb',color2:'#2a2340',ink:'#071f19',hero:'ucr-the-iron-warden',blurb:'Enemies, wardens, weapons and upgrades from both Undercroft games.'}
 ];
 export const PACK=Object.fromEntries(PACKS.map(p=>[p.id,p]));
+/** How many cards a wishlist can hold. */
+export const WISH_MAX=20;
 export const PACK_SIZE=6;
 export const CARD=Object.fromEntries(CARDS.map(c=>[c.id,c]));
 const BY_PACK=Object.fromEntries(PACKS.map(p=>[p.id,CARDS.filter(c=>c.pack===p.id)]));
