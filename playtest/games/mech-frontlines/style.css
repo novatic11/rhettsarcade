@@ -86,6 +86,7 @@ body.tp #hud{right:372px}
 #title .rd{border-color:var(--a)}#title .rd i{font-style:normal;background:var(--a);color:#17120a;border-radius:10px;padding:0 7px;font-size:14px;margin-left:4px}
 #obj{position:absolute;left:50%;top:18px;transform:translateX(-50%);text-shadow:0 1px 3px #000}#obj img{height:54px;margin-right:10px}#obj:has(img){display:flex;align-items:center}#obj .pg{width:230px;height:9px;background:#000a;margin-top:4px}#obj .pg i{display:block;height:100%;background:var(--blu);transform-origin:left}.ck{display:flex;gap:8px;align-items:center;font-size:40px;line-height:1}.ck.low{color:var(--red)}
 #hud:has(#boss h2,#boss .elite) #obj{top:92px}
-.dep,.mdl,#info,.gd,.grid{scrollbar-color:#ffffff50 transparent}.sheet>div:has(.dep,.mdl){width:min(1180px,96vw);max-width:none}.tws{grid-template-columns:repeat(4,1fr)}
+.dep,.mdl,#info,.gd,.grid{scrollbar-color:#ffffff50 transparent}.sheet>div:has(.dep,.mdl){width:min(1180px,100%);max-width:none}.tws{grid-template-columns:repeat(4,1fr)}
 #title nav .two{grid-template-columns:repeat(4,1fr)}#title nav .two button{padding:10px 4px;font-size:15px}#title .rd{position:relative}#title .rd i{position:absolute;top:5px;right:5px}
 .mdl .pg{height:6px;background:#0008}.mdl .pg i{display:block;height:100%}
+#load{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#0b0c0e;font-size:22px;z-index:20}

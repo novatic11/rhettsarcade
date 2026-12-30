@@ -60,7 +60,7 @@ export class Relay{
 // ---------- medals ----------
 const T0=s=>s.tot||{},best=(s,m)=>m==='front'?Math.max(...s.best):s.mb?.[m]||0,limbs=s=>Object.values(s.build).reduce((a,b)=>a+Object.values(b.own||{}).reduce((q,l)=>q+l.length,0),0),full=s=>Math.max(0,...Object.values(s.build).map(b=>Object.keys(b.on||{}).length));
 export const MEDALS=[
- ['w5','Lunch break','Reach wave 5 in Frontline',s=>[best(s,'front'),5],100,'map'],
+ ['w5','Lunch break','Clear wave 5 in Frontline',s=>[best(s,'front'),5],100,'map'],
  ['w10','Spin cycle over','Clear wave 10 in Frontline',s=>[best(s,'front'),10],300,'map'],
  ['w20','Off the air','Clear wave 20 in Frontline',s=>[best(s,'front'),20],1500,'trophy'],
  ['vet','Hardened','Clear wave 20 on Veteran',s=>[s.best[1]||0,20],2500,'trophy'],

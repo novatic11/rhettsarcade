@@ -9,7 +9,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(process.argv[2] || path.join(root, 'out'));
 const port = Number(process.argv[3] || 5288);
 fs.mkdirSync(out, {recursive: true});
-const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json'};
+const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp'};
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');

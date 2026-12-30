@@ -120,7 +120,9 @@ for(const k of KINDS){const e=unpack(new Uint8Array(read('ent-'+k+'.bin')));asse
 // The pump gauges, over many games: every number asked for is on the dial and is reached by turning that one wheel, and nothing else moves.
 for(let seed=1;seed<=400;seed++){let q=seed*7919;const m=buildWorks(),g=new Works(m,buildNav(m),()=>{q=(q*16807)%2147483647;return q/2147483647;});g.area=1;g.begin();for(let round=0;round<2;round++){assert.equal(g.step,round);const want=[...g.want];for(let i=0;i<3;i++){let n=0;while(g.set[i]!==want[i]){const before=[...g.set];g.items=[];g.things();assert.ok(g.items[i].name.includes('needs '+want[i]));g.items[i].act();assert.ok(++n<=TOP,'wheel reaches '+want[i]);if(g.step===round&&!g.passing)g.set.forEach((v,k)=>{if(k!==i)assert.equal(v,before[k]);});}if(i<2)assert.deepEqual(g.want,want);}}assert.ok(g.passing,'the gate opens');}
 const page=read('index.html').toString();for(const id of read('js/main.js').toString().matchAll(/\$\('#([\w]+)'\)/g))assert.ok(page.includes('id="'+id[1]+'"'),id[1]);
-const card=JSON.parse(fs.readFileSync(new URL('../playtest/catalog.json',import.meta.url),'utf8')).find(g=>g.id==='backrooms-for-survival');
-assert.ok(card);for(const u of[card.cover,card.url])assert.ok(fs.existsSync(new URL('../playtest/games/'+u.slice('/api/playtest/game/'.length),import.meta.url)),u);
+// The listing: in the Playtest catalog until release, then in the main library.
+const listed=f=>JSON.parse(fs.readFileSync(new URL('../'+f,import.meta.url),'utf8')).find(g=>g.id==='backrooms-for-survival');
+const early=listed('playtest/catalog.json'),card=early||listed('public/games.json');
+assert.ok(card);for(const u of[card.cover,card.url])assert.ok(fs.existsSync(new URL(early?'../playtest/games/'+u.slice('/api/playtest/game/'.length):'../public/'+u,import.meta.url)),u);
 for(const f of fs.readdirSync(new URL('js/',dir)))assert.ok(!/benchmark/i.test(read('js/'+f).toString()),f+' has leftovers');
 console.log('Backrooms: For Survival checks passed');
