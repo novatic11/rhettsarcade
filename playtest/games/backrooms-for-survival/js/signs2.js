@@ -2,7 +2,7 @@
 import {KEYS,OLD,info} from './tree.js';
 import {LINE} from './levels2.js';
 export const SIGN2={};
-[...Object.keys(OLD),...KEYS].forEach((k,i)=>SIGN2['to_'+k]=i<50?[i%5*3,16+Math.floor(i/5),3,1]:[i%5*3,2+Math.floor((i-50)/5),3,1]);
+[...Object.keys(OLD),...KEYS].forEach((k,i)=>SIGN2['to_'+k]=i<50?[i%5*3,16+Math.floor(i/5),3,1]:i===65?[6,0,3,1]:[i%5*3,2+Math.floor((i-50)/5),3,1]);
 for(let n=1;n<=24;n++)SIGN2['n'+n]=[(n-1)%16,5+Math.floor((n-1)/16),1,1];
 Object.assign(SIGN2,{gate1:[8,6,2,1],gate2:[10,6,2,1],gate3:[12,6,2,1],gate4:[14,6,2,1],
  bear:[0,7,3,1],umbrella:[3,7,3,1],radio:[6,7,3,1],globe:[9,7,3,1],boots:[12,7,3,1],cake:[0,8,3,1],info:[3,8,3,1],recep:[6,8,3,1],checkin:[9,8,3,1],taxi:[12,8,3,1],danger:[15,0,1,2],card:[15,2,1,1],clockface:[15,3,1,1],plate:[15,4,1,1],

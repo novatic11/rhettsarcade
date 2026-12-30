@@ -11,6 +11,7 @@ import {BUILD3} from './levels3.js';
 import {BUILD4} from './levels4.js';
 import {BUILD5} from './levels5.js';
 import {BUILD6} from './levels6.js';
+import {BUILD7} from './levels7.js';
 import {UPS} from './props-wild.js';
 import {NEEDS} from './twists.js';
 const Q=Math.PI/2,P=Math.PI;
@@ -344,5 +345,5 @@ const BUILD={
   const g=at(14,14);for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4]])b.add('statue',g.x+x,g.z+z,R()*6);const f=at(15,3);for(const[x,z]of[[-3.4,-3.4],[3.4,-3.4],[-3.4,3.4],[3.4,3.4]])b.add('planter',f.x+x,f.z+z);const h=at(2,15);b.add('swing',h.x-2.8,h.z+3,0);for(const[i,j]of[[9,1],[1,9]]){const q=at(i,j);b.add('statue',q.x,q.z,1);b.add('bench',q.x+2.6,q.z+2.8,P);}for(const[i,j,r]of big)b.glow('gardenlamp',at(i,j).x+r-1.1,at(i,j).z-r+1.1,0,{y:1.9,gain:7});
   const edge=(to,i,j,a)=>{const q=at(i,j);b.way(to,q.x,q.z,a);};edge('wheat',5,0,0);edge('pools',n-1,9,-Q);edge('works',7,n-1,P);return finish(b,{bells,dens:{hedge:[[130,12]]}});},
 };
-Object.assign(BUILD,BUILD2(finish),BUILD3(finish),BUILD4(finish),BUILD5(finish),BUILD6(finish));
+Object.assign(BUILD,BUILD2(finish),BUILD3(finish),BUILD4(finish),BUILD5(finish),BUILD6(finish),BUILD7(finish));
 export const buildLevel=k=>{const s=LEVELS[k].plan||k,b=start(s,LEVELS[s].n*131+17);if(s!==k)b.sub=k;return BUILD[s](b);};

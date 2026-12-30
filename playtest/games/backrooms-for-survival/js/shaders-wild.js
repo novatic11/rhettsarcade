@@ -87,7 +87,13 @@ void main(){
   vec3 c=lit*(.62+.75*tube*ends)*lens*smoothstep(.02,.05,edge)+amb*(id==255u?vec3(.42,.41,.38)*(1.-.35*tube)*lens:vec3(.5));if(edge<.022)c=amb*vec3(.72,.71,.66)*(edge<.004?.35:1.)+lit*.05;c+=torch(vP,N,V,.35,vec3(.55),.05);o=shade(c,dist);return;}
  uint kd=kind(vP.xz+N.xz*.1),w=mat==1u?1u:mat==2u?2u:0u;if(mat==1u||mat==2u){vec2 e=vP.xz*4./vec2(textureSize(uSoft,0));vec4 q=textureLod(uSoft,e,0.);uint b=q.r>=q.g?0u:1u;float t=max(q.r,q.g);if(q.b>t){b=2u;t=q.b;}if(q.a>t)b=3u;kd=(kd&~11u)|b|(textureLod(uShore,e,0.).r>=.5?8u:0u);}int zi=int(kd&3u);
  // Nothing there: cloud, a long way down, and the edge of whatever is being stood on.
- if(mat==1u&&(kd&8u)!=0u&&tWater.a>1.5){vec2 k=V.xz/max(V.y,.05);for(int i=1;i<7;i++)if(dry(vP.xz-k*float(i)*.09)){o=shade(vec3(.30,.13,.08)*(lmFloor(vP.xz-k*float(i)*.1,0.,fz(vP.xz))+tSky.rgb*.4)*(1.15-.12*float(i)),dist);return;}
+ if(mat==1u&&(kd&8u)!=0u&&tWater.a>1.5){vec2 k=V.xz/max(V.y,.05);
+  // A crack in rock: the far wall of it, going down into the dark.
+  if(SKY>5.5){float h0=0.,h=0.;bool hit=false;for(int i=1;i<33;i++){h=float(i*i)*.012;if(dry(vP.xz-k*h)){hit=true;break;}h0=h;}
+   if(hit){for(int i=0;i<7;i++){float m=(h0+h)*.5;if(dry(vP.xz-k*m))h=m;else h0=m;}vec2 q=vP.xz-k*h;float s=(q.x+q.y)*.7,a=textureLod(uNoise,vec2(s,h*.55)*.33,0.).r,b=textureLod(uNoise,vec2(s*1.7,h*.9+a*.3)*.9,0.).g,c=smoothstep(.02,.10,abs(textureLod(uNoise,vec2(s*.8,h*.35+.3)*.21,0.).g-.5));
+    vec3 l=lmFloor(q,0.,fz(q))*(.30+.5*exp(-h*3.))+torch(vec3(q.x,-h,q.y),normalize(vec3(k.x,.25,k.y)+1e-4),V,.95,vec3(.02),0.);o=shade(vec3(.40,.40,.42)*(.25+.85*a)*(.55+.8*b)*(.55+.45*c)*l*exp(-h*.75),dist);return;}
+   o=shade(vec3(.0008,.001,.0016),dist);return;}
+for(int i=1;i<7;i++)if(dry(vP.xz-k*float(i)*.09)){o=shade(vec3(.30,.13,.08)*(lmFloor(vP.xz-k*float(i)*.1,0.,fz(vP.xz))+tSky.rgb*.4)*(1.15-.12*float(i)),dist);return;}
   vec2 q=vP.xz-k*46.;float c=texture(uNoise,q*.0052+TIME*.0009).r*.6+texture(uNoise,q*.017-TIME*.0016).g*.4;vec3 d=mix(tWater.rgb,tSky.rgb*.62,smoothstep(.40,.66,c));o=vec4(shade(mix(d,tFog.rgb,smoothstep(70.,420.,length(k)*46.)),0.).rgb,1.);return;}
  if(mat==1u&&(kd&8u)!=0u&&tWater.a>.5){o=shade(water(vP,V,dist,0.),dist);return;}
  if(mat==3u&&vM.x>3u)kd=kind(vP.xz);

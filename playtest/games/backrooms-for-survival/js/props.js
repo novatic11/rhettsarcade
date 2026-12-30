@@ -217,3 +217,10 @@ Object.assign(make,{
  shard(m){m.set({c:0x9c9076,r:.95,surf:5}).at().box(0,0,0,.34,.22,.05,.01);m.at(mv(.14,.1,0),rz(.6)).box(0,0,0,.2,.16,.05,.01);m.set({c:0xffffff,r:.7,surf:14}).at().box(0,0,.027,.33,.21,.006,.001);m.at(mv(.14,.1,0),rz(.6)).box(0,0,.027,.19,.15,.006,.001);}
 });
 Object.assign(RADIUS,RADIUS2,RADIUS3);Object.assign(HIT,HIT2,HIT3,HITX);Object.assign(OCC,OCC2,OCC3);
+
+// Footprints measured from the models themselves, so nobody can stand with their head inside one.
+const PM=[-1,1],four=(x,z,r)=>PM.flatMap(a=>PM.map(b=>[a*x,b*z,r])),STALL=[...row(5.5,-.12,.5),...row(5.4,-3,.4),...[-.9,-1.6,-2.3].flatMap(z=>PM.map(s=>[s*2.6,z,.5]))],BLOCK=[...four(.95,.95,.45),[0,.8,.6],[0,-.8,.6],[.8,0,.6],[-.8,0,.6],[0,0,.6]];
+Object.assign(HIT,{fir:[[0,0,2]],tent:[[0,0,4.65]],trellis:row(2,.06,.16),lockers:row(1.8,.2,.3),longclock:[[-.15,.17,.24],[.15,.17,.24]],bigclock:[[0,.35,.7]],windmill:[[0,0,1.6]],linebox:four(.55,.7,.52),lighttower:[[0,0,1.2],...four(.8,.8,.35)],bigwheel:[-3,-2.3,-1.5,-.7,0,.7,1.5,2.3,3].flatMap(x=>[[x,-.55,.6],[x,.55,.6]]),
+ specboard0:row(2.4,.02,.2),specboard1:row(2.4,.02,.2),specboard2:row(2.4,.02,.2),domgong:[[-.8,0,.22],[.8,0,.22],...row(1.3,0,.2)],stall_0:STALL,stall_1:STALL,stall_2:STALL,stall_3:STALL,block0:BLOCK,block1:BLOCK,block2:BLOCK,
+ plane:[[0,-5,.6],[0,-4,.7],[0,-3,.9],[0,-2,1],[0,-1,1.1],[0,0,1.1],[0,1,1.1],[0,2,1.1],[0,3,1.2],[0,4,1.2],[0,5,1.1],[0,5.9,.6],[1.4,2.7,.35],[-1.4,2.7,.35]],
+ slide:[...(HIT.slide||[]),[3.7,3.3,.6],[2.74,4.6,.6],[1.3,4.75,.6],[2.9,1.3,.6],[.2,3.7,.6],[3.7,2.2,.6],[1.9,1.03,.6],[3.4,4.05,.6],[.54,4.35,.6],[2,4.8,.6],[0,3.1,.6],[3.35,1.7,.6],[1.2,1.1,.45],[-.1,-1.14,.5]]});

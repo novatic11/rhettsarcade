@@ -5,8 +5,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {cpus} from 'node:os';
 const J=new URL('../playtest/games/backrooms-for-survival/js/',import.meta.url),I=f=>import(new URL(f,J));
 const [M,{buildLevel},{LEVELS,KEYS,SUBKEYS,OLD,LINKS,base,route,anywhere},{Wild,clue,TIDE,FLUSH},{hits},{RULES,JUGS,crowPuzzle,prices},{pours},{MINIS,Mini},{twinPaths},{knightPath,shine,points,edge}]=await Promise.all([I('map.js'),I('levels.js'),I('tree.js'),I('wild.js'),I('props.js'),I('rules.js'),I('kit.js'),I('minis.js'),I('levels2.js'),I('rules2.js')]);
-const R3=await I('rules3.js'),R4=await I('rules4.js'),R5={...await I('rules5.js'),...await I('levels5.js')},R6=await I('levels6.js');
-import {bots} from './backrooms-bots.mjs';const BOT=bots({pours,JUGS,twinPaths,knightPath,shine,points,edge,R3,R4,R5,R6});
+const R3=await I('rules3.js'),R4=await I('rules4.js'),R5={...await I('rules5.js'),...await I('levels5.js')},R6=await I('levels6.js'),R7={...await I('levels7.js'),...await I('rules7.js')};
+import {bots} from './backrooms-bots.mjs';const BOT=bots({pours,JUGS,twinPaths,knightPath,shine,points,edge,R3,R4,R5,R6,R7});
 export function play(k,from,to,seed,o={}){
  const m=o.map||buildLevel(k),nav=o.nav||M.buildNav(m),g=new Wild(m,nav,M.rng(seed)),dt=1/20,ev={},meets=[];if(m.pool&&o.pool0){m.pool.set(o.pool0);}
  const s=g.come(from,!!o.won),p={x:s.x,y:0,z:s.z,yaw:s.yaw,vx:0,vz:0,torch:true,ix:0,iz:0},st={};let hold=0,stuck=0,n=0,charge=0,far=0,wonAt=0;const out=(why,x={})=>({k,from,to,seed,ok:!why,why,mins:+(g.time/60).toFixed(1),won:+(wonAt/60).toFixed(1),meets,hits:ev.hit||0,falls:g.falls,shock:ev.shock||0,at:[p.x.toFixed(1),p.z.toFixed(1)].join(),goal:g.goal,...x});
@@ -45,8 +45,8 @@ export function play(k,from,to,seed,o={}){
 const jobs=[...KEYS,...SUBKEYS].flatMap((k,q)=>{if(LEVELS[k].sub){const L=LEVELS[k].links;return[{k,ins:L,L}];}const L=[...LEVELS[k].links],ins=[...new Set([...L,...KEYS.filter(j=>LEVELS[j].links.includes(k)),...(k==='elec'?['works']:[])])];return[{k,ins,L}];});
 if(isMainThread&&process.argv[1]===fileURLToPath(import.meta.url)){
  // The shape of the tree: every link leads back, nothing is a dead end, and every level can be reached from every other.
- assert.equal(KEYS.length,57);for(const k of KEYS){assert.ok(LEVELS[k].links.length>=3,k+' has at least three doors');for(const j of LEVELS[k].links)if(LEVELS[j])assert.ok(LEVELS[j].links.includes(k),`${k} and ${j} link both ways`);}
- const next=k=>LEVELS[k]?LEVELS[k].links:[OLD[k].next];for(const a of[...KEYS,...Object.keys(OLD)]){const seen=new Set([a]),q=[a];while(q.length)for(const b of next(q.pop()))if(!seen.has(b)){seen.add(b);q.push(b);}assert.equal(seen.size,60,a+' reaches every level');}
+ assert.equal(KEYS.length,63);for(const k of KEYS){assert.ok(LEVELS[k].links.length>=3,k+' has at least three doors');for(const j of LEVELS[k].links)if(LEVELS[j])assert.ok(LEVELS[j].links.includes(k),`${k} and ${j} link both ways`);}
+ const next=k=>LEVELS[k]?LEVELS[k].links:[OLD[k].next];for(const a of[...KEYS,...Object.keys(OLD)]){const seen=new Set([a]),q=[a];while(q.length)for(const b of next(q.pop()))if(!seen.has(b)){seen.add(b);q.push(b);}assert.equal(seen.size,66,a+' reaches every level');}
  // Doors: a new place first, then its sublevels, then out of order. Wandering the whole world never runs out of doors.
  for(const k of SUBKEYS){assert.ok(KEYS.includes(base(k))||OLD[base(k)]);assert.ok(LEVELS[k].talk.length>1&&LEVELS[k].end&&LEVELS[k].shut);}
  for(const k of[...KEYS,...Object.keys(OLD)])assert.ok(SUBKEYS.some(s=>base(s)===k),k+' has a sublevel');
@@ -60,6 +60,11 @@ if(isMainThread&&process.argv[1]===fileURLToPath(import.meta.url)){
  // Shadows can always be put right, seating lists have one answer, and a jump from every trampoline reaches the next.
  for(const M_ of R6.LINKED){const n=M_.length,seen=new Set(['0'.repeat(n)]),q=[Array(n).fill(0)];while(q.length){const a=q.pop();for(const d of M_){const b=a.map((v,i)=>(v+d[i])%8);if(!seen.has(b.join(''))){seen.add(b.join(''));q.push(b);}}}assert.equal(seen.size,8**n);}
  for(const n of[4,5,6])for(let i=1;i<60;i++){const q=R6.seating(n,M.rng(i));assert.equal(q.only,1);assert.ok(q.clues.length<=9&&q.clues.every(c=>R6.holds(c,q.sol,n)));}
+ for(const q of R7.COATS){const l=R7.stroke(q);assert.ok(l&&l.length===R7.coatFree(q).length&&new Set(l).size===l.length,'a floor that can be painted');}
+ for(const[w,s]of R7.CLUES){assert.ok([...w].every(c=>R7.KEYS7[c])&&w.length<=7,w);assert.ok(s.length<60);}
+ for(const l of R7.LANES)for(let i=1;i<40;i++){const p=R7.recall(l,M.rng(i));assert.equal(new Set(p).size,p.length);assert.ok(p[0]<l.n&&p.at(-1)>=l.n*(l.m-1));for(let j=1;j<p.length;j++)assert.ok([1,l.n].includes(Math.abs(p[j]-p[j-1])));}
+ for(const d of R7.DIALS)assert.ok(R7.NEEDLES.every((n,i)=>(n[1]<60)!==(R7.NEEDLES[d][1]<60)||R7.shadeWay(i,d)),'shadows reach every dial');
+ for(let e=-.4;e<.4;e+=.01)assert.equal(R7.swing(e)>=0,Math.abs(e)<=R7.WINDOW);
  for(const l of R6.PADS)l.forEach((q,i)=>{const n=l[i+1];if(n&&!(q[1]>38&&n[1]<38))assert.ok(Math.hypot(q[0]-n[0],q[1]-n[1])<4.9,'trampoline '+i);});
  // A clue always leaves exactly one door.
  for(let n=1;n<=24;n++)for(let s=1;s<30;s++){const c=clue(n,M.rng(s*31+n));assert.deepEqual(c.left,[n]);assert.ok(c.text.length<=5);}
