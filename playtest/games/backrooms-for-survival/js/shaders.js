@@ -182,6 +182,9 @@ void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
  else if(a==25u){p.xy+=.03*p.z*vec2(sin(TIME*31.+p.z*9.),cos(TIME*27.+p.z*7.));}
  else if(a==26u){p.xz*=.15+.0085*st;p.y=.58+(p.y-.58)*max(st*.01,.004);}
  else if(a==27u){mat2 r=rot(-st*.0121);p.z-=.13;p.yz=r*p.yz;n.yz=r*n.yz;p.z+=.13;}
+ else if(a==28u){float k=st*.0101;p.y*=1.-k*.97;p.z+=k*.5*sin(aP.x*3.);}
+ else if(a==30u){mat2 r=rot(st*.0101*1.5);p.x+=.50;p.xz=r*p.xz;n.xz=r*n.xz;p.x-=.50;}
+ else if(a==29u){mat2 r=rot(-st*.0101*1.45);p.x+=.87;p.xz=r*p.xz;n.xz=r*n.xz;p.x-=.87;}
  else if(a==21u)p.y=.45+(p.y-.45)*max(st*.0101,.004);
  else if(a==22u)p.z=mod(p.z+2.+TIME*2.4,4.)-2.;
  if(st>120.){float k=(st-120.)*.011;p*=1.+k*vec3(.55,1.,.55)*sin(TIME*2.2);}
@@ -310,9 +313,9 @@ void main(){
  else if(sf==12.){vec3 t=texture(uSign,vG).rgb;c=t*t*(1.5+.12*sin(gl_FragCoord.y*1.7))+c*.12;}
  else if(sf==18.){vec3 g=grounds(uCam.xyz,-V)*.72;float fr=pow(1.-abs(dot(n,V)),4.);c=g*(1.-.5*fr)+irr*.10*fr+vec3(.03);}
  else if(sf==8.)c+=uFl[2].rgb*5.;
+ else if(sf==21.)c=vC.rgb*vG.x*6.+c*.25;
 #ifdef WILD
  else if(sf==25.)c=vC.rgb*vG.x*(.55+1.15*max(dot(n,V),0.))*1.5/uMisc.z+c*.10;// keeps its colour whatever the exposure
- else if(sf==21.)c=vC.rgb*vG.x*6.+c*.25;
  else if(sf==22.)c+=vC.rgb*vG.x*6.*step(98.,vS.z);
  else if(sf==23.)c+=vC.rgb*vG.x*6.*step(vS.z,1.);
  else if(sf==24.){float f=texture(uNoise,vec2(vP.x*1.7+vP.z*1.3+vS.y,vP.y*.9-TIME*1.5)).r;float e=pow(clamp(dot(n,V),0.,1.),1.3);c=mix(vec3(2.6,.55,.06),vec3(5.5,3.2,.95),e*f*1.5)*(.35+1.1*f)*e*min(1.,.62/uMisc.z);}

@@ -22,8 +22,8 @@ export class Wild extends Depth{
   // What a task can ask the screen for: a meter, a list of notes, something to do when nothing is in reach, a vehicle, an arcade screen, extra figures.
   Object.assign(this,{gauge:null,notes:[],free:null,drive:null,mini:null,extra:[],slick:0,tilt:0,idle:'',still:false,ride:false,duck:false,sit:false,jump:null});for(const p of m.movers||[]){Object.assign(p,p.home);p.held=false;p.off=!/^(car|flashers|scarecrow)/.test(p.t);}this.near_=[];if(this.nav.car){for(const i of this.nav.car)this.nav.ok[i]=1;this.nav.car=null;}
   if(this.finished){for(const w of m.ways)this.opened.add(w.to);}if(this.L.sub)for(const g of m.gates)this.shut(g,false);this.rule.start?.(this,this.S);if(this.finished){this.rule.after?.(this,this.S);for(const g of m.gates)if(g.t!=='hedgegate')this.shut(g,false);}}
- // Three kinds of gate: a steel one, a bridge that comes up out of the water, and a hedge.
- shut(g,on){if(!g.t)return super.shut(g,on);g.open=!on;const A=g.t==='bridge'?this.map.pool:this.map.g;for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)A[z*(this.map.N||N)+x]=on?1:0;for(const c of g.cells)this.nav.ok[c]=on?0:1;this.fields.clear();this.stand?.clear();}
+ // Tape and crossed boards shut the way but can be seen through (5). Three more kinds of gate: a steel one, a bridge that comes up out of the water, and a hedge.
+ shut(g,on){if(!g.t)return super.shut(g,on);g.open=!on;const A=g.t==='bridge'?this.map.pool:this.map.g;for(let z=Math.round(g.r[1]*4);z<Math.round(g.r[3]*4);z++)for(let x=Math.round(g.r[0]*4);x<Math.round(g.r[2]*4);x++)A[z*(this.map.N||N)+x]=on?/^(tape|cross)gate$/.test(g.t)?5:1:0;for(const c of g.cells)this.nav.ok[c]=on?0:1;this.fields.clear();this.stand?.clear();}
  get goal(){return this.finished?'Choose a way out':this.rule.goal(this,this.S);}
  get L(){return LEVELS[this.map.name];}
  way_(to){return(this.opened.has(to)||this.finished)&&!!this.map.ways.find(w=>w.to===to)?.go;}

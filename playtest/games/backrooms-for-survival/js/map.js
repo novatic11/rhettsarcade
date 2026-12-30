@@ -176,4 +176,4 @@ export function blocked(m,x,z,y=0){const c=(v,a,b)=>Math.max(a,Math.min(b,v)),R=
  if(m.lab||m.deep){if(!m.near){m.near=new Map();for(const p of m.props)if(!p.mv)for(const h of hits(p)){const r=h[2]*.8+R;for(let j=Math.floor((h[1]-r)/2);j<=(h[1]+r)/2;j++)for(let i=Math.floor((h[0]-r)/2);i<=(h[0]+r)/2;i++){const k=j*999+i;if(!m.near.has(k))m.near.set(k,[]);m.near.get(k).push([p,h]);}}}
   if(m.movers)for(const p of m.movers)if(!p.off&&!p.held&&Math.abs(p.x-x)<4&&Math.abs(p.z-z)<4)for(const h of hits(p))if(Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;
   for(const[p,h]of m.near.get(Math.floor(z/2)*999+Math.floor(x/2))||[])if(!p.off&&Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;return false;}
- for(const p of m.props)if(RADIUS[p.t]&&Math.hypot(p.x-x,p.z-z)<R+RADIUS[p.t]*.8)return true;return false;}
+ for(const p of m.props)if(RADIUS[p.t]&&Math.hypot(p.x-x,p.z-z)<R+RADIUS[p.t]*.8)return true;for(const p of m.movers||[])for(const h of hits(p))if(Math.hypot(h[0]-x,h[1]-z)<R+h[2]*.8)return true;return false;}
