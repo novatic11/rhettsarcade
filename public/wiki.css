@@ -1,0 +1,30 @@
+/* The Wiki page. Colours come from the theme. */
+.wiki-tools{display:flex;gap:10px;max-width:860px}
+.wiki-tools input,.wiki-tools select{min-width:0;height:48px;padding:0 16px;border:var(--border-w) solid var(--input-line);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--input-text);font:500 16px/1.2 var(--font-body)}
+.wiki-tools input{flex:1}
+.wiki-tools select{flex:0 1 250px;font-size:14px}
+.wiki-tools :is(input,select):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wiki-status{margin:16px 0 18px;color:var(--text-muted);font-size:14px}
+.wiki-results{display:grid;gap:12px;max-width:860px}
+.wiki-results>.secondary-action{justify-self:start}
+.wiki-entry{display:flex;gap:16px;padding:16px;border:var(--border-w) solid var(--line);border-radius:var(--radius);background:var(--surface-bg);color:var(--text);box-shadow:var(--shadow-sm)}
+.wiki-entry>img{flex:none;width:92px;height:62px;border-radius:var(--radius-sm);object-fit:cover;background:var(--surface-sunken)}
+.wiki-entry-body{min-width:0;flex:1;overflow-wrap:anywhere}
+.wiki-entry h2{margin:0;color:var(--heading);font:var(--display-weight) 18px/1.3 var(--font-display)}
+.wiki-entry h2:focus{outline:none}
+.wiki-entry-by{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:2px 0 8px;color:var(--text-muted);font-size:13px}
+.wiki-text,.wiki-more{margin:0;font-size:15px;line-height:1.55}
+.wiki-more{margin-top:6px;color:var(--text-muted);font-size:14px}
+.wiki-facts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.wiki-facts li{padding:4px 10px;border:1px solid var(--chip-line);border-radius:var(--radius-pill);background:var(--chip-bg);color:var(--chip-text);font-size:12.5px}
+.wiki-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:14px}
+.wiki-tries{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--text-muted);font-size:14px}
+.wiki-try{min-height:36px;padding:6px 14px;border:1px solid var(--chip-line);border-radius:var(--radius-pill);background:var(--chip-bg);color:var(--chip-text);font:600 13px/1.2 var(--font-body);cursor:pointer}
+.wiki-try:hover{background:var(--chip-hover-bg)}
+@media(max-width:640px){
+ .wiki-tools{flex-direction:column}
+ .wiki-tools select{flex:none;width:100%}
+ .wiki-tools input{flex:none;width:100%}
+ .wiki-entry{gap:12px;padding:14px}
+ .wiki-entry>img{width:64px;height:46px}
+}

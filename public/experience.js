@@ -226,7 +226,7 @@ function arcadeEntries(icon){
 }
 function pageEntries(){
  const label=link=>link.textContent.replace(/\s+/g,' ').replace(/\bNEW\b/,'').replace(/\d+$/,'').trim();
- const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Gem Arcade':'Gacha, Trading Cards, Card Clash and the Casino','Profile':'Username, picture, level and rewards','Themes':'Every look for the launcher, yours and in the Shop','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
+ const notes={'Home':'Rhett’s Choice, today’s tiles and your collection','Favorites':'Games you’ve hearted','Archives':'Older games, still playable','Playtest':'Play games before they release','Wiki':'Look up anything from any game','Quests':'Daily and weekly goals for XP and Tokens','Shop':'Themes and profile pictures, restocked daily','Gem Arcade':'Gacha, Trading Cards, Card Clash and the Casino','Profile':'Username, picture, level and rewards','Themes':'Every look for the launcher, yours and in the Shop','Your stats':'Playtime, records and achievements','Your saves':'Save password, sync and Save Wiper','Settings':'Volume, motion, Low power and Family Mode','What’s New':'Every game and launcher update','News':'Announcements and sneak peeks','Trailers & Teasers':'Videos of games and what’s coming next','Request':'Send Rhett an idea or a bug report'};
  return qa('.sidebar nav a,.sidebar nav button').filter(link=>!link.hidden).map(link=>{const name=label(link);return {group:'Pages',title:name,note:notes[name]||'',icon:link.querySelector('svg')?.outerHTML||svg(ICON.bolt),hint:'Go',run:()=>{link.click();if(link.id==='favorites-nav'||link.classList.contains('sidebar-saves'))return;scrollTo({top:0});},words:name};}).flatMap(e=>e.title==='Gem Arcade'?[e,...arcadeEntries(e.icon)]:[e]);
 }
 function actionEntries(query){
@@ -237,6 +237,7 @@ function actionEntries(query){
  ];
  if(!q('#save-now').hidden)list.push({group:'Actions',title:'Save now',note:'Upload your progress to your save password',icon:svg(ICON.save),hint:'Run',run:()=>q('#save-now').click(),words:'save sync upload'});
  if(query)list.unshift({group:'Actions',title:'Search the library for “'+query+'”',note:'Filter your collection',icon:svg(ICON.search),hint:'Search',run:()=>{q('#library-nav').click();const input=q('#search');input.value=query;input.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>q('#collection').scrollIntoView({behavior:moving()?'smooth':'auto'}),60);},words:query,always:true});
+ if(query)list.push({group:'Actions',title:'Look up “'+query+'” in the Wiki',note:'What it is and what it’s for',icon:svg(ICON.search),hint:'Look up',run:()=>{const a=el('a');a.href='?view=wiki&q='+encodeURIComponent(query);a.dataset.hubNav='wiki';a.hidden=true;document.body.append(a);a.click();a.remove();},words:query,always:true});
  return list;
 }
 function gameEntries(){

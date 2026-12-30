@@ -37,9 +37,9 @@ const localBindingConfig = {
         },
       ]
     : [],
-  // One relay per multiplayer match.
-  durable_objects: { bindings: [{ name: "ROOMS", class_name: "ArcadeRoom" }] },
-  migrations: [{ tag: "arcade-rooms-v1", new_sqlite_classes: ["ArcadeRoom"] }],
+  // One relay per multiplayer match, and one inbox per player for instant message alerts.
+  durable_objects: { bindings: [{ name: "ROOMS", class_name: "ArcadeRoom" }, { name: "INBOX", class_name: "ArcadeInbox" }] },
+  migrations: [{ tag: "arcade-rooms-v1", new_sqlite_classes: ["ArcadeRoom"] }, { tag: "arcade-inbox-v1", new_sqlite_classes: ["ArcadeInbox"] }],
   r2_buckets: r2
     ? [
         {

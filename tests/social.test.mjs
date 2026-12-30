@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import {handleVault} from '../lib/save-vault.mjs';
 import {handleProfile} from '../lib/profiles.mjs';
 import {handleSocial} from '../lib/social.mjs';
+import {handleInboxSocket} from '../lib/inbox.mjs';
 import {encodeSaveCode} from '../public/save-code.js';
 
 const origin='https://arcade.example';
@@ -23,7 +24,7 @@ async function world(...names){
   const cookie=claimed.headers.get('set-cookie').split(';')[0];
   await handleProfile(new Request(origin+'/api/saves/profile/create',{method:'POST',headers:headers(cookie),body:JSON.stringify({username:name})}),env,{});
   const call=async(action,data,extra={})=>{const r=await handleSocial(new Request(origin+'/api/saves/social/'+action,{method:data?'POST':'GET',headers:{...headers(cookie),...extra},...(data?{body:JSON.stringify(data)}:{})}),env,options);return {status:r.status,data:await r.json()};};
-  people[name]={call,async ok(action,data){const r=await call(action,data);assert.equal(r.status,200,action+': '+r.data.message);return r.data;}};
+  people[name]={cookie,call,async ok(action,data){const r=await call(action,data);assert.equal(r.status,200,action+': '+r.data.message);return r.data;}};
  }
  const befriend=async(x,y)=>{await people[x].ok('request',{username:y});await people[y].ok('accept',{username:x});};
  return {DB,env,people,befriend};
@@ -92,6 +93,27 @@ test('direct messages: friends only, unread counts, read ticks, retries, deletes
  await Bob.ok('remove',{username:'Ada'});
  assert.equal((await Ada.call('send',{chat,text:'hello?',nonce:nonce()})).status,403);
  const ada=(await Ada.ok('sync')).chats[0];assert.equal(ada.canSend,false);assert.ok(ada.last);
+});
+
+test('a message rings everyone else in the chat, and only them',async()=>{
+ const {DB,env,people:{Ada,Bob,Cyd},befriend}=await world('Ada','Bob','Cyd','Dee');await befriend('Ada','Bob');await befriend('Ada','Cyd');
+ const rung=[],names=new Map(DB.sql.prepare('SELECT vault_id,username FROM arcade_profiles').all().map(r=>[r.vault_id,r.username]));
+ env.INBOX={idFromName:id=>id,get:id=>({async fetch(r){rung.push(names.get(id)+':'+r.method+':'+await r.text());return new Response(null,{status:204});}})};
+ const dm=(await Ada.ok('dm',{username:'Bob'})).chat;await Ada.ok('send',{chat:dm,text:'Secret plan',nonce:nonce()});
+ assert.deepEqual(rung.splice(0),['Bob:POST:'],'a ring says nothing about the message');
+ const group=(await Ada.ok('group',{name:'Trio',members:['Bob','Cyd']})).chat;rung.length=0;
+ await Bob.ok('send',{chat:group,text:'hi all',nonce:nonce()});assert.deepEqual(rung.splice(0).sort(),['Ada:POST:','Cyd:POST:']);
+ assert.equal((await Cyd.call('send',{chat:dm,text:'let me in',nonce:nonce()})).status,404);assert.deepEqual(rung,[]);
+ // The message is saved first, so a broken connection never loses it.
+ env.INBOX.get=()=>({fetch:async()=>{throw Error('down');}});const log=console.error;console.error=()=>{};
+ try{await Ada.ok('send',{chat:dm,text:'still here',nonce:nonce()});}finally{console.error=log;}
+ assert.equal((await Bob.ok('sync')).chats.find(c=>c.id===dm).last.text,'still here');
+});
+
+test('the live connection needs a session and the arcade’s own page',async()=>{
+ const {env,people:{Ada}}=await world('Ada'),open=(headers={})=>handleInboxSocket(new Request(origin+'/api/saves/social/live',{headers:{upgrade:'websocket',origin,cookie:Ada.cookie,...headers}}),env);
+ env.INBOX={idFromName:id=>id,get:()=>({fetch:async()=>new Response('open')})};
+ assert.equal((await open()).status,200);assert.equal((await open({cookie:''})).status,401);assert.equal((await open({origin:'https://elsewhere.example'})).status,403);assert.equal((await open({upgrade:''})).status,426);
 });
 
 test('history comes in pages',async()=>{

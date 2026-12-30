@@ -126,3 +126,17 @@
  .social-list .social-row{flex-wrap:wrap}
  .social-list .social-actions{flex-basis:100%;padding-left:54px}
 }
+
+/* Message alerts (message-alerts.js): cards in the corner, above games and open windows. */
+.message-alerts{position:fixed;inset:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) auto auto;z-index:90;width:min(360px,calc(100vw - 32px));height:auto;margin:0;padding:0;overflow:visible;border:0;background:none;color:inherit}
+.message-alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:10px 12px;padding:14px;border:var(--border-w) solid var(--line-strong);border-radius:var(--radius);background:var(--surface-bg),var(--surface);color:var(--text);box-shadow:var(--shadow-lg);animation:message-alert-in .22s ease-out}
+.message-alert+.message-alert{margin-top:10px}
+.message-alert .social-copy>.message-alert-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font-size:14px;white-space:normal}
+.message-alert .secondary-action{grid-column:2/-1;justify-self:start}
+.message-alert-close{width:32px;height:32px;margin:-6px -6px 0 0;border-radius:var(--radius-sm);color:var(--text-muted);font-size:20px;line-height:1}
+.message-alert-close:hover{background:var(--surface-hover);color:var(--heading)}
+@keyframes message-alert-in{from{opacity:0;transform:translateY(-12px)}}
+html[data-motion=reduced] .message-alert,html[data-profile=chromebook] .message-alert{animation:none}
+.chat-alerts{margin:0 14px 10px;padding:12px;border:var(--border-w) solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
+.chat-alerts[hidden]{display:none}
+.chat-alerts p{margin:0 0 10px;font-size:14px}

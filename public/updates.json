@@ -1,5 +1,30 @@
 [
  {
+  "id": "arcade-wiki",
+  "gameId": null,
+  "date": "2026-12-30T04:31:37.783Z",
+  "title": "The Wiki",
+  "summary": "Type anything from any game to see what it is and what it’s for.",
+  "changes": [
+   "Find it in the menu, under Playtest.",
+   "Look up more than 2,800 things: weapons, enemies, items, upgrades, levels, worlds and more.",
+   "Pick a game to see everything in it.",
+   "Not sure how it’s spelled? Close guesses work too."
+  ]
+ },
+ {
+  "id": "instant-message-alerts",
+  "gameId": null,
+  "date": "2026-12-30T04:20:47.599Z",
+  "title": "Instant message notifications",
+  "summary": "When a friend messages you, you’ll see it right away.",
+  "changes": [
+   "New messages and game invites pop up in the corner the moment they’re sent, even while you’re playing.",
+   "Open the chat straight from the pop-up.",
+   "Turn on notifications in Chats or Settings to see messages while you’re in another tab or app."
+  ]
+ },
+ {
   "id": "pet-fusion-card-wishlists",
   "gameId": null,
   "date": "2026-12-30T02:12:23.141Z",

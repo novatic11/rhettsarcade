@@ -1,8 +1,10 @@
 // Social: the Friends, Chats and Multiplayer pages, plus their sidebar badges.
 // The server (lib/social.mjs) decides who can see and message whom. This file asks it for the
-// current picture every few seconds and only redraws the parts that changed.
+// current picture every few seconds, or at once when the live connection says a message has arrived,
+// and only redraws the parts that changed.
 import {account,avatarNode} from './account.js';
 import {startTrade} from './cards.js';
+import {alertMessage,clearAlerts,deviceAlerts,setDeviceAlerts} from './message-alerts.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const button=(text,cls,action)=>{const b=el('button',cls,text);b.type='button';b.onclick=action;return b;};
@@ -25,7 +27,7 @@ const shortTime=at=>{const d=day(at);return d==='Today'?clock(at):d;};
 // ---------- Talking to the server ----------
 // data: the last full picture. logs: messages by chat. pending: messages on their way out.
 const blank=()=>({data:null,error:'',open:null,logs:new Map(),pending:[],drafts:new Map(),seen:null,filter:''});
-let S=blank(),who=null,page=null,seq=0,timer=null,running=false,again=false,lastActive=Date.now();
+let S=blank(),who=null,page=null,seq=0,timer=null,running=false,again=false,rung=false,lastActive=Date.now();
 const signedIn=()=>account.state.status==='ready';
 
 async function api(action,data,query=''){
@@ -55,14 +57,16 @@ function apply(data){
 }
 async function sync(){
  clearTimeout(timer);
- if(!signedIn()||document.hidden){timer=null;return;}
+ // A hidden tab stops checking, unless it was told there's something new.
+ if(!signedIn()||document.hidden&&!rung){timer=null;return;}
  if(running){again=true;return;}
- running=true;const mine=S,started=seq;
+ running=true;const mine=S,started=seq,wasRung=rung;rung=false;
  try{
   const data=await api('sync',null,mine.open&&page?.view==='chats'?'?chat='+encodeURIComponent(mine.open):'');
-  if(mine===S&&started===seq)apply(data);else again=true;
+  if(mine===S&&started===seq)apply(data);else{again=true;rung||=wasRung;}
  }catch(e){
   if(e.status===401)account.refresh();
+  if(wasRung)rung=true; // still owed: the next check tries again even if the tab is hidden
   if(mine===S){S.error=e.message;if(!S.data)page?.update();}
  }finally{
   running=false;
@@ -74,6 +78,23 @@ function schedule(){
  const idle=Date.now()-lastActive>5*60*1000;
  timer=setTimeout(sync,idle?60000:pageShown()?page.view==='chats'?3000:page.view==='friends'?8000:30000:30000);
 }
+
+// ---------- Live connection ----------
+// The server says "new" when a friend sends something. Without it, the regular checks still find messages.
+let live=null,liveTries=0,liveTimer=null,heard=0;
+function connect(){
+ clearTimeout(liveTimer);if(live||!signedIn()||!navigator.onLine)return;
+ const ws=live=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/saves/social/live');
+ // Catch up on anything sent before the connection opened.
+ ws.onopen=()=>{if(ws!==live)return;liveTries=0;heard=Date.now();ringing();};
+ ws.onmessage=e=>{if(ws!==live)return;heard=Date.now();if(e.data==='new')ringing();};
+ ws.onclose=e=>{if(ws!==live)return;live=null;if(e.code===4001)return;liveTimer=setTimeout(connect,Math.min(60000,1000*2**liveTries++)*(.7+Math.random()*.6));};
+}
+function disconnect(){clearTimeout(liveTimer);const ws=live;live=null;ws?.close();}
+function ringing(){rung=true;sync();}
+// A connection can die without closing (a laptop asleep, Wi-Fi changed), so check that it still answers.
+setInterval(()=>{if(live?.readyState!==1)return;if(Date.now()-heard>150000){disconnect();connect();}else live.send('~');},45000);
+
 const pageShown=()=>!!page&&page.root.isConnected&&page.node.isConnected&&!page.root.hidden&&!document.querySelector('#library').hidden;
 const watching=chat=>pageShown()&&page.view==='chats'&&S.open===chat&&!document.hidden;
 
@@ -91,9 +112,13 @@ function announce(data){
  if(answer)notice(answer.with+(answer.status==='accepted'?' accepted your trade. Your new cards are in your binder.':' declined your trade.'));
  else if(offer)notice(offer.with+' sent you a trade offer. Find it in Trading Cards.');
  const asked=data.incoming.find(p=>!seen.requests.has(p.username));
- const chat=data.chats.find(c=>c.unread&&c.last&&!c.last.mine&&['text','invite'].includes(c.last.kind)&&c.last.id>(seen.chats.get(c.id)||0));
- if(chat&&!(pageShown()&&page.view==='chats'))notice(chat.last.kind==='invite'?chat.last.from+' invited you to play '+chat.last.game.title+'.':'New message from '+chat.last.from+(chat.kind==='group'?' in '+chat.name:'')+'.');
- else if(asked&&!(pageShown()&&page.view==='friends'))notice(asked.username+' sent you a friend request.');
+ const fresh=data.chats.filter(c=>c.unread&&c.last&&!c.last.mine&&['text','invite'].includes(c.last.kind)&&c.last.id>(seen.chats.get(c.id)||0));
+ // The Chats page already shows new messages while the player is looking at it.
+ if(document.hidden||!document.hasFocus()||!(pageShown()&&page.view==='chats'))for(const c of fresh.slice(0,3).reverse()){
+  const m=c.last,invited=m.kind==='invite';
+  alertMessage({id:m.id,chat:c.id,title:m.from+(c.kind==='group'?' in '+c.name:''),text:invited?'Invited you to play '+m.game.title:m.text,open:()=>showChat(c.id)},chatFace(c));
+ }
+ if(!fresh.length&&asked&&!(pageShown()&&page.view==='friends'))notice(asked.username+' sent you a friend request.');
 }
 function badge(id,count,label){const b=document.querySelector(id);if(!b)return;b.textContent=count>99?'99+':String(count);b.hidden=!count;b.setAttribute('aria-label',count+' '+label);}
 function badges(){
@@ -104,14 +129,14 @@ function badges(){
 account.subscribe(state=>{
  const now=state.status==='ready'?state.profile.username:null;
  if(state.status==='loading'||now===who&&page?.status===state.status)return;
- if(now!==who){who=now;S=blank();seq++;badges();document.querySelectorAll('dialog.social-dialog').forEach(d=>d.close());if(now)sync();}
+ if(now!==who){who=now;S=blank();seq++;rung=false;disconnect();liveTries=0;clearAlerts();badges();document.querySelectorAll('dialog.social-dialog').forEach(d=>d.close());if(now){sync();connect();}}
  if(page?.node.isConnected)page.draw();
 });
 // Trading Cards just read the offers itself, so the badge doesn't have to wait for the next check.
 addEventListener('arcade-trades-read',e=>{seq++;if(S.data)S.data.trades.waiting=e.detail;badge('#trade-offers',e.detail.length,'trade offers');});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastActive=Date.now();sync();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastActive=Date.now();sync();connect();}});
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{const idle=Date.now()-lastActive>5*60*1000;lastActive=Date.now();if(idle)sync();},{passive:true});
-addEventListener('online',()=>sync());
+addEventListener('online',()=>{disconnect();liveTries=0;connect();sync();});
 
 // ---------- Shared pieces ----------
 /** Redraws a box only when what it shows has changed, keeping keyboard focus where it was. */
@@ -171,6 +196,13 @@ function openChat(id){
  S.open=id;
  if(pageShown()&&page.view==='chats'){page.update();focusComposer();sync();return;}
  history.pushState({},'','?view=chats');window.arcadeHub.show('chats');scrollTo(0,0);focusComposer();
+}
+/** From an alert: opens the chat from anywhere, leaving a game the same way its back button does. */
+async function showChat(id){
+ if(pageShown()&&page.view==='chats')return openChat(id);
+ if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ S.open=id;history.pushState({},'','?view=chats');dispatchEvent(new PopStateEvent('popstate'));scrollTo(0,0);focusComposer();
 }
 const focusComposer=()=>{if(matchMedia('(pointer:fine)').matches)document.querySelector('.chat-composer textarea')?.focus({preventScroll:true});};
 
@@ -281,7 +313,13 @@ export function renderChats({root}){mount('chats',root,node=>{
  const title=el('h1','','Chats');head.append(title,button('New chat','secondary-action',newChat),button('New group','primary',newGroup));
  search.type='search';search.placeholder='Search chats';search.setAttribute('aria-label','Search chats');search.value=S.filter;
  search.addEventListener('input',()=>{S.filter=search.value;page.update();});
- list.setAttribute('role','list');side.append(head,search,list);node.append(side,main);
+ list.setAttribute('role','list');
+ // Offered once; Settings has it after that.
+ const offer=el('div','chat-alerts'),choices=el('div','social-actions'),yes=button('Turn on','primary',()=>run(yes,null,()=>setDeviceAlerts(true))),no=button('No thanks','secondary-action',()=>setDeviceAlerts(false));
+ choices.append(yes,no);offer.append(el('p','','See new messages while you’re in another tab or app?'),choices);
+ const offering=()=>{if(!node.isConnected&&page?.node!==node)return removeEventListener('arcade-alerts-changed',offering);offer.hidden=deviceAlerts()!=='ask';};
+ addEventListener('arcade-alerts-changed',offering);offering();
+ side.append(head,offer,search,list);node.append(side,main);
  let shown,convo=null;
  return ()=>{
   const d=S.data,words=S.filter.trim().toLowerCase();
