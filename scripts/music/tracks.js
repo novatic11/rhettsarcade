@@ -1,5 +1,6 @@
 // Every song in the Music Player. Most games synthesise their music while you play, so `play(h)` starts the
 // game's own music code (read from public/games) and the recorder captures what it does.
+// `embed` names a song stored as text inside `file`; `fade` shortens the fade-out for songs with their own ending.
 // h.text(path): a game file as text. h.cut(src,from,to): part of it. h.run(code,vars): run it. h.frame(fn): call fn(dt,t) as time passes.
 const cls=(src,name,end)=>{const i=src.indexOf('class '+name);return src.slice(i,src.indexOf(end,i)+end.length);};
 const sfx=(game,name='SONG')=>async h=>{
@@ -44,6 +45,7 @@ export const TRACKS=[
  {id:'bfs-blanche',game:'backrooms-for-science',title:'Blanche’s Tea Room',secs:60,play:backrooms('blanche')},
  {id:'bfs-meg',game:'backrooms-for-science',title:'M.E.G. Quartermaster',secs:60,play:backrooms('meg')},
  {id:'bfs-blubcats',game:'backrooms-for-science',title:'Blub Cat Shelter',secs:60,play:backrooms('blubcats')},
+ {id:'bfs-itself',game:'backrooms-for-science',title:'The Backrooms Itself',file:'public/games/backrooms-for-science/index.html',embed:'BRX_MP3',from:0,secs:267,fade:.6},
  {id:'survival-rink',game:'backrooms-for-survival',title:'Rink Organ',secs:62,fine:true,play:rink({music:1})},
  {id:'survival-mall',game:'backrooms-for-survival',title:'Empty Mall',secs:68,fine:true,play:rink({muzak:1})},
  {id:'mech-menu',game:'mech-frontlines',title:'The Hangar',secs:84,play:mech('menu')},

@@ -23,11 +23,15 @@ function encode(t,input){
  const trim='silenceremove=start_periods=1:start_threshold=-60dB',stats=JSON.parse(ff([...input,'-af',trim+',loudnorm=I=-17:TP=-1.5:LRA=20:print_format=json','-f','null','-']).match(/\{[^{}]*"input_i"[^{}]*\}/)[0]);
  if(!(Number(stats.input_i)>-60))throw Error('The recording is silent');
  const gain=Math.min(-17-stats.input_i,-1.5-stats.input_tp+(t.push||6));
- ff([...input,'-af',trim+`,volume=${gain.toFixed(2)}dB,alimiter=limit=.84:level=disabled,afade=t=in:d=0.02,afade=t=out:st=${t.secs-FADE-.4}:d=${FADE}`,'-t',String(t.secs-.4),'-map_metadata','-1','-ar','44100','-ac','2','-c:a','aac','-b:a','80k','-movflags','+faststart',path.join(out,t.id+'.m4a')]);
+ ff([...input,'-af',trim+`,volume=${gain.toFixed(2)}dB,alimiter=limit=.84:level=disabled,afade=t=in:d=0.02,afade=t=out:st=${t.secs-(t.fade??FADE)-.4}:d=${t.fade??FADE}`,'-t',String(t.secs-.4),'-map_metadata','-1','-ar','44100','-ac','2','-c:a','aac','-b:a','80k','-movflags','+faststart',path.join(out,t.id+'.m4a')]);
  console.log('  '+t.id+'  '+Number(stats.input_i).toFixed(1)+' LUFS, gain '+gain.toFixed(1)+' dB');
 }
 const attempt=(t,fn)=>{try{fn();}catch(e){failed.push(t.id);console.error('  '+t.id+' FAILED: '+e.message);}};
-for(const t of todo.filter(t=>t.file))attempt(t,()=>encode(t,['-ss',String(t.from),'-i',path.join(root,t.file)]));
+for(const t of todo.filter(t=>t.file))attempt(t,()=>{
+ let file=path.join(root,t.file);
+ if(t.embed){const found=new RegExp("const "+t.embed+" = '([^']+)'").exec(fs.readFileSync(file,'utf8'));if(!found)throw Error(t.embed+' is not in '+t.file);file=path.join(tmp,'song.mp3');fs.writeFileSync(file,Buffer.from(found[1],'base64'));}
+ encode(t,['-ss',String(t.from),'-i',file]);
+});
 const live=todo.filter(t=>!t.file);
 if(live.length)await new Promise((done,fail)=>{
  const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json'};let browser;

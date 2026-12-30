@@ -10,6 +10,7 @@
  {"id":"bfs-blanche","game":"backrooms-for-science","title":"Blanche’s Tea Room","seconds":60},
  {"id":"bfs-meg","game":"backrooms-for-science","title":"M.E.G. Quartermaster","seconds":60},
  {"id":"bfs-blubcats","game":"backrooms-for-science","title":"Blub Cat Shelter","seconds":60},
+ {"id":"bfs-itself","game":"backrooms-for-science","title":"The Backrooms Itself","seconds":267},
  {"id":"survival-rink","game":"backrooms-for-survival","title":"Rink Organ","seconds":62},
  {"id":"survival-mall","game":"backrooms-for-survival","title":"Empty Mall","seconds":68},
  {"id":"mech-menu","game":"mech-frontlines","title":"The Hangar","seconds":84},
