@@ -4,8 +4,8 @@
 //   node scripts/survival/voice.mjs --voice <id>   use another voice than Sheldon
 //   node scripts/survival/voice.mjs --limit 3      only record a few, to hear them first
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
-import {LINES,lineId} from '../../playtest/games/backrooms-for-survival/js/lines.js';
-const root=fileURLToPath(new URL('../../',import.meta.url)),dir=path.join(root,'playtest/games/backrooms-for-survival/voice'),args=process.argv.slice(2),arg=n=>{const i=args.indexOf(n);return i<0?null:args[i+1];};
+import {LINES,lineId} from '../../public/games/backrooms-for-survival/js/lines.js';
+const root=fileURLToPath(new URL('../../',import.meta.url)),dir=path.join(root,'public/games/backrooms-for-survival/voice'),args=process.argv.slice(2),arg=n=>{const i=args.indexOf(n);return i<0?null:args[i+1];};
 const all=[...new Set(Object.values(LINES).flat())],file=l=>path.join(dir,lineId(l)+'.mp3');fs.mkdirSync(dir,{recursive:true});
 let todo=all.filter(l=>!fs.existsSync(file(l)));if(arg('--limit'))todo=todo.slice(0,+arg('--limit'));
 console.log(`${all.length} lines, ${todo.length} to record, ${todo.join('').length} characters`);

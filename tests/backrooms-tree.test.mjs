@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {cpus} from 'node:os';
-const J=new URL('../playtest/games/backrooms-for-survival/js/',import.meta.url),I=f=>import(new URL(f,J));
+const J=new URL('../public/games/backrooms-for-survival/js/',import.meta.url),I=f=>import(new URL(f,J));
 const [M,{buildLevel},{LEVELS,KEYS,SUBKEYS,OLD,LINKS,base,route,anywhere},{Wild,clue,TIDE,FLUSH},{hits},{RULES,JUGS,crowPuzzle,prices},{pours},{MINIS,Mini},{twinPaths},{knightPath,shine,points,edge}]=await Promise.all([I('map.js'),I('levels.js'),I('tree.js'),I('wild.js'),I('props.js'),I('rules.js'),I('kit.js'),I('minis.js'),I('levels2.js'),I('rules2.js')]);
 const R3=await I('rules3.js'),R4=await I('rules4.js'),R5={...await I('rules5.js'),...await I('levels5.js')},R6=await I('levels6.js'),R7={...await I('levels7.js'),...await I('rules7.js')};
 import {bots} from './backrooms-bots.mjs';const BOT=bots({pours,JUGS,twinPaths,knightPath,shine,points,edge,R3,R4,R5,R6,R7});

@@ -1,7 +1,7 @@
 // Builds the shop mannequin that stalks Level 33 of Backrooms: For Survival: a jointed display figure in an ochre
 // jacket, its face a smooth shell with one long crack. Usage: node scripts/survival/dummy.mjs
 import fs from 'node:fs';import zlib from 'node:zlib';import {fileURLToPath} from 'node:url';
-const game=new URL('../../playtest/games/backrooms-for-survival/',import.meta.url),{Mesh,mv,rx,ry,rz}=await import(new URL('js/mesh.js',game)),Q=Math.PI/2;
+const game=new URL('../../public/games/backrooms-for-survival/',import.meta.url),{Mesh,mv,rx,ry,rz}=await import(new URL('js/mesh.js',game)),Q=Math.PI/2;
 const B=[['root',-1,[0,0,0]],['hips',0,[0,.98,0]],['torso',1,[0,1.04,0]],['head',2,[0,1.50,0]],['armL',2,[.20,1.42,0]],['foreL',4,[.225,1.13,0]],['armR',2,[-.20,1.42,0]],['foreR',6,[-.225,1.13,0]],['legL',1,[.095,.93,0]],['shinL',8,[.10,.50,0]],['legR',1,[-.095,.93,0]],['shinR',10,[-.10,.50,0]]];
 const V=[],I=[],SHELL=0xd8cfc0,SEAM=0x17130f,COAT=0x7d5426,TROUSER=0x3b3440;
 const on=(bone,fn)=>{const m=new Mesh(),b=B.findIndex(q=>q[0]===bone);fn(m);const o=V.length;for(const v of m.v)V.push([...v,b]);for(const i of m.i)I.push(i+o);};

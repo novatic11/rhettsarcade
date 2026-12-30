@@ -39,6 +39,15 @@ const sf2Stat=k=>s=>num(obj(sf2(s).stats)[k]);
 // Worlds and levels can reset with a new galaxy, so these read the trophies, which never do.
 const sf2Trophy=id=>s=>list(sf2(s).trophies).includes(id);
 const sf2Stars=s=>Object.keys(obj(obj(sf2(s).gal).own)).length;
+const bfsv=k=>s=>list(s.obj('backrooms-for-survival-tree-v1')[k]).filter(x=>typeof x==='string');
+const bfsvSeen=id=>s=>bfsv('seen')(s).includes(id);
+// Sublevels are saved as the level's id and a number, like hotel_2.
+// Levels 0 to 2 are left out of the level count.
+const bfsvWon=sub=>s=>new Set(bfsv('won')(s).filter(k=>/_\d+$/.test(k)===sub&&!['level','store','works'].includes(k))).size;
+const bfsvEnds=s=>uniq(s.obj('backrooms-for-survival-tree-v1').ends);
+const mech=s=>s.obj('mech-frontlines-save-v1');
+const mechWave=s=>Math.max(0,...list(mech(s).best).map(num));
+const mechTotal=k=>s=>num(obj(mech(s).tot)[k]);
 const uc2=s=>s.obj('undercroft2-save-v1');
 const UC2_CHARS=['lampwright','tinker','penitent','thief'];
 const UC2_WARDENS=['choir','bishop','astrolabe','bloom','saint','digger','siren','carillon','mothqueen','abbot','rival'];
@@ -187,6 +196,34 @@ export const GAME_ACHIEVEMENTS={
   ['milky-way','Milky Way','Light 20 stars in your Galaxy.',200,s=>[sf2Stars(s),20]],
   ['every-world','Every World There Is','Discover all 13 worlds.',300,sf2Trophy('worlds13')],
   ['every-star','Every Star in the Sky','Light all 82 stars in your Galaxy.',400,s=>[sf2Stars(s),82]]
+ ],
+ 'backrooms-for-survival':[
+  ['noclip','Out of Bounds','Reach Level 0.',20,bfsvSeen('level')],
+  ['storehouse','Stock Take','Reach Level 1.',40,bfsvSeen('store')],
+  ['works','Going Down','Reach Level 2.',60,bfsvSeen('works')],
+  ['field-work','Field Work','Finish the task in any level from Level 3 on.',40,s=>[bfsvWon(false)(s),1]],
+  ['ten','Well Travelled','Finish 10 levels from Level 3 on.',110,s=>[bfsvWon(false)(s),10]],
+  ['thirty','Peer Reviewed','Finish 30 levels from Level 3 on.',230,s=>[bfsvWon(false)(s),30]],
+  ['all-levels','The Whole Tree','Finish all 63 levels from Level 3 on.',450,s=>[bfsvWon(false)(s),63]],
+  ['sublevel','Wrong Door','Finish a sublevel.',50,s=>[bfsvWon(true)(s),1]],
+  ['sublevels-25','Déjà Vu','Finish 25 sublevels.',200,s=>[bfsvWon(true)(s),25]],
+  ['all-sublevels','Nowhere Left to Fall','Finish all 137 sublevels.',450,s=>[bfsvWon(true)(s),137]],
+  ['ending','This Way Out','Find an ending.',230,s=>[bfsvEnds(s),1]],
+  ['two-endings','Second Opinion','Find two different endings.',300,s=>[bfsvEnds(s),2]],
+  ['all-endings','Case Closed','Find all three endings.',450,s=>[bfsvEnds(s),3]]
+ ],
+ 'mech-frontlines':[
+  ['first-wave','Boots on the Ground','Clear a wave in Frontline.',20,s=>[mechWave(s),1]],
+  ['chef','Kitchen Closed','Clear wave 5 in Frontline.',50,s=>[mechWave(s),5]],
+  ['ten','Past Its Best Before','Clear wave 10 in Frontline.',110,s=>[mechWave(s),10]],
+  ['off-the-air','Off the Air','Clear all 20 waves in Frontline.',230,s=>[mechWave(s),20]],
+  ['nightmare','Power Cut','Clear wave 20 on Nightmare.',450,s=>[num(list(mech(s).best)[2]),20]],
+  ['thousand','Out of Warranty','Destroy 1,000 enemies.',130,s=>[mechTotal('kills')(s),1000]],
+  ['fusion','Some Assembly Required','Destroy a fusion titan.',130,s=>[mechTotal('fus')(s),1]],
+  ['mega','Climb In','Own a Mega Mech.',90,s=>[uniq(obj(mech(s).own).m),1]],
+  ['garage','Full Garage','Own 10 mechs.',150,s=>[uniq(obj(mech(s).own).f),10]],
+  ['modes','Every Front','Clear a wave in all five other modes.',150,s=>[vals(mech(s).mb).filter(v=>num(v)>0).length,5]],
+  ['medals','Decorated','Collect all 24 medals.',400,s=>[uniq(mech(s).medals),24]]
  ],
  'the-undercroft-2':[
   ['descent','Into the Crypt','Begin your first descent.',20,s=>[num(uc2(s).runs),1]],

@@ -6,7 +6,7 @@ import {Worker,isMainThread,workerData,parentPort} from 'node:worker_threads';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-const root=fileURLToPath(new URL('../../',import.meta.url)),game=path.join(root,'playtest/games/backrooms-for-survival');
+const root=fileURLToPath(new URL('../../',import.meta.url)),game=path.join(root,'public/games/backrooms-for-survival');
 const {buildMap,buildSurfaces,propBoxes,dims,topOf,T,H,LINTEL,HALF,rng}=await import(pathToFileURL(path.join(game,'js/map.js')));
 const {LEVELS,KEYS,MAT}=await import(pathToFileURL(path.join(game,'js/tree.js'))),{buildLevel}=await import(pathToFileURL(path.join(game,'js/levels.js')));
 if(isMainThread&&process.argv[3]==='tree'){const{spawnSync}=await import('node:child_process');for(const k of process.argv[4]?.split(',')||KEYS){console.log('---',k);const r=spawnSync(process.execPath,[fileURLToPath(import.meta.url),process.argv[2],k],{stdio:'inherit'});if(r.status)process.exit(r.status);}process.exit(0);}

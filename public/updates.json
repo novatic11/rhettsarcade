@@ -1,5 +1,34 @@
 [
  {
+  "id": "mech-frontlines-release",
+  "gameId": "mech-frontlines",
+  "date": "2026-12-30T23:02:03.119Z",
+  "title": "Mech Frontlines is here",
+  "summary": "Mech Frontlines has left Playtest and joined the main library. The appliances have come alive, and they are getting bigger.",
+  "changes": [
+   "Pilot 38 mechs through seven ruined maps, with 20 waves, four boss titans and five more modes.",
+   "Call down one of 12 Mega Mechs and climb inside.",
+   "Swap heads, arms, legs and more on the blueprint to build a mech nobody else has.",
+   "Eleven new achievements earn Tokens.",
+   "Your Playtest progress carries over."
+  ]
+ },
+ {
+  "id": "backrooms-for-survival-release",
+  "gameId": "backrooms-for-survival",
+  "date": "2026-12-30T23:02:02.119Z",
+  "title": "Backrooms: For Survival is here",
+  "summary": "Backrooms: For Survival has left Playtest and joined the main library, right after Backrooms: For Science.",
+  "changes": [
+   "Start work at the Halvard Institute in 1991, fall into Level 0 and keep going down.",
+   "Explore a tree of 63 levels past Level 2, each with its own task, and 137 sublevels.",
+   "Find three endings. Any of them unlocks Level Replay.",
+   "Every creature has one rule. Learn it before it learns you.",
+   "Thirteen new achievements earn Tokens.",
+   "Your Playtest progress carries over."
+  ]
+ },
+ {
   "id": "arcade-wiki",
   "gameId": null,
   "date": "2026-12-30T04:31:37.783Z",

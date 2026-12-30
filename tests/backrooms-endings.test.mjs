@@ -1,6 +1,6 @@
 // The endings of Backrooms: For Survival: when their doors appear, where they stand, the last scenes, and the save.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-const D='../playtest/games/backrooms-for-survival/js/',J=n=>import(D+n);
+const D='../public/games/backrooms-for-survival/js/',J=n=>import(D+n);
 const store={};globalThis.localStorage??={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}};
 const {ENDS,KINDS,Film,Enter,LONG,TURNS,EXIT,DEEP,HOSTS,doorsFor,deepChance,exitTarget,placeDoor}=await J('endings.js');
 const {buildLevel}=await J('levels.js'),{buildNav,blocked,rng}=await J('map.js'),{Wild}=await J('wild.js'),{KEYS,SUBKEYS,LEVELS,info}=await J('tree.js'),{read,pack,newRun,beat,beaten}=await J('save.js');
@@ -14,7 +14,7 @@ test('ending doors stand on free floor that can be walked to',()=>{for(const k o
 test('the restricted passage leads to the Null Area, one barrier at a time',()=>{const m=buildLevel('limit'),n=buildNav(m),g=new Wild(m,n,rng(1)),s=g.come(null,false,null);assert.ok(!KEYS.includes('limit')&&!SUBKEYS.includes('limit'));const end=[m.end.x+1.2,m.end.z],reach=()=>n.field(s.x,s.z)[n.cell(...end)]<1e8;
  for(const q of m.gates){assert.ok(!reach());const dx=Math.sin(q.a),dz=Math.cos(q.a);let it=null;for(const f of[1,-1]){const e=[q.x+dx*f,1.6,q.z+dz*f],d=[-dx*f*.88,-.47,-dz*f*.88];it??=g.aim(e,d);}assert.ok(it?.hold,'nothing to use at '+q.t);it.act();}
  assert.ok(reach());const it=g.aim([end[0]+.2,1.6,end[1]],[-.95,-.3,0]);assert.equal(it?.name,'Step through');it.act();assert.ok(g.drain().some(e=>e.k==='null'));
- for(const f of['light.webp','flicker.webp','probes.bin'])assert.ok(fs.existsSync(new URL('../playtest/games/backrooms-for-survival/limit-'+f,import.meta.url)));});
+ for(const f of['light.webp','flicker.webp','probes.bin'])assert.ok(fs.existsSync(new URL('../public/games/backrooms-for-survival/limit-'+f,import.meta.url)));});
 test('every last scene runs to its end, says its lines and can be skipped',()=>{for(const calm of[false,true])for(const k of KINDS){const f=new Film(k,calm);let said=0,ended=0;for(let i=0;i<60*LONG.stairs&&!f.done;i++){f.step(1/60);for(const e of f.drain()){if(e.k==='say'){said++;assert.ok(e.text&&e.hold>0);}if(e.k==='end')ended++;}const v=f.view;assert.ok([...v.pos,v.yaw,v.pitch,v.roll,f.white,f.black].every(Number.isFinite));}assert.ok(f.done&&ended===1&&said>=4,k);assert.ok(ENDS[k].name&&ENDS[k].text);
  const q=new Film(k,calm);for(let i=0;i<60;i++)q.step(1/60);q.skip();for(let i=0;i<240&&!q.done;i++)q.step(1/60);assert.ok(q.done,'skip '+k);}});
 test('Level 922 can be climbed, and comes back to its first step',()=>{const f=new Film('stairs');let n=0;while(f.turns<TURNS&&n++<60*90)f.step(1/60,1);assert.equal(f.turns,TURNS);assert.ok(n/60<60,'the climb is '+n/60+' s');});

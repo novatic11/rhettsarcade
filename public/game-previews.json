@@ -170,5 +170,13 @@
   "stellar-forge-2": {
     "src": "previews/stellar-forge-2.webp",
     "alt": "Stellar Forge 2 gameplay: a glowing planet covered in machines, with the shop, goals and Stardust counter around it."
+  },
+  "backrooms-for-survival": {
+    "src": "previews/backrooms-for-survival.webp",
+    "alt": "Backrooms: For Survival gameplay: wading through endless flooded, blue-tiled pools with a flashlight in hand and a compass in the corner."
+  },
+  "mech-frontlines": {
+    "src": "previews/mech-frontlines.webp",
+    "alt": "Mech Frontlines gameplay: a yellow mech faces the oven-headed boss Chef Broil and a line of appliance-headed enemies on a ruined street."
   }
 }

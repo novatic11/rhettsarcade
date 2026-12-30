@@ -50,6 +50,17 @@ export function gameRecord(id,storage){
   const colonies=Object.values(state.worlds||{}).filter(w=>w?.colony===true).length;
   return {label:'Worlds settled',value:String(colonies),extra:n(state.stats?.launches).toLocaleString()+' rockets launched'};
  }
+ if(id==='backrooms-for-survival'){
+  const won=readJSON(storage,'backrooms-for-survival-tree-v1')?.won;
+  if(!Array.isArray(won)||!won.length)return null;
+  const done=[...new Set(won)].filter(k=>typeof k==='string'),subs=done.filter(k=>/_\d+$/.test(k)).length;
+  return {label:'Levels finished',value:Math.min(66,done.length-subs)+' / 66',extra:Math.min(137,subs)+' of 137 sublevels finished'};
+ }
+ if(id==='mech-frontlines'){
+  const save=readJSON(storage,'mech-frontlines-save-v1');
+  if(!save||!save.runs)return null;
+  return {label:'Best Frontline wave',value:String(Math.max(0,...(Array.isArray(save.best)?save.best:[]).map(n))),extra:n(save.tot?.kills).toLocaleString()+' enemies destroyed'};
+ }
  if(id==='stellar-forge-2'){
   const save=readJSON(storage,'stellar-forge-2-save-v1');
   if(!save||save.v!==1)return null;

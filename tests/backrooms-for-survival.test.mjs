@@ -1,19 +1,19 @@
 // Map, light files and full simulated runs for Backrooms: For Survival.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {buildMap,buildSurfaces,buildNav,buildZones,blocked,rng,LW,N,SIZE} from '../playtest/games/backrooms-for-survival/js/map.js';
-import {Game,PAIR_TIME,SPRINT} from '../playtest/games/backrooms-for-survival/js/game.js';
-import {buildLab} from '../playtest/games/backrooms-for-survival/js/lab.js';
-import {Prologue,JOBS} from '../playtest/games/backrooms-for-survival/js/prologue.js';
-import {Fall,LENGTH} from '../playtest/games/backrooms-for-survival/js/fall.js';
-import {Dive,Litter,DIVE} from '../playtest/games/backrooms-for-survival/js/dive.js';
-import {buildStore,buildWorks} from '../playtest/games/backrooms-for-survival/js/depths.js';
-import {Store,Works,QUIET,TOP} from '../playtest/games/backrooms-for-survival/js/depth.js';
-import {LINES,SILENT,lineId} from '../playtest/games/backrooms-for-survival/js/lines.js';
-import {Unlock,UNLOCK} from '../playtest/games/backrooms-for-survival/js/unlock.js';
-import {unpack,pose,KINDS} from '../playtest/games/backrooms-for-survival/js/ents.js';
-import {buildProps} from '../playtest/games/backrooms-for-survival/js/props.js';
-const dir=new URL('../playtest/games/backrooms-for-survival/',import.meta.url),read=f=>fs.readFileSync(new URL(f,dir));
+import {buildMap,buildSurfaces,buildNav,buildZones,blocked,rng,LW,N,SIZE} from '../public/games/backrooms-for-survival/js/map.js';
+import {Game,PAIR_TIME,SPRINT} from '../public/games/backrooms-for-survival/js/game.js';
+import {buildLab} from '../public/games/backrooms-for-survival/js/lab.js';
+import {Prologue,JOBS} from '../public/games/backrooms-for-survival/js/prologue.js';
+import {Fall,LENGTH} from '../public/games/backrooms-for-survival/js/fall.js';
+import {Dive,Litter,DIVE} from '../public/games/backrooms-for-survival/js/dive.js';
+import {buildStore,buildWorks} from '../public/games/backrooms-for-survival/js/depths.js';
+import {Store,Works,QUIET,TOP} from '../public/games/backrooms-for-survival/js/depth.js';
+import {LINES,SILENT,lineId} from '../public/games/backrooms-for-survival/js/lines.js';
+import {Unlock,UNLOCK} from '../public/games/backrooms-for-survival/js/unlock.js';
+import {unpack,pose,KINDS} from '../public/games/backrooms-for-survival/js/ents.js';
+import {buildProps} from '../public/games/backrooms-for-survival/js/props.js';
+const dir=new URL('../public/games/backrooms-for-survival/',import.meta.url),read=f=>fs.readFileSync(new URL(f,dir));
 // Every line anybody says in these runs is collected, to check that it has an entry for its voice clip.
 const spoken=new Set(),say=Game.prototype.say;Game.prototype.say=function(s,h){spoken.add(s);return say.call(this,s,h);};
 const map=buildMap(),{S,LH}=buildSurfaces(map),nav=buildNav(map);

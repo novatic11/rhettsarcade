@@ -322,5 +322,19 @@
     "mode": "bundled",
     "source": "public/games/stellar-forge-2",
     "originalSource": "Playtest build playtest/games/stellar-forge-2"
+  },
+  {
+    "id": "backrooms-for-survival",
+    "title": "Backrooms: For Survival",
+    "mode": "bundled",
+    "source": "public/games/backrooms-for-survival",
+    "originalSource": "Playtest build playtest/games/backrooms-for-survival"
+  },
+  {
+    "id": "mech-frontlines",
+    "title": "Mech Frontlines",
+    "mode": "bundled",
+    "source": "public/games/mech-frontlines",
+    "originalSource": "Playtest build playtest/games/mech-frontlines"
   }
 ]

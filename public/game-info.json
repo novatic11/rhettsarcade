@@ -509,5 +509,32 @@
       "Press 1–5 for the shop tabs, and hold a buy button to keep buying.",
       "M opens the map, G opens the Galaxy and C opens your relics."
     ]
+  },
+  "backrooms-for-survival": {
+    "session": "20+ min",
+    "features": [
+      "Get through Levels 0, 1 and 2, then find your own way through a tree of 63 more levels, each with a different task.",
+      "Find three endings. Any of them unlocks Level Replay.",
+      "Go back somewhere you have been to fall into one of 137 sublevels.",
+      "Learn the one rule of every creature. If one grabs you, you wake up at your last safe spot."
+    ],
+    "controls": [
+      "WASD to move, mouse to look. Hold Shift to run, C to crouch and Space to jump.",
+      "E or click to use things. Some you hold.",
+      "F is the flashlight, Q points the compass at another way out and Esc pauses."
+    ]
+  },
+  "mech-frontlines": {
+    "session": "10–30 min",
+    "features": [
+      "Pilot one of 38 mechs against people with appliances for heads, up to walking fridges as tall as buildings.",
+      "Hold the front for 20 waves and four boss titans, or try five more modes on seven maps.",
+      "Spend Scrap on 12 Mega Mechs you climb inside, and swap limbs on the blueprint until the mech is your own."
+    ],
+    "controls": [
+      "WASD to move, mouse to aim, left click to fire and right click for your shoulder weapon.",
+      "E, Q, R, Z and X use abilities. Shift dashes, and Space jumps. Hold Space for jets.",
+      "T calls your Mega Mech. Enter sends the supply helicopter off."
+    ]
   }
 }

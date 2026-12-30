@@ -38,7 +38,7 @@ const bfsvEnds=s=>uniq(s.obj('backrooms-for-survival-tree-v1').ends);`,
    changes:['Start work at the Halvard Institute in 1991, fall into Level 0 and keep going down.','Explore a tree of 63 levels past Level 2, each with its own task, and 137 sublevels.','Find three endings. Any of them unlocks Level Replay.','Every creature has one rule. Learn it before it learns you.','Thirteen new achievements earn Tokens.','Your Playtest progress carries over.']}
  },
  'mech-frontlines':{
-  after:'square-off-2',color:'#ffb02e',accent:'#6fb8ff',tint:'#ffb067',
+  after:'backrooms-for-survival',color:'#ffb02e',accent:'#6fb8ff',tint:'#ffb067',
   controls:'WASD to move · Mouse to aim · Left click fire · Right click shoulder weapon · E, Q, R, Z, X abilities · Shift dash · Space jump · T call Mega Mech · Enter send the helicopter off · Esc pause',
   info:{session:'10–30 min',
    features:['Pilot one of 38 mechs against people with appliances for heads, up to walking fridges as tall as buildings.','Hold the front for 20 waves and four boss titans, or try five more modes on seven maps.','Spend Scrap on 12 Mega Mechs you climb inside, and swap limbs on the blueprint until the mech is your own.'],

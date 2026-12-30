@@ -10,27 +10,5 @@
     "cover": "/api/playtest/game/take-flight/cover.svg",
     "coverAlt": "A twin-tail jet climbs above a waterfront skyline into the setting sun.",
     "url": "/api/playtest/game/take-flight/index.html"
-  },
-  {
-    "id": "backrooms-for-survival",
-    "updatedAt": "2026-12-30T21:52:41.563Z",
-    "title": "Backrooms: For Survival",
-    "genre": "Survival escape",
-    "description": "October 1991. You work at the Halvard Institute, with a few small jobs to do and a strange compass from Dr. Voss. Then you end up in Level 0. Shut down three breakers, find the wall that forgot it is solid, and keep going down. Past Level 2 the way splits into a tree of 63 more levels, from a red hotel and flooded pools to a runaway mine cart, a museum full of lasers, a haunted house where you are the ghost, a pinball table where you are the ball, a garden of statues that move when you look away, and the moon. Go back somewhere you have been and you may fall into one of 137 sublevels. Every creature has one rule you need to learn. There are three endings to find, and finding one unlocks Level Replay.",
-    "controls": "WASD to move · Mouse to look · E or click to use or hold · Shift run · C crouch · Space jump · F flashlight · Q next way out · Esc pause",
-    "cover": "/api/playtest/game/backrooms-for-survival/cover.webp",
-    "coverAlt": "A hand points a flashlight across a yellow wallpapered room, where a doorway opens onto flooded blue pools and a tall, thin creature stands in the water.",
-    "url": "/api/playtest/game/backrooms-for-survival/index.html"
-  },
-  {
-    "id": "mech-frontlines",
-    "updatedAt": "2026-12-30T22:52:08.140Z",
-    "title": "Mech Frontlines",
-    "genre": "Action",
-    "description": "The appliances have come alive, and they are getting bigger. Pilot one mech through ruined cities against people with phones, blenders and microwaves for heads, up to walking fridges as tall as buildings. Earn Scrap to buy from 38 mechs and 12 Mega Mechs, then open the blueprint to swap the head, torso, arms, legs and back until the mech is your own. Hold the front for 20 waves and four boss titans, or try five more modes, from guarding a relay to an all-giant Titan Clash. Seven maps, optional twists and 24 medals.",
-    "controls": "WASD to move · Mouse to aim · Left click fire · Right click shoulder weapon · E, Q, R, Z, X abilities · Shift dash · Space jump · T call Mega Mech · Enter send the helicopter off · Esc pause · F2 testing panel",
-    "cover": "/api/playtest/game/mech-frontlines/cover.webp",
-    "coverAlt": "A blue and gold mech punches the cleaver of a giant oven-headed chef above a ruined city at sunset.",
-    "url": "/api/playtest/game/mech-frontlines/index.html"
   }
 ]
