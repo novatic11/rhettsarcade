@@ -1,5 +1,18 @@
 [
  {
+  "id": "mech-frontlines-resume",
+  "gameId": "mech-frontlines",
+  "date": "2026-12-30T23:52:12.495Z",
+  "title": "Resume your fight",
+  "summary": "Leave a fight whenever you like and pick it up later.",
+  "changes": [
+   "The main menu has a Resume button that shows the wave, mode and map you left.",
+   "Pause and choose Save and quit to go back to the menu. Closing the tab saves your fight too.",
+   "Your money, helicopter upgrades, health and Mega Mech all come back, and so do the enemies still standing, with the damage you did to them.",
+   "It works in all six modes. Starting a new fight replaces the one you left."
+  ]
+ },
+ {
   "id": "backrooms-for-survival-endings-polish",
   "gameId": "backrooms-for-survival",
   "date": "2026-12-30T23:31:39.303Z",

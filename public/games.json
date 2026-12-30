@@ -94,8 +94,8 @@
     "cover": "covers/mech-frontlines.webp",
     "coverAlt": "A blue and gold mech punches the cleaver of a giant oven-headed chef above a ruined city at sunset.",
     "releasedAt": "2026-12-30T23:02:03.119Z",
-    "updatedAt": "2026-12-30T23:02:03.119Z",
-    "buildSha256": "972bbce0e2997dee3a15ee345079905900beb4db630d789ebbd33774abce4bc0"
+    "updatedAt": "2026-12-30T23:52:12.495Z",
+    "buildSha256": "88b9c3aeb212e059bb47c5425684863d983d98bf270321235656d06ba2dee605"
   },
   {
     "id": "rustbound",
