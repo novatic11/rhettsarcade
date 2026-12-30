@@ -19,7 +19,7 @@
 <script src="art/puzzle.js"></script>
 <script src="art/dark.js"></script>
 <script src="art/playtest.js"></script>
-<script src="art/plates.js"></script>
+<script src="art/survival-mech.js"></script>
 <script>
 const canvas = document.getElementById('c');
 const log = document.getElementById('log');
@@ -30,7 +30,6 @@ function render(id) {
   ART[id](c, rng(id));
 }
 async function renderSave(ids = Object.keys(ART)) {
-  await PLATES;
   const results = [];
   for (const id of ids) {
     const t = performance.now();
@@ -47,7 +46,7 @@ async function renderSave(ids = Object.keys(ART)) {
   return results;
 }
 const params = new URLSearchParams(location.search);
-if (params.get('id')) PLATES.then(() => render(params.get('id'))).catch(e => { log.textContent = e.stack; });
+if (params.get('id')) { try { render(params.get('id')); } catch (e) { log.textContent = e.stack; } }
 log.textContent += '\nPainters: ' + Object.keys(ART).join(', ');
 </script>
 </body>
