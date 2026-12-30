@@ -4,7 +4,7 @@ import{sides,drum,fist,greeble,ladder,deck,windows,R0}from'./mechs.js';
 export const grab=(m,A,G,k,p,n=3)=>m.in(p,null,k,()=>{m.m('gun').cyl(.2,.24,.2,{n:16});for(let i=0;i<n;i++)m.in([0,-.06,0],[0,i*2*PI/n,0],null,()=>{m.m(A).box(.13,.34,.14,{p:[0,-.12,.2],r:[-.45,0,0],b:.03});m.m('steel').box(.09,.34,.1,{p:[0,-.4,.22],r:[.4,0,0],bz:.35,b:.02});});m.m(G).ball(.08,.08,.08,{p:[0,-.12,0],n:10,k:6});});
 export const drill=(m,r,l,o,c)=>m.in(o.p,o.r,null,()=>{m.m('steel').lathe([[r*.9,0],[r,l*.08],[r*.72,l*.4],[r*.4,l*.72],[0,l]],{n:20});m.m(c||'hazard').ring(r*1.08,r*.3,l*.12,{n:20});for(let i=0;i<22;i++){const u=i/22,a=u*PI*7,q=r*(1-u*.93);m.in([Math.cos(a)*q*.93,l*(.08+u*.86),Math.sin(a)*q*.93],[0,-a,.5],null,()=>m.m('chrome').box(r*.22,l*.045,r*.62*(1.1-u),{b:.005}));}});
 export const disc=(m,r,o)=>m.in(o.p,o.r,null,()=>{m.m('chrome').cyl(r,r,r*.08,{n:32,b:r*.02});m.m('hazard').cyl(r*.3,r*.3,r*.16,{n:18});for(let i=0;i<18;i++){const a=i/18*2*PI;m.in([Math.cos(a)*r,0,Math.sin(a)*r],[0,-a+.35,0],null,()=>m.m('steel').box(r*.24,r*.078,r*.2,{tx:.4,b:.004}));}});
-const cone=(m,r,l,o)=>m.lathe([[r,0],[r*.6,l*.5],[0,l]],{n:10,...o});
+export const cone=(m,r,l,o)=>m.lathe([[r,0],[r*.6,l*.5],[0,l]],{n:10,...o});
 
 // Legs and arms in several builds. w: leg half-width, aw: arm half-width, thigh/shin/fore pick a build, foot and pad pick an end.
 export function limbs(m,A,B,C,G,o){const R=m.R,[a,b,h]=R.leg,w=o.w||.3,[u,f]=R.arm,q=o.aw||w*.85,big=o.mega;
@@ -47,8 +47,8 @@ export function limbs(m,A,B,C,G,o){const R=m.R,[a,b,h]=R.leg,w=o.w||.3,[u,f]=R.a
   if(o.hand)o.hand(n);else if(n==='L')grab(m,B,G,q*3.1,[0,-f*1.0,0]);});
 }
 const jet2=(m,x,y,z,r,c)=>{m.in(null,null,null,()=>{for(const s of[-1,1])m.thruster(r,r*2.1,{p:[s*x,y,z],r:[.4,0,0],c});});return[[x,y-r*1.6,z-r*.9],[-x,y-r*1.6,z-r*.9]];};
-const eyes=(m,G,x,y,z,w,h,t=0)=>{for(const s of[-1,1])m.m(G).box(w,h,.04,{p:[s*x,y,z],r:[0,0,s*t],b:0});};
-const F=(rig,anim,pal,limb,body,o={})=>({rig:()=>o.raw?rig:R0(rig),anim:{stride:1.1,lift:.22,arms:'aim',out:.18,bob:.035,sway:.045,upper:.35,heavy:1,crouch:.1,...anim},gs:o.gs||1,ps:o.ps||.7,pal,build(m,A,B,C,G){limbs(m,A,B,C,G,typeof limb==='function'?limb(m,A,B,C,G):limb);m.on('chest');return body(m,A,B,C,G);}});
+export const eyes=(m,G,x,y,z,w,h,t=0)=>{for(const s of[-1,1])m.m(G).box(w,h,.04,{p:[s*x,y,z],r:[0,0,s*t],b:0});};
+export const F=(rig,anim,pal,limb,body,o={})=>({rig:()=>o.raw?rig:R0(rig),anim:{stride:1.1,lift:.22,arms:'aim',out:.18,bob:.035,sway:.045,upper:.35,heavy:1,crouch:.1,...anim},gs:o.gs||1,ps:o.ps||.7,pal,build(m,A,B,C,G){limbs(m,A,B,C,G,typeof limb==='function'?limb(m,A,B,C,G):limb);m.on('chest');return body(m,A,B,C,G);}});
 
 export const FRAMES3={
  jackal:F({waist:.4,sh:[.9,.95,0],arm:[.9,.95],leg:[1.35,1.6,.42],hw:.42,neck:[1.35,.3],knee:-1},{stride:1.3,lift:.27,crouch:.16,lean:.1,heavy:.75,footZ:.06},{a:'#b7965a',b:'#3a3530',c:'#d9632a',g:'#ffd040'},{w:.23,thigh:'plate',shin:'strut',foot:'claw',pad:'wing',fore:'plate',aw:.2},(m,A,B,C,G)=>{

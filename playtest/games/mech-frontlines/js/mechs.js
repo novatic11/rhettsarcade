@@ -179,18 +179,6 @@ export const FRAMES={
    return{pod:[-.72,1.66,-.2],jets:[[.36,.35,-.9],[-.36,.35,-.9]]};}},
 };
 Object.assign(FRAMES,FRAMES2,FRAMES3,FRAMES4);
-export function buildFrame(id,weapon='cannon',shoulder='missiles',col){
- const F=FRAMES[id],m=new Model(id==='wisp'?.16:.8),p={...F.pal,...col},R=m.R=rig(m,F.rig()),fl=R.arm[1];
- // The gun hangs along the right forearm, so raising the forearm points it.
- m.bone('barrel','foreR',0,-fl*.45,0);const s=F.build(m,paint(p.a),paint(p.b,.5,.45),paint(p.c,.4,.3),glow(p.g,2.4));let mz;
- const hold=id==='wisp'?[0,-fl-.06,.035]:[-.02*F.gs,-fl*.45,.05];
- m.on('foreR');m.bones[m.ix.barrel].l.set(hold[0],hold[1],hold[2]);m.bones[m.ix.barrel].w.copy(m.bones[m.ix.foreR].w).add(V(...hold));
- const push=fn=>{const on=m.on.bind(m);m.on=n=>{on(n);if(n==='barrel'){m.stack.push(m.stack[m.stack.length-1].clone().setPosition(0,0,0));m._n();m._b=1;}else if(m._b){m.stack.pop();m._n();m._b=0;}return m;};fn();m.on=on;};
- m.in(hold,[PI/2,0,0],F.gs,()=>push(()=>{mz=gun(m,weapon);}));if(id==='wisp')m.m('rubber').box(.03,.1,.045,{p:[0,-fl-.05,.0],b:.006});
- const k=F.gs,muzzle=V(hold[0]+mz[0]*k,hold[1]-mz[2]*k,hold[2]+mz[1]*k);let pz;m.on('chest').in(s.pod,null,F.ps,()=>{pz=pod(m,shoulder);});
- return m.finish({R,sock:{muzzle:['foreR',muzzle],pod:['chest',V(s.pod[0]+pz[0]*F.ps,s.pod[1]+pz[1]*F.ps,s.pod[2]+pz[2]*F.ps)],jets:s.jets.map(j=>['chest',V(...j)]),hooks:(s.hooks||[]).map(j=>['hips',V(...j)])}});
-}
-
 // ---------- Mega Mechs: about ten model units tall, drawn five times larger ----------
 export const greeble=(m,w,h,n,seed,o={})=>{const r=rand(seed),k=m.mt;m.in(o.p,o.r,null,()=>{for(let i=0;i<n;i++){const a=.05+r()*.16,b=.04+r()*.14;m.m(['gun','dark','steel'][r()*3|0]).box(a*w,b*h,.03+r()*.06,{p:[(r()-.5)*w*.86,(r()-.5)*h*.86,.02],b:.008});}});m.mt=k;};
 export const ladder=(m,h,o={})=>m.in(o.p,o.r,null,()=>{m.m('hazard');for(const x of[-.06,.06])m.box(.014,h,.014,{p:[x,0,0],b:0});for(let i=0;i<h/.09;i++)m.box(.12,.01,.01,{p:[0,-h/2+i*.09,0],b:0});});

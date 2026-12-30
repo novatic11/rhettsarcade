@@ -61,21 +61,9 @@ export const PODS={
  tesla:{n:'Tesla coil',cost:1800,cd:9,d:'Shocks everything around you and knocks it back.',tag:'Panic button'},
  hive:{n:'Drone hive',cost:2400,cd:13,d:'Three small drones that fight beside you for ten seconds.',tag:'Helpers'},
 };
-export const UPS={
- dmg:{n:'Weapon power',per:.1,max:15,base:80,ic:'gun',f:l=>'+'+l*10+'% damage',d:'Guns, shoulder weapons and abilities all hit harder.'},
- hull:{n:'Hull plating',per:.12,max:15,base:70,ic:'heart',f:l=>'+'+l*12+'% health',d:'More steel between you and them.'},
- speed:{n:'Leg actuators',per:.04,max:10,base:90,ic:'speed',f:l=>'+'+l*4+'% speed',d:'Move faster and jump higher.'},
- core:{n:'Reactor',per:.05,max:10,base:110,ic:'core',f:l=>'+'+l*10+'% energy, abilities '+l*5+'% faster',d:'Bigger battery and shorter waits.'},
- armor:{n:'Reactive armour',per:.02,max:10,base:120,ic:'shield',f:l=>'-'+l*2+'% damage taken',d:'Plates that push back.'},
- crit:{n:'Targeting computer',per:.02,max:10,base:120,ic:'crit',f:l=>l*2+'% critical chance',d:'Any bullet may hit for double.'},
- regen:{n:'Repair nanites',per:.0012,max:10,base:100,ic:'plus',f:l=>'+'+(l*.12).toFixed(2)+'% health a second',d:'Mends your hull all the time, even under fire.'},
- pod:{n:'Shoulder loader',per:.08,max:10,base:90,ic:'pod',f:l=>'+'+l*8+'% shoulder damage, '+l*3+'% faster',d:'Shoulder weapons hit harder and reload sooner.'},
- dash:{n:'Thruster cells',per:.08,max:6,base:100,ic:'dash',f:l=>'Dashes cost '+l*8+'% less',d:'Dodge more often.'},
- salvage:{n:'Salvage crew',per:.06,max:10,base:150,ic:'scrap',f:l=>'+'+l*6+'% Scrap',d:'More Scrap from every run.'},
- funds:{n:'War chest',per:150,max:10,base:90,ic:'cash',f:l=>'Start with $'+l*150,d:'Begin each run with money in hand.'},
- mega:{n:'Mega reactor',per:.06,max:10,base:160,ic:'mega',f:l=>'Mega Mech +'+l*6+'% power, +'+l*2+' seconds',d:'Your Mega Mech hits harder, lasts longer and survives more.'},
-};
-export const upCost=(k,l)=>Math.round(UPS[k].base*(1+l)**1.38/10)*10;
+// What each level of the old upgrades cost, so saves from before the blueprint can be paid back.
+const OLD={dmg:80,hull:70,speed:90,core:110,armor:120,crit:120,regen:100,pod:90,dash:100,salvage:150,funds:90,mega:160};
+export const oldUp=(k,l)=>Math.round((OLD[k]||0)*(1+l)**1.38/10)*10;
 // k names each move in key order: click, right click, E, Q, R, Z, X. ks is its icon.
 export const MEGAS={
  colossus:{n:"Colossus",role:"Brawler",cost:2000,call:2400,hp:15000,time:75,spd:16,h:46,r:9,cam:66,k:["Punch","Chest rockets","Stomp","Meteor drop"],ks:["fist","missile","slam","bomb"],d:"Fists the size of trucks. Walk through buildings and punch whatever is on the other side."},
