@@ -1,5 +1,19 @@
 [
  {
+  "id": "backrooms-for-survival-endings-polish",
+  "gameId": "backrooms-for-survival",
+  "date": "2026-12-30T23:31:39.303Z",
+  "title": "Cleaner endings",
+  "summary": "All three endings were played through and tidied up.",
+  "changes": [
+   "The grass in the Exit Door ending stays thick all the way through your walk.",
+   "Pulled-down tape and broken boards in the restricted passage now fall and lie flat on the floor.",
+   "The loose grille no longer sinks into the floor, and there is a real dark hole behind it.",
+   "The sign over the Level 922 door is no longer cut off by the ceiling, and its staircase has a floor at the bottom.",
+   "Captions are easier to read during the endings."
+  ]
+ },
+ {
   "id": "mech-frontlines-release",
   "gameId": "mech-frontlines",
   "date": "2026-12-30T23:02:03.119Z",

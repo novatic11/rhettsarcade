@@ -30,15 +30,15 @@ void main(){vec3 r=normalize(mat3(uV)*vec3((u*2.-1.)*uL,-1.));float az=atan(r.x,
  if(y<h1)c=mix(vec3(.30,.33,.46),sky(normalize(vec3(r.x,.03,r.z))),.55);
  if(y<h2)c=mix(vec3(.14,.18,.17),sky(normalize(vec3(r.x,.03,r.z))),.34)*(.86+.3*smoothstep(h2-.02,h2,y));
  if(y<h3){float w=textureLod(uNoise,vec2(az*21.,y*40.),0.).a;c=mix(vec3(.045,.062,.030)*(.6+.9*w),sky(normalize(vec3(r.x,.03,r.z))),.17);}
- if(r.y<-.0005){float t=uC.y/-r.y;vec2 p=uC.xz+r.xz*t;if(t<900.){float g=gust(p);vec3 k=soil(p)*mix(.45,1.,smoothstep(9.,17.,t))*(1.35+.9*smoothstep(.45,.8,g));float back=pow(max(dot(normalize(vec3(r.x,0.,r.z)),normalize(vec3(SUN.x,0.,SUN.z))),0.),3.);k*=vec3(1.25,1.02,.78)+vec3(1.5,.95,.35)*back;c=haze(k,r,t);}}
+ if(r.y<-.0005){float t=uC.y/-r.y;vec2 p=uC.xz+r.xz*t;if(t<900.){float g=gust(p);vec3 k=soil(p)*(1.35+.9*smoothstep(.45,.8,g));float back=pow(max(dot(normalize(vec3(r.x,0.,r.z)),normalize(vec3(SUN.x,0.,SUN.z))),0.),3.);k*=vec3(1.25,1.02,.78)+vec3(1.5,.95,.35)*back;k=mix(soil(p)*vec3(.50,.43,.33),k,smoothstep(6.,17.,t));c=haze(k,r,t);}}
  o=tone(c*1.02);}`;
 const GRASS_VS=HEAD+DAY+`
 uniform vec4 uG;out vec3 vC,vR;out float vD;flat out int vK;out vec2 vQ; // how many blades, reach, how tall right by the eye, flowers
-void main(){int i=gl_InstanceID,k=gl_VertexID;float f=float(i);vec4 H=rnd(uint(i)),J=rnd(uint(i)+900001u);float a=H.x*6.28318,q=H.y;
- // Even over the ground close by, thinner further off. Every blade keeps its place in the world.
- float r=uG.y*pow(q,.72);vec2 cell=vec2(uG.y*2.),p=vec2(cos(a),sin(a))*r;p=mod(p-uC.xz+cell*.5,cell)-cell*.5;vec2 w=p+uC.xz;float d=length(p),s1=H.z,s2=H.w,s3=J.x;
+void main(){int i=gl_InstanceID,k=gl_VertexID;float f=float(i);vec4 H=rnd(uint(i)),J=rnd(uint(i)+900001u);
+ // Layers that go along with the eye: one all the way out, the others closer by. Every blade keeps its place in the world, and only grows where its layer begins.
+ float half_=H.x<.02?1.1:H.x<.12?3.4:H.x<.40?8.:uG.y;vec2 p=mod(J.yz*half_*2.-uC.xz+half_,half_*2.)-half_,w=p+uC.xz;float d=length(p),s1=H.z,s2=H.w,s3=J.x;
  bool fl=f<uG.w;float t=float(k/2)/3.,sd=k==6?0.:(k&1)==0?-1.:1.;if(k==6||fl&&k>1)t=1.;
- float hh=(.26+.44*s1)*(.75+.6*textureLod(uNoise,w*.06,0.).r)*(fl?1.12:1.),near=smoothstep(.20,.75,d);hh*=mix(uG.z,1.,near)*(1.-.75*smoothstep(uG.y*.72,uG.y,d));if(d<.16)hh=0.;
+ float hh=(.26+.44*s1)*(.75+.6*textureLod(uNoise,w*.06,0.).r)*(fl?1.12:1.),near=smoothstep(.20,.75,d);hh*=mix(uG.z,1.,near)*(1.-.75*smoothstep(uG.y*.72,uG.y,d));if(half_<uG.y)hh*=1.-smoothstep(half_*.72,half_,max(abs(p.x),abs(p.y)));if(d<.16||d>uG.y*1.12)hh=0.;
  float g=gust(w),lean=(.10+.34*s2)+.42*smoothstep(.40,.80,g)+.05*sin(uC.w*2.3+s3*20.+w.x),dir=s3*6.28318;vec2 way=normalize(mix(vec2(cos(dir),sin(dir)),vec2(.85,.52),smoothstep(.35,.7,g)*.75+.1));
  vec3 P=vec3(w.x,0.,w.y);float b=t*t*lean*hh;P.xz+=way*b;P.y=hh*t*(1.-.32*lean*t);vec2 to=normalize(uC.xz-w+1e-4),sx=normalize(mix(vec2(-to.y,to.x),vec2(-sin(dir),cos(dir)),.45));float wd=(.0042+.0050*s2+.0011*d)*(1.-t*.86);
  vQ=vec2(0);vK=0;if(fl){wd=(.0025+.0008*d);if(k>=4){vK=k==6?1+int(s1*2.99):0;float R=.020+.013*s3;vec3 C=vec3(w.x,0.,w.y)+vec3(way.x,0.,way.y)*lean*hh;C.y=hh*(1.-.32*lean);vec2 c=k==4?vec2(-1.,-1.):k==5?vec2(1.,-1.):vec2(0.,1.6);vQ=c*1.35;P=C+vec3(sx.x,0.,sx.y)*c.x*R*1.5+vec3(0,1,0)*c.y*R*1.5;wd=0.;sd=0.;}}
@@ -89,7 +89,7 @@ void main(){float T=uC.w,sp=uA.x,tk=floor(T*9.*sp);vec2 s=gl_FragCoord.xy/uR.y;f
  float e=smoothstep(.50,.70,n)+uA.z*.6;vec4 k=streak(vec2(s.x*520.,s.y*380.),tk+floor(vI),.10+.45*e);if(k.a>.5){if(e>.75&&h21(floor(s*vec2(120.,380.))+tk)<.4)discard;float h=h21(floor(s*vec2(90.,380.))+tk);c=h<.42?vec3(.04):h<.62?vec3(.95):mix(c,k.rgb,.92);}o=tone(c*1.15);}`;
 // ---------- Level 922 ----------
 const STAIR_VS=HEAD+`layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in uvec4 aM;layout(location=4) in vec4 aE;uniform vec4 uB;out vec3 vP,vN;out float vK,vA;flat out int vT,vI; // first step, step angle, rise
-void main(){int i=gl_InstanceID+int(uB.x);float a=float(i)*uB.y,c=cos(a),s=sin(a);mat2 r=mat2(c,s,-s,c);vec3 p=aP,n=aN;int t=int(aM.x),m=((i%36)+36)%36;bool hide=t==1&&m%6!=0||t==2&&m%12!=9||t==0&&i<0;p.y+=float(i)*uB.z;if(t==3)p.y=max(p.y,0.);
+void main(){int i=gl_InstanceID+int(uB.x);float a=float(i)*uB.y,c=cos(a),s=sin(a);mat2 r=mat2(c,s,-s,c);vec3 p=aP,n=aN;int t=int(aM.x),m=((i%36)+36)%36;bool hide=t==1&&m%6!=0||t==2&&m%12!=9||t==0&&i<0||t==4&&(i<0||i>35);p.y+=float(i)*uB.z;if(t==3)p.y=max(p.y,0.);if(t==4)p.y=0.;
  p.xz=r*p.xz;n.xz=r*n.xz;vP=p;vN=n;vK=aC.r;vA=float(aM.w)/255.;vT=t;vI=i;gl_Position=hide?vec4(2.,2.,2.,1.):uVP*vec4(p,1.);}`;
 const STAIR_FS=HEAD+`in vec3 vP,vN;in float vK,vA;flat in int vT,vI;out vec4 o;uniform vec4 uB;
 void main(){vec3 n=normalize(vN),V=uC.xyz-vP;float d=length(V);V/=d;if(dot(n,V)<0.)n=-n;float r=length(vP.xz),a=atan(vP.z,vP.x);
@@ -138,6 +138,8 @@ export function stairStep(){const m=new Mesh(),A=Math.PI*2/STAIR.per,H=STAIR.ris
  for(let j=0;j<2;j++){const a=A*j/2,b=A*(j+1)/2,o=q=>[Math.cos(q),0,Math.sin(q)],i=q=>o(q).map(v=>-v),pair=(f,s=1)=>[f(a).map(v=>v*s),f(b).map(v=>v*s),f(b).map(v=>v*s),f(a).map(v=>v*s)];
   quad([C(r0,a,H),C(r0,b,H),C(r1,b,H),C(r1,a,H)],up,0xb4b4b4,0,j?[.95,1,.75,.6]:[.62,.95,.6,.42]);
   quad([C(r0,a,H-D+H*j/2-H),C(r1,a,H-D+H*j/2-H),C(r1,b,H-D+H*(j+1)/2-H),C(r0,b,H-D+H*(j+1)/2-H)],[[0,-1,0]],0x909090);
+  // The floor under the first turn: a piece each.
+  quad([C(0,a,0),C(0,b,0),C(r1,b,0),C(r1,a,0)],up,0x9c9c9c,4,[.9,.9,.55,.55]);
   // The parapet, thick, with a wide top.
   const y=q=>H*q/A,p0=-.62,p1=1.06,t=.20;quad([C(r0+t,a,H),C(r0+t,b,H),C(r0+t,b,y(b)+p1-.05),C(r0+t,a,y(a)+p1-.05)],pair(o),K,0,[.45,.45,1,1]);quad([C(r0,a,y(a)+p0),C(r0,b,y(b)+p0),C(r0,b,y(b)+p1-.05),C(r0,a,y(a)+p1-.05)],pair(i),K);quad([C(r0-.05,a,y(a)+p1),C(r0-.05,b,y(b)+p1),C(r0+t+.05,b,y(b)+p1),C(r0+t+.05,a,y(a)+p1)],up,0xc6c6c6);quad([C(r0-.05,a,y(a)+p1-.10),C(r0-.05,b,y(b)+p1-.10),C(r0-.05,b,y(b)+p1),C(r0-.05,a,y(a)+p1)],pair(i),0xbcbcbc);quad([C(r0+t+.05,a,y(a)+p1-.10),C(r0+t+.05,b,y(b)+p1-.10),C(r0+t+.05,b,y(b)+p1),C(r0+t+.05,a,y(a)+p1)],pair(o),0xbcbcbc);
   quad([C(r0,a,y(a)+p0),C(r0,b,y(b)+p0),C(r0+t,b,y(b)+p0),C(r0+t,a,y(a)+p0)],[[0,-1,0]],0x909090);

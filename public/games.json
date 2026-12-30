@@ -76,8 +76,8 @@
     "cover": "covers/backrooms-for-survival.webp",
     "coverAlt": "A hand points a flashlight across a yellow wallpapered room, where a doorway opens onto flooded blue pools and a tall, thin creature stands in the water.",
     "releasedAt": "2026-12-30T23:02:02.119Z",
-    "updatedAt": "2026-12-30T23:02:02.119Z",
-    "buildSha256": "2369c57d1435ec236ecae5415ccafc1d7ef06446aee97c611419e66e44e60d9f"
+    "updatedAt": "2026-12-30T23:31:39.303Z",
+    "buildSha256": "76e0fcec462f452989d24247b88d5e7f2db246545acee731f749b07ac4c78ba3"
   },
   {
     "id": "mech-frontlines",

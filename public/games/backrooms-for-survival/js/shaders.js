@@ -182,7 +182,9 @@ void main(){vec3 p=aP,n=aN;vL=aP;float seed=0.,st=0.;
  else if(a==25u){p.xy+=.03*p.z*vec2(sin(TIME*31.+p.z*9.),cos(TIME*27.+p.z*7.));}
  else if(a==26u){p.xz*=.15+.0085*st;p.y=.58+(p.y-.58)*max(st*.01,.004);}
  else if(a==27u){mat2 r=rot(-st*.0121);p.z-=.13;p.yz=r*p.yz;n.yz=r*n.yz;p.z+=.13;}
- else if(a==28u){float k=st*.0101;p.y*=1.-k*.97;p.z+=k*.5*sin(aP.x*3.);}
+ else if(a==28u){ // tape or a board: it drops, and lands flat on the floor. aM.y says which one it is.
+  int i=int(aM.y),j=i%3;vec2 F=i==0?vec2(1.04,.05):i==1?vec2(.78,-.07):i==2?vec2(.52,.04):i==3?vec2(.55,.1614):i==4?vec2(1.05,-.1206):vec2(1.55,.0902);float k=min(st*.0101,1.),o=p.y-F.x-F.y*aP.x,r=float(j)-1.;
+  vec2 to=vec2(p.z+(i<3?.006+.009*float(j):.026+.050*float(j)),-o+(i<3?.16:.20)*sin(float(i)*2.1+1.)*aP.x+r*.24);p.yz=vec2(mix(p.y,to.x,k*k),mix(p.z,to.y,k));n=normalize(mix(n,vec3(n.x,n.z,-n.y),k));}
  else if(a==30u){mat2 r=rot(st*.0101*1.5);p.x+=.50;p.xz=r*p.xz;n.xz=r*n.xz;p.x-=.50;}
  else if(a==29u){mat2 r=rot(-st*.0101*1.45);p.x+=.87;p.xz=r*p.xz;n.xz=r*n.xz;p.x-=.87;}
  else if(a==21u)p.y=.45+(p.y-.45)*max(st*.0101,.004);
