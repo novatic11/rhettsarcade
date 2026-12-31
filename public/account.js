@@ -118,7 +118,7 @@ async function syncRewards(){
  if(busy||state.status!=='ready'||Date.now()<retryAt)return;
  const have=new Set(state.profile.rewards);
  const unlocked=Object.keys(readJSON(localStorage,STATS_KEY)?.unlocked||{});
- const achievements=unlocked.filter(id=>!have.has(rewardId.achievement(id))&&!tried.has('a:'+id));
+ const achievements=unlocked.filter(id=>!have.has(rewardId.achievement(id))&&!tried.has('a:'+id)).slice(0,200);
  const claims=questClaims();
  const quests=claims.filter(q=>q.day&&!have.has(rewardId.quest(q.day,q.id))&&!tried.has(q.day+':'+q.id));
  const weekly=claims.filter(q=>q.week&&!have.has(rewardId.weekly(q.week,q.id))&&!tried.has('w:'+q.week+':'+q.id));

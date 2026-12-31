@@ -1,5 +1,18 @@
 [
  {
+  "id": "arcade-more-achievements",
+  "gameId": null,
+  "date": "2026-12-31T00:20:56.439Z",
+  "title": "Hundreds more achievements",
+  "summary": "Every game in the arcade now has more achievements to earn.",
+  "changes": [
+   "There are 343 new achievements, for 593 in total.",
+   "Every game now has them, including Ghost Shift, Riftlash, Last Tide, Puff Pile, Mothwire and Rustbound Unused, which had none.",
+   "Goals you already reached unlock by themselves. The harder the goal, the more Tokens and XP it pays.",
+   "Select the trophy beside any game to see its list."
+  ]
+ },
+ {
   "id": "arcade-music-in-games",
   "gameId": null,
   "date": "2026-12-31T00:11:59.256Z",

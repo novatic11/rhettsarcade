@@ -30,8 +30,8 @@ test('extra rerolls are spent one at a time',()=>{const g=begin({difficulty:'eas
 test('achievements read the new save, ignore broken saves and the save travels with save codes',()=>{
  const defs=GAME_ACHIEVEMENTS['square-off'],unlocked=rows=>defs.filter(d=>measure(d[4],saveReader(new Storage(rows))).unlocked).map(d=>d[0]);
  for(const bad of['null','[]','1','{"best":"x","feats":{},"weapons":7}'])assert.deepEqual(unlocked([['square-off-save-v1',bad]]),[]);
- const full={best:{easy:3,normal:15,hard:10,insane:5},challenges:CHALLENGES.map(c=>c.id),feats:['flawless','clutch','blitz','purist','arsenal'],weapons:Object.keys(WEAPON_NAMES),bosses:50};
- assert.equal(unlocked([['square-off-best','15'],['square-off-save-v1',JSON.stringify(full)]]).length,defs.length);
+ const full={best:{easy:10,normal:20,hard:10,insane:10},challenges:CHALLENGES.map(c=>c.id),feats:['flawless','clutch','blitz','purist','arsenal'],weapons:Object.keys(WEAPON_NAMES),bosses:200};
+ assert.equal(unlocked([['square-off-best','20'],['square-off-save-v1',JSON.stringify(full)]]).length,defs.length);
  assert(SAVE_GROUPS.find(g=>g.id==='square-off').keys.includes('square-off-save-v1'));
  const html=fs.readFileSync(new URL('../public/games/square-off/index.html',import.meta.url),'utf8');assert(!/prototype/i.test(html));
 });
