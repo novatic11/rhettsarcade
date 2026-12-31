@@ -245,7 +245,7 @@ const deep=()=>part!=='lab'&&part!=='level';
 const HELLO={store:['Level 1','The Storehouse'],works:['Level 2','The Works']};
 function begin(k='lab',on=false){if(LEVELS[k]){enter(k,null);return;}$('#bat span').textContent='Battery';if(k!=='lab'&&!replay){progress.at=k;progress.from=null;progress.seen.add(k);progress.been.add(k);keep();}if((k==='store'||k==='works')&&!(parts[k]&&R.has(k))){descend(k);return;}if(!on){P.out=0;P.full=k==='lab'||k==='level';}if(k==='level')ready('store').catch(()=>{});if(k==='store')ready('works').catch(()=>{});plunge=null;litter=null;P.lie=0;veil=0;lineN++;audio.hush();preload(k);go(k);G.reset();P.stow=-1;tagT=0;$('#gear').classList.remove('new');list();[P.x,P.z]=map.spawn;Object.assign(P,{y:0,vy:0,vx:0,vz:0,show:0,showT:1,using:false,yaw:k==='lab'?.55:menuYaw,pitch:0,roll:0,h:1.66,torch:false,wake:k==='lab'?0:1,needle:0,amp:0});power.v=1;exitK=0;started=true;target=null;sayT=0;$('#say').classList.remove('on');$('#white').style.opacity=0;$('#black').style.opacity=0;if(HELLO[k]){P.stow=2;P.yaw=map.yaw;P.wake=.6;fade=1.2;}resume();$('#card b').textContent=HELLO[k]?.[0]||'Halvard Institute of Applied Physics';$('#card span').textContent=HELLO[k]?.[1]||'East wing, 17 October 1991, 10:20 in the morning';if(HELLO[k])G.talk(k==='store'?['Concrete. No carpet, no hum. Hypothesis one confirmed, and nobody around to be impressed.','The needle is pulling hard at something. Rotating, by the wobble. My money is on a generator.']:['Pipes. Heat. Everything down here is running, and nobody is running it. Perpetual motion, and I can’t even publish.']);if(k==='lab'||HELLO[k]){const t=$('#card');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');}else arrive();doorways(k);}
 function resume(){audio.start();audio.resume();audio.volume(opt.vol);mode='play';ui();canvas.focus();lock();}
-function pause(){if(mode!=='play')return;audio.engine(0,0);P.using=false;mode='menu';for(const k in keys)keys[k]=false;stick.x=stick.y=0;ui('pause');song(0);audio.quiet();document.exitPointerLock?.();}
+function pause(){if(mode!=='play')return;audio.engine(0,0);P.using=false;mode='menu';for(const k in keys)keys[k]=false;stick.x=stick.y=0;ui('pause');song();audio.quiet();document.exitPointerLock?.();}
 function use(){if(mode==='play'&&G.mini){P.tapped=true;return;}if(mode!=='play'||!here)return;if(here.live){P.using=true;return;}if(here.hold){P.using=true;return;}P.reach=1;here.act();here=null;}
 addEventListener('keydown',e=>{if(e.target.matches?.('input,select'))return;const k=e.code;
  if(mode==='film')keys[k]=true;if(mode==='dive'||mode==='cut'||mode==='ride'||mode==='film'){if(k==='Space'){e.preventDefault();skipFall();}return;}if(mode!=='play'){if(mode==='menu')menuKey(e);return;}
@@ -287,11 +287,11 @@ function sound(dt){
 // go in Level 0 and in the last scenes. Where you must freeze when the music stops, your song is the music.
 // The pause menu always gives it back.
 const AFTER=new Set(['warn','hunt','stalk','seek','swarm','grab']);let songOff=false,songT=0,songSaid=false;
-function song(dt){
+function song(){
  const on=mode==='play',b=on&&deep()?G.mob:null,after=b&&AFTER.has(b.mode),still=on&&deep()&&G.music===false&&!G.finished;
  const off=!!(after||still||mode==='film'||mode==='fall'||on&&(part==='level'&&['silence','chase','retry'].includes(G.phase)||part==='lab'&&G.phase==='slip'));
- if(off){songT=still&&!after?0:1.6;if(!songOff){songOff=true;window.arcadeCutSong?.(true);if(after&&!songSaid&&window.arcadeMusicQuiet){songSaid=true;G.say('My song just stopped. I didn’t touch it. So something else in here has a pause button.',4);}}}
- else if(songOff&&((songT-=dt)<=0||mode==='menu')){songOff=false;window.arcadeCutSong?.(false);}}
+ if(off){songT=performance.now()+(still&&!after?0:1600);if(!songOff){songOff=true;window.arcadeCutSong?.(true);if(after&&!songSaid&&window.arcadeMusicQuiet){songSaid=true;G.say('My song just stopped. I didn’t touch it. So something else in here has a pause button.',4);}}}
+ else if(songOff&&(performance.now()>=songT||mode==='menu')){songOff=false;window.arcadeCutSong?.(false);}}
 // Walkways and collisions move the player without turning into a step.
 function shove([a,b],dt){const n=Math.ceil(Math.hypot(a,b)*dt/.1);for(let i=0;i<n;i++){const x=P.x+a*dt/n,z=P.z+b*dt/n;if(!blocked(map,x,P.z,P.y))P.x=x;if(!blocked(map,P.x,z,P.y))P.z=z;}}
 function tick(dt){time+=dt;lights(dt);
@@ -326,7 +326,7 @@ function draw(dt){
  if(mode==='film'){const v=film.view;R.render({cam:v.pos,view:m4.cam(v.pos,v.yaw,v.pitch,v.roll),fov:opt.fov*Math.PI/180*.82,time,flick,power:1,torch:{pos:[0,0,0],dir:[0,-1,0],power:0,model:null},exposure:1,tape:opt.tape,fear:0,end:film});return;}
  const c=camera();hud(dt,c);if(G.mob?.mode==='grab'&&G.mob.k!=='rat')c.torch={...c.torch,pos:[c.pos[0]-Math.cos(P.yaw)*.16,c.pos[1]-.34,c.pos[2]+Math.sin(P.yaw)*.16],dir:[-Math.sin(P.yaw)*.95,.312,-Math.cos(P.yaw)*.95],power:c.torch.power*.55};const chase=G.phase==='chase',low=cl((Math.max(G.lost,G.sleepy||0)-.4)/.6,0,1);
  R.render({cam:c.pos,view:c.view,fov:opt.fov*Math.PI/180*.82+P.run*(chase?.12:.06),time,flick,power:power.v,torch:c.torch,mobs:deep()?mobs():null,high:G.S?.high,exposure:map.wild?map.wild.exp:part==='lab'?1.25:deep()?2.7:1.75,tape:opt.tape,fear:mode==='play'?low*(.85+.15*Math.sin(time*5)):0,chase,front:G.front,exit:G.exit?.floor?G.exit:chase&&G.exit?{x:G.exit.x,z:G.exit.z,n:G.exit.n,k:exitK}:null,loose:litter?.items?.length&&part==='level'?litter.items:null});}
-function frame(now){requestAnimationFrame(frame);const raw=now-last;last=now;if(raw<=0||raw>1000)return;const dt=Math.min(raw/1000,.05);song(dt);
+function frame(now){requestAnimationFrame(frame);const raw=now-last;last=now;if(raw<=0||raw>1000)return;const dt=Math.min(raw/1000,.05);song();
  if(mode==='menu'&&(panel==='end'||panel==='over'))return;if(mode!=='menu'||!started)tick(dt);draw(mode==='menu'&&panel==='pause'?0:dt);
  ft.push(raw);if(ft.length>90)ft.shift();autoRes(raw);statT+=raw;if(statT>250&&opt.fps){statT=0;$('#stats').textContent=Math.round(1000/(ft.reduce((s,v)=>s+v,0)/ft.length))+' FPS';}}
 (async()=>{try{
