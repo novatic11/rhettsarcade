@@ -1,5 +1,6 @@
 // The Music Player: free soundtracks from the games, played on the arcade's own pages.
-// It goes quiet while a game (or a video) is open and picks up again afterwards.
+// It keeps playing inside games, where it takes over from the game's own music (arcade-settings-bridge.js closes that
+// down; sound effects stay on). It waits while a video plays.
 // The songs are recorded from the games by scripts/music.
 import {readJSON,validSettings,SETTINGS_KEY} from './arcade-model.js';
 import {validMusic,playOrder,neighbour,clock} from './music-model.js';
@@ -7,6 +8,7 @@ const KEY='rhetts-arcade-music-v1',q=s=>document.querySelector(s);
 const el=(tag,cls='',text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const ICONS={
  play:'<path class="fill" d="M8 5.200v13.600l11-6.800z"/>',pause:'<path class="fill" d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z"/>',
+ note:'<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>',
  next:'<path class="fill" d="M6 5.500v13l9.500-6.500z"/><path d="M18 5.500v13"/>',prev:'<path class="fill" d="M18 5.500v13L8.500 12z"/><path d="M6 5.500v13"/>',
  shuffle:'<path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 4-3 6-6s4-6 6-6h3m-3-3 3 3-3 3"/>',
  repeat:'<path d="M4 11V9.500A3.500 3.500 0 0 1 7.500 6H19m-3-3 3 3-3 3M20 13v1.500a3.500 3.500 0 0 1-3.500 3.500H5m3 3-3-3 3-3"/>',
@@ -19,7 +21,7 @@ function swap(button,name,label){if(button.dataset.icon===name)return;button.dat
 const audio=new Audio();audio.preload='none';
 let songs=[],loading=null,state=validMusic(readJSON(localStorage,KEY)),order=[],bar=null,seeking=false,waiting=false,skipped=0;
 let loaded=null,fetching=null; // the song that is in the player, and the one on its way
-const holds=new Set(); // why the music is waiting: a game or a video is open
+const holds=new Set(); // why the music is waiting: a video is playing
 const song=()=>songs.find(s=>s.id===state.song),game=id=>(window.arcadeCatalog?.()||[]).find(g=>g.id===id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 const say=text=>window.dispatchEvent(new CustomEvent('arcade-save-notice',{detail:text}));
@@ -84,7 +86,7 @@ audio.addEventListener('playing',()=>{if(!loaded)return;skipped=0;paint();});aud
  remember();paint();
 });
 audio.addEventListener('timeupdate',()=>{if(!loaded)return;if(!seeking)progress();if(Math.abs(audio.currentTime-state.time)>5)remember();});
-addEventListener('pagehide',remember);
+addEventListener('pagehide',()=>{remember();tell(false);});addEventListener('pageshow',()=>paint());
 tabs?.addEventListener('message',()=>{if(live()||fetching){state.on=false;audio.pause();paint();}});
 addEventListener('storage',e=>{if(e.key===SETTINGS_KEY)level();});
 document.addEventListener('input',e=>{if(e.target.matches?.('[data-arcade-setting=volume]'))queueMicrotask(level);});
@@ -92,14 +94,28 @@ document.addEventListener('input',e=>{if(e.target.matches?.('[data-arcade-settin
 for(const type of ['pointerup','keyup'])document.addEventListener(type,e=>{if(waiting&&state.on&&!e.target.closest?.('.music-bar,.music-page'))setTimeout(()=>{if(waiting&&state.on&&!holds.size)start();},60);},true);
 
 // ---------- Quiet while something else is on ----------
-const player=q('#player'),hub=q('#arcade-hub');
-const watchGame=()=>hold('game',!player.hidden),watchHub=()=>hold('frame',!!hub.querySelector('iframe'));
-new MutationObserver(watchGame).observe(player,{attributes:true,attributeFilter:['hidden']});
+const hub=q('#arcade-hub');
+const watchHub=()=>hold('frame',!!hub.querySelector('iframe'));
 new MutationObserver(watchHub).observe(hub,{childList:true,subtree:true});
 document.addEventListener('play',e=>{
  const v=e.target;if(v.tagName!=='VIDEO'||v.muted)return;hold('video',true);
  const done=()=>{v.removeEventListener('pause',done);v.removeEventListener('ended',done);hold('video',false);};v.addEventListener('pause',done);v.addEventListener('ended',done);
 },true);
+
+// ---------- Inside games ----------
+// Games listen here and close their own music down while a song plays, in this tab or in a tab of their own.
+const quiet=typeof BroadcastChannel==='function'?new BroadcastChannel('rhetts-arcade-music-quiet'):null,me=Math.random().toString(36).slice(2);let told=false,later=0;
+function tell(on){clearTimeout(later);later=0;if(on===told)return;told=on;quiet?.postMessage({id:me,on});}
+function announce(on){if(on)tell(true);else if(told&&!later)later=setTimeout(()=>tell(false),500);} // not for the moment between two songs
+quiet?.addEventListener('message',e=>{if(e.data==='who'&&told)quiet.postMessage({id:me,on:true});});
+const frame=q('#game-frame'),mini=el('span','player-music');mini.setAttribute('role','group');mini.setAttribute('aria-label','Music Player');
+const back=run=>()=>{run();frame.focus();}; // the keyboard goes straight back to the game
+const miniVolume=el('input','music-volume');Object.assign(miniVolume,{type:'range',min:0,max:100,step:1});miniVolume.setAttribute('aria-label','Music volume');
+miniVolume.addEventListener('input',()=>setVolume(miniVolume));miniVolume.addEventListener('change',()=>frame.focus());
+mini.append(iconButton('music-key music-toggle','note','Play music',back(()=>load().then(toggle).catch(()=>say('The music couldn’t load. Try again.')))),iconButton('music-key music-skip','next','Next song',back(()=>step(1))),miniVolume);
+q('#player-settings').before(mini);
+// A click in the game counts as the click the browser was waiting for.
+frame.addEventListener('load',()=>{try{for(const type of ['pointerup','keyup'])frame.contentWindow.addEventListener(type,()=>{if(waiting&&state.on&&!holds.size)start();},true);}catch{}});
 
 // ---------- The bar at the bottom ----------
 function build(){
@@ -114,10 +130,11 @@ function build(){
  seek.addEventListener('change',()=>{seeking=false;state.time=+seek.value;if(loaded)audio.currentTime=+seek.value;save();progress();});
  line.append(el('span','music-at','0:00'),seek,el('span','music-length','0:00'));
  const side=el('div','music-side'),volume=el('input','music-volume');Object.assign(volume,{type:'range',min:0,max:100,step:1,value:Math.round(state.volume*100)});volume.setAttribute('aria-label','Music volume');
- volume.addEventListener('input',()=>{state.volume=+volume.value/100;level();save();fill(volume);});fill(volume);
+ volume.addEventListener('input',()=>setVolume(volume));fill(volume);
  const speaker=el('span','music-speaker');speaker.innerHTML=icon('volume');side.append(speaker,volume,iconButton('music-key music-close','close','Turn the music off',close));
  bar.append(now,keys,line,side);q('#library').append(bar);document.documentElement.dataset.music='on';
 }
+function setVolume(from){state.volume=+from.value/100;level();save();for(const range of document.querySelectorAll('.music-volume')){range.value=Math.round(state.volume*100);fill(range);}}
 const fill=range=>range.style.setProperty('--fill',(range.max>0?range.value/range.max*100:0)+'%');
 function progress(){
  if(!bar)return;const s=song(),seek=bar.querySelector('.music-seek'),at=loaded&&audio.readyState?audio.currentTime:state.time;
@@ -131,16 +148,18 @@ function paint(){
   swap(bar.querySelector('.music-toggle'),busy?'pause':'play',busy?'Pause':'Play');bar.classList.toggle('playing',on);
   bar.querySelector('.music-shuffle').setAttribute('aria-pressed',String(state.shuffle));bar.querySelector('.music-repeat').setAttribute('aria-pressed',String(state.repeat));progress();
  }
+ announce(busy);
+ const main=mini.querySelector('.music-toggle'),label=busy?'Pause the music':'Play music';swap(main,busy?'pause':'note',label);main.title=s?label+' ('+s.title+')':label;mini.classList.toggle('on',!!s);miniVolume.value=Math.round(state.volume*100);fill(miniVolume);
  for(const row of document.querySelectorAll('.music-song')){const mine=row.dataset.song===state.song;row.classList.toggle('current',mine);row.classList.toggle('playing',mine&&on);if(mine)row.setAttribute('aria-current','true');else row.removeAttribute('aria-current');}
  const media=navigator.mediaSession;if(!media)return;
  if(s&&typeof MediaMetadata==='function'){const from=game(s.game);if(media.metadata?.title!==s.title||media.metadata?.artist!==from?.title)media.metadata=new MediaMetadata({title:s.title,artist:from?.title||'',album:'Rhett’s Arcade',artwork:from?[{src:new URL(from.cover,location.href).href}]:[]});}
  media.playbackState=s?on?'playing':'paused':'none';
 }
-for(const [action,run] of [['play',toggle],['pause',toggle],['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)]])try{navigator.mediaSession?.setActionHandler(action,()=>{if(!holds.has('game'))run();});}catch{}
+for(const [action,run] of [['play',toggle],['pause',toggle],['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)]])try{navigator.mediaSession?.setActionHandler(action,run);}catch{}
 
 // ---------- The page ----------
 export function renderMusic({root}){
- const page=el('div','music-page'),heading=el('header','hub-heading');heading.append(el('p','eyebrow','SOUNDTRACKS'),el('h1','','Music Player'),el('p','hub-description','Play the music from your games while you’re around the arcade. Every song is free. The music pauses while you play a game and comes back when you leave it.'));
+ const page=el('div','music-page'),heading=el('header','hub-heading');heading.append(el('p','eyebrow','SOUNDTRACKS'),el('h1','','Music Player'),el('p','hub-description','Play the music from your games while you’re around the arcade. Every song is free. Start a game and the song keeps playing in place of the game’s own music.'));
  const status=el('p','music-status','Loading the songs…');page.append(heading,status);root.replaceChildren(page);
  load().then(()=>{
   if(!page.isConnected)return;status.remove();reorder();
@@ -162,7 +181,7 @@ export function renderMusic({root}){
 }
 
 // Bring back the song from last time.
-function wake(){if(!state.song)return;load().then(()=>{if(!song()){state={...state,song:null,on:false};save();return;}reorder();build();watchGame();paint();if(state.on&&!holds.size)start();}).catch(()=>{});}
+function wake(){if(!state.song)return;load().then(()=>{if(!song()){state={...state,song:null,on:false};save();return;}reorder();build();paint();if(state.on&&!holds.size)start();}).catch(()=>{});}
 if(window.arcadeCatalog?.().length)wake();else addEventListener('arcade-library-ready',wake,{once:true});
-watchGame();
+paint();
 window.arcadeMusic={toggle,playAll:shuffle=>load().then(()=>playAll('all',shuffle)).catch(()=>say('The music couldn’t load. Try again.')),get playing(){return live();}};

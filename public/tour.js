@@ -59,7 +59,7 @@ const ALL_STEPS=[
  {view:'playtest',mode:'page',icon:'flask',title:'Playtest',text:'Play games **before they’re released** and help shape them. Playtest asks for a password from Rhett.'},
  {view:'junkyard',mode:'page',icon:'box',title:'Archives',text:'Games that were set aside are still here and still playable, saves included.'},
  {view:'wiki',mode:'page',icon:'book',title:'Wiki',text:'Type **anything from any game**, like a weapon, an enemy or a level, and see what it is and what it’s for.'},
- {view:'music',mode:'page',icon:'music',title:'Music Player',text:'Free **soundtracks** from the games. Pick a song or shuffle them all, and it keeps playing while you look around. It pauses when you start a game.'},
+ {view:'music',mode:'page',icon:'music',title:'Music Player',text:'Free **soundtracks** from the games. Pick a song or shuffle them all, and it keeps playing while you look around, and in your games too, in place of their own music.'},
  {view:'create',mode:'page',icon:'blocks',title:'Make your own game',text:'**Arcade Studio** lets you build platformers, tower defense, 3D sandboxes and more **without writing code**. Pick a starting point, change anything, test it and publish.',when:studioOpen},
  {view:'community',mode:'page',icon:'people',title:'Community games',text:'Play the games other players made. **Like**, favorite and comment on them, or **remix** one into your own.',when:studioOpen},
  {view:'quests',mode:'page',icon:'quests',title:'Quests',text:'Five **daily quests** and a pair of **weekly quests** across your games. Finish them for XP and Tokens. Daily quests reset at midnight Central.'},

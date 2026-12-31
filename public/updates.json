@@ -1,5 +1,17 @@
 [
  {
+  "id": "arcade-music-in-games",
+  "gameId": null,
+  "date": "2026-12-31T00:11:59.256Z",
+  "title": "Your music, in every game",
+  "summary": "The Music Player now keeps playing when you start a game.",
+  "changes": [
+   "Your song takes over from the game’s own music. Sound effects stay on.",
+   "Pause, skip or start the music from the bar above the game.",
+   "Pause it and the game’s own music comes back."
+  ]
+ },
+ {
   "id": "mech-frontlines-resume",
   "gameId": "mech-frontlines",
   "date": "2026-12-30T23:52:12.495Z",
@@ -36,7 +48,7 @@
    "Listen to 69 songs from 24 games, including the final boss theme from Backrooms: For Science.",
    "Find it in the menu under Explore, a new area it shares with the Wiki.",
    "Play one game’s soundtrack, or shuffle everything.",
-   "The music pauses when you start a game and comes back when you leave it."
+   "The music keeps playing while you look around the arcade."
   ]
  },
  {

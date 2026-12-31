@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {GAME_MUSIC,quietable} from './game-music.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const revision=()=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'public/arcade-settings-bridge.js'))).digest('hex').slice(0,12);
 function replace(source,from,to,label){if(!source.includes(from))throw Error('Arcade settings adapter needs review: '+label);return source.replaceAll(from,to);}
 export function decorateGameFile(relative,source){
  const name=relative.replaceAll('\\','/');
+ source=quietable(name.replace(/^games\//,''),source);
  const gamePage=/^games\/([a-z0-9-]+)\/index\.html$/.exec(name);
  if(gamePage){
   let scripts='';
@@ -30,6 +32,6 @@ export function decorateGameFile(relative,source){
 export function prepareArcadeBuild(){
  const entries=fs.readdirSync(path.join(root,'public/games'),{withFileTypes:true}).filter(e=>e.isDirectory());let count=0;
  for(const entry of entries){const relative='games/'+entry.name+'/index.html',file=path.join(root,'dist/client',relative);if(!fs.existsSync(file))continue;fs.writeFileSync(file,decorateGameFile(relative,fs.readFileSync(file,'utf8')));count++;}
- for(const relative of ['games/rustbound-2/game.js','games/rustbound-2/device-picker.js','games/the-rooms-between/src/render.js']){const file=path.join(root,'dist/client',relative);fs.writeFileSync(file,decorateGameFile(relative,fs.readFileSync(file,'utf8')));}
+ for(const relative of ['games/rustbound-2/game.js','games/rustbound-2/device-picker.js','games/the-rooms-between/src/render.js',...Object.keys(GAME_MUSIC).filter(f=>!f.endsWith('.html')).map(f=>'games/'+f)]){const file=path.join(root,'dist/client',relative);fs.writeFileSync(file,decorateGameFile(relative,fs.readFileSync(file,'utf8')));}
  console.log('Arcade shared settings prepared for '+count+' built-in games.');
 }
