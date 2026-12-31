@@ -1,5 +1,18 @@
 [
  {
+  "id": "backrooms-for-survival-song",
+  "gameId": "backrooms-for-survival",
+  "date": "2026-12-31T00:34:08.380Z",
+  "title": "It can hear your music",
+  "summary": "Play a song from the Music Player in Backrooms: For Survival, and the Backrooms will stop it.",
+  "changes": [
+   "Your song winds down and dies when a creature is after you. It comes back once you’re safe.",
+   "When the last breaker goes in Level 0, your song goes with the lights.",
+   "In the levels where you freeze when the music stops, your own song is now the music.",
+   "The pause menu always gives your song back. Without a song playing, the game sounds the same as before."
+  ]
+ },
+ {
   "id": "arcade-more-achievements",
   "gameId": null,
   "date": "2026-12-31T00:20:56.439Z",

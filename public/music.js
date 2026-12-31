@@ -21,13 +21,13 @@ function swap(button,name,label){if(button.dataset.icon===name)return;button.dat
 const audio=new Audio();audio.preload='none';
 let songs=[],loading=null,state=validMusic(readJSON(localStorage,KEY)),order=[],bar=null,seeking=false,waiting=false,skipped=0;
 let loaded=null,fetching=null; // the song that is in the player, and the one on its way
-const holds=new Set(); // why the music is waiting: a video is playing
+const holds=new Set(); // why the music is waiting: a video is playing, or a game stopped the song
 const song=()=>songs.find(s=>s.id===state.song),game=id=>(window.arcadeCatalog?.()||[]).find(g=>g.id===id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}};
 const say=text=>window.dispatchEvent(new CustomEvent('arcade-save-notice',{detail:text}));
 const tabs=typeof BroadcastChannel==='function'?new BroadcastChannel(KEY):null;
 function load(){return loading??=fetch('music.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(list=>{songs=list;}).catch(error=>{loading=null;throw error;});}
-function level(){audio.volume=state.volume*validSettings(readJSON(localStorage,SETTINGS_KEY)).volume;}
+function level(){audio.volume=state.volume*validSettings(readJSON(localStorage,SETTINGS_KEY)).volume*spin;}
 const reorder=()=>{order=playOrder(songs,state);};
 
 // ---------- Playing ----------
@@ -62,7 +62,7 @@ function play(id,from=state.from){
 function step(by){const id=neighbour(order,state.song,by);if(id)play(id);}
 function toggle(){
  if(!song())return playAll();
- if(live()||state.on&&fetching&&!holds.size){state.on=false;audio.pause();}else{state.on=true;holds.delete('video');if(!holds.size)start();}
+ if(live()||state.on&&(holds.has('game')||fetching&&!holds.size)){state.on=false;audio.pause();}else{state.on=true;holds.delete('video');if(!holds.size)start();}
  remember();paint();
 }
 function playAll(from='all',shuffle=state.shuffle){
@@ -74,6 +74,18 @@ function hold(why,on){
  if(on===holds.has(why))return;if(on)holds.add(why);else holds.delete(why);
  if(holds.size)audio.pause();else if(state.on&&song())start();
  paint();
+}
+// When a game stops the song it winds down like a tape, and winds up again when it comes back.
+let spin=1,winding=0;audio.preservesPitch=audio.webkitPreservesPitch=audio.mozPreservesPitch=false;
+function wind(to,done){
+ clearInterval(winding);const from=spin,began=performance.now();
+ const turn=()=>{const p=Math.min(1,(performance.now()-began)/380);spin=from+(to-from)*p;audio.playbackRate=.3+.7*spin;level();if(p===1){clearInterval(winding);done?.();}};
+ winding=setInterval(turn,30);
+}
+function cutSong(on){
+ if(on===holds.has('game'))return;
+ if(on){holds.add('game');if(audio.paused||!loaded){spin=0;level();paint();}else wind(0,()=>{audio.pause();paint();});}
+ else{holds.delete('game');if(!holds.size&&state.on&&song())start();wind(1);paint();}
 }
 function remember(){if(loaded&&audio.readyState&&Number.isFinite(audio.currentTime))state.time=audio.currentTime;save();}
 
@@ -107,7 +119,7 @@ document.addEventListener('play',e=>{
 const quiet=typeof BroadcastChannel==='function'?new BroadcastChannel('rhetts-arcade-music-quiet'):null,me=Math.random().toString(36).slice(2);let told=false,later=0;
 function tell(on){clearTimeout(later);later=0;if(on===told)return;told=on;quiet?.postMessage({id:me,on});}
 function announce(on){if(on)tell(true);else if(told&&!later)later=setTimeout(()=>tell(false),500);} // not for the moment between two songs
-quiet?.addEventListener('message',e=>{if(e.data==='who'&&told)quiet.postMessage({id:me,on:true});});
+quiet?.addEventListener('message',e=>{if(e.data==='who'){if(told)quiet.postMessage({id:me,on:true});}else if(typeof e.data?.cut==='boolean')cutSong(e.data.cut);});
 const frame=q('#game-frame'),mini=el('span','player-music');mini.setAttribute('role','group');mini.setAttribute('aria-label','Music Player');
 const back=run=>()=>{run();frame.focus();}; // the keyboard goes straight back to the game
 const miniVolume=el('input','music-volume');Object.assign(miniVolume,{type:'range',min:0,max:100,step:1});miniVolume.setAttribute('aria-label','Music volume');
@@ -141,7 +153,7 @@ function progress(){
  seek.max=s?.seconds||0;seek.value=at;seek.setAttribute('aria-valuetext',clock(at)+' of '+clock(s?.seconds||0));fill(seek);bar.querySelector('.music-at').textContent=clock(at);bar.querySelector('.music-length').textContent=clock(s?.seconds||0);
 }
 function paint(){
- const s=song(),on=live(),busy=on||state.on&&!!fetching&&!holds.size;
+ const s=song(),on=live(),busy=on||state.on&&(holds.has('game')||!!fetching&&!holds.size);
  if(bar&&s){
   const from=game(s.game),img=bar.querySelector('.music-now img');if(from&&img.getAttribute('src')!==from.cover)img.src=from.cover;
   bar.querySelector('.music-names b').textContent=s.title;bar.querySelector('.music-names small').textContent=from?.title||'';
@@ -149,7 +161,7 @@ function paint(){
   bar.querySelector('.music-shuffle').setAttribute('aria-pressed',String(state.shuffle));bar.querySelector('.music-repeat').setAttribute('aria-pressed',String(state.repeat));progress();
  }
  announce(busy);
- const main=mini.querySelector('.music-toggle'),label=busy?'Pause the music':'Play music';swap(main,busy?'pause':'note',label);main.title=s?label+' ('+s.title+')':label;mini.classList.toggle('on',!!s);miniVolume.value=Math.round(state.volume*100);fill(miniVolume);
+ const main=mini.querySelector('.music-toggle'),label=busy?'Pause the music':'Play music';swap(main,busy?'pause':'note',label);main.title=holds.has('game')&&state.on?'Something in the game stopped your song':s?label+' ('+s.title+')':label;mini.classList.toggle('on',!!s);miniVolume.value=Math.round(state.volume*100);fill(miniVolume);
  for(const row of document.querySelectorAll('.music-song')){const mine=row.dataset.song===state.song;row.classList.toggle('current',mine);row.classList.toggle('playing',mine&&on);if(mine)row.setAttribute('aria-current','true');else row.removeAttribute('aria-current');}
  const media=navigator.mediaSession;if(!media)return;
  if(s&&typeof MediaMetadata==='function'){const from=game(s.game);if(media.metadata?.title!==s.title||media.metadata?.artist!==from?.title)media.metadata=new MediaMetadata({title:s.title,artist:from?.title||'',album:'Rhett’s Arcade',artwork:from?[{src:new URL(from.cover,location.href).href}]:[]});}

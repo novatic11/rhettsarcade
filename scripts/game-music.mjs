@@ -25,8 +25,8 @@ export const GAME_MUSIC={
  'neon-slip/index.html':[bus('music=context.createGain();','music')],
  'crazy-sort/index.html':[bus('mus.gain = ac.createGain();','mus.gain')],
  'guanlong-rush/index.html':[['if(!audio||!music||audio.state','if(!audio||!music||'+QUIET+'||audio.state']],
- // In the levels where you must stop when the music stops, G.music is set and the tune stays.
- 'backrooms-for-survival/js/main.js':[['audio.ambience(dt,A,G.music!==false)','audio.ambience(dt,A,G.music!==false&&(G.music===true||!'+QUIET+'))']],
+ // This game also stops the song itself (song() in main.js, through arcadeCutSong).
+ 'backrooms-for-survival/js/main.js':[['audio.ambience(dt,A,G.music!==false)','audio.ambience(dt,A,G.music!==false&&!'+QUIET+')']],
  'backrooms-for-science/index.html':[
   bus('this.musG = this.ctx.createGain();','this.musG'), // the night score
   bus('this.out = c.createGain();','this.out'), // the Game Master and the Partyhost

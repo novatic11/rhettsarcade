@@ -63,6 +63,7 @@ export const LINES={
   "The compass still works. Something in here is humming, and loudly. Sixty hertz and a lot of attitude.",
   "Hypothesis one: the hum is what keeps the walls solid. So, kill the hum, walk through a wall. Totally normal sentence."],
  store:[
+  "My song just stopped. I didn’t touch it. So something else in here has a pause button.",
   "I blacked out. Note to self: panic uses a lot of oxygen. It’s safe here, though.",
   "Concrete. No carpet, no hum. Hypothesis one confirmed, and nobody around to be impressed.",
   "The needle is pulling hard at something. Rotating, by the wobble. My money is on a generator.",
