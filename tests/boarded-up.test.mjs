@@ -26,6 +26,10 @@ test('waves keep getting harder and every gun can be reloaded',()=>{
  for(let r=1;r<40;r++){assert.ok(R.waveCount(r+1)>=R.waveCount(r));assert.ok(R.waveHealth(r+1)>=R.waveHealth(r));assert.ok(R.spawnDelay(r+1)<=R.spawnDelay(r));assert.ok(R.haste(r+1)>=R.haste(r));}
  for(const id of Object.keys(R.WEAPONS)){const w=R.newWeapon(id),full=w.mag;for(let i=0;i<50;i++){w.mag=0;R.load(w,Infinity);assert.equal(w.mag,full,id+' never runs out of spare ammo');}}
 });
+test('each difficulty is harder than the one before in every way',()=>{
+ const {easy,normal,hard}=R.DIFFICULTY;for(const [a,b] of [[easy,normal],[normal,hard]]){for(const k of ['hp','hurt','speed','count','pace','alive','lead','crew'])assert.ok(b[k]>a[k],k);for(const k of ['rest','mend'])assert.ok(b[k]<a[k],k);}
+ for(const D of [easy,normal,hard]){const seen=[];for(let r=1;r<=20;r++)seen.push(...R.newcomers(r,D.lead));assert.deepEqual(seen.sort(),Object.keys(R.TYPES).filter(k=>R.TYPES[k].note).sort());}
+});
 test('a wave only sends zombies that have already been introduced',()=>{
  for(let r=1;r<=30;r++)for(const mod of ['','fog','stampede','crawl'])for(let i=0;i<50;i++){const k=R.pickType(r,i/50,mod);assert.ok(R.TYPES[k],k);if(!mod)assert.ok(R.TYPES[k].from<=r,`${k} on wave ${r}`);}
  for(let r=1;r<=60;r++)assert.ok(!(R.isBoss(r)&&R.modFor(r)),'wave '+r+' is both a boss and a special wave');
@@ -72,10 +76,10 @@ test('every tenth wave, and only then, is a boss wave',()=>{
  for(const k in R.BOSSES)assert.ok(R.bossHealth(k,40)>R.bossHealth(k,10)&&R.TYPES[k]);
 });
 test('co-op grows with the crew and pays everyone fairly',()=>{
- assert.deepEqual(R.party(1),{count:1,alive:R.MAX_ALIVE,pace:1,boss:1});assert.equal(R.scrapShare(1),1);
+ for(const D of Object.values(R.DIFFICULTY))assert.deepEqual(R.party(1,D),{count:1,alive:R.MAX_ALIVE+D.alive,pace:D.pace,boss:1});assert.equal(R.scrapShare(1),1);
  for(let n=2;n<=4;n++){const a=R.party(n-1),b=R.party(n);for(const k of ['count','alive','pace','boss'])assert.ok(b[k]>a[k],k+' for '+n);
   // everyone is paid for every piece, so a wave never earns a player less than it would have alone
-  assert.ok(b.count*R.scrapShare(n)>=1&&b.count*R.scrapShare(n)<1.5);assert.ok(b.count<n,'each player has fewer zombies to face than alone');assert.ok(b.boss<=n,'a boss never takes longer per player than it does alone');
+  for(const D of Object.values(R.DIFFICULTY)){const pay=R.party(n,D).count*R.scrapShare(n,D);assert.ok(pay>=1&&pay<1.5,D.name+' pays '+pay);}assert.ok(b.count<n,'each player has fewer zombies to face than alone');assert.ok(b.boss<=n,'a boss never takes longer per player than it does alone');
   for(let r=1;r<40;r++){assert.ok(R.crewHealth(r+1,n)>=R.crewHealth(r,n));assert.ok(R.crewHealth(r,1)===1);}}
  assert.ok(R.HELP.hp>0&&R.HELP.hp<100&&R.HELP.dawn<R.HELP.hp);
 });

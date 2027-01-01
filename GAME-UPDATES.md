@@ -164,6 +164,8 @@ Guns, pack and bosses (2027-01-01): `BOARDS` in `js/rules.js` pairs the guns, an
 
 Easier nights (2027-01-01): Rhett asked for an easier game, co-op most of all, unlimited spare ammo, no window boarding and no reaching for items in VR. Guns only track their magazine. Windows are open frames; zombies grip the sill, then climb. In VR, `shelf` in `js/vr.js` shows a take-it board at the player's own height near any gun board, workbench or trap. `js/maps2.js` holds the motel, hospital and farm. Waves 1 to 8 stay gentle; after wave 10 they come faster and in larger numbers (`haste`, `waveCount`), never with much more health. The cover is painted by `scripts/cover-art/art/boarded-up.js`.
 
+Harder again (2027-01-01): Rhett then found it too easy, even on Nightmare. Each entry in `DIFFICULTY` now also sets arrival speed, how many zombies at once, how many waves early the dangerous kinds come (`lead`), zombies per extra player (`crew`), rest and healing between waves. Zombie health stays low enough that a clean headshot still kills on every difficulty.
+
 ## Boarded Up co-op
 
 Rooms use the shared match service (`lib/match-rooms.mjs`, `lib/arcade-room.mjs`) with `"rooms":"public"` in `public/games.json`: every room is listed, up to four players, and no account is needed. In `public/games/boarded-up/js/`, `net.js` is the connection, `coop.js` keeps everyone's night the same, and `mates.js` draws the other players. The host's game runs the zombies, waves, traps and loot. Everyone else sends what they hit, build and pick up. Crew balance is in `rules.js` (`party`, `crewHealth`, `scrapShare`, `HELP`).

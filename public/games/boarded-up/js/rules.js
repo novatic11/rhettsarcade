@@ -1,6 +1,12 @@
 // Numbers and pure rules. No rendering in here, so tests can import it.
-export const MAX_ALIVE=18,START_SCRAP=50,BREAK=35,FIRST_BREAK=30,MEND=35;
-export const DIFFICULTY={easy:{name:'Easy',hp:.65,hurt:.35,speed:.78,count:.6},normal:{name:'Normal',hp:.9,hurt:.62,speed:.9,count:.85},hard:{name:'Nightmare',hp:1.2,hurt:1.15,speed:1.06,count:1.1}};
+export const MAX_ALIVE=18,START_SCRAP=50,FIRST_BREAK=30;
+/** hp, hurt, speed and count scale the zombies. pace: how fast they arrive. alive: how many at once. lead: how many waves early the dangerous kinds and the rush begin.
+ *  crew: zombies each extra player adds. rest: seconds between waves. mend: health you get back after a wave. */
+export const DIFFICULTY={
+ easy:{name:'Easy',hp:.7,hurt:.45,speed:.84,count:.7,pace:1,alive:0,lead:0,crew:.4,rest:35,mend:35},
+ normal:{name:'Normal',hp:1,hurt:.9,speed:1,count:1.15,pace:1.3,alive:4,lead:1,crew:.65,rest:30,mend:20},
+ hard:{name:'Nightmare',hp:1.3,hurt:1.6,speed:1.22,count:1.75,pace:2.2,alive:10,lead:6,crew:1,rest:20,mend:0}
+};
 
 // ---------- zombies ----------
 /** from: first wave they appear. hp: share of the wave's health. hurt: damage per hit. */
@@ -23,7 +29,7 @@ export const waveHealth=r=>Math.round(85*Math.min(1.9,1+.05*(r-1)));
 /** A clean shot to the head ends anything except brutes and bosses. */
 export const headshot=(kind,dmg)=>kind==='brute'||kind in BOSSES?dmg*2.5:Math.max(dmg*2.5,1e4);
 /** Metres a second added as the nights go on: gentle up to wave 10, then quicker. */
-export const haste=r=>Math.min(1.5,Math.min(.2,r*.02)+Math.max(0,r-10)*.1);
+export const haste=r=>Math.min(1.5,Math.min(.2,r*.02)+Math.max(0,r-10)*.13);
 export const spawnDelay=r=>Math.max(.4,2.2*Math.pow(.925,r-1));
 /** Every tenth wave is a boss level. The three bosses take turns, and from wave 40 two come at once. */
 export const isBoss=r=>r>0&&r%10===0;
@@ -37,17 +43,17 @@ export const modFor=r=>r>=4&&r%4===0&&!isBoss(r)?Object.keys(MODS)[(r/4-1)%3]:''
 /** Which zombie comes next. rand runs from 0 to 1. */
 export function pickType(r,rand,mod=''){if(mod==='stampede'&&rand<.8)return 'runner';if(mod==='crawl'&&rand<.8)return 'crawler';if(mod)rand=mod==='fog'?rand:(rand-.8)*5;
  const open=Object.entries(TYPES).filter(([,t])=>t.weight&&t.from<=r);let at=rand*open.reduce((a,[,t])=>a+t.weight,0);for(const [k,t] of open){at-=t.weight;if(at<0)return k;}return 'walker';}
-export const newcomers=r=>Object.keys(TYPES).filter(k=>TYPES[k].from===r&&TYPES[k].note);
+export const newcomers=(r,lead=0)=>Object.keys(TYPES).filter(k=>TYPES[k].note&&Math.max(1,TYPES[k].from-lead)===r).reverse();
 
 // ---------- co-op ----------
 /** How a night grows with each extra player. Much slower than the crew does: each of you has fewer to deal with than you would alone. */
-export const party=n=>{const k=Math.max(0,Math.min(3,n-1));return {count:1+.4*k,alive:MAX_ALIVE+k*3,pace:1+.4*k,boss:1+.4*k};};
+export const party=(n,D=DIFFICULTY.normal)=>{const k=Math.max(0,Math.min(3,n-1)),c=D.crew;return {count:1+c*k,alive:MAX_ALIVE+D.alive+k*3,pace:D.pace*(1+c*k),boss:1+c*k};};
 /** Only so many fit in one place, so past wave 12 a bigger crew meets slightly tougher zombies. */
 export const crewHealth=(r,n)=>1+.012*Math.max(0,Math.min(3,n-1))*Math.max(0,Math.min(25,r-12));
 /** Everyone is paid for every piece of scrap, whoever picks it up, so each piece is worth a little less in a crowd, though a crew still earns more each. */
-export const scrapShare=n=>1/(1+.25*Math.max(0,Math.min(3,n-1)));
+export const scrapShare=(n,D=DIFFICULTY.normal)=>(1+.1*Math.max(0,Math.min(3,n-1)))/party(n,D).count;
 /** Seconds of holding on to a fallen teammate, and the health they get up with. */
-export const HELP={time:1.5,hp:65,dawn:60};
+export const HELP={time:2,hp:55,dawn:45};
 
 // ---------- weapons; cost is in scrap ----------
 export const WEAPONS={
