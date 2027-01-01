@@ -88,7 +88,7 @@ let root=null,spot=null,card=null,index=0,returnFocus=null,lastView=null,busy=fa
 const read=value=>typeof value==='function'?value():value;
 function rich(node,text){node.replaceChildren();for(const [i,part] of text.split('**').entries())node.append(i%2?Object.assign(document.createElement('b'),{textContent:part}):document.createTextNode(part));}
 function currentView(){const v=new URLSearchParams(location.search);if(v.has('play'))return 'play';if(v.has('junkyard'))return 'junkyard';const view=v.get('view');return view==='prize-arcade'?'casino':view||'home';}
-function onHome(){const lib=q('#library');return currentView()==='home'&&!lib.classList.contains('hub-mode')&&!lib.classList.contains('junkyard-mode')&&!lib.classList.contains('secret-mode')&&q('#library-nav').classList.contains('nav-active');}
+function onHome(){const lib=q('#library');return currentView()==='home'&&!lib.classList.contains('hub-mode')&&!lib.classList.contains('junkyard-mode')&&!lib.classList.contains('vr-mode')&&!lib.classList.contains('secret-mode')&&q('#library-nav').classList.contains('nav-active');}
 async function go(view){
  if(view==='home'){if(!onHome())q('#library-nav').click();}
  else if(currentView()!==view){

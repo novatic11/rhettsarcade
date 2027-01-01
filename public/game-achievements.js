@@ -45,6 +45,9 @@ const bfsvSeen=id=>s=>bfsv('seen')(s).includes(id);
 // Levels 0 to 2 are left out of the level count.
 const bfsvWon=sub=>s=>new Set(bfsv('won')(s).filter(k=>/_\d+$/.test(k)===sub&&!['level','store','works'].includes(k))).size;
 const bfsvEnds=s=>uniq(s.obj('backrooms-for-survival-tree-v1').ends);
+// Boarded Up keeps only the best wave and its kills for each place.
+const boarded=s=>['market','station','yard','motel','ward','farm'].map(k=>obj(obj(s.obj('boarded-up-save-v1').maps)[k]));
+const boardedWave=s=>Math.max(0,...boarded(s).map(m=>num(m.wave)));
 const mech=s=>s.obj('mech-frontlines-save-v1');
 const mechWave=s=>Math.max(0,...list(mech(s).best).map(num));
 const mechTotal=k=>s=>num(obj(mech(s).tot)[k]);
@@ -365,6 +368,16 @@ export const GAME_ACHIEVEMENTS={
   ['forty-five','Tenure Track','Finish 45 levels from Level 3 on.',330,s=>[bfsvWon(false)(s),45]],
   ['sublevels-5','Mind the Step','Finish five sublevels.',90,s=>[bfsvWon(true)(s),5]],
   ['sublevels-75','Regular Trapdoor Customer','Finish 75 sublevels.',340,s=>[bfsvWon(true)(s),75]]
+ ],
+ 'boarded-up':[
+  ['first-night','Still Standing','Reach wave 3.',20,s=>[boardedWave(s),3]],
+  ['five','Scrap Collector','Reach wave 5.',50,s=>[boardedWave(s),5]],
+  ['boss','Something Big','Reach wave 10, where the first boss waits.',110,s=>[boardedWave(s),10]],
+  ['past-the-mascot','The Show Is Over','Get past the first boss to wave 11.',150,s=>[boardedWave(s),11]],
+  ['twenty','Warden on Duty','Reach wave 20.',300,s=>[boardedWave(s),20]],
+  ['thirty','Howling','Reach wave 30.',450,s=>[boardedWave(s),30]],
+  ['all-places','Nowhere Is Safe','Reach wave 5 in three different places.',130,s=>[boarded(s).filter(m=>num(m.wave)>=5).length,3]],
+  ['hundred','Spring Cleaning','Drop 100 zombies in your best run at one place.',90,s=>[Math.max(0,...boarded(s).map(m=>num(m.kills))),100]]
  ],
  'mech-frontlines':[
   ['first-wave','Boots on the Ground','Clear a wave in Frontline.',20,s=>[mechWave(s),1]],

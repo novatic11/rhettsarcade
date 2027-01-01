@@ -178,5 +178,9 @@
   "mech-frontlines": {
     "src": "previews/mech-frontlines.webp",
     "alt": "Mech Frontlines gameplay: a yellow mech faces the oven-headed boss Chef Broil and a line of appliance-headed enemies on a ruined street."
+  },
+  "boarded-up": {
+    "src": "previews/boarded-up.webp",
+    "alt": "Boarded Up gameplay: a pistol aimed down a wrecked supermarket aisle as zombies close in."
   }
 }

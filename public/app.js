@@ -180,7 +180,7 @@ function matchLink(){const params=new URL(location.href).searchParams,room=param
 function openGame(id,playtestGame){
   window.arcadeSetPresenceGame?.(null);
   const leaving=flushGame();window.arcadeHub?.stop();if(leaving)window.dispatchEvent(new Event('arcade-game-left'));
-  const game=playtestGame||[...games,...junkyardGames].find(g=>g.id===id);if(!game){$('#library').hidden=true;$('#player').hidden=false;$('#player-error').hidden=false;$('#game-frame').hidden=true;$('#player-title').textContent='Game unavailable';$('#standalone').hidden=true;$('#fullscreen').hidden=true;return;}
+  const game=playtestGame||allCatalog().find(g=>g.id===id);if(!game){$('#library').hidden=true;$('#player').hidden=false;$('#player-error').hidden=false;$('#game-frame').hidden=true;$('#player-title').textContent='Game unavailable';$('#standalone').hidden=true;$('#fullscreen').hidden=true;return;}
   if(game.external){lastPlayed=id;save();location.assign(game.url);return;}
   $('#back').href=playtestGame?'?view=playtest':'./';
   $('#back-label').textContent=playtestGame?'Playtest':'Library';
@@ -216,11 +216,11 @@ function route(){
   if(id){openGame(id);return;}
   stopGame();
   window.arcadeShowSecret?.(params.has('workshop'));
-  window.arcadeShowJunkyard?.(params.has('junkyard'));
+  window.arcadeShowShelf?.(params.has('junkyard')?'junkyard':params.has('vr')?'vr':null);
   window.arcadeHub?.show(view);
 }
 document.addEventListener('click',event=>{const launch=event.target.closest('a.launch');if(launch&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&event.button===0){event.preventDefault();history.pushState({},'',launch.href);route();}});
-$('#back').addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.button!==0)return;event.preventDefault();const params=new URL(location.href).searchParams,junk=junkyardGames.some(g=>g.id===params.get('play'));history.pushState({},'',params.get('view')==='playtest'?'?view=playtest':junk?'?junkyard=1':'./');route();window.scrollTo(0,0);});
+$('#back').addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.button!==0)return;event.preventDefault();const params=new URL(location.href).searchParams,junk=junkyardGames.some(g=>g.id===params.get('play')),vr=window.arcadeCameFromVr===params.get('play');history.pushState({},'',params.get('view')==='playtest'?'?view=playtest':junk?'?junkyard=1':vr?'?vr=1':'./');route();window.scrollTo(0,0);});
 window.addEventListener('popstate',route);
 $('#filters').addEventListener('click',event=>{const button=event.target.closest('[data-filter]');if(button){filter=button.dataset.filter;render();}});
 $('#search').addEventListener('input',event=>{query=event.target.value.trim().toLowerCase();render();window.arcadeRenderJunkyard?.();});

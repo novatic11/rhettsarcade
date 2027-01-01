@@ -17,7 +17,7 @@ const moving=()=>html.dataset.motion!=='reduced'&&html.dataset.profile!=='chrome
 const finePointer=matchMedia('(hover:hover) and (pointer:fine)');
 const narrow=matchMedia('(max-width:900px)');
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
-const onHome=()=>!library.hidden&&!['hub-mode','junkyard-mode','secret-mode'].some(c=>library.classList.contains(c));
+const onHome=()=>!library.hidden&&!['hub-mode','junkyard-mode','vr-mode','secret-mode'].some(c=>library.classList.contains(c));
 function countdown(ms){const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m';}
 function ago(date){const d=Math.floor((Date.now()-Date.parse(date))/86400000);return d<=0?'today':d===1?'yesterday':d<7?d+' days ago':new Date(date).toLocaleDateString(undefined,{month:'short',day:'numeric'});}
 
@@ -127,7 +127,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-open-onlin
 
 // ---------- Page entrances ----------
 const main=q('.main-shell>main');let routeKey=null;
-function viewKey(){const u=new URL(location.href),v=u.searchParams;if(v.has('play'))return 'play';return [v.get('view')==='prize-arcade'?'casino':v.get('view')||'',v.has('junkyard'),v.has('workshop')].join('|');}
+function viewKey(){const u=new URL(location.href),v=u.searchParams;if(v.has('play'))return 'play';return [v.get('view')==='prize-arcade'?'casino':v.get('view')||'',v.has('junkyard'),v.has('vr'),v.has('workshop')].join('|');}
 function enterPage(){
  const key=viewKey();if(key===routeKey)return;const first=routeKey===null;routeKey=key;
  if(key==='play'||!moving())return;
@@ -155,7 +155,7 @@ function watchGrid(grid){
  }).observe(grid,{childList:true});
 }
 function isOnScreen(node){const r=node.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;}
-qa('#game-grid,#junkyard-grid').forEach(watchGrid);
+qa('#game-grid,#junkyard-grid,#vr-grid').forEach(watchGrid);
 // Safety net: never leave a card invisible (for example after the tab was hidden).
 setInterval(()=>{for(const card of qa('.game-card.reveal:not(.in)'))if(isOnScreen(card)){card.classList.add('in');}},2000);
 
@@ -242,7 +242,7 @@ function actionEntries(query){
  return list;
 }
 function gameEntries(){
- return catalog().map(game=>({group:'Games',title:game.title,note:(game.archived?'Archives · ':'')+game.genre+(game.mobileFriendly?' · Mobile Friendly':''),image:game.cover,hint:'Play',words:game.title+' '+game.genre+' '+(game.archived?'archives':''),run:()=>{
+ return catalog().map(game=>({group:'Games',title:game.title,note:(game.archived?'Archives · ':game.vr?'VR · ':'')+game.genre+(game.mobileFriendly?' · Mobile Friendly':''),image:game.cover,hint:'Play',words:game.title+' '+game.genre+' '+(game.archived?'archives':game.vr?'vr virtual reality headset':''),run:()=>{
   if(game.external){window.open(game.url,'_blank','noopener');return;}
   const a=el('a','launch');a.href='?play='+encodeURIComponent(game.id);a.hidden=true;document.body.append(a);a.click();a.remove();
  },details:()=>window.arcadeHub?.details(game.id)}));

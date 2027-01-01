@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Boarded Up</title>
+<meta name="theme-color" content="#1a1713">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="game" aria-label="Boarded Up game view"></canvas>
+<div id="boot" role="status"><strong>Barring the doors…</strong></div>
+
+<div id="hud">
+ <div id="hurt"></div><div id="hurt-dir"></div>
+ <div id="cross"><i></i><i></i><i></i><i></i></div>
+ <div id="round-big"></div>
+ <div id="boss" hidden><strong></strong><div></div></div>
+ <div id="team"></div><div id="goal"></div><div id="message"></div><div id="prompt" hidden></div>
+ <div id="lesson" role="status" hidden><em></em><strong></strong><span></span></div>
+ <div id="status"><div id="round"></div><div class="stack"><div id="points"><span></span></div><div id="hp"></div></div></div>
+ <div id="ammo"><small></small><div><b></b><span></span></div><em id="nades"></em></div>
+</div>
+<div id="touch">
+ <div id="stick"><i></i></div>
+ <button id="b-pause" aria-label="Pause">II</button><button id="b-pack" aria-label="Open your pack">PACK</button>
+ <button id="b-use" aria-label="Use">USE</button>
+ <button id="b-fire" aria-label="Fire">FIRE</button><button id="b-ads" aria-label="Aim">AIM</button><button id="b-reload" aria-label="Reload">LOAD</button><button id="b-melee" aria-label="Hit">HIT</button><button id="b-nade" aria-label="Grenade">BOMB</button><button id="b-swap" aria-label="Swap weapon">SWAP</button>
+</div>
+
+<section class="screen" id="title" hidden>
+ <div class="sheet">
+  <h1><span>Boarded</span> Up</h1>
+  <p class="lead">They come in through the windows. Spend your scrap, and see how many waves you last.</p>
+  <div class="actions"><button id="vr-go" data-do="vr" hidden>Play in VR</button><button id="flat-go" class="primary" data-do="places">Play</button><button data-do="coop">Co-op</button><button data-do="lesson">Tutorial<small id="new-here" hidden>New here? Start with this.</small></button><button data-do="look">Your look</button><button data-do="settings">Settings</button></div>
+  <p class="vr-line"><strong id="vr-title"></strong> <span id="vr-note"></span></p>
+  <dl class="keys" id="keys"></dl>
+ </div>
+</section>
+<div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title">Headset found. Step inside?</h2><p id="ask-note"></p><button id="ask-go" class="primary" data-do="vr">Play in VR</button><button data-do="skip">Not now</button></div></div>
+<section class="screen" id="places" hidden><div class="sheet wide"><h2>Where will you hold?</h2><div class="option" id="diff-row"></div><p class="line" id="places-line" role="status"></p><div id="place-list" class="places"></div><div class="actions"><button data-do="step">Back</button></div></div></section>
+<section class="screen" id="coop" hidden><div class="sheet"><h2>Co-op</h2><p class="lead">Hold out with up to three others, in VR or on a screen. Rooms are open to everyone.</p><p id="coop-me"></p><p class="line" id="coop-line" role="status"></p><div class="actions"><button class="primary" data-do="create">Create room</button><button data-do="rooms">Discover rooms</button><button data-do="nick">Choose a nickname</button><button data-do="step">Back</button></div></div></section>
+<section class="screen" id="nick" hidden><div class="sheet"><h2><label for="nick-name">Your nickname</label></h2><input id="nick-name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><p class="line" id="nick-line" role="status"></p><div class="actions"><button class="primary" data-do="nickok">Done</button><button data-do="nickany">Pick one for me</button><button data-do="step">Back</button></div></div></section>
+<section class="screen" id="rooms" hidden><div class="sheet wide"><h2>Open rooms</h2><p class="line" id="rooms-line" role="status"></p><div id="room-list" class="places"></div><div class="actions"><button class="primary" data-do="rooms">Look again</button><button data-do="create">Create room</button><button data-do="step">Back</button></div></div></section>
+<section class="screen" id="look" hidden><div class="sheet"><h2>Your look</h2><div id="look-list"></div><div class="actions"><button class="primary" data-do="title">Done</button><button data-do="random">Surprise me</button></div></div></section>
+<section class="screen" id="pack" hidden><div class="sheet wide"><h2>Your pack</h2><p id="pack-line"></p><div class="kit"><div><h3>On you</h3><div id="kit-ready"></div></div><div><h3 id="kit-count"></h3><div id="kit-pack"></div></div></div><div class="actions"><button class="primary" data-do="unpack">Back to it</button></div></div></section>
+<section class="screen" id="pause" hidden><div class="sheet small"><h2>Paused</h2><p class="lead" id="pause-line"></p><div class="actions"><button class="primary" data-do="resume">Keep playing</button><button data-do="restart">Start over</button><button data-do="settings">Settings</button><button data-do="title">Main menu</button></div></div></section>
+<section class="screen" id="over" hidden><div class="sheet small"><h2>Overrun</h2><p class="lead" id="over-lead"></p><dl class="cells" id="over-stats"></dl><p id="over-best"></p><div class="actions"><button class="primary" data-do="restart">Play again</button><button data-do="places">Pick another place</button><button data-do="title">Main menu</button></div></div></section>
+<section class="screen" id="settings" hidden><div class="sheet"><h2>Settings</h2><div id="options"></div><div class="actions"><button class="primary" data-do="back">Done</button></div></div></section>
+<noscript>Turn on JavaScript to play.</noscript>
+</body>
+</html>

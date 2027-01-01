@@ -50,6 +50,7 @@
       <nav aria-label="Play" class="play-nav">
         <a href="#collection" id="library-nav" class="nav-active"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg> Home</a>
         <button id="favorites-nav" type="button"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/></svg> Favorites <span id="favorite-count" class="nav-count">0</span></button>
+        <a href="?vr=1" id="vr-nav" class="vr-link"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 7.500h15a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500H15l-1.700-2.300a1.600 1.600 0 0 0-2.600 0L9 17.500H4.500A1.500 1.500 0 0 1 3 16V9a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M7 11.500h2.500M14.500 11.500H17"/></svg> VR</a>
         <a href="?junkyard=1" id="junkyard-nav" class="junkyard-link"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="5" rx="1.2"/><path d="M5 9v10.5h14V9M10 13h4"/></svg> Archives </a>
         <a href="?view=playtest" data-hub-nav="playtest"><svg class="icon nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6M10 3.5V9l-5.2 8.8A2.2 2.2 0 0 0 6.7 21h10.6a2.2 2.2 0 0 0 1.9-3.2L14 9V3.5"/><path d="M7.4 15h9.2"/></svg> Playtest</a>
       </nav>
@@ -117,6 +118,13 @@
     <main>
       <a id="arcade-back" class="arcade-back" href="?view=token-arcade" data-hub-nav="token-arcade" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Gem Arcade</a>
       <section id="arcade-hub" hidden aria-live="polite"></section>
+
+<section id="vr" hidden aria-labelledby="vr-title">
+        <div class="secret-heading"><div><p class="eyebrow">Put your headset on.</p><h1 id="vr-title">VR.</h1><p>Games made for virtual reality. Open the arcade in your headset’s browser, press Play, then Play in VR.</p></div></div>
+        <div class="browse-options"><label>Sort <select data-game-sort aria-label="Sort games"><option value="default">Library order</option><option value="title">A to Z</option><option value="updated">Latest updated</option></select></label><button type="button" data-compact aria-pressed="false" title="Switch between roomy and compact cards"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> <span>Compact</span></button></div>
+        <div id="vr-grid" class="game-grid"></div>
+        <p class="secret-footnote">No headset? Every game here also says what else it plays on.</p>
+      </section>
 
 <section id="junkyard" hidden aria-labelledby="junkyard-title">
         <div class="secret-heading"><div><p class="eyebrow">Old favorites. Odd ends.</p><h1 id="junkyard-title">Archives.</h1><p>A home for the games set aside. Still here when you want another go.</p></div></div>

@@ -279,7 +279,7 @@ html[data-theme=wii] #toast{background:#ffffff;color:#2f3438;border:2px solid #3
 html[data-theme=wii] ::selection{background:#34beed;color:#fff}
 
 /* ----- GeoCities: welcome to my homepage! ----- */
-html[data-theme=geocities] .main-shell main a:not(.primary,.play-link,.secondary-action,.junkyard-link,.brand,.profile-mark,[data-hub-nav],.sd-link,.card-art,.continue-game){color:#00ff66;text-decoration:underline}
+html[data-theme=geocities] .main-shell main a:not(.primary,.play-link,.secondary-action,.junkyard-link,.vr-link,.brand,.profile-mark,[data-hub-nav],.sd-link,.card-art,.continue-game){color:#00ff66;text-decoration:underline}
 html[data-theme=geocities] :is(.page-heading h1,.hub-heading h1,.secret-heading h1,.sd-heading h1){background:linear-gradient(90deg,#ff3b3b,#ffa500,#ffff00,#00ff66,#00ffff,#4d7bff,#ff00ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
 html[data-theme=geocities] .main-shell>main::before{content:'';display:block;height:14px;margin:-8px 0 24px;background:repeating-linear-gradient(45deg,#ffcc00 0 14px,#111 14px 28px);border:2px solid #ffcc00}
 html[data-theme=geocities] :is(.toolbar,.collection-heading,.hub-heading,.sd-heading){border-bottom:4px solid;border-image:linear-gradient(90deg,#ff3b3b,#ffa500,#ffff00,#00ff66,#00ffff,#4d7bff,#ff00ff) 1;padding-bottom:14px}

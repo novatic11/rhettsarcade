@@ -336,5 +336,12 @@
     "mode": "bundled",
     "source": "public/games/mech-frontlines",
     "originalSource": "Playtest build playtest/games/mech-frontlines"
+  },
+  {
+    "id": "boarded-up",
+    "title": "Boarded Up",
+    "mode": "bundled",
+    "source": "public/games/boarded-up",
+    "originalSource": "Playtest build playtest/games/boarded-up"
   }
 ]

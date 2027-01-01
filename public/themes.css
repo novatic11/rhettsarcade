@@ -208,8 +208,8 @@ html[data-theme=xp] .sidebar nav .nav-icon{color:#215dc6}
 html[data-theme=xp] .brand,html[data-theme=xp] #online-toggle,html[data-theme=xp] .sidebar-bottom{color:#ffffff;text-shadow:1px 1px 1px #0a246a}
 html[data-theme=xp] .brand small,html[data-theme=xp] .sidebar-bottom small{color:#e6edff}
 html[data-theme=xp] .brand-icon{background:linear-gradient(180deg,#79d273,#2f8f2b);border:1px solid #1d5c1a;color:#fff;box-shadow:1px 1px 2px #0006}
-html[data-theme=xp] .junkyard-link{background:linear-gradient(90deg,#ffffff,#c6d3f7);border:1px solid #ffffff;color:#215dc6}
-html[data-theme=xp] .junkyard-link:hover,html[data-theme=xp] .junkyard-link.nav-active{color:#428eff;text-decoration:underline;background:linear-gradient(90deg,#ffffff,#d6e0fa)}
+html[data-theme=xp] :is(.junkyard-link,.vr-link){background:linear-gradient(90deg,#ffffff,#c6d3f7);border:1px solid #ffffff;color:#215dc6}
+html[data-theme=xp] :is(.junkyard-link,.vr-link):hover,html[data-theme=xp] :is(.junkyard-link,.vr-link).nav-active{color:#428eff;text-decoration:underline;background:linear-gradient(90deg,#ffffff,#d6e0fa)}
 html[data-theme=xp] .topbar{box-shadow:0 1px 0 #0a246a}
 html[data-theme=xp] .breadcrumb{font:700 13px var(--font-display);letter-spacing:0;text-shadow:1px 1px 1px #0f1089}
 html[data-theme=xp] .breadcrumb b,html[data-theme=xp] .breadcrumb span{color:#fff}

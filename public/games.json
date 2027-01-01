@@ -472,5 +472,31 @@
     "releasedAt": "2026-12-14T04:21:05.369Z",
     "updatedAt": "2026-12-14T04:21:05.369Z",
     "buildSha256": "b14262231658a05b447a11848e86b22cf79997e8c05483175d5673cd7b9da774"
+  },
+  {
+    "id": "boarded-up",
+    "title": "Boarded Up",
+    "genre": "Action",
+    "status": "released",
+    "mobileFriendly": true,
+    "description": "Wave survival in a dead town, alone or in co-op with up to four players. They climb in through the windows, so earn scrap and spend it on traps, soup and seventeen guns. Ammo never runs out, but you still have to reload. Buy a gun once and it waits on its board for free. No power-ups and no upgrades, just what you can carry and how well you aim. See how long you last against nine kinds of zombie and a boss every ten waves, in six places from a looted supermarket to an old farm. Dress your own survivor. Built for VR headsets: draw from your hip, swap magazines by hand and swing a real bat. Also plays on phones and computers.",
+    "controls": "VR: grip to grab, trigger to fire · PC: WASD and mouse · Phone: touch · Left or right handed",
+    "url": "games/boarded-up/",
+    "cover": "covers/boarded-up.webp",
+    "coverAlt": "Three zombies reach through a broken, moonlit window while a gloved hand fires a pistol at them.",
+    "color": "#a8764a",
+    "accent": "#d6c9a8",
+    "updatedAt": "2027-01-01T09:00:00.000Z",
+    "releasedAt": "2027-01-01T03:45:00.000Z",
+    "multiplayer": {
+      "text": "Hold out with up to three others. Every room is public, and headsets, phones and computers play together.",
+      "modes": [
+        "Co-op for 2–4"
+      ],
+      "rooms": "public",
+      "players": 4
+    },
+    "number": "27",
+    "vr": true
   }
 ]

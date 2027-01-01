@@ -45,7 +45,8 @@ function render(){
   const target=game.branch?branchGrid:grid;
   const card=el('article','game-card secret-card'),art=el('div','card-art secret-placeholder'),body=el('div','card-body'),bottom=el('div','card-bottom');
   if(game.cover){const image=el('img');image.src=game.cover;image.alt=game.coverAlt||'';art.classList.remove('secret-placeholder');art.append(image);}else art.append(el('span','','◇'));
-  body.append(el('div','card-meta',personal?'PERSONAL LINK':game.branch?'TEST BRANCH · '+(game.version||'NEXT'):'PLAYTEST'),el('h3','',game.title),el('p','card-description',game.description||'An unfinished game.'));
+  const meta=el('div','card-meta',personal?'PERSONAL LINK':game.branch?'TEST BRANCH · '+(game.version||'NEXT'):'PLAYTEST');if(game.mobileFriendly)meta.append(el('span','mobile-tag','Mobile Friendly'));
+  body.append(meta,el('h3','',game.title),el('p','card-description',game.description||'An unfinished game.'));
   bottom.append(el('span','control-label',game.controls||'In development'));
   if(personal){const edit=el('button','secret-edit','Edit');edit.type='button';edit.setAttribute('aria-label','Edit '+game.title);edit.onclick=()=>openForm(game);bottom.append(edit);}
   if(game.url&&game.status!=='coming-soon'){

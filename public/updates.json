@@ -1,5 +1,48 @@
 [
  {
+  "id": "boarded-up-easier",
+  "gameId": "boarded-up",
+  "date": "2027-01-01T09:00:00.000Z",
+  "title": "Easier nights, more places",
+  "summary": "Boarded Up is easier, most of all in co-op. Ammo never runs out, and there are three new places to hold.",
+  "changes": [
+   "New places: Starlite Motel, Mercy Ward and Harrow Farm.",
+   "Spare ammo is unlimited. You still swap magazines.",
+   "In VR, walk up to a gun, trap or workbench and a board comes to your own height, so nobody has to reach.",
+   "VR boards swing much less.",
+   "The windows are open now. There is nothing to nail up.",
+   "Better tips for new players, and a new painted cover."
+  ]
+ },
+ {
+  "id": "boarded-up-coop",
+  "gameId": "boarded-up",
+  "date": "2027-01-01T05:00:41.000Z",
+  "title": "Hold out together",
+  "summary": "Boarded Up now has co-op for up to four players, in VR, on phones and on computers. It is in the main library too.",
+  "changes": [
+   "Create a room, or open Discover rooms to join one. Every room is public.",
+   "No account needed. Signed-in players use their username, and everyone else picks a nickname.",
+   "Waves and bosses grow with the size of your crew, and scrap is paid to everyone.",
+   "If you go down, a teammate can hold on to you to help you up.",
+   "Traps, planks and zombies are shared. Your guns and your pack are your own."
+  ]
+ },
+ {
+  "id": "boarded-up-vr",
+  "gameId": "boarded-up",
+  "date": "2027-01-01T03:45:00.000Z",
+  "title": "VR has its own page",
+  "summary": "Open VR in the menu, right above Archives. The first game in it is Boarded Up, a zombie survival game built for headsets.",
+  "changes": [
+   "Hold three places against nine kinds of zombie, with a boss every ten waves.",
+   "Buy 17 guns from boards on the walls. Once one is yours, it is free there for the rest of the run.",
+   "Carry spare guns, a bat and soup in your pack.",
+   "No headset? It plays on phones and computers too.",
+   "Your Playtest progress carries over."
+  ]
+ },
+ {
   "id": "backrooms-for-survival-song",
   "gameId": "backrooms-for-survival",
   "date": "2026-12-31T00:34:08.380Z",

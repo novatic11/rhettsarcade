@@ -18,7 +18,7 @@ function database(){
  return {sql,prepare:q=>statement(q),async batch(list){sql.exec('BEGIN');try{const out=[];for(const s of list)out.push(await s.all());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
 async function world(...names){
- const joined=[],DB=database(),env={DB,SAVE_VAULT_PEPPER:'unit-test-only-secret',ROOMS:{idFromName:n=>n,get:code=>({async fetch(r){joined.push({code,host:r.headers.get('x-room-host'),name:r.headers.get('x-room-name')});return new Response('ok');}})}},payload=await encodeSaveCode([]),people={};
+ const joined=[],DB=database(),env={DB,SAVE_VAULT_PEPPER:'unit-test-only-secret',ROOMS:{idFromName:n=>n,get:code=>({async fetch(r){joined.push({code,host:r.headers.get('x-room-host'),name:r.headers.get('x-room-name'),size:r.headers.get('x-room-size')});return new Response('ok');}})}},payload=await encodeSaveCode([]),people={};
  for(const [i,name] of names.entries()){
   const head=cookie=>({'Content-Type':'application/json',origin,cookie}),ask=(path,cookie,data)=>new Request(origin+'/api/saves/'+path,{method:'POST',headers:head(cookie),body:JSON.stringify(data)});
   const cookie=(await handleVault(ask('claim','',{password:'secretword'+'abcdefgh'[i],payload,confirmed:true}),env)).headers.get('set-cookie').split(';')[0];
@@ -65,4 +65,33 @@ test('every multiplayer game has a button that opens its multiplayer menu',()=>{
   const dir=new URL('../public/'+g.url,import.meta.url),code=fs.readdirSync(dir,{recursive:true}).filter(f=>/\.(js|html)$/.test(f)).map(f=>fs.readFileSync(new URL(String(f).replaceAll('\\','/'),dir),'utf8')).join('\n');
   assert.match(code,/has\('multiplayer'\)/,g.id+' should open its multiplayer menu for ?multiplayer=1');
  }
+});
+
+test('public rooms are listed for everyone, and strangers can walk in',async()=>{
+ const {DB,people:{Ada,Bob},joined}=await world('Ada','Bob'),game='boarded-up';
+ const {code}=await Ada.match('create',{game,place:'station',level:'hard'});
+ assert.equal((await Ada.match('open',{game})).rooms.length,0,'your own room is not one to join');
+ assert.deepEqual((await Bob.match('open',{game})).rooms,[{code,host:'Ada',place:'station',level:'hard',wave:0,players:1}]);
+ assert.equal((await Bob.match('join',{code})).status,200);assert.equal(await Bob.socket(code),200);assert.equal(joined[0].size,'4');assert.equal(joined[0].host,'0');
+ assert.equal((await Bob.match('status',{code,wave:99})).status,403);assert.equal((await Bob.match('close',{code})).status,403);
+ await Ada.match('status',{code,place:'<b>',level:'easy',wave:7,players:40});
+ assert.deepEqual((await Bob.match('open',{game})).rooms,[{code,host:'Ada',place:'',level:'easy',wave:7,players:4}]);
+ DB.sql.exec('UPDATE arcade_open_rooms SET seen_at=seen_at-60000');assert.equal((await Bob.match('open',{game})).rooms.length,0,'a host who went quiet is not listed');
+ await Ada.match('close',{code});assert.equal((await Bob.match('join',{code})).status,404);
+ assert.equal((await Bob.match('open',{game:'square-off-2'})).status,400,'friends-only games stay private');
+});
+
+test('public rooms need no account, only a nickname',async()=>{
+ const {DB,people:{Ada},joined}=await world('Ada'),game='boarded-up',guest='ab'.repeat(16),env={DB,SAVE_VAULT_PEPPER:'unit-test-only-secret',ROOMS:{idFromName:n=>n,get:()=>({async fetch(r){joined.push({name:r.headers.get('x-room-name'),id:r.headers.get('x-room-player')});return new Response('ok');}})}};
+ const ask=async(a,d)=>{const r=await handleMatch(new Request(origin+'/api/saves/match/'+a,{method:'POST',headers:{'Content-Type':'application/json',origin},body:JSON.stringify(d)}),env);return {status:r.status,...await r.json()};};
+ const socket=async(code,name,g=guest)=>(await handleMatchSocket(new Request(origin+'/api/saves/match/socket?'+new URLSearchParams({code,name,guest:g}),{headers:{upgrade:'websocket',origin}}),env)).status;
+ assert.deepEqual(await ask('who',{guest}),{status:200,name:null,account:false});assert.equal((await ask('who',{})).status,401);assert.equal((await ask('who',{guest:'nope'})).status,400);
+ assert.equal((await Ada.match('who',{guest})).name,'Ada');
+ assert.equal((await ask('nickname',{guest,name:'  Night   Owl '})).name,'Night Owl');
+ for(const [name,status] of [['a',400],['<b>hi</b>',400],['sh1t head',400],['ada',409],['x'.repeat(17),400]])assert.equal((await ask('nickname',{guest,name})).status,status,name);
+ const {code}=await Ada.match('create',{game,place:'market',level:'easy'});assert.equal((await ask('open',{game,guest})).rooms.length,1);
+ assert.equal(await socket(code,'Night Owl'),200);assert.equal(joined[0].name,'Night Owl');assert.match(joined[0].id,/^guest:/);assert(!joined[0].id.includes(guest));
+ assert.equal(await socket(code,'Ada'),409);assert.equal(await socket(code,''),400);
+ const mine=await ask('create',{game,guest,name:'Night Owl',place:'yard',level:'normal'});assert.equal(mine.name,'Night Owl');assert.equal((await Ada.match('open',{game})).rooms[0].host,'Night Owl');
+ assert.equal((await ask('status',{guest:'cd'.repeat(16),code:mine.code,wave:3})).status,403);assert.equal((await ask('create',{game:'square-off-2',guest,name:'Night Owl'})).status,401,'friends-only games still need an account');
 });
