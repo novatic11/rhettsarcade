@@ -2,23 +2,23 @@
 import * as THREE from '../vendor/three.min.js';
 import {lit,sampleLight,pushOut,pathStep,clearWalk,windows,raySolids,bounce,roomAt} from './level.js';
 import {dust,addBody} from './fx.js';
-import {parts} from './bodies.js';
+import {parts,piece,BONES,UNBIND} from './bodies.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 // joints
 export const J={H:0,SL:1,SR:2,HL:3,HR:4,EL:5,ER:6,WL:7,WR:8,KL:9,KR:10,FL:11,FR:12};
-const BONES=[[1,2],[3,4],[1,3],[2,4],[1,4],[2,3],[0,1],[0,2],[0,3],[0,4],[1,5],[5,7],[2,6],[6,8],[3,9],[9,11],[4,10],[10,12]];
+const JOINS=[[1,2],[3,4],[1,3],[2,4],[1,4],[2,3],[0,1],[0,2],[0,3],[0,4],[1,5],[5,7],[2,6],[6,8],[3,9],[9,11],[4,10],[10,12]];
 const SEG=[// part, from, to, hit radius, zone
  ['uarm',1,5,.075,'armL'],['farm',5,7,.085,'armL'],['uarm',2,6,.075,'armR'],['farm',6,8,.085,'armR'],['thigh',3,9,.1,'legL'],['shin',9,11,.1,'legL'],['thigh',4,10,.1,'legR'],['shin',10,12,.1,'legR']];
-const CAP=34,NEAR=8,WHITE=new THREE.Color(1,1,1);// only the nearest few are drawn in full detail
+const CAP=34,WHITE=new THREE.Color(1,1,1);
 const SHIRTS=[0x6e4038,0x4c5a62,0x7a6a48,0x54503f,0x4f5c4c,0x6f5848,0x85806f],PANTS=[0x3b4048,0x4a443e,0x43463a,0x4e3f34],HAIR=[0x28241f,0x4a3424,0x7a6c50,0x7d7c74,0x38302a];
 
-let meshes={},mat,shadow,eyesMesh;export const zombies=[];
-const m4=new THREE.Matrix4(),X=V(),Y=V(),Zv=V(),a0=V(),a1=V(),a2=V(),col=new THREE.Color(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
+const BODY=['torso','torso2','belly','bulk','fur'];let bones=null,meshes={},mat,shadow,eyesMesh;export const zombies=[];
+const bm=new THREE.Matrix4(),zero=new THREE.Matrix4(),m4=new THREE.Matrix4(),X=V(),Y=V(),Zv=V(),a0=V(),a1=V(),a2=V(),col=new THREE.Color(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
 export function initZombies(scene){
- mat=lit('inst');const mul={uarm:2,farm:2,farm2:2,thigh:2,shin:2},eyeMat=new THREE.MeshBasicMaterial({vertexColors:true});
- for(const [P,tail] of [[parts(false),''],[parts(true),'~']])for(const k in P){const n=(tail?CAP:NEAR)*(mul[k]||1),m=new THREE.InstancedMesh(P[k],k==='eyes'?eyeMat:mat,n);m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ mat=lit('inst');const eyeMat=new THREE.MeshBasicMaterial({vertexColors:true});
+ bones=new THREE.DataTexture(new Float32Array(33*CAP*4),33,CAP,THREE.RGBAFormat,THREE.FloatType);const skin=lit('skin',{userData:{bones}}),P=parts();for(const k in P){const n=CAP,sk=!!P[k].attributes.skinA&&BODY.includes(k),m=new THREE.InstancedMesh(P[k],k==='eyes'?eyeMat:sk?skin:mat,n);if(sk){for(let i=0;i<n;i++)m.setMatrixAt(i,new THREE.Matrix4());P[k].setAttribute('iRow',new THREE.InstancedBufferAttribute(new Float32Array(n),1));P[k].setAttribute('iPants',new THREE.InstancedBufferAttribute(new Float32Array(n*3),3));}m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for(const [nm,f] of [['iBake',.3],['iTint',1]]){const at=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(f),3);at.setUsage(THREE.DynamicDrawUsage);P[k].setAttribute(nm,at);}
-  meshes[k+tail]=m;scene.add(m);}
+  meshes[k]=m;scene.add(m);}
  shadow=new THREE.InstancedMesh(new THREE.CircleGeometry(.34,8).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x05040c,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),CAP);shadow.frustumCulled=false;shadow.count=0;scene.add(shadow);
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -43,7 +43,8 @@ function pose(z,target){// fills z.pose with world joints
  if(crawl){const r=Math.sin(ph*1.2),up=z.hop>0?.5:0;put(3,-.11,.16,-.25);put(4,.11,.16,-.25);put(1,-.19,.34,.2);put(2,.19,.34,.2);put(0,0,.5+atk*.1+up*.3,.4);
   put(7,-.24,.06+Math.max(0,r)*.22+atk*.5+up,.55+r*.22+up*.4);put(8,.24,.06+Math.max(0,-r)*.22+atk*.5+up,.55-r*.22+up*.4);put(11,-.14,.06,-1.05);put(12,.14,.06,-1.05);}
  else{const bob=Math.abs(Math.cos(ph))*.045*moving,sway=Math.sin(ph)*.05,ln=.1+z.lean+run*.22+atk*.12,climb=z.state==='climb'?Math.sin(z.t*Math.PI):0;
-  const hy=.9+bob-climb*.12;put(3,-.1+sway,hy,0);put(4,.1+sway,hy,0);const tw=Math.sin(ph)*.06*moving;put(1,-.2+sway*.5,hy+.5-ln*.16,ln+tw+climb*.2);put(2,.2+sway*.5,hy+.5-ln*.16,ln-tw+climb*.2);const A=z.act||0,back=z.kind==='screamer'?A:0,sp=z.kind==='spitter'?A:0;put(0,sway*.5+Math.sin(ph*.5)*.03+Math.sin(z.ph*9)*.02*back,hy+.71-ln*.3-back*.02,ln*1.45+climb*.25-back*.22-sp*.16);
+  const hy=.9+bob-climb*.12;put(3,-.1+sway,hy,0);put(4,.1+sway,hy,0);// the spine keeps its length however far it leans, and the neck bends with it
+  const tw=Math.sin(ph)*.06*moving,th=Math.atan((ln+climb*.2)*1.7),sy=hy+.5*Math.cos(th),sz=.5*Math.sin(th);put(1,-.2+sway*.5,sy,sz+tw);put(2,.2+sway*.5,sy,sz-tw);const A=z.act||0,back=z.kind==='screamer'?A:0,sp=z.kind==='spitter'?A:0;put(0,sway*.5+Math.sin(ph*.5)*.03+Math.sin(z.ph*9)*.02*back,sy+.21*Math.cos(th*.8)-back*.02,sz+.21*Math.sin(th*.8)-back*.16-sp*.1);
   const st=.22+run*.2,a=Math.sin(ph),b=-a;put(11,-.12,Math.max(0,Math.cos(ph))*.13*moving+.05+climb*.5,a*st*moving*z.limp);put(12,.12,Math.max(0,-Math.cos(ph))*.13*moving+.05+climb*.5,b*st*moving);
   const tear=z.state==='tear'?Math.sin(z.t*7):0,rl=Math.sin(ph*.9)*.06,rs=z.state==='out'?.35:.75+z.lean;
   put(7,-.2,1.02+rs*.25+rl+tear*.18+atk*.3,.22+rs*.36+tear*.1+atk*.12);put(8,.2,1.02+rs*.2-rl-tear*.18+atk*.3,.22+rs*.3-tear*.1+atk*.12);
@@ -68,21 +69,23 @@ export function hurt(z,dmg,point,dir,force,zone='body',opts={}){
  if(zone==='head'&&(force>1.2||opts.sever)){z.gone.head=true;dust(z.j[0],UP,18);}
  die(z,dir,force,point);return {killed:true,head:zone==='head'};
 }
-function tearOff(z,zone,dir,force){const [a,b,c]={armL:[1,5,7],armR:[2,6,8],legL:[3,9,11],legR:[4,10,12]}[zone],g=new THREE.Group(),lm=limbMats(z),arm=zone.startsWith('arm'),top=new THREE.Mesh(dyed(arm?'uarm':'thigh',arm?z.skin||z.shirt:z.pants),lm),low=new THREE.Mesh(dyed(arm?z.arm:'shin',z.pants),lm);low.position.y=arm?-.28:-.45;top.position.y=low.position.y=0;low.position.y=arm?-.28:-.45;g.add(top,low);for(const m of g.children)m.position.y+=arm?.28:.45;g.scale.setScalar(z.s);dust(z.j[a],dir,10);
+function tearOff(z,zone,dir,force){const [a,b,c]={armL:[1,5,7],armR:[2,6,8],legL:[3,9,11],legR:[4,10,12]}[zone],g=new THREE.Group(),lm=limbMats(z),arm=zone.startsWith('arm'),side=zone.at(-1),L0=new THREE.Mesh(dye(piece(meshes[z.body].geometry,arm?[BONES['uarm'+side],BONES['farm'+side]]:[BONES['thigh'+side],BONES['shin'+side]]),z.shirt,z.pants),lm);L0.position.y=arm?.28:.45;g.add(L0);g.scale.setScalar(z.s);dust(z.j[a],dir,10);
  const bd=addBody(g,z.j[b],a0.copy(dir).multiplyScalar(1+force*.35).add(a1.set(0,1.8,0)),{r:.07,life:9,spin:9});bd.mat=lm;}
+/** Gives a loose piece its cloth colors. */
+function dye(g,shirt,pants){const c=g.attributes.color,w=g.attributes.cloth;for(let i=0;i<c.count;i++){const t=w.getX(i)>1.5?pants:w.getX(i)>.5?shirt:null;if(t)c.setXYZ(i,c.getX(i)*t.r,c.getY(i)*t.g,c.getZ(i)*t.b);}return g;}
 /** A loose copy of a part with its cloth color baked in. */
-function dyed(k,tint){const g=meshes[k+'~'].geometry.clone(),c=g.attributes.color,w=g.attributes.cloth;g.deleteAttribute('iBake');g.deleteAttribute('iTint');for(let i=0;i<c.count;i++)if(w.getX(i)>.5)c.setXYZ(i,c.getX(i)*tint.r,c.getY(i)*tint.g,c.getZ(i)*tint.b);return g;}
+function dyed(k,tint){const g=meshes[k].geometry.clone(),c=g.attributes.color,w=g.attributes.cloth;g.deleteAttribute('iBake');g.deleteAttribute('iTint');for(let i=0;i<c.count;i++)if(w.getX(i)>.5)c.setXYZ(i,c.getX(i)*tint.r,c.getY(i)*tint.g,c.getZ(i)*tint.b);return g;}
 function limbMats(z){const m=lit('uni');m.userData.bake.value.copy(z.light);return m;}
 /** The sheet metal comes off in one go. */
 function shed(z,dir){z.plate=0;for(const [k,j] of [['plate',1],['helm',0]]){const m=limbMats(z),b=addBody(new THREE.Mesh(dyed(k,WHITE),m),z.j[j].clone(),a0.copy(dir).multiplyScalar(2.2).add(a1.set((Math.random()-.5)*2,2.2,(Math.random()-.5)*2)),{r:.12,life:12,spin:9});b.mat=m;}}
-function die(z,dir,force,point){z.dead=true;z.t=0;z.prev=z.j.map(p=>p.clone());z.rest=BONES.map(([a,b])=>z.pose[a].distanceTo(z.pose[b]));const dt=1/60,vx=Math.sin(z.yaw)*(z.vel||0),vz=Math.cos(z.yaw)*(z.vel||0);
+function die(z,dir,force,point){z.dead=true;z.t=0;z.prev=z.j.map(p=>p.clone());z.rest=JOINS.map(([a,b])=>z.pose[a].distanceTo(z.pose[b]));const dt=1/60,vx=Math.sin(z.yaw)*(z.vel||0),vz=Math.cos(z.yaw)*(z.vel||0);
  for(let i=0;i<13;i++){const k=.35+Math.max(0,1-z.j[i].distanceTo(point)/.8)*1.3;z.prev[i].x-=(vx+dir.x*force*k*.9+z.ov[i].x*.3)*dt;z.prev[i].y-=(dir.y*force*k*.9+force*.12)*dt;z.prev[i].z-=(vz+dir.z*force*k*.9+z.ov[i].z*.3)*dt;}}
 const rag=V(),rv=V();
 function ragdoll(z,dt){z.t+=dt;if(z.t>3.2&&z.still>.6)return;const h=1/72;z.acc=Math.min(.05,(z.acc||0)+dt);let moved=0;
  while(z.acc>=h){z.acc-=h;
   for(let i=0;i<13;i++){const p=z.j[i],q=z.prev[i],x=p.x,y=p.y,w=p.z;p.x+=(p.x-q.x)*.988;p.y+=(p.y-q.y)*.988-9.8*h*h;p.z+=(p.z-q.z)*.988;q.set(x,y,w);}
   for(let it=0;it<5;it++){
-   for(let b=0;b<BONES.length;b++){const [i,j]=BONES[b],p=z.j[i],q=z.j[j],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.hypot(dx,dy,dz)||1e-4,k=(d-z.rest[b])/d*.5;p.x+=dx*k;p.y+=dy*k;p.z+=dz*k;q.x-=dx*k;q.y-=dy*k;q.z-=dz*k;}
+   for(let b=0;b<JOINS.length;b++){const [i,j]=JOINS[b],p=z.j[i],q=z.j[j],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.hypot(dx,dy,dz)||1e-4,k=(d-z.rest[b])/d*.5;p.x+=dx*k;p.y+=dy*k;p.z+=dz*k;q.x-=dx*k;q.y-=dy*k;q.z-=dz*k;}
    for(const [i,j,m] of [[11,3,.35],[12,4,.35],[7,1,.2],[8,2,.2],[9,10,.16],[0,9,.55],[0,10,.55]]){const p=z.j[i],q=z.j[j],d=p.distanceTo(q),L=m*z.s;if(d<L&&d>1e-4){rag.copy(q).sub(p).multiplyScalar((d-L)/d*.5);p.add(rag);q.sub(rag);}}
    for(let i=0;i<13;i++){const p=z.j[i],r=i===0?.12:i<5?.11:.05;if(p.y<r){p.y=r;const q=z.prev[i];q.x+=(p.x-q.x)*.35;q.z+=(p.z-q.z)*.35;}}}
   for(let i=0;i<13;i++){const p=z.j[i],q=z.prev[i];rv.copy(p).sub(q);const r=i<5?.11:.05;rag.copy(p);bounce(rag,rv,r,.1);p.copy(rag);moved=Math.max(moved,Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z));}
@@ -149,18 +152,19 @@ export function updateZombies(dt,api){
 const turn=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+Math.max(-k,Math.min(k,d));};
 const mid=V(),hip=V(),ty=V(),fw=V(),side=V(),hint=V(),hd=V();
 function draw(){
- const n={};for(const k in meshes)n[k]=0;let sh=0;const close=zombies.map(z=>({z,d:(z.x-eye.x)**2+(z.z-eye.z)**2})).filter(o=>o.d<49).sort((a,b)=>a.d-b.d).slice(0,NEAR).map(o=>o.z);
+ const n={};for(const k in meshes)n[k]=0;let sh=0;
  for(const z of zombies){
   if(frame%8===zombies.indexOf(z)%8||!z.lit){z.lit=true;sampleLight(z.dead?z.j[3].x:z.x,z.dead?z.j[3].z:z.z,z.light);}
-  const far=close.includes(z)?'':'~',put=(q,m,tint)=>{const k=q+far,i=n[k]++,M=meshes[k];M.setMatrixAt(i,m);if(q!=='eyes'){const b=M.geometry.attributes.iBake,t=M.geometry.attributes.iTint;b.setXYZ(i,z.light.r,z.light.g,z.light.b);t.setXYZ(i,tint.r,tint.g,tint.b);}};
+  const put=(q,m,tint)=>{const k=q,i=n[k]++,M=meshes[k];M.setMatrixAt(i,m);if(q!=='eyes'){const b=M.geometry.attributes.iBake,t=M.geometry.attributes.iTint;b.setXYZ(i,z.light.r,z.light.g,z.light.b);t.setXYZ(i,tint.r,tint.g,tint.b);}};
   const j=z.j,s=z.s;mid.copy(j[1]).add(j[2]).multiplyScalar(.5);hip.copy(j[3]).add(j[4]).multiplyScalar(.5);ty.copy(mid).sub(hip).normalize();side.copy(j[1]).sub(j[2]).normalize();fw.crossVectors(side,ty).normalize();if(!isFinite(fw.x))continue;
-  {const m=scl(basis(ty,fw),s).setPosition(hip);if(z.fat>1){const f=z.dead?1.08:1+Math.sin(z.ph*1.3)*.035,e=m.elements;for(const i of [0,1,2,8,9,10])e[i]*=f;}put(z.body==='belly'&&z.fat<=1?'torso':z.body,m,z.skin?z.pants:z.shirt);if(z.plate>0)put('plate',m,WHITE);}
-  a0.copy(j[3]).sub(j[4]).normalize();a1.copy(ty).lerp(UP,z.dead?0:.6).normalize();hint.crossVectors(a0,a1).normalize();put('pelvis',scl(basis(a1,hint),s).setPosition(hip),z.pants);
-  if(!z.gone.head){hd.copy(j[0]).sub(mid).normalize();hint.copy(fw);if(!z.dead){hint.set(Math.sin(z.yaw),0,Math.cos(z.yaw));hd.lerp(UP,.45).normalize();}scl(basis(hd,hint),s*1.12).setPosition(j[0]);if(z.mask)put('mask',m4,WHITE);else{put(z.face,m4,z.hair);if(z.plate>0)put('helm',m4,WHITE);else if(z.top)put(z.top,m4,z.hair);if(!z.dead||z.t<.5)put('eyes',m4);}}
-  for(const [k,a,b,,zone] of SEG){if(z.gone[zone])continue;a1.copy(j[a]).sub(j[b]).normalize();const arm=zone.startsWith('arm');if(arm)hint.copy(fw).addScaledVector(ty,1);else hint.copy(fw);put(k==='farm'?z.arm:k,scl(basis(a1,hint),k==='uarm'&&z.skin?s*1.3:s).setPosition(j[a]),k==='uarm'?z.skin||z.shirt:z.pants);}
+  const row=zombies.indexOf(z),B=(b,M)=>{const e=bm.multiplyMatrices(M,UNBIND[b]).elements,a=bones.image.data;let o=(row*33+b*3)*4;for(let r=0;r<3;r++)for(let c=0;c<4;c++)a[o++]=e[c*4+r];};{const bk=z.body==='belly'&&z.fat<=1?'torso':z.body,m=scl(basis(ty,fw),s).setPosition(hip);if(z.fat>1){const f=z.dead?1.08:1+Math.sin(z.ph*1.3)*.035,e=m.elements;for(const i of [0,1,2,8,9,10])e[i]*=f;}B(0,m);{const i=n[bk]++,g=meshes[bk].geometry.attributes;g.iBake.setXYZ(i,z.light.r,z.light.g,z.light.b);g.iTint.setXYZ(i,z.shirt.r,z.shirt.g,z.shirt.b);g.iPants.setXYZ(i,z.pants.r,z.pants.g,z.pants.b);g.iRow.setX(i,row);}if(z.plate>0)put('plate',m,WHITE);}
+  a0.copy(j[3]).sub(j[4]).normalize();a1.copy(ty).lerp(UP,z.dead?0:.6).normalize();hint.crossVectors(a0,a1).normalize();B(1,scl(basis(a1,hint),s).setPosition(hip));
+  if(!z.gone.head){hd.copy(j[0]).sub(mid).normalize();hint.copy(fw);if(!z.dead){hint.set(Math.sin(z.yaw),0,Math.cos(z.yaw));hd.lerp(UP,.45).normalize();}B(2,scl(basis(hd,hint),s*1.12).setPosition(j[0]));if(z.mask)put('mask',m4,WHITE);else{put(z.face,m4,z.hair);if(z.plate>0)put('helm',m4,WHITE);else if(z.top)put(z.top,m4,z.hair);if(!z.dead||z.t<.5)put('eyes',m4);}}
+  if(z.gone.head){a0.copy(mid).addScaledVector(ty,.07*s);B(2,zero.makeScale(0,0,0).setPosition(a0));}
+  for(const [k,a,b,,zone] of SEG){const bi=BONES[k+zone.at(-1)];if(z.gone[zone]){B(bi,zero.makeScale(0,0,0).setPosition(j[SEG.find(q=>q[4]===zone)[1]]));continue;}a1.copy(j[a]).sub(j[b]).normalize();const arm=zone.startsWith('arm');if(arm)hint.copy(fw).addScaledVector(ty,1);else hint.copy(fw);B(bi,scl(basis(a1,hint),s).setPosition(j[a]));}
   if(z.y<.4&&!(z.dead&&z.t>8)){m4.makeScale(s,1,s).setPosition(hip.x,.012,hip.z);shadow.setMatrixAt(sh++,m4);}
  }
- for(const k in meshes){const M=meshes[k];M.count=n[k];M.instanceMatrix.needsUpdate=true;if(!k.startsWith('eyes')){M.geometry.attributes.iBake.needsUpdate=M.geometry.attributes.iTint.needsUpdate=true;}}
+ for(const k in meshes){const M=meshes[k];M.count=n[k];M.instanceMatrix.needsUpdate=true;if(!k.startsWith('eyes')){M.geometry.attributes.iBake.needsUpdate=M.geometry.attributes.iTint.needsUpdate=true;if(BODY.includes(k))M.geometry.attributes.iRow.needsUpdate=M.geometry.attributes.iPants.needsUpdate=true;}}bones.needsUpdate=true;
  shadow.count=sh;shadow.instanceMatrix.needsUpdate=true;
 }
 export function clearZombies(){zombies.length=0;for(const w of windows)w.busy=null;}

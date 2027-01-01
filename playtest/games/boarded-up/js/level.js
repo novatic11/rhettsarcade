@@ -21,17 +21,18 @@ export const spots={start:V(),bench:{},pads:[]};
 export const shared={uPow:{value:1},uFlick:{value:1}};
 /** mode: 'static' two baked vertex lights, 'inst' per-instance light + tint, 'uni' one light per mesh. */
 export function lit(mode,opts={}){
- const m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:mode==='static',...opts});
+ const m=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:mode==='static'||mode==='skin',...opts});
  const bake={value:new THREE.Color(.3,.3,.35)},glow={value:new THREE.Color(0,0,0)};m.userData.bake=bake;m.userData.glow=glow;
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{uBake:bake,uGlow:glow,uPow:shared.uPow,uFlick:shared.uFlick});
-  const decl={static:'attribute vec3 b0;attribute vec3 b1;uniform float uPow;uniform float uFlick;',inst:'attribute vec3 iBake;attribute vec3 iTint;attribute float cloth;',uni:'uniform vec3 uBake;'}[mode]+(mode==='static'?'':'attribute float gloss;varying float vGloss;');
-  const body={static:'vBake=mix(b0,b1,uPow)*uFlick;',
+  const decl={static:'attribute vec3 b0;attribute vec3 b1;uniform float uPow;uniform float uFlick;',inst:'attribute vec3 iBake;attribute vec3 iTint;attribute float cloth;',uni:'uniform vec3 uBake;',skin:'attribute vec3 iBake;attribute vec3 iTint;attribute vec3 iPants;attribute float iRow;attribute float cloth;attribute vec3 skinA;uniform highp sampler2D tBones;vec3 follow(float b,vec3 p){int r=int(iRow+.5),c=int(b+.5)*3;vec4 q=vec4(p,1.);return vec3(dot(texelFetch(tBones,ivec2(c,r),0),q),dot(texelFetch(tBones,ivec2(c+1,r),0),q),dot(texelFetch(tBones,ivec2(c+2,r),0),q));}'}[mode]+(mode==='static'?'':'attribute float gloss;varying float vGloss;');
+  if(mode==='skin')s.uniforms.tBones={value:opts.userData.bones};
+  const body={skin:'vBake=iBake;vColor.rgb*=cloth>1.5?iPants:cloth>.5?iTint:vec3(1.);transformed=mix(follow(skinA.x,position),follow(skinA.y,position),skinA.z);',static:'vBake=mix(b0,b1,uPow)*uFlick;',
    inst:'vBake=iBake*(.75+.35*dot(transformedNormal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz));vColor.rgb*=mix(vec3(1.),iTint,cloth);',
    uni:'vBake=uBake*(.75+.35*dot(transformedNormal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz));'}[mode];
   const shine=mode!=='static';// worn metal and damp leather pick up the light above them
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBake;'+decl).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(shine?'vGloss=gloss;':'')+body);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBake;uniform vec3 uGlow;'+(shine?'varying float vGloss;':'')).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(vBake+uGlow);'+(shine?'if(vGloss>.01){vec3 rv=reflect(-normalize(vViewPosition),normal);float hi=dot(rv,normalize((viewMatrix*vec4(.25,1.,.15,0.)).xyz));totalEmissiveRadiance+=vBake*vGloss*(.5*smoothstep(.62,.97,hi)+.1*smoothstep(-.2,.5,hi));}':''));
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBake;uniform vec3 uGlow;'+(shine?'varying float vGloss;':'')).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(vBake'+(mode==='skin'?'*(.75+.35*dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz))':'')+'+uGlow);'+(shine?'if(vGloss>.01){vec3 rv=reflect(-normalize(vViewPosition),normal);float hi=dot(rv,normalize((viewMatrix*vec4(.25,1.,.15,0.)).xyz));totalEmissiveRadiance+=vBake*vGloss*(.5*smoothstep(.62,.97,hi)+.1*smoothstep(-.2,.5,hi));}':''));
  };
  m.customProgramCacheKey=()=>'gs-'+mode;
  return m;
