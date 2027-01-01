@@ -1,7 +1,8 @@
 // Headset play. Everything is done with your hands: draw, aim, reload, swing, block, lift, pull, drink and throw.
 import * as THREE from '../vendor/three.min.js';
 import * as R from './rules.js';
-import {G,hooks,settings,items,heldMat,dxMat,gunMat,wstats,use,fire,damage,throwGrenade,drink,weapon,save,plank,setHand} from './game.js';
+import {G,hooks,settings,items,heldMat,dxMat,gunMat,wstats,use,fire,damage,throwGrenade,drink,weapon,save,plank,setHand,reloaded,diff} from './game.js';
+import {buildPart,goal,report,career} from './story.js';
 import {pushOut,windows,sampleLight,lit,roomAt,brushSign} from './level.js';
 import {zombies,touch,shoveCorpse,showZombies} from './zombies.js';
 import {addBody,bodies,removeBody,eject,spray,wallHit} from './fx.js';
@@ -55,8 +56,8 @@ function grabPoint(it){if(it.type==='perk')return it.can.position;if(it.type==='
 /** What would this hand pick up right now? The nearest thing wins. */
 function reach(h){
  const p=h.pos,best={d:1,what:null},tryIt=(pt,r,what)=>{if(!pt)return;const d=p.distanceTo(pt)/r;if(d<best.d){best.d=d;best.what=what;}},o=h.other;
- if(o.held?.kind==='gun'){const m=o.held.m;if(m.fore)tryIt(m.root.localToWorld(V().copy(m.fore)),.17,{k:'fore',m});if(m.w.magIn&&m.id!=='shotgun'&&(m.w.needsPump||settings.reload==='full'))tryIt(m.root.localToWorld(V().copy(m.rack)),.1,{k:'rack',m});}
- for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(it.type!=='window'&&!it.label())continue;tryIt(grabPoint(it),it.type==='wall'?.34:it.type==='door'?.36:it.type==='window'?.34:it.type==='perk'?.22:.26,{k:'item',it});}
+ if(o.held?.kind==='gun'){const m=o.held.m;if(m.fore)tryIt(m.root.localToWorld(V().copy(m.fore)),.17,{k:'fore',m});if(m.w.magIn&&!R.SHELLS.has(m.id)&&(m.w.needsPump||settings.reload==='full'))tryIt(m.root.localToWorld(V().copy(m.rack)),.1,{k:'rack',m});}
+ for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(it.type!=='window'&&!it.label())continue;tryIt(grabPoint(it),it.type==='wall'?.34:it.type==='door'||it.type==='exit'?.38:it.type==='window'?.34:it.type==='perk'?.22:.26,{k:'item',it});}
  for(const b of bodies)if((b.kind==='prop')&&!b.held)tryIt(b.p,.13+b.r,{k:'body',b});
  const s=slotSpots(),g=gunSlots();if(g.hip&&!inHand(g.hip))tryIt(s.hip,.24,{k:'gun',m:g.hip});if(g.back&&!inHand(g.back))tryIt(s.back,.26,{k:'gun',m:g.back});if(!meleeHand())tryIt(s.club,.26,{k:'melee'});
  if(G.waiting&&g.hip&&!inHand(g.hip)&&h!==main()){const m=main().sd;tryIt(at(-.25*m,G.head.y*.56,.02),.24,{k:'gun',m:g.hip});}// the first draw picks the gun hand
@@ -80,6 +81,8 @@ function grab(h){
  if(it.type==='lever'){h.held={kind:'lever',it,y:h.pos.y};return;}
  if(it.type==='window'){const obj=it.w.meshes[0].clone();obj.scale.setScalar(.8);h.g.add(obj);obj.visible=true;obj.position.set(0,0,-.05);obj.rotation.set(0,0,0);h.held={kind:'plank',w:it.w,obj};sfx('wood',h.pos);return;}
  if(it.type==='perk'){if(use(it,{hold:true})==='can'){it.out=true;const mat=lit('uni');mat.userData.glow.value.setRGB(.3,.3,.3);const obj=buildCan(R.PERKS[it.id].color,mat);attach(h,obj);obj.position.set(0,0,-.03);h.held={kind:'can',id:it.id,obj};sfx('clink',h.pos,1);}else h.pulse(.8,120);return;}
+ if(it.type==='part'){if(use(it)){const mat=lit('uni');mat.userData.glow.value.setRGB(.1,.08,.04);mat.userData.bake.value.copy(heldMat.userData.bake.value);const obj=buildPart(it.id,mat);attach(h,obj);obj.position.set(0,.02,-.05);h.held={kind:'part',obj};h.pulse(.7,90);}return;}
+ if(it.type==='exit'){h.held={kind:'door',it,y:h.pos.y};sfx('slideBack',h.pos);return;}
  const was=h.other.held?.kind==='gun'?h.other.held.m.slot:-1;let slot=G.slots.findIndex(s=>!s);if(slot<0)slot=was>=0?1-was:G.cur;
  const r=use(it,{slot});if(r==='weapon'){syncModels();takeGun(h,models[slot]);}else if(r==='melee'){syncModels();h.held={kind:'melee'};attach(h,meleeObj);}else if(!r)h.pulse(.8,120);
 }
@@ -88,7 +91,7 @@ function let_go(h,quiet){
  const k=h.held;h.held=null;if(!k)return;const o=h.other;
  if(k.kind==='gun'){if(o.held?.gun===h)o.held=null;stow(k.m);const oc=items.find(i=>i.type==='overclock');if(!quiet&&h.pos.distanceTo(oc.pos)<.42&&oc.state==='idle'&&!k.m.w.up){if(use(oc,{slot:k.m.slot})){syncModels();return;}}if(!quiet)sfx('grab',h.pos);}
  else if(k.kind==='melee')scene.add(meleeObj);
- else if(k.kind==='mag'||k.kind==='plank')k.obj.parent?.remove(k.obj);
+ else if(k.kind==='mag'||k.kind==='plank'||k.kind==='part')k.obj.parent?.remove(k.obj);
  else if(k.kind==='nade'){k.obj.parent?.remove(k.obj);if(h.vel.length()>1.1&&!quiet){G.nades--;throwGrenade(h.pos.clone(),h.vel.clone().multiplyScalar(1.35).add(V(0,.6,0)));}}
  else if(k.kind==='body'){k.b.held=false;k.b.sleep=false;k.b.p.copy(h.pos);k.b.v.copy(h.vel).multiplyScalar(1.35);k.b.w.set(Math.random()*9,Math.random()*5,Math.random()*9);}
  else if(k.kind==='can'){const p=h.g.localToWorld(k.obj.position.clone());const b=addBody(k.obj,p,h.vel.clone(),{r:.04,life:Infinity,kind:'prop',onHit:(b,v)=>sfx('clink',b.p,v)});b.perk=k.id;}
@@ -97,7 +100,8 @@ function let_go(h,quiet){
 const axis=(m,p)=>m.root.worldToLocal(tmp.copy(p)).z;
 
 // ---------- weapons ----------
-function dropMag(h,m){const w=m.w;if(m.id==='shotgun'||!w.magIn){sfx('dry',h.pos);return;}w.res+=w.mag;w.mag=0;w.magIn=false;const obj=buildMag(m.id,gunMat(w)),p=m.root.localToWorld(m.well.clone());m.root.getWorldQuaternion(obj.quaternion);addBody(obj,p,V(0,-.9,0).applyQuaternion(obj.quaternion).add(tmp.copy(h.vel).multiplyScalar(.5)),{r:.025,life:9,spin:4,onHit:(b,v)=>sfx('clink',b.p,v)});sfx('magOut',p);h.pulse(.5,35);hooks.changed();}
+function breakOpen(h,m,open){const w=m.w;if(!!w.open===open)return;w.open=open;w.openT=0;if(open){sfx('slideBack',h.pos);h.pulse(.6,40);const at=m.root.localToWorld(m.eject.clone());for(let i=wstats(w).mag-w.mag;i>0&&w.fired;i--)eject(at,V((Math.random()-.5)*.6,.4,.9).applyQuaternion(h.g.quaternion),true);w.fired=false;}else{sfx('slideHome',h.pos);h.pulse(.9,50);h.other.pulse(.3,30);if(w.mag>=wstats(w).mag)reloaded();}}
+function dropMag(h,m){const w=m.w;if(m.hinge)return breakOpen(h,m,!w.open);if(m.id==='shotgun'||!w.magIn){sfx('dry',h.pos);return;}w.res+=w.mag;w.mag=0;w.magIn=false;const obj=buildMag(m.id,gunMat(w)),p=m.root.localToWorld(m.well.clone());m.root.getWorldQuaternion(obj.quaternion);addBody(obj,p,V(0,-.9,0).applyQuaternion(obj.quaternion).add(tmp.copy(h.vel).multiplyScalar(.5)),{r:.025,life:9,spin:4,onHit:(b,v)=>sfx('clink',b.p,v)});sfx('magOut',p);h.pulse(.5,35);hooks.changed();}
 function cycled(h,m){m.w.needsPump=false;sfx('slideHome',h.pos);h.pulse(.55,35);h.other.pulse(.4,30);}
 function gunTick(h,dt){
  const m=h.held.m,w=m.w,s=wstats(w),o=h.other,sup=o.held?.kind==='fore'&&o.held.gun===h,easy=settings.reload==='easy';let pull=-1;
@@ -111,32 +115,34 @@ function gunTick(h,dt){
   else{f.far=Math.max(f.far,z);pull=1-clamp((f.far-z)/m.travel);if(pull<.4){w.back=false;cycled(h,m);}}}
  if(o.held?.kind==='rack'&&o.held.gun===h){const k=clamp((axis(m,o.pos)-o.held.base)/m.travel);pull=k;if(k>.75&&!o.held.back){o.held.back=true;sfx('slideBack',h.pos);o.pulse(.6,30);}if(o.held.back&&k<.4){o.held=null;cycled(h,m);}}
  if(w.needsPump&&pull<=.05){w.wait=(w.wait||0)+dt;const after=m.id==='shotgun'?(sup?.95:.55):.16;if((easy||m.id==='shotgun'&&!sup)&&w.wait>after&&!w.back){w.auto=(w.auto||0)+dt*(m.id==='shotgun'?3.6:12);if(m.id==='shotgun'&&w.auto>.5&&!w.ej){w.ej=true;sfx('rack',h.pos);eject(m.root.localToWorld(m.eject.clone()),V(h.sd,0,0).applyQuaternion(h.g.quaternion),true);}if(w.auto>=1){w.auto=0;w.ej=false;w.needsPump=false;if(m.id!=='shotgun')cycled(h,m);}}}else{w.wait=0;if(!w.needsPump)w.auto=0;}
+ // a double barrel breaks open when spent; load two, then flick it shut (or let it close)
+ if(s.brk){if(w.mag<=0&&!w.open&&w.cool<=0&&w.res>0)breakOpen(h,m,true);else if(w.open){w.openT+=dt;if(w.mag>0&&w.openT>.12&&(w.mag>=s.mag||h.vel.y>1.3||w.openT>(easy?1.1:6)))breakOpen(h,m,false);}}
  animGun(m,w,dt,pull);
  if(h.b.a&&!h.p.a)dropMag(h,m);
  // trigger
  const tr=h.b.trig>.55,edge=tr&&!h.trOld;h.trOld=h.b.trig>.35&&(tr||h.trOld);
  if((s.auto?tr:edge)&&w.cool<=0){
-  if(w.mag>0&&!w.needsPump&&w.magIn!==false){const q=h.g.quaternion.clone().multiply(Q().setFromEuler(e0.set(ang,0,0))),d=V(0,0,-1).applyQuaternion(q),mz=m.root.localToWorld(m.muzzle.clone()),og=mz.clone().addScaledVector(d,-Math.abs(m.muzzle.z)*.9);
+  if(w.mag>0&&!w.needsPump&&!w.open&&w.magIn!==false){w.fired=true;const q=h.g.quaternion.clone().multiply(Q().setFromEuler(e0.set(ang,0,0))),d=V(0,0,-1).applyQuaternion(q),mz=m.root.localToWorld(m.muzzle.clone()),og=mz.clone().addScaledVector(d,-Math.abs(m.muzzle.z)*.9);
    const r=V(h.sd,0,0).applyQuaternion(q);fire(w,og,d,{aim:sup?.55:1,muzzleAt:mz,right:r,ejectAt:m.root.localToWorld(m.eject.clone())});w.spin=(w.spin||0)+1;G.cur=m.slot;m.cycle=1;const k=s.kick*(sup?.5:1);m.kv+=1.0*k;m.rv+=2.6*k;h.pulse(.35+k*.3,30+k*18);if(sup)o.pulse(.25+k*.2,28);hooks.changed();
   }else if(edge){sfx('dry',h.pos);h.pulse(.2,15);}}
 }
 function magTick(h,dt){const k=h.held,g=h.other.held;if(g?.kind!=='gun'||g.m.id!==k.id)return;const m=g.m,w=m.w,well=m.root.localToWorld(m.well.clone()),d=well.distanceTo(h.pos),near=G.perks.fizz?.24:.145;
  if(d<near){
-  if(k.id==='shotgun'){k.t-=dt;if(k.t<=0){const empty=w.mag===0;if(k.n>0&&R.load(w,1,G.perks)){k.n--;k.t=G.perks.fizz?.09:.17;sfx('shell',well);h.pulse(.45,25);h.other.pulse(.2,20);hooks.changed();}else{k.obj.parent.remove(k.obj);h.held=null;}if(k.n<=0&&h.held){k.obj.parent.remove(k.obj);h.held=null;}}return;}
-  if(w.magIn&&w.mag>=wstats(w).mag)return;if(w.magIn)dropMag(h.other,m);w.magIn=true;R.load(w,Infinity,G.perks);w.needsPump=m.id!=='revolver'&&m.id!=='blaster';k.obj.parent.remove(k.obj);h.held=null;sfx('magIn',well);h.pulse(.8,45);h.other.pulse(.5,40);hooks.changed();}
+  if(R.SHELLS.has(k.id)){if(m.hinge&&!w.open){if(w.mag<wstats(w).mag)breakOpen(h.other,m,true);return;}k.t-=dt;if(k.t<=0){w.openT=0;const empty=w.mag===0;if(k.n>0&&R.load(w,1,G.perks)){k.n--;k.t=G.perks.fizz?.09:.17;sfx('shell',well);h.pulse(.45,25);h.other.pulse(.2,20);hooks.changed();}else{k.obj.parent.remove(k.obj);h.held=null;if(!m.hinge&&w.mag>=wstats(w).mag)reloaded();}if(k.n<=0&&h.held){k.obj.parent.remove(k.obj);h.held=null;}}return;}
+  if(w.magIn&&w.mag>=wstats(w).mag)return;if(w.magIn)dropMag(h.other,m);w.magIn=true;R.load(w,Infinity,G.perks);w.needsPump=m.id!=='revolver'&&m.id!=='blaster';k.obj.parent.remove(k.obj);h.held=null;sfx('magIn',well);reloaded();h.pulse(.8,45);h.other.pulse(.5,40);hooks.changed();}
 }
 
 // ---------- melee, shoving and blocking ----------
-const PTS={bat:[.3,.5,.66],axe:[.5,.62]};
+const PTS={bat:[.3,.5,.66],axe:[.5,.62],sledge:[.52,.66]};
 function contactPoints(h){const k=h.held,o=[];if(k?.kind==='melee'){const d=V(0,0,-1).applyQuaternion(h.meleeQ);for(const t of PTS[G.melee])o.push(h.pos.clone().addScaledVector(d,t));}else if(k?.kind==='gun'){o.push(k.m.root.localToWorld(k.m.muzzle.clone()),h.pos.clone());}else o.push(h.pos.clone());return o;}
 function meleeTick(h,dt){
- const k=h.held;if(k?.kind==='fore'||k?.kind==='rack'||k?.kind==='door'||k?.kind==='lever')return void(h.pts=[]);const pts=contactPoints(h),club=k?.kind==='melee',rad=club?(G.melee==='axe'?.1:.065):k?.kind==='gun'?.05:.07;
+ const k=h.held;if(k?.kind==='fore'||k?.kind==='rack'||k?.kind==='door'||k?.kind==='lever')return void(h.pts=[]);const pts=contactPoints(h),club=k?.kind==='melee',rad=club?(G.melee==='bat'?.065:.1):k?.kind==='gun'?.05:.07;
  let top=0;pts.forEach((p,i)=>{const old=h.pts[i];if(!old)return;const v=p.clone().sub(old).divideScalar(dt).sub(h.carry),sp=v.length();top=Math.max(top,sp);h.ptv??=[];const sv=(h.ptv[i]??=V()).lerp(v,.6),speed=sv.length();
   for(const z of zombies){if(Math.abs(z.x-p.x)>1.3||Math.abs(z.z-p.z)>1.3)continue;
    if(z.dead){if(speed>1.5&&z.t<7)shoveCorpse(z,p,sv.clone().normalize(),Math.min(5,speed*.6),.3);continue;}
    let t=null;for(const f of [1,.66,.33]){t=touch(tmp.copy(old).lerp(p,f).clone(),rad,z);if(t)break;}if(!t)continue;
    const into=V(z.x-G.head.x,0,z.z-G.head.z).normalize(),dir=sv.clone().normalize(),base=club?R.MELEE[G.melee].dmg:k?.kind==='gun'?75:k?.kind==='body'?90:48,dmg=R.swingDamage(base,speed);
-   if(dmg>0&&dir.dot(into)>-.75&&(z.hitAt[h.side]||0)<G.time){z.hitAt[h.side]=G.time+.34;const sharp=club&&G.melee==='axe',f=clamp(speed*(club?.85:.55),1.2,8);damage(z,dmg*(t.zone==='head'?1.7:1),t.at,dir.add(V(0,.1,0)).normalize(),f,t.zone,{melee:true,stun:club?.45:.3,sever:sharp});sfx(club||k?'whack':'hit',t.at,clamp(speed/5,.5,1.2));h.pulse(clamp(.4+speed*.1),55+speed*8);h.swung=.2;}
+   if(dmg>0&&dir.dot(into)>-.75&&(z.hitAt[h.side]||0)<G.time){z.hitAt[h.side]=G.time+.34;const sharp=club&&G.melee==='axe',f=clamp(speed*(club?.85*(R.MELEE[G.melee].knock||1):.55),1.2,11);damage(z,dmg*(t.zone==='head'?1.7:1),t.at,dir.add(V(0,.1,0)).normalize(),f,t.zone,{melee:true,stun:club?.45:.3,sever:sharp});sfx(club||k?'whack':'hit',t.at,clamp(speed/5,.5,1.2));h.pulse(clamp(.4+speed*.1),55+speed*8);h.swung=.2;}
    else{// slow contact holds them off
     const push=clamp(-t.d/.1+.4,.2,1.4)*(z.heavy?.5:1);z.kx+=into.x*push*dt*16;z.kz+=into.z*push*dt*16;for(const j of [0,1,2])z.ov[j].addScaledVector(into,push*dt*12);if(!h.touchT||h.touchT<G.time){h.touchT=G.time+.12;h.pulse(.18,20);}}
   }});
@@ -182,6 +188,7 @@ export function updateVR(dt,frame){
  if(play){for(const s in hands){const h=hands[s];if(!h.seen||!h.held)continue;const c=h.held;
    if(c.kind==='gun')gunTick(h,dt);
    else if(c.kind==='melee'){tq.copy(h.aim).invert().multiply(h.gq);meleeObj.quaternion.copy(tq);}
+   else if(c.kind==='part'){c.obj.rotation.y+=dt*.8;}
    else if(c.kind==='body'){c.b.p.copy(h.pos);c.b.obj.position.copy(h.pos).add(tmp.set(0,0,-.05).applyQuaternion(h.aim));c.b.obj.quaternion.copy(h.aim);c.b.q.copy(h.aim);if(c.b.mat)c.b.mat.userData.bake.value.copy(heldMat.userData.bake.value);if(c.b.perk&&mouth(h)){drink(c.b.perk);done(c.b.perk);removeBody(c.b);h.held=null;h.pulse(.6,200);}}
    else if(c.kind==='can'){if(mouth(h)){c.obj.parent.remove(c.obj);h.held=null;drink(c.id);done(c.id);h.pulse(.6,200);}}
    else if(c.kind==='door'){const up_=h.pos.y-c.y;c.it.d.lift=clamp(up_/2.2,0,.5);if(h.pos.distanceTo(c.it.pos)>1.1)let_go(h);else if(up_>.34){use(c.it);h.pulse(1,160);h.held=null;}}
@@ -212,8 +219,8 @@ const done=id=>{const it=items.find(i=>i.type==='perk'&&i.id===id);if(it)it.out=
 // ---------- wrist gauge ----------
 function updateWatch(dt){const h=off();if(watch.g.parent!==h.g)h.g.add(watch.g);watch.g.visible=h.seen&&h.held?.kind!=='fore';const s=h.sd;watch.g.position.set(s*.078,-.012,.155);// back of the wrist; text runs from elbow to fingers
  watch.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,0,s),V(0,-1,0),V(s,0,0)));watch.step(dt);
- msgT=Math.max(0,msgT-dt);const held=Object.values(hands).map(q=>q.held?.kind==='gun'&&q.held.m.w).find(Boolean)||weapon(),hp=clamp(G.hp/G.maxHp),text=msgT>0?msg:'',key=[G.points,G.round,held?.mag,held?.res,Math.round(hp*24),text,Math.ceil(G.timers.insta),Math.ceil(G.timers.double)].join();if(key===watchKey)return;watchKey=key;
- const S={points:G.points,mag:held?.mag,msg:text,round:G.round},ammo=held?held.mag+' / '+held.res:'–',timer=G.timers.insta>0?'INSTA-KILL '+Math.ceil(G.timers.insta):G.timers.double>0?'DOUBLE '+Math.ceil(G.timers.double):'';
+ msgT=Math.max(0,msgT-dt);const held=Object.values(hands).map(q=>q.held?.kind==='gun'&&q.held.m.w).find(Boolean)||weapon(),hp=clamp(G.hp/G.maxHp),text=msgT>0?msg:'',key=[G.points,G.round,held?.mag,held?.res,Math.round(hp*24),text,Math.ceil(G.story?.call||0),Math.ceil(G.story?.truck||0),Math.ceil(G.timers.insta),Math.ceil(G.timers.double)].join();if(key===watchKey)return;watchKey=key;
+ const S={points:G.points,mag:held?.mag,msg:text,round:G.round},ammo=held?held.mag+' / '+held.res:'–',timer=G.story?.truck>0?'GO  '+R.clock(G.story.truck):G.story?.call>0?'TRUCK  '+R.clock(G.story.call):G.timers.insta>0?'INSTA-KILL '+Math.ceil(G.timers.insta):G.timers.double>0?'DOUBLE '+Math.ceil(G.timers.double):'';
  watch.set(S,hp,x=>{plate(x,-20,-20,296,296,{seed:text?14:21,rivets:false,dark:.66});
   if(text){const ls=[''];x.font='38px "Saira Stencil One"';for(const w of text.split(' ')){if(x.measureText(ls.at(-1)+' '+w).width>206)ls.push('');ls[ls.length-1]+=(ls.at(-1)?' ':'')+w;}ls.slice(0,5).forEach((l,i)=>paint(x,l,128,128+(i-(Math.min(5,ls.length)-1)/2)*42,38,PAINT.old,{max:214}));return;}
   paint(x,String(S.points),128,62,60,PAINT.old,{max:176});paint(x,ammo,128,130,66,PAINT.bone,{max:232});if(timer)paint(x,timer,128,194,34,PAINT.rust,{max:180});else if(S.round>10)paint(x,'ROUND '+S.round,128,194,34,PAINT.dim,{max:170});else tally(x,S.round,128-(Math.ceil(S.round/5)*41-10)/2+(S.round<5?(5-S.round)*3.5:0),177,36,PAINT.bone);});}
@@ -228,10 +235,10 @@ function makePanel(){
    // nose to a wall: step back first, so the board has room to hang
    const near=.72-wallHit(G.head,f,2).t;if(near>0){const q={x:G.head.x-f.x*near,z:G.head.z-f.z*near};pushOut(q,.24);const mx=q.x-G.head.x,mz=q.z-G.head.z;rig.position.x+=mx;rig.position.z+=mz;G.head.x+=mx;G.head.z+=mz;rig.updateMatrixWorld(true);for(const s in hands){hands[s].pos.x+=mx;hands[s].pos.z+=mz;}}
    const eye=G.head.clone().add(V(0,-.06,0)),d=clamp(wallHit(eye,f,2).t-.07,.3,.6),quitRow={t:'Leave VR',fn(){quit();}},again={t:k==='over'?'Play again':'Start over',big:k==='over',fn(){P.close();startOver();}};
-   const on=q=>()=>settings[q]?'On':'Off',rows=k==='over'?[again,{...quitRow,big:true}]:[{t:'Keep playing',fn(){closeMenu();}},
-    {t:'Turning',v:()=>settings.turn==='snap'?'Snap':'Smooth',fn:flip('turn','snap','smooth')},{t:'Gun hand',v:()=>settings.hand==='right'?'Right':'Left',fn(){for(const s in hands)let_go(hands[s],true);for(const m of models)if(m)m.root.visible=true;meleeObj.visible=true;setHand(settings.hand==='right'?'left':'right');}},{t:'Walking stick',v:()=>settings.move==='left'?'Left':'Right',fn:flip('move','left','right')},
-    {t:'Reloading',v:()=>settings.reload==='easy'?'Easy':'By hand',fn:flip('reload','easy','full')},{t:'Grip button',v:()=>settings.grip==='hold'?'Hold':'Press once',fn:flip('grip','hold','toggle')},{t:'Gun angle',v:()=>(settings.gunAngle>0?'+':'')+settings.gunAngle+'°',fn(){settings.gunAngle=settings.gunAngle>=30?-30:settings.gunAngle+10;save();}},{t:'Comfort edges',v:on('vignette'),fn:flip('vignette',true,false)},{t:'Blood',v:on('blood'),fn:flip('blood',true,false)},again,quitRow];
-   stash(false);B.show({title:k==='over'?'OVERRUN':'PAUSED',color:k==='over'?PAINT.rust:PAINT.old,note:k==='over'?['You reached round '+G.round,G.kills+(G.kills===1?' zombie · ':' zombies · ')+G.heads+(G.heads===1?' headshot · ':' headshots · ')+'best round '+G.best.round]:null,rows,at:eye.clone().addScaledVector(f,d),face:eye,scale:d/.6});},
+   const on=q=>()=>settings[q]?'On':'Off',rep=k==='over'?report():null,back={t:'Back',fn(){P.show('pause');}},rows=k==='over'?[again,{...quitRow,big:true}]:k==='pause'?[{t:'Keep playing',big:true,fn(){closeMenu();}},{t:'Settings',fn(){P.show('settings');}},{t:'Medals',fn(){P.page=0;P.show('medals');}},again,quitRow]:k==='medals'?[...R.MEDALS.slice(P.page*8,P.page*8+8).map(m=>({t:career.medals[m.id]?m.name:m.text,v:()=>career.medals[m.id]?'Earned':'Not yet'})),{t:'More medals',fn(){P.page=1-P.page;P.show('medals');}},back]:[
+    {t:'Difficulty',v:()=>diff().name,fn(){const a=Object.keys(R.DIFFICULTY);settings.difficulty=a[(a.indexOf(settings.difficulty)+1)%3];save();}},{t:'Music',v:on('music'),fn:flip('music',true,false)},{t:'Turning',v:()=>settings.turn==='snap'?'Snap':'Smooth',fn:flip('turn','snap','smooth')},{t:'Gun hand',v:()=>settings.hand==='right'?'Right':'Left',fn(){for(const s in hands)let_go(hands[s],true);for(const m of models)if(m)m.root.visible=true;meleeObj.visible=true;setHand(settings.hand==='right'?'left':'right');}},{t:'Walking stick',v:()=>settings.move==='left'?'Left':'Right',fn:flip('move','left','right')},
+    {t:'Reloading',v:()=>settings.reload==='easy'?'Easy':'By hand',fn:flip('reload','easy','full')},{t:'Grip button',v:()=>settings.grip==='hold'?'Hold':'Press once',fn:flip('grip','hold','toggle')},{t:'Gun angle',v:()=>(settings.gunAngle>0?'+':'')+settings.gunAngle+'°',fn(){settings.gunAngle=settings.gunAngle>=30?-30:settings.gunAngle+10;save();}},{t:'Comfort edges',v:on('vignette'),fn:flip('vignette',true,false)},{t:'Blood',v:on('blood'),fn:flip('blood',true,false)},back];
+   stash(false);B.show({title:k==='over'?rep.title:k==='settings'?'SETTINGS':k==='medals'?'MEDALS':'PAUSED',color:k==='over'&&!G.won?PAINT.rust:PAINT.old,note:k==='over'?[rep.lead,rep.line,...(rep.medals.length?['New medals: '+rep.medals.slice(0,3).join(', ')]:[])]:k==='pause'?[goal()]:k==='settings'?['Difficulty changes on your next run']:null,rows,at:eye.clone().addScaledVector(f,d),face:eye,scale:d/.6});},
   close(quiet){if(!B.open)return;stash(true);B.close(quiet);},
   update(dt){B.step(dt,[main(),off()]);}};
  return P;}

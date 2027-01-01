@@ -153,3 +153,5 @@ Backrooms: For Survival, stopping the player’s song (2026-12-30): song() in js
 ## Boarded Up (Playtest)
 
 `playtest/games/boarded-up` is developed directly in that folder, with no outside source. VR comes first; phones and computers use the same rules in `js/rules.js`. Frame caps live there too: 120 in VR and on phones, 240 on computers. The launcher's game frame must keep `xr-spatial-tracking` in its `allow` list, or headsets never show the VR permission prompt. Add `?dev=1` to reach the running game as `window.gs`. Best rounds and settings save under `boarded-up-save-v1`; register that key in `public/save-code.js` when the game is released.
+
+Boarded Up, a way out (2027-01-01): `js/story.js` holds the radio parts, the call for help, the stand before the truck, the front door, medals and the career record. `js/rules.js` decides the special rounds (crawlers every fifth, the mascot from round 8), the difficulty levels and what earns each medal. Medals and career totals save in the same `boarded-up-save-v1` record.

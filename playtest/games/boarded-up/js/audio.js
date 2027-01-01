@@ -18,9 +18,21 @@ export function listen(p,f,u){if(!ctx)return;const l=ctx.listener,t=ctx.currentT
 function bus(p,gain,wet=.5){const g=ctx.createGain();g.gain.value=gain;let to=g;if(p){const n=ctx.createPanner();n.panningModel='HRTF';n.distanceModel='inverse';n.refDistance=1.6;n.rolloffFactor=1.1;if(n.positionX){n.positionX.value=p.x;n.positionY.value=p.y;n.positionZ.value=p.z;}else n.setPosition(p.x,p.y,p.z);g.connect(n);to=n;}to.connect(out);if(wet){const w=ctx.createGain();w.gain.value=wet;to.connect(w);w.connect(verb);}return g;}
 function hiss(to,{t=0,d=.1,type='bandpass',f=1000,f2=f,q=1,g=1,a=.001}){const s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),e=ctx.createGain(),T=ctx.currentTime+t;s.buffer=noiseBuf;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,T);b.frequency.exponentialRampToValueAtTime(Math.max(20,f2),T+d);e.gain.setValueAtTime(0,T);e.gain.linearRampToValueAtTime(g,T+a);e.gain.exponentialRampToValueAtTime(.0008,T+d);s.connect(b);b.connect(e);e.connect(to);s.start(T,Math.random());s.stop(T+d+.02);}
 function tone(to,{t=0,d=.1,type='sine',f=200,f2=f,g=1,a=.002}){const o=ctx.createOscillator(),e=ctx.createGain(),T=ctx.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,T);o.frequency.exponentialRampToValueAtTime(Math.max(10,f2),T+d);e.gain.setValueAtTime(0,T);e.gain.linearRampToValueAtTime(g,T+a);e.gain.exponentialRampToValueAtTime(.0008,T+d);o.connect(e);e.connect(to);o.start(T);o.stop(T+d+.02);}
-const GUN={pistol:[1.0,170,.16],revolver:[1.5,110,.3],shotgun:[1.6,85,.34],carbine:[1.25,130,.24],smg:[.72,210,.1],ar:[1,150,.15],lmg:[1.15,115,.17]};
+const GUN={pistol:[1.0,170,.16],revolver:[1.5,110,.3],shotgun:[1.6,85,.34],carbine:[1.25,130,.24],smg:[.72,210,.1],ar:[1,150,.15],lmg:[1.15,115,.17],double:[1.8,72,.4],nailer:[.5,320,.07]};
 const click=(b,t,f,g=.5,d=.03)=>{hiss(b,{t,d,f,f2:f*.7,q:3,g});tone(b,{t,d:d*.8,type:'square',f:f*.35,f2:f*.2,g:g*.25});};
 const S={
+ roar(p){const b=bus(p,1.5,.9);S.groan(p,2.2);tone(b,{d:1.5,type:'sawtooth',f:92,f2:44,g:.5,a:.12});tone(b,{d:1.4,type:'sawtooth',f:97,f2:47,g:.4,a:.1});hiss(b,{d:1.3,type:'bandpass',f:600,f2:240,q:2,g:.7,a:.15});},
+ crash(p){const b=bus(p,1.2,.7);hiss(b,{d:.4,type:'lowpass',f:2400,f2:120,g:1});tone(b,{d:.35,f:110,f2:32,g:1.1});for(let i=0;i<5;i++)hiss(b,{t:.08+i*.06,d:.07,f:1700-i*200,f2:500,g:.5});},
+ burst(p){const b=bus(p,1,.5);hiss(b,{d:.45,type:'lowpass',f:1400,f2:160,g:1.1});tone(b,{d:.22,f:240,f2:45,g:.9});hiss(b,{t:.12,d:1,type:'highpass',f:2600,f2:1500,g:.16,a:.1});},
+ swarm(){const b=bus(null,.5,1);for(let i=0;i<22;i++)hiss(b,{t:i*.07+Math.random()*.04,d:.05,f:1800+Math.random()*1500,f2:900,q:4,g:.5});tone(b,{d:2.4,type:'sawtooth',f:58,f2:87,g:.3,a:.9});},
+ static(p,k=1){const b=bus(p,.5*k,.3);hiss(b,{d:1.1*k,type:'bandpass',f:1700,f2:2600,q:.8,g:.5,a:.05});for(let i=0;i<5*k;i++)tone(b,{t:.25+i*.19+Math.random()*.05,d:.13,type:'sawtooth',f:170+Math.random()*120,f2:140,g:.22,a:.02});tone(b,{t:.05,d:.3,type:'sine',f:1900,f2:500,g:.12});},
+ part(p){const b=bus(p,.55,.5);click(b,0,1700,.8);[220,330,440].forEach((f,i)=>tone(b,{t:.05+i*.09,d:.8,type:'triangle',f,g:.28}));},ping(p){tone(bus(p,.16,.3),{d:.05,type:'triangle',f:980,f2:940,g:.7});},
+ horn(p){const b=bus(p,1.6,1);for(const [t,d] of [[0,.5],[.65,1.3]])for(const f of [185,233,277])tone(b,{t,d,type:'sawtooth',f,f2:f*.985,g:.28,a:.04});},
+ medal(){const b=bus(null,.42,.7);click(b,0,2400,.7);[294,370,440,587].forEach((f,i)=>tone(b,{t:.04+i*.085,d:1.1,type:'triangle',f,g:.26}));},
+ win(){const b=bus(null,.55,1);[[147,0],[220,0],[185,.5],[294,.5],[220,1],[370,1],[294,1.6],[440,1.6]].forEach(([f,t])=>tone(b,{t,d:2.6,type:'triangle',f,g:.22,a:.05}));tone(b,{d:3.4,f:73,f2:72,g:.5,a:.2});},
+ engine(p,dt){engT-=dt;if(engT>0)return;engT=.16;const b=bus(p,.8,.2);tone(b,{d:.2,type:'sawtooth',f:46+Math.random()*5,f2:42,g:.5,a:.03});hiss(b,{d:.19,type:'lowpass',f:260,f2:200,g:.5,a:.04});},
+ creak(p){const b=bus(p,.4,1);tone(b,{d:1.1,type:'sawtooth',f:190+Math.random()*120,f2:130,g:.12,a:.4});hiss(b,{d:1.2,type:'bandpass',f:900,f2:420,q:9,g:.7,a:.4});},gust(){hiss(bus(null,.16,.5),{d:4,type:'bandpass',f:260,f2:520,q:.9,g:1,a:1.7});},drip(p){tone(bus(p,.22,1),{d:.07,f:1500,f2:620,g:.6});},
+ tap(){const b=bus(null,.22,0);hiss(b,{d:.03,f:2600,f2:1600,q:2,g:.9});},crack2(){const b=bus(null,.4,.05);hiss(b,{d:.05,type:'highpass',f:2200,f2:3600,g:.8});tone(b,{d:.07,type:'triangle',f:900,f2:300,g:.6});},
  shot(p,id){if(id==='blaster'){const b=bus(p,.5,.7);tone(b,{d:.3,type:'sawtooth',f:1500,f2:160,g:.5});tone(b,{d:.34,type:'square',f:2400,f2:300,g:.2});hiss(b,{d:.2,f:3000,f2:500,g:.4});return;}const [g,f,d]=GUN[id],b=bus(p,.62*g,.55);hiss(b,{d:.018,type:'highpass',f:2500,g:1});hiss(b,{d,type:'lowpass',f:5200,f2:260,g:1.1});tone(b,{d:d*.9,f,f2:38,g:1.1});hiss(b,{t:.02,d:d*2.3,type:'lowpass',f:900,f2:120,g:.34});},
  dry(p){click(bus(p,.5,.1),0,2600);},magOut(p){const b=bus(p,.6,.2);click(b,0,1900);hiss(b,{t:.02,d:.09,f:2600,f2:900,g:.25});},
  magIn(p){const b=bus(p,.75,.25);hiss(b,{d:.06,f:900,f2:2200,g:.25});click(b,.045,1300,.9,.05);tone(b,{t:.045,d:.06,f:220,f2:90,g:.5});},
@@ -49,4 +61,12 @@ const S={
  claw(p){const b=bus(p,.45,.5);for(let i=0;i<16;i++)tone(b,{t:i*.17,d:.13,type:'square',f:[440,523,494,392,440,349,330,294][i%8]*(.985+Math.random()*.03),g:.07});}
 };
 export function sfx(name,p,...a){if(!ctx||ctx.state!=='running')return;try{S[name]?.(p||null,...a);}catch{}}
+let engT=0,beatT=0,step=0,far=6;const BASS=[55,55,65.4,51.9,55,49,46.2,51.9];
+/** A low pulse under the fight. level runs from 0 (quiet) to 1 (swamped); last is the stand before the truck. */
+export function music(level,dt,last=false){if(!ctx||ctx.state!=='running')return;beatT-=dt;if(beatT>0)return;const bpm=last?126:72+level*40;beatT=Math.min(.6,30/bpm);const s=step++%16,bar=Math.floor((step-1)/16)%8,b=bus(null,.3,.35),f=BASS[bar];
+ if(s%8===0)tone(b,{d:.3,f:74,f2:34,g:.5+level*.5});if((level>.35||last)&&s%8===5)tone(b,{d:.16,f:92,f2:46,g:.45});
+ if(level>.25&&s%2===0||last)tone(b,{d:.22,type:'sawtooth',f:f*(s%8===6?1.5:1),g:.06+level*.1,a:.012});if(s===0)for(const k of [1,1.5,last?1.189:2.005])tone(b,{d:60/bpm*8,type:'triangle',f:f*2*k,g:.07,a:1.1});
+ if((level>.6||last)&&s%2)hiss(b,{d:.045,type:'highpass',f:5200,g:.13});if(last&&s%16>11)hiss(b,{d:.09,f:420,f2:200,q:1.5,g:.8});if(!last&&s===10&&Math.random()<.5)tone(b,{d:2.6,type:'triangle',f:f*[4,4.76,5.66][Math.floor(Math.random()*3)],g:.06,a:.02});}
+/** The building and the weather, now and then. */
+export function ambience(dt,p){if(!ctx||ctx.state!=='running')return;far-=dt;if(far>0)return;far=5+Math.random()*9;const at={x:p.x+(Math.random()-.5)*16,y:2.6,z:p.z+(Math.random()-.5)*16},k=Math.random();try{if(k<.35)S.creak(at);else if(k<.6)S.gust();else if(k<.82)S.drip(at);else S.groan({...at,y:1},.35);}catch{}}
 export function heart(low,dt){if(!ctx||!low)return;beat-=dt;if(beat<=0){beat=1-.35*low;const b=bus(null,.55*low,0);tone(b,{d:.11,f:62,f2:40,g:1});tone(b,{t:.17,d:.12,f:54,f2:36,g:.8});}}

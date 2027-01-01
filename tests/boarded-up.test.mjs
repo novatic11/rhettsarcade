@@ -34,3 +34,15 @@ test('left-handed play covers VR, touch and keys',()=>{
  const g=p=>read('playtest/games/boarded-up/'+p);
  assert.match(g('js/game.js'),/export function setHand/);assert.match(g('js/main.js'),/'Left-handed'/);assert.match(g('style.css'),/\.lefty #touch/);assert.match(g('js/vr.js'),/hands\[settings\.move\]/);
 });
+test('special rounds never land on top of each other',()=>{
+ let bosses=0;for(let r=1;r<=60;r++){assert.ok(!(R.isSwarm(r)&&R.isBoss(r)),'round '+r);if(R.isBoss(r))bosses++;}
+ assert.ok(bosses>5);assert.equal(R.isBoss(4),false);assert.equal(R.isBoss(8),true);assert.equal(R.isSwarm(5),true);assert.ok(R.bossHealth(8)>R.zombieHealth(8)*5);
+});
+test('the goal line always says what to do next',()=>{
+ const s={got:[],call:0,truck:0,done:false};assert.match(R.goalText(s,false),/0 of 3/);s.got=['a','b','c'];assert.match(R.goalText(s,false),/power/);assert.match(R.goalText(s,true),/radio/);
+ s.call=R.FINALE;assert.match(R.goalText(s,true),/2:00/);s.call=0;s.truck=9.2;assert.match(R.goalText(s,true),/0:10/);s.truck=0;s.done=true;assert.ok(R.goalText(s,true));
+});
+test('medals have unique ids, start locked, and can all be earned',()=>{
+ assert.equal(new Set(R.MEDALS.map(m=>m.id)).size,R.MEDALS.length);const none=R.newRun();for(const m of R.MEDALS)assert.ok(!m.ok(none),m.name+' starts locked');
+ const all={...none,round:20,heads:50,melee:25,planks:60,bosses:1,sodas:4,multi:6,clean:true,escaped:true,stayed:true,tuned:true,blaster:true,difficulty:'hard',total:1000};for(const m of R.MEDALS)assert.ok(m.ok(all),m.name);
+});

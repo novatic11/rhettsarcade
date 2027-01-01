@@ -17,7 +17,7 @@
  <div id="hurt"></div><div id="hurt-dir"></div>
  <div id="cross"><i></i><i></i><i></i><i></i></div>
  <div id="round-big"></div>
- <div id="message"></div><div id="prompt" hidden></div>
+ <div id="goal"></div><div id="message"></div><div id="prompt" hidden></div>
  <div id="perks"></div><div id="status"><div id="round"></div><div id="points"><span>500</span></div></div>
  <div id="ammo"><small></small><div><b></b><span></span></div><em id="nades"></em></div>
 </div>
@@ -32,16 +32,18 @@
  <div class="sheet">
   <h1><span>Boarded</span> Up</h1>
   <p class="lead">The town died years ago. This arcade is the last door that still shuts. Hold it.</p>
-  <div class="actions"><button id="vr-go" data-do="vr" hidden>Play in VR</button><button id="flat-go" class="primary" data-do="play">Play on this screen</button><button data-do="settings">Settings</button></div>
+  <div class="actions"><button id="vr-go" data-do="vr" hidden>Play in VR</button><button id="flat-go" class="primary" data-do="play">Play on this screen</button></div>
+  <div class="minor"><button data-do="difficulty"><small>Difficulty</small><span id="diff"></span></button><button data-do="medals"><small>Record</small><span>Medals</span></button><button data-do="settings"><small>Options</small><span>Settings</span></button></div>
   <p class="vr-line"><strong id="vr-title"></strong> <span id="vr-note"></span></p>
   <p id="best"></p>
   <dl class="keys" id="keys"></dl>
  </div>
 </section>
 <div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title">Headset found. Step inside?</h2><p id="ask-note"></p><button id="ask-go" class="primary" data-do="vr">Play in VR</button><button data-do="skip">Not now</button></div></div>
-<section class="screen" id="pause" hidden><div class="sheet small"><h2>Paused</h2><div class="actions"><button class="primary" data-do="resume">Keep playing</button><button id="vr-pause" data-do="vr" hidden>Start over in VR</button><button data-do="settings">Settings</button><button data-do="title">Quit to title</button></div></div></section>
-<section class="screen" id="over" hidden><div class="sheet small"><h2>Overrun</h2><p class="lead">You reached round <b id="over-round"></b></p><p id="over-stats"></p><div class="actions"><button class="primary" data-do="again">Play again</button><button data-do="title">Title screen</button></div></div></section>
+<section class="screen" id="pause" hidden><div class="sheet small"><h2>Paused</h2><p class="lead" id="goal-line"></p><div class="actions"><button class="primary" data-do="resume">Keep playing</button><button id="vr-pause" data-do="vr" hidden>Start over in VR</button><button data-do="settings">Settings</button><button data-do="title">Quit to title</button></div></div></section>
+<section class="screen" id="over" hidden><div class="sheet small"><h2>Overrun</h2><p class="lead" id="over-lead"></p><dl class="cells" id="over-stats"></dl><p id="over-medals"></p><div class="actions"><button class="primary" data-do="again">Play again</button><button data-do="title">Title screen</button></div></div></section>
 <section class="screen" id="settings" hidden><div class="sheet"><h2>Settings</h2><div id="options"></div><div class="actions"><button class="primary" data-do="back">Done</button></div></div></section>
+<section class="screen" id="medals" hidden><div class="sheet wide"><h2>Medals</h2><p class="lead" id="medal-count"></p><ul id="medal-list"></ul><dl class="cells" id="career"></dl><div class="actions"><button class="primary" data-do="back">Done</button></div></div></section>
 <noscript>Turn on JavaScript to play.</noscript>
 </body>
 </html>

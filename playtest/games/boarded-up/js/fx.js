@@ -2,20 +2,24 @@
 import * as THREE from '../vendor/three.min.js';
 import {raySolids,bounce,sampleLight,lit} from './level.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),t0=V(),t1=V(),q0=new THREE.Quaternion(),m0=new THREE.Matrix4(),c0=new THREE.Color(),Z=V(0,0,1),ONE=V(1,1,1);
-export const fx={gore:true};
-const N=520;let scene,chips,chip=[],ci=0,tracers,tr=[],ti=0,holes,hi=0,splats,si=0,flash,flashT=0;const rings=[];
+const N=520;let scene,chips,chip=[],ci=0,tracers,tr=[],ti=0,holes,hi=0,flash,flashT=0;const rings=[];
 export const bodies=[];
 const inst=(g,mat,n)=>{const m=new THREE.InstancedMesh(g,mat,n);m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<n;i++){m.setMatrixAt(i,m0.makeScale(0,0,0));m.setColorAt(i,c0.set(0xffffff));}scene.add(m);return m;};
 export function initFx(s){scene=s;
  chips=inst(new THREE.TetrahedronGeometry(1),new THREE.MeshBasicMaterial(),N);for(let i=0;i<N;i++)chip.push({life:0,p:V(),v:V(),s:0,g:1,r:Math.random()*6});
  tracers=inst(new THREE.BoxGeometry(.012,.012,1),new THREE.MeshBasicMaterial({transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}),24);for(let i=0;i<24;i++)tr.push({life:0,a:V(),d:V(),L:0,t:0});
- const poly=new THREE.CircleGeometry(1,7);holes=inst(poly,new THREE.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:-2}),70);splats=inst(poly,new THREE.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:-2,transparent:true,opacity:.75,depthWrite:false}),60);
+ const poly=new THREE.CircleGeometry(1,7);holes=inst(poly,new THREE.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:-2}),70);
  flash=new THREE.PointLight(0xffb35a,0,9,1.4);scene.add(flash);
 }
 export function spray(p,dir,n,color,speed=3,size=.018,grav=1,life=.55){for(let i=0;i<n;i++){const c=chip[ci];c.p.copy(p);c.v.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(speed).addScaledVector(dir,speed*(.4+Math.random()*.8));c.life=c.max=life*(.6+Math.random()*.7);c.s=size*(.5+Math.random());c.g=grav;c0.set(color);c0.multiplyScalar(.75+Math.random()*.4);chips.setColorAt(ci,c0);ci=(ci+1)%N;}chips.instanceColor.needsUpdate=true;}
-export const blood=(p,dir,n)=>spray(p,dir,fx.gore?n:Math.ceil(n/2),fx.gore?0x8a1a1c:0xd9c7a0,2.6,.022,1,.6);
+/** The dead are dry: hits knock dust and rags loose. */
+export const dust=(p,dir,n)=>spray(p,dir,n,Math.random()<.5?0x9a917a:0x6e6552,2.5,.024,.7,.55);
 export function tracer(a,b,color=0xffd68a){const t=tr[ti];t.a.copy(a);t.d.copy(b).sub(a);t.L=t.d.length();t.d.normalize();t.t=0;t.life=1;tracers.setColorAt(ti,c0.set(color));tracers.instanceColor.needsUpdate=true;ti=(ti+1)%24;}
-export function decal(p,n,kind='hole'){const blood=kind==='blood';if(blood&&!fx.gore)return;const m=blood?splats:holes,i=blood?si:hi,s=blood?.1+Math.random()*.16:.016+Math.random()*.01;q0.setFromUnitVectors(Z,n);m.setMatrixAt(i,m0.compose(t0.copy(p).addScaledVector(n,.006+i*.00006),q0,t1.set(s,s*(.7+Math.random()*.6),1)));m.setColorAt(i,c0.set(blood?0x4a100e:0x0d0c16));m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;if(blood)si=(si+1)%60;else hi=(hi+1)%70;}
+export function decal(p,n){const s=.016+Math.random()*.01;q0.setFromUnitVectors(Z,n);holes.setMatrixAt(hi,m0.compose(t0.copy(p).addScaledVector(n,.006+hi*.00006),q0,t1.set(s,s*(.7+Math.random()*.6),1)));holes.setColorAt(hi,c0.set(0x0d0c16));holes.instanceMatrix.needsUpdate=holes.instanceColor.needsUpdate=true;hi=(hi+1)%70;}
+// ash that hangs in the air and wraps around wherever you are
+let ash,ashP;const AN=170,AB=[11,3.1,11];
+export function initAsh(s){const g=new THREE.BufferGeometry();ashP=new Float32Array(AN*3);for(let i=0;i<AN;i++)for(let k=0;k<3;k++)ashP[i*3+k]=Math.random()*AB[k];g.setAttribute('position',new THREE.BufferAttribute(ashP,3).setUsage(THREE.DynamicDrawUsage));ash=new THREE.Points(g,new THREE.PointsMaterial({color:0xa89e8c,size:.016,transparent:true,opacity:.5,depthWrite:false}));ash.frustumCulled=false;s.add(ash);}
+export function updateAsh(dt,t,h){for(let i=0;i<AN;i++){const j=i*3;ashP[j]+=Math.sin(t*.4+i)*.07*dt;ashP[j+1]-=(.05+(i%7)*.012)*dt;ashP[j+2]+=Math.cos(t*.33+i*1.7)*.07*dt;if(ashP[j+1]<0)ashP[j+1]+=AB[1];for(const [k,c] of [[0,h.x],[2,h.z]]){const o=ashP[j+k]-c+AB[k]/2;ashP[j+k]-=Math.floor(o/AB[k])*AB[k];}}ash.geometry.attributes.position.needsUpdate=true;}
 export function muzzle(p,power=1,color=0xffb35a){flash.position.copy(p);flash.color.set(color);flash.intensity=7*power;flashT=.055;spray(p,t1.set(0,0,0),3,color,1.4,.022,0,.07);}
 export function ring(p,color,r=2.5){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.6,wireframe:false,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.copy(p);scene.add(m);rings.push({m,r,t:0});flash.position.copy(p);flash.color.set(color);flash.intensity=40;flashT=.16;}
 
