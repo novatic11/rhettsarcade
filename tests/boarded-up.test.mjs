@@ -29,14 +29,15 @@ test('a wave only sends zombies that have already been introduced',()=>{
  for(let r=1;r<=30;r++)for(const mod of ['','fog','stampede','crawl'])for(let i=0;i<50;i++){const k=R.pickType(r,i/50,mod);assert.ok(R.TYPES[k],k);if(!mod)assert.ok(R.TYPES[k].from<=r,`${k} on wave ${r}`);}
  for(let r=1;r<=60;r++)assert.ok(!(R.isBoss(r)&&R.modFor(r)),'wave '+r+' is both a boss and a special wave');
 });
-test('nothing but the starting pistol is free, and you can never afford everything at once',()=>{
+test('nothing but the starting pistol is free, and every other gun has its own board',()=>{
  for(const [id,w] of Object.entries(R.WEAPONS))assert.equal(w.cost===0,id==='pistol',id);for(const [id,m] of Object.entries(R.MELEE))assert.ok(m.cost>0,id);
- assert.equal(R.stock(1,['pistol'],null,()=>.5).melee,'bat');assert.ok(!R.stock(9,['ar','smg'],'bat',()=>.1).guns.some(g=>['ar','smg','pistol'].includes(g)));
+ assert.deepEqual([...R.BOARDS.flat(),'pistol'].sort(),Object.keys(R.WEAPONS).sort());assert.ok(R.BOARDS.every(([a,b])=>R.WEAPONS[a].long&&!R.WEAPONS[b].long));assert.ok(Object.values(R.WEAPONS).filter(w=>!w.long).length>=8);
+ const maps=read('playtest/games/boarded-up/js/maps.js');for(const m of maps.matchAll(/boards:(\[\[.*?\]\]),/g))assert.equal(m[1].split('],[').length,R.BOARDS.length);assert.equal([...maps.matchAll(/boards:/g)].length,3);
 });
 test('it stays grounded: no upgrades, and a clean headshot ends an ordinary zombie on any wave',()=>{
  const dir=new URL('../playtest/games/boarded-up/js/',import.meta.url);
  for(const f of fs.readdirSync(dir))assert.doesNotMatch(fs.readFileSync(new URL(f,dir),'utf8'),/UPGRADES|G\.ups|slowT|blaster/,f);
- for(const r of [1,10,50])for(const k of Object.keys(R.TYPES)){const dead=R.headshot(k,R.WEAPONS.pistol.dmg)>=R.waveHealth(r)*R.TYPES[k].hp*R.DIFFICULTY.hard.hp;assert.equal(dead,!['brute','mascot'].includes(k),k+' on wave '+r);}
+ for(const r of [1,10,50])for(const k of Object.keys(R.TYPES)){const dead=R.headshot(k,R.WEAPONS.pistol.dmg)>=R.waveHealth(r)*R.TYPES[k].hp*R.DIFFICULTY.hard.hp;assert.equal(dead,k!=='brute'&&!(k in R.BOSSES),k+' on wave '+r);}
  assert.ok(R.waveHealth(500)<R.waveHealth(1)*2);
 });
 test('every name one game file imports is exported by the other',()=>{
@@ -52,4 +53,16 @@ test('left-handed swaps the gun hand and leaves walking alone',()=>{
 test('every place has its picture and there is no arcade map left',()=>{
  const src=read('playtest/games/boarded-up/js/maps.js'),ids=[...src.matchAll(/^ (\w+):\{ground:/gm)].map(m=>m[1]);assert.deepEqual(ids,['market','station','yard']);
  for(const id of ids)assert.ok(fs.existsSync(new URL('../playtest/games/boarded-up/art/'+id+'.webp',import.meta.url)),id);
+});
+test('hanging a gun on its board never makes free ammo beyond one magazine',()=>{
+ for(const id of Object.keys(R.WEAPONS)){const full=R.newWeapon(id),total=full.mag+full.res;R.topUp(full);assert.equal(full.mag+full.res,total,id);const dry=R.newWeapon(id),size=dry.mag;dry.mag=dry.res=0;R.topUp(dry);assert.equal(dry.mag+dry.res,size,id);R.topUp(dry);assert.equal(dry.mag+dry.res,size,id);}
+});
+test('the pack holds six pockets and a long gun takes two',()=>{
+ const gun=id=>({kind:'gun',w:{id}}),pack=[];for(const i of [gun('ar'),gun('lmg'),gun('pistol')]){assert.ok(R.fits(pack,i));pack.push(i);}
+ assert.equal(R.packed(pack),5);assert.ok(!R.fits(pack,gun('double')));assert.ok(R.fits(pack,{kind:'soup',heal:40}));assert.ok(R.fits(pack,{kind:'melee',id:'bat'}));
+});
+test('every tenth wave, and only then, is a boss wave',()=>{
+ for(let r=1;r<=80;r++)assert.equal(R.bossesFor(r).length,r%10?0:r<40?1:2,'wave '+r);
+ assert.deepEqual([10,20,30].map(r=>R.bossesFor(r)[0]).sort(),Object.keys(R.BOSSES).sort());
+ for(const k in R.BOSSES)assert.ok(R.bossHealth(k,40)>R.bossHealth(k,10)&&R.TYPES[k]);
 });

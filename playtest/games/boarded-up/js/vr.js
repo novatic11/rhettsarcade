@@ -1,15 +1,16 @@
 // Headset play. Everything is done with your hands: draw, aim, reload, swing, block, lift, pull, drink and throw.
 import * as THREE from '../vendor/three.min.js';
 import * as R from './rules.js';
-import {G,hooks,settings,items,heldMat,wstats,use,fire,damage,throwGrenade,eat,weapon,save,plank,setHand,diff,report,status,look as myLook,setLook} from './game.js';
+import {G,hooks,settings,items,heldMat,wstats,use,fire,damage,throwGrenade,eat,weapon,save,plank,setHand,diff,report,status,look as myLook,setLook,stow as toPack,unpack,packGun,packMelee,hangSlot} from './game.js';
 import {Person,LOOK,stepLook,randomLook,handLook,mirrored} from './person.js';
 import {Panels} from './panels.js';
+import {pegOf} from './gear.js';
 import {tell} from './lesson.js';
 import {MAPS} from './maps.js';
 import {pushOut,sampleLight,lit,brushSign,place} from './level.js';
 import {zombies,touch,shoveCorpse,showZombies} from './zombies.js';
 import {addBody,bodies,removeBody,eject,spray,wallHit} from './fx.js';
-import {buildGun,buildMelee,buildMag,buildHand,buildCan,buildGrenade,animGun} from './guns.js';
+import {buildGun,buildMelee,buildMag,buildHand,buildCan,buildGrenade,animGun,buildShown,buildBag,buildBuckle,buildRoll} from './guns.js';
 import {plank as woodPlank,plate,boards,paint,tally,PAINT} from './scrap.js';
 import {Board,Gauge} from './vrui.js';
 import {sfx,listen,heart,setVolume} from './audio.js';
@@ -27,7 +28,7 @@ const main=()=>hands[settings.hand],off=()=>main().other;
 export function initVR(o){({scene,rig,camera,renderer,play:play_,lesson:lesson_,quit}=o);
  for(const s of ['left','right']){hands[s]=new Hand(s);hands[s].g.visible=false;scene.add(hands[s].g);}
  // your own body: the arms run from its shoulders to your hands
- self=new Person(scene,heldMat,{own:true,hands:false});slots.nade=[0,1,2,3].map(()=>{const g=buildGrenade(heldMat);self.root.add(g);return g;});dress();self.visible=false;
+ self=new Person(scene,heldMat,{own:true,hands:false});slots.nade=[0,1,2,3].map(()=>{const g=buildGrenade(heldMat);self.root.add(g);return g;});slots.bag=buildBag(heldMat);slots.buckle=buildBuckle(heldMat);self.root.add(slots.bag,slots.buckle);dress();self.visible=false;roll.g=new THREE.Group();roll.g.add(buildRoll(heldMat));roll.g.visible=false;scene.add(roll.g);
  vig=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{red:{value:0},dark:{value:0},fade:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float red;uniform float dark;uniform float fade;void main(){float r=length(u);float a=smoothstep(.34,.72,r)*red;float d=smoothstep(.36,.5,r)*dark;gl_FragColor=vec4(vec3(.13,.085,.05)*a*(1.-d),max(max(a*.85,d),fade));if(fade>.0)gl_FragColor.rgb*=1.-fade;}'}));
  vig.renderOrder=99;vig.frustumCulled=false;vig.position.z=-.5;camera.add(vig);vig.visible=false;
  watch=new Gauge();ui=makePanel();
@@ -37,12 +38,12 @@ export function initVR(o){({scene,rig,camera,renderer,play:play_,lesson:lesson_,
 function dress(){const l=myLook();self.setLook(l,settings.hand==='left');for(const s in hands)hands[s].dress(handLook(l));mirror?.body.setLook(l,settings.hand==='right');}
 // ---------- session ----------
 export function enter(session,floor){active=true;G.vr=true;seat=floor?0:1.6;seatT=floor?.8:0;renderer.xr.setReferenceSpaceType(floor?'local-floor':'local');self.visible=vig.visible=true;vig.material.uniforms.fade.value=1;for(const s in hands){hands[s].g.visible=true;hands[s].held=null;}syncModels(true);}
-export function begin(){resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=true;vig.material.uniforms.fade.value=1;}
+export function begin(){closeRoll(true);resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=true;vig.material.uniforms.fade.value=1;}
 /** The main menu, standing inside the place you picked last. */
 export function lobby(){resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=false;G.paused=true;lobbyDue=true;vig.material.uniforms.fade.value=1;}
 /** Goes dark first, so building a place never freezes the picture in your face. */
 function blink(fn){vig.material.uniforms.fade.value=1;later={n:3,fn};}
-export function leave(){active=false;G.vr=false;for(const s in hands){const h=hands[s];if(h.held)let_go(h,true);h.g.visible=false;}self.visible=vig.visible=false;closeMirror();hint.close(true);watch.g.visible=false;ui.close(true);for(const m of models)if(m)m.root.visible=false;if(meleeObj)meleeObj.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);}
+export function leave(){active=false;G.vr=false;for(const s in hands){const h=hands[s];if(h.held)let_go(h,true);h.g.visible=false;}self.visible=vig.visible=false;closeRoll(true);closeMirror();hint.close(true);watch.g.visible=false;ui.close(true);for(const m of models)if(m)m.root.visible=false;if(meleeObj)meleeObj.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);}
 export const isActive=()=>active,look=()=>headF;
 let needReset=true;function resetPose(){needReset=tallDue=true;}
 
@@ -59,12 +60,35 @@ const at=(r,y,f)=>V(G.head.x+rightV.x*r+fwdV.x*f,y,G.head.z+rightV.z*r+fwdV.z*f)
 function slotSpots(){const s=settings.hand==='right'?1:-1;return {hip:self.at(.215*s,.03,.0),back:self.at(.2*s,.6,-.12),club:self.at(-.2*s,.6,-.12),belt:self.at(-.15*s,.02,.14),chest:self.at(-.09*s,.34,.15)};}
 function gunSlots(){const a=models[0],b=models[1],L=m=>R.WEAPONS[m.id].long;if(a&&b){if(L(a)&&!L(b))return {hip:b,back:a};return {hip:a,back:b};}const m=a||b;return !m?{}:L(m)?{back:m}:{hip:m};}
 
+// ---------- the pack: a satchel you pull round by its buckle and roll open in front of you ----------
+const roll={open:false,g:null,cells:[],yaw:0,k:0,key:'',off:0};
+const buckleAt=()=>self.at(.105*(settings.hand==='right'?1:-1),.3,.165);
+function openRoll(h){roll.open=true;G.packs++;roll.k=0;roll.yaw=bodyYaw;roll.key='';roll.g.visible=true;sfx('pack',h?.pos);}
+function closeRoll(quiet){if(!roll.open)return;roll.open=false;roll.g.visible=false;if(!quiet)sfx('pack',G.head);}
+const toggleRoll=h=>roll.open?closeRoll():openRoll(h);
+/** Lays the pack's contents out: a long gun fills a row, everything else half of one. */
+function fillRoll(){const key=G.pack.map(i=>i.kind+(i.w?.id||i.id||'')).join();if(key===roll.key)return;roll.key=key;for(const c of roll.cells)roll.g.remove(c.obj);roll.cells=[];let n=0;G.pack.forEach((i,k)=>{const big=R.room(i)===2,row=n>>1,col=n%2,obj=new THREE.Group();let m;if(i.kind==='soup'){m=buildCan(0xa85a3a,heldMat);m.scale.setScalar(.85);}else{m=buildShown(i.kind==='gun'?i.w.id:i.id,heldMat);const b=m.geometry.boundingBox,L=b.max.z-b.min.z,k=Math.min((big?.46:.21)/L,.1/(b.max.y-b.min.y),.8);m.rotation.y=Math.PI/2;m.scale.setScalar(k);m.position.set(-(b.min.z+b.max.z)/2*k,-(b.min.y+b.max.y)/2*k,0);}obj.add(m);obj.position.set(big?0:(col-.5)*.265,(1-row)*.122,.035);roll.g.add(obj);roll.cells.push({obj,i,hot:0});n+=big?2:1;});}
+function rollTick(dt){if(!roll.open)return;fillRoll();roll.k+=(1-roll.k)*Math.min(1,dt*12);const turn=Math.atan2(Math.sin(bodyYaw-roll.yaw),Math.cos(bodyYaw-roll.yaw));if(Math.abs(turn)>1.5)return closeRoll();const s=Math.sin(roll.yaw),c=Math.cos(roll.yaw);roll.g.position.set(G.head.x-s*.4,G.head.y-.47-(1-roll.k)*.2,G.head.z-c*.4);roll.g.rotation.set(-.85,roll.yaw,0,'YXZ');roll.g.scale.setScalar(.35+.65*roll.k);roll.g.updateMatrixWorld(true);
+ for(const q of roll.cells){const near=Object.values(hands).some(h=>h.seen&&!h.held&&reach(h)?.cell===q);q.hot+=((near?1:0)-q.hot)*Math.min(1,dt*16);q.obj.position.z=.035+q.hot*.03;q.obj.rotation.z=Math.sin(G.time*9)*.05*q.hot;if(near&&roll.said!==q){roll.said=q;msg=q.i.kind==='soup'?'Soup':(R.WEAPONS[q.i.w?.id]||R.MELEE[q.i.id]).name;msgT=1.4;}}}
+const overRoll=h=>{if(!roll.open)return false;const p=roll.g.worldToLocal(h.pos.clone());return Math.abs(p.x)<.36&&Math.abs(p.y)<.27&&p.z>-.12&&p.z<.24;};
+/** Letting go over the open pack puts the thing in it; letting go at its own board hangs it up. */
+function putAway(h){const k=h.held;if(!['gun','melee','can','body'].includes(k?.kind))return false;
+ if(k.kind==='gun'){const p=pegOf(k.m.id);if(p&&p.pos.distanceTo(h.pos)<.42&&G.armory[k.m.id]){const o=h.other;if(o.held?.gun===h)o.held=null;h.held=null;k.m.root.visible=false;hangSlot(k.m.slot);syncModels();h.pulse(.6,60);return true;}}
+ if(!overRoll(h))return false;let ok=false;
+ if(k.kind==='gun'){h.held=null;if(h.other.held?.gun===h)h.other.held=null;scene.add(k.m.root);ok=packGun(k.m.slot);}
+ else if(k.kind==='melee'){h.held=null;scene.add(meleeObj);ok=packMelee();}
+ else if(k.kind==='can'||k.b.soup){ok=toPack({kind:'soup',heal:(k.kind==='can'?k.heal:k.b.heal)||R.SOUP.heal});if(ok){if(k.kind==='can')k.obj.parent?.remove(k.obj);else{k.b.held=false;removeBody(k.b);}h.held=null;}}
+ if(ok)syncModels();h.pulse(ok?.7:.3,ok?60:150);return ok;}
+function holdCan(h,heal){const mat=lit('uni');mat.userData.bake.value.copy(heldMat.userData.bake.value);const obj=buildCan(0xa85a3a,mat);attach(h,obj);obj.position.set(0,0,-.03);h.held={kind:'can',obj,mat,heal};sfx('clink',h.pos,1);}
+
 // ---------- grabbing ----------
 const grabPoint=it=>it.type==='window'?(it.w.planks<it.w.max?it.w.pile:null):it.pos;
 /** What would this hand pick up right now? The nearest thing wins. */
 function reach(h){
  const p=h.pos,best={d:1,what:null},tryIt=(pt,r,what)=>{if(!pt)return;const d=p.distanceTo(pt)/r;if(d<best.d){best.d=d;best.what=what;}},o=h.other;
  if(o.held?.kind==='gun'){const m=o.held.m;if(m.fore)tryIt(m.root.localToWorld(V().copy(m.fore)),.17,{k:'fore',m});if(m.w.magIn&&!R.SHELLS.has(m.id)&&(m.w.needsPump||settings.reload==='full'))tryIt(m.root.localToWorld(V().copy(m.rack)),.1,{k:'rack',m});}
+ if(roll.open){for(const q of roll.cells)tryIt(q.obj.getWorldPosition(V()),.15,{k:'pack',cell:q});if(best.what)return best.what;}
+ tryIt(buckleAt(),.1,{k:'buckle'});
  for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(it.type!=='window'&&!it.label())continue;tryIt(grabPoint(it),it.type==='gun'||it.type==='melee'||it.type==='window'?.34:it.type==='pad'?.36:.22,{k:'item',it});}
  for(const b of bodies)if((b.kind==='prop')&&!b.held)tryIt(b.p,.13+b.r,{k:'body',b});
  const s=slotSpots(),g=gunSlots();if(g.hip&&!inHand(g.hip))tryIt(s.hip,.24,{k:'gun',m:g.hip});if(g.back&&!inHand(g.back))tryIt(s.back,.26,{k:'gun',m:g.back});if(meleeObj&&!meleeHand())tryIt(s.club,.26,{k:'melee'});
@@ -84,27 +108,32 @@ function grab(h){
  if(w.k==='ammo'){const obj=buildMag(w.m.id,heldMat);attach(h,obj);obj.position.set(0,-.01,-.03);h.held={kind:'mag',id:w.m.id,obj,n:Math.min(8,w.m.w.res),t:0};sfx('magOut',h.pos);return;}
  if(w.k==='nade'){const obj=buildGrenade(heldMat);attach(h,obj);obj.position.set(0,.01,-.035);h.held={kind:'nade',obj};sfx('pin',h.pos);return;}
  if(w.k==='body'){w.b.held=true;h.held={kind:'body',b:w.b};sfx('grab',h.pos);return;}
+ if(w.k==='buckle')return void toggleRoll(h);
+ if(w.k==='pack'){const n=G.pack.indexOf(w.cell.i);if(n<0)return;const i=w.cell.i;if(i.kind==='soup'){unpack(n,-1);holdCan(h,i.heal);return;}if(i.kind==='melee'){unpack(n);syncModels();h.held={kind:'melee'};attach(h,meleeObj);return;}const s=freeSlot(h);unpack(n,s);syncModels();takeGun(h,models[s]);return;}
  const it=w.it;
  if(it.type==='window'){const obj=it.w.meshes[0].clone();obj.scale.setScalar(.8);h.g.add(obj);obj.visible=true;obj.position.set(0,0,-.05);obj.rotation.set(0,0,0);h.held={kind:'plank',w:it.w,obj};sfx('wood',h.pos);return;}
- if(it.type==='can'){if(use(it,{hold:true})==='can'){const mat=lit('uni');mat.userData.bake.value.copy(heldMat.userData.bake.value);const obj=buildCan(0xa85a3a,mat);attach(h,obj);obj.position.set(0,0,-.03);h.held={kind:'can',obj,mat};sfx('clink',h.pos,1);}else h.pulse(.8,120);return;}
+ if(it.type==='can'){if(use(it,{hold:true})==='can')holdCan(h);else h.pulse(.8,120);return;}
  if(it.type==='bell'||it.type==='pad'||it.type==='ammo'||it.type==='nade'){h.pulse(use(it)?.8:.6,90);return;}
- const was=h.other.held?.kind==='gun'?h.other.held.m.slot:-1;let slot=G.slots.findIndex(s=>!s);if(slot<0)slot=was>=0?1-was:G.cur;
+ const slot=freeSlot(h);
  const r=use(it,{slot});if(r==='weapon'){syncModels();takeGun(h,models[slot]);}else if(r==='melee'){syncModels();h.held={kind:'melee'};attach(h,meleeObj);}else if(!r)h.pulse(.8,120);
 }
+/** Which of your two gun places a new gun goes to: an empty one, or the one not in your other hand. */
+function freeSlot(h){const was=h.other.held?.kind==='gun'?h.other.held.m.slot:-1,s=G.slots.findIndex(s=>!s);return s>=0?s:was>=0?1-was:G.cur;}
 function stow(m){scene.add(m.root);m.kick=m.rise=0;}
 function let_go(h,quiet){
+ if(!quiet&&putAway(h))return;
  const k=h.held;h.held=null;if(!k)return;const o=h.other;
  if(k.kind==='gun'){if(o.held?.gun===h)o.held=null;stow(k.m);if(!quiet)sfx('grab',h.pos);}
  else if(k.kind==='melee'){if(meleeObj)scene.add(meleeObj);}
  else if(k.kind==='mag'||k.kind==='plank')k.obj.parent?.remove(k.obj);
  else if(k.kind==='nade'){k.obj.parent?.remove(k.obj);if(h.vel.length()>1.1&&!quiet){G.nades--;throwGrenade(h.pos.clone(),h.vel.clone().multiplyScalar(1.35).add(V(0,.6,0)));}}
  else if(k.kind==='body'){k.b.held=false;k.b.sleep=false;k.b.p.copy(h.pos);k.b.v.copy(h.vel).multiplyScalar(1.35);k.b.w.set(Math.random()*9,Math.random()*5,Math.random()*9);}
- else if(k.kind==='can'){const p=h.g.localToWorld(k.obj.position.clone());const b=addBody(k.obj,p,h.vel.clone(),{r:.04,life:Infinity,kind:'prop',onHit:(b,v)=>sfx('clink',b.p,v)});b.soup=true;b.mat=k.mat;}
+ else if(k.kind==='can'){const p=h.g.localToWorld(k.obj.position.clone());const b=addBody(k.obj,p,h.vel.clone(),{r:.04,life:Infinity,kind:'prop',onHit:(b,v)=>sfx('clink',b.p,v)});b.soup=true;b.heal=k.heal;b.mat=k.mat;}
 }
 const axis=(m,p)=>m.root.worldToLocal(tmp.copy(p)).z;
 
 // ---------- weapons ----------
-function breakOpen(h,m,open){const w=m.w;if(!!w.open===open)return;w.open=open;w.openT=0;if(open){sfx('slideBack',h.pos);h.pulse(.6,40);const at=m.root.localToWorld(m.eject.clone());for(let i=wstats(w).mag-w.mag;i>0&&w.fired;i--)eject(at,V((Math.random()-.5)*.6,.4,.9).applyQuaternion(h.g.quaternion),true);w.fired=false;}else{sfx('slideHome',h.pos);h.pulse(.9,50);h.other.pulse(.3,30);if(w.mag>=wstats(w).mag)reloaded();}}
+function breakOpen(h,m,open){const w=m.w;if(!!w.open===open)return;w.open=open;w.openT=0;if(open){sfx('slideBack',h.pos);h.pulse(.6,40);const at=m.root.localToWorld(m.eject.clone());for(let i=wstats(w).mag-w.mag;i>0&&w.fired;i--)eject(at,V((Math.random()-.5)*.6,.4,.9).applyQuaternion(h.g.quaternion),true);w.fired=false;}else{sfx('slideHome',h.pos);h.pulse(.9,50);h.other.pulse(.3,30);}}
 function dropMag(h,m){const w=m.w;if(m.hinge)return breakOpen(h,m,!w.open);if(m.id==='shotgun'||!w.magIn){sfx('dry',h.pos);return;}w.res+=w.mag;w.mag=0;w.magIn=false;const obj=buildMag(m.id,heldMat),p=m.root.localToWorld(m.well.clone());m.root.getWorldQuaternion(obj.quaternion);addBody(obj,p,V(0,-.9,0).applyQuaternion(obj.quaternion).add(tmp.copy(h.vel).multiplyScalar(.5)),{r:.025,life:9,spin:4,onHit:(b,v)=>sfx('clink',b.p,v)});sfx('magOut',p);h.pulse(.5,35);hooks.changed();}
 function cycled(h,m){m.w.needsPump=false;sfx('slideHome',h.pos);h.pulse(.55,35);h.other.pulse(.4,30);}
 function gunTick(h,dt){
@@ -133,7 +162,7 @@ function gunTick(h,dt){
 function magTick(h,dt){const k=h.held,g=h.other.held;if(g?.kind!=='gun'||g.m.id!==k.id)return;const m=g.m,w=m.w,well=m.root.localToWorld(m.well.clone()),d=well.distanceTo(h.pos),near=.145;
  if(d<near){
   if(R.SHELLS.has(k.id)){if(m.hinge&&!w.open){if(w.mag<wstats(w).mag)breakOpen(h.other,m,true);return;}k.t-=dt;if(k.t<=0){w.openT=0;const empty=w.mag===0;if(k.n>0&&R.load(w,1)){k.n--;k.t=.17;sfx('shell',well);h.pulse(.45,25);h.other.pulse(.2,20);hooks.changed();}else{k.obj.parent.remove(k.obj);h.held=null;}if(k.n<=0&&h.held){k.obj.parent.remove(k.obj);h.held=null;}}return;}
-  if(w.magIn&&w.mag>=wstats(w).mag)return;if(w.magIn)dropMag(h.other,m);w.magIn=true;R.load(w,Infinity);w.needsPump=m.id!=='revolver';k.obj.parent.remove(k.obj);h.held=null;sfx('magIn',well);h.pulse(.8,45);h.other.pulse(.5,40);hooks.changed();}
+  if(w.magIn&&w.mag>=wstats(w).mag)return;if(w.magIn)dropMag(h.other,m);w.magIn=true;R.load(w,Infinity);w.needsPump=!m.cyl;k.obj.parent.remove(k.obj);h.held=null;sfx('magIn',well);h.pulse(.8,45);h.other.pulse(.5,40);hooks.changed();}
 }
 
 // ---------- melee, shoving and blocking ----------
@@ -159,7 +188,8 @@ const mine=(carry)=>({eye:G.head.clone(),q:headQ,yaw:bodyYaw,tall,vx:carry.x,vz:
 let pose=null;function wear(dt,carry){if(tallDue){tallDue=false;tall=clamp(G.head.y,1.1,2);}tall=Math.max(tall,Math.min(2,G.head.y));pose=mine(carry);self.pose(pose,dt);
  // a hand the headset has lost sight of hangs at your side
  for(const s in hands){const h=hands[s];if(!h.seen){h.g.visible=true;h.g.position.copy(self.rest[s].p);h.g.quaternion.copy(self.rest[s].q);h.model.curl(.4,.5,dt*9);}}
- const s=pose.gunSide;slots.nade.forEach((g,i)=>{g.visible=G.nades>i;g.position.copy(self.at((-.06-(i%2)*.07)*s,.37-(i>>1)*.1,.15));g.quaternion.copy(self.gear.root.quaternion);g.rotateZ(.2*s);});}
+ const s=pose.gunSide;slots.nade.forEach((g,i)=>{g.visible=G.nades>i;g.position.copy(self.at((-.06-(i%2)*.07)*s,.37-(i>>1)*.1,.15));g.quaternion.copy(self.gear.root.quaternion);g.rotateZ(.2*s);});
+ const gq=self.gear.root.quaternion;slots.bag.position.copy(self.at(-.255*s,-.1,-.05));slots.bag.quaternion.copy(gq);slots.bag.rotateY(Math.PI/2*-s+Math.PI);slots.buckle.position.copy(self.at(.105*s,.3,.15));slots.buckle.quaternion.copy(gq);slots.buckle.rotateY(Math.PI);slots.buckle.rotateZ(.62*s);slots.bag.visible=!roll.open;}
 /** An old frame that shows you as others will see you. */
 function openMirror(f){const c=G.head.clone().setY(0).addScaledVector(f,clamp((wallHit(G.head,f,4).t-.35)/2,.55,.95)),g=new THREE.Group(),mat=lit('uni');g.position.copy(c);g.rotation.y=Math.atan2(-f.x,-f.z);scene.add(g);const frame=new Panels();for(const [x,y,w,h,r] of [[-.46,1,.07,2.02,.008],[.46,1,.075,2,-.01],[0,1.98,1.06,.085,.012],[0,.05,1.02,.08,-.006]]){const v=h>w,d=v?[r*h/2,h/2]:[w/2,r*w/2];frame.bar(V(x-d[0],y-d[1],0),V(x+d[0],y+d[1],0),v?w/2:h/2,.022,v?0x6b5138:0x7a5f42,.3);}for(const sx of [-.46,.46])for(const sy of [.05,1.98])frame.box(sx,sy,.03,.012,.012,.006,0x9a9284,.5);const wood=new THREE.Mesh(frame.build(),mat);wood.geometry.deleteAttribute('cloth');g.add(wood);
  const body=new Person(scene,mat);mirror={g,c,f:f.clone(),n:f.clone().negate(),body};body.setLook(myLook(),settings.hand==='right');}
@@ -204,13 +234,14 @@ export function updateVR(dt,frame){
   if(!h.held&&!h.gOn){const r=reach(h),key=r?r.k+(r.it?.type||'')+(r.m?.id||''):'';if(key&&key!==h.near)h.pulse(.14,14);h.near=key;}
   if(h.b.b&&!h.p.b){const g=h.held?.kind==='gun'&&h.held.m;if(g&&g.w.needsPump&&g.id!=='shotgun')cycled(h,g);else if(!menuSeen)openMenu();}
   if(h.b.menu&&!h.p.menu)openMenu();}
+ if(play&&Rr.stick&&!hands[settings.move].other.p.stick)toggleRoll(hands[settings.move].other);
  else if(ui.page==='pause')for(const s in hands){const h=hands[s];if(h.seen&&h.b.menu&&!h.p.menu){closeMenu();break;}}
  // what is being held
  if(play){for(const s in hands){const h=hands[s];if(!h.seen||!h.held)continue;const c=h.held;
    if(c.kind==='gun')gunTick(h,dt);
    else if(c.kind==='melee'){tq.copy(h.aim).invert().multiply(h.gq);meleeObj.quaternion.copy(tq);}
-   else if(c.kind==='body'){c.b.p.copy(h.pos);c.b.obj.position.copy(h.pos).add(tmp.set(0,0,-.05).applyQuaternion(h.aim));c.b.obj.quaternion.copy(h.aim);c.b.q.copy(h.aim);if(c.b.mat)c.b.mat.userData.bake.value.copy(heldMat.userData.bake.value);if(c.b.soup&&mouth(h)){eat();removeBody(c.b);h.held=null;h.pulse(.6,200);}}
-   else if(c.kind==='can'){if(mouth(h)){c.obj.parent.remove(c.obj);h.held=null;eat();h.pulse(.6,200);}}
+   else if(c.kind==='body'){c.b.p.copy(h.pos);c.b.obj.position.copy(h.pos).add(tmp.set(0,0,-.05).applyQuaternion(h.aim));c.b.obj.quaternion.copy(h.aim);c.b.q.copy(h.aim);if(c.b.mat)c.b.mat.userData.bake.value.copy(heldMat.userData.bake.value);if(c.b.soup&&mouth(h)){eat(c.b.heal);removeBody(c.b);h.held=null;h.pulse(.6,200);}}
+   else if(c.kind==='can'){if(mouth(h)){c.obj.parent.remove(c.obj);h.held=null;eat(c.heal);h.pulse(.6,200);}}
    else if(c.kind==='plank'){const w=c.w,px=h.pos.x-w.x,pz=h.pos.z-w.z,n=px*w.nx+pz*w.nz,l=px*w.tx+pz*w.tz;if(Math.abs(n)<.5&&Math.abs(l)<.62&&h.pos.y>.75&&h.pos.y<2.3){c.obj.parent.remove(c.obj);h.held=null;plank(w);h.pulse(.9,70);}}}
   for(const s in hands)if(hands[s].held?.kind==='mag')magTick(hands[s],dt);
   for(const s in hands)if(hands[s].seen){meleeTick(hands[s],dt);const h=hands[s];const v=h.vel.length();if(v>.5&&brushSign(h.pos,v))h.pulse(.5,40);if(v>.9&&bellNear(h.pos)&&!(h.rang>G.time)){h.rang=G.time+1;if(use(bellNear(h.pos)))h.pulse(1,80);else sfx('bell',h.pos);}}}
@@ -224,6 +255,7 @@ export function updateVR(dt,frame){
  // where the idle gear sits
  const sp=slotSpots(),gs=gunSlots();for(const [key,m] of Object.entries(gs))if(m&&!inHand(m)){m.root.visible=true;m.root.position.copy(sp[key]);m.root.rotation.set(key==='hip'?-1.5:1.35,bodyYaw,0,'YXZ');if(key==='back')m.root.position.addScaledVector(fwdV,-.12);m.root.scale.setScalar(1);animGun(m,m.w,dt);}
  if(meleeObj&&!meleeHand()){meleeObj.position.copy(sp.club).addScaledVector(fwdV,-.13);meleeObj.rotation.set(-1.3,bodyYaw,.15,'YXZ');}
+ if(play)rollTick(dt);else if(roll.open)closeRoll(true);
  updateWatch(dt);ui.update(dt);if(mirror)mirrorTick(dt);if(G.over&&!later&&!ui.open&&vig.material.uniforms.fade.value>.55)ui.show('over');
  // edges of sight
  const u=vig.material.uniforms,low=clamp(1-G.hp/G.maxHp);hurtA=Math.max(0,hurtA-dt*1.6);u.red.value+=(Math.max(low*low*.95,hurtA)-u.red.value)*Math.min(1,dt*9);u.dark.value+=((settings.vignette&&moving>1?.9:0)-u.dark.value)*Math.min(1,dt*7);const ft=G.over?.72:0;u.fade.value+=(ft-u.fade.value)*Math.min(1,dt*(G.over?1.2:2.5));if(u.fade.value<.004)u.fade.value=0;
@@ -276,8 +308,8 @@ function makePanel(){
 function openMenu(){if(G.over)return;G.paused=true;ui.show('pause');}
 function closeMenu(){ui.close();G.paused=false;for(const s in hands)hands[s].trOld=true;}
 export const vrPause=()=>{if(active&&!G.paused&&!G.over&&G.mode==='play')openMenu();};
-export const vrHooks={block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},
+export const vrHooks={packOpen:()=>roll.open,block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},
  lesson(s,i,n){if(!s)return void hint.close();float(hint,{title:s.vr[0].toUpperCase(),note:wrap(s.vr[1]),plain:true,rows:[],width:.62},i?1.05:.9,i?.42:0);},lessonDone(){blink(()=>{newLobby();});},hurt(n){hurtA=.95;for(const s in hands)hands[s].pulse(.9,140);},roundStart(){hint.close();for(const s in hands)hands[s].pulse(.4,300);},blast(p,r){const d=p.distanceTo(G.head);for(const s in hands)hands[s].pulse(clamp(1.2-d/12),240);}};
 function newLobby(){play_();lobby();P_page='places';}
 /** For tests: the menu board and the floating instruction board. */
-export const uiParts=()=>({menu:ui.board,hint,watch,self,get mirror(){return mirror;},get menuSeen(){return menuSeen;}});
+export const uiParts=()=>({roll,buckleAt,menu:ui.board,hint,watch,self,get mirror(){return mirror;},get menuSeen(){return menuSeen;}});

@@ -23,14 +23,19 @@ export function initZombies(scene){
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const BUILD={walker:{},runner:{s:.97,lean:.3},crawler:{crawl:true},bloater:{s:1.06,torso:'belly',shirt:0x6a6c50,pants:0x4a4a3c},spitter:{face:'head4',shirt:0x5a6048,lean:.16},plated:{s:1.05,armor:true,shirt:0x4a4a48,pants:0x3c3a36},screamer:{s:1.02,face:'head3',hair:'hair2',shirt:0x8a8678,pants:0x6a665a},
- brute:{s:1.3,torso:'bulk',arm:'farm2',heavy:true,bare:true,pants:0x4a4f58},mascot:{s:1.42,torso:'fur',arm:'farm2',heavy:true,mask:true,shirt:0x6a4a30,pants:0x6a4a30,bald:true}};
+ brute:{s:1.3,torso:'bulk',arm:'farm2',heavy:true,bare:true,pants:0x4a4f58},mascot:{s:1.42,torso:'fur',arm:'farm2',heavy:true,mask:true,shirt:0x6a4a30,pants:0x6a4a30,bald:true,boss:true},
+ warden:{s:1.45,torso:'bulk',arm:'farm2',heavy:true,armor:true,shirt:0x4a5058,pants:0x35383c,boss:true,door:true},howler:{s:1.5,torso:'torso2',face:'head3',hair:'hair2',heavy:true,shirt:0x8d8a7c,pants:0x77736a,boss:true}};
+/** Bosses that plant their feet and run you down. The Warden only does it once its door is gone. */
+const charger=z=>z.kind==='mascot'||z.kind==='warden'&&!(z.door>0);
+/** Is the Warden's door between this shot and its body? It swings the door aside to hit you. */
+export const shielded=(z,dir,zone)=>z.door>0&&!zone?.startsWith('leg')&&z.atk<.12&&dir.x*Math.sin(z.yaw)+dir.z*Math.cos(z.yaw)<-.3;
 /** Puts one outside an opening. Returns null when the place is already full. */
 export function spawn(win,{hp,speed,kind='walker'}){
  if(zombies.length>=CAP){const i=zombies.findIndex(z=>z.dead);if(i<0)return null;zombies.splice(i,1);}
  const T=BUILD[kind]||BUILD.walker,d=5+Math.random()*3,l=(Math.random()-.5)*(win.gate?1.6:3.5),s=(T.s||1)*(T.s>1.2?1:.95+Math.random()*.1),h=Math.random();
  const z={x:win.x-win.nx*d+win.tx*l,z:win.z-win.nz*d+win.tz*l,y:0,yaw:Math.atan2(win.nx,win.nz),s,hp,max:hp,speed,heavy:!!T.heavy,win,lat:l*.9,state:'out',t:0,ph:Math.random()*6,kx:0,kz:0,stun:0,atk:-1,gone:{},limb:{armL:.45,armR:.45,legL:.6,legR:.6},
   j:[...Array(13)].map(()=>V()),o:[...Array(13)].map(()=>V()),ov:[...Array(13)].map(()=>V()),prev:null,lean:T.lean??Math.random()*.25,limp:kind==='runner'?1:.4+Math.random()*.6,shirt:new THREE.Color(T.shirt??pick(SHIRTS)),pants:new THREE.Color(T.pants??pick(PANTS)),hair:new THREE.Color(pick(HAIR)),
-  face:T.face||pick(['head','head','head2']),top:T.armor||T.bald?'':T.hair||(h<.4?'hair':h<.62?'hair2':h<.8?'cap':''),body:T.torso||pick(['torso','torso2']),arm:T.arm||'farm',light:new THREE.Color(.2,.2,.3),groan:1+Math.random()*5,hitAt:{},kind,fat:kind==='bloater'?1.3:1,mask:!!T.mask,plate:T.armor?hp*.75:0,cd:2+Math.random()*2,fast:0,stuck:0,act:0};
+  face:T.face||pick(['head','head','head2']),top:T.armor||T.bald?'':T.hair||(h<.4?'hair':h<.62?'hair2':h<.8?'cap':''),body:T.torso||pick(['torso','torso2']),arm:T.arm||'farm',light:new THREE.Color(.2,.2,.3),groan:1+Math.random()*5,hitAt:{},kind,fat:kind==='bloater'?1.3:1,mask:!!T.mask,plate:T.boss&&T.armor?hp*.16:T.armor?hp*.75:0,boss:!!T.boss,door:T.door?hp*.3:0,doorMax:hp*.3,flinch:0,cd:2+Math.random()*2,fast:0,stuck:0,act:0};
  if(T.bare)z.skin=new THREE.Color(0x9a9c86);if(z.top==='cap')z.hair.set(pick([0x6a4038,0x4a5660,0x5a5c40]));if(T.crawl)z.gone.legL=z.gone.legR=true;zombies.push(z);return z;
 }
 export const crawling=z=>z.gone.legL||z.gone.legR;
@@ -44,12 +49,13 @@ function pose(z,target){// fills z.pose with world joints
   put(7,-.24,.06+Math.max(0,r)*.22+atk*.5+up,.55+r*.22+up*.4);put(8,.24,.06+Math.max(0,-r)*.22+atk*.5+up,.55-r*.22+up*.4);put(11,-.14,.06,-1.05);put(12,.14,.06,-1.05);}
  else{const bob=Math.abs(Math.cos(ph))*.045*moving,sway=Math.sin(ph)*.05,ln=.1+z.lean+run*.22+atk*.12,climb=z.state==='climb'?Math.sin(z.t*Math.PI):0;
   const hy=.9+bob-climb*.12;put(3,-.1+sway,hy,0);put(4,.1+sway,hy,0);// the spine keeps its length however far it leans, and the neck bends with it
-  const tw=Math.sin(ph)*.06*moving,th=Math.atan((ln+climb*.2)*1.7),sy=hy+.5*Math.cos(th),sz=.5*Math.sin(th);put(1,-.2+sway*.5,sy,sz+tw);put(2,.2+sway*.5,sy,sz-tw);const A=z.act||0,back=z.kind==='screamer'?A:0,sp=z.kind==='spitter'?A:0;put(0,sway*.5+Math.sin(ph*.5)*.03+Math.sin(z.ph*9)*.02*back,sy+.21*Math.cos(th*.8)-back*.02,sz+.21*Math.sin(th*.8)-back*.16-sp*.1);
+  const tw=Math.sin(ph)*.06*moving,th=Math.atan((ln+climb*.2)*1.7),sy=hy+.5*Math.cos(th),sz=.5*Math.sin(th);put(1,-.2+sway*.5,sy,sz+tw);put(2,.2+sway*.5,sy,sz-tw);const A=z.act||0,back=z.kind==='screamer'||z.kind==='howler'?A:0,sp=z.kind==='spitter'?A:0;put(0,sway*.5+Math.sin(ph*.5)*.03+Math.sin(z.ph*9)*.02*back,sy+.21*Math.cos(th*.8)-back*.02,sz+.21*Math.sin(th*.8)-back*.16-sp*.1);
   const st=.22+run*.2,a=Math.sin(ph),b=-a;put(11,-.12,Math.max(0,Math.cos(ph))*.13*moving+.05+climb*.5,a*st*moving*z.limp);put(12,.12,Math.max(0,-Math.cos(ph))*.13*moving+.05+climb*.5,b*st*moving);
   const tear=z.state==='tear'?Math.sin(z.t*7):0,rl=Math.sin(ph*.9)*.06,rs=z.state==='out'?.35:.75+z.lean;
   put(7,-.2,1.02+rs*.25+rl+tear*.18+atk*.3,.22+rs*.36+tear*.1+atk*.12);put(8,.2,1.02+rs*.2-rl-tear*.18+atk*.3,.22+rs*.3-tear*.1+atk*.12);
   if(z.kind==='runner'&&z.state==='in'&&atk<.1){const a2=Math.sin(ph)*.34*moving;put(7,-.24,.95+Math.abs(a2)*.35,.16-a2);put(8,.24,.95+Math.abs(a2)*.35,.16+a2);}
   if(z.heavy&&atk<.1&&z.state==='in'){const a2=Math.sin(ph)*.16*moving;put(7,-.34,.5+bob,.14-a2);put(8,.34,.5+bob,.14+a2);}else if(z.heavy&&atk>=.1&&z.atk<.5){put(7,-.16,1.62,.1+atk*.1);put(8,.16,1.62,.1+atk*.1);}
+  if(z.door>0&&atk<.1){put(7,-.3,1.12+bob,.4);put(8,.24,1.2+bob,.4);}
   if(back>.05){put(7,-.5,1.15+back*.2,-.08);put(8,.5,1.15+back*.2,-.08);}
   if(atk>.05&&target&&(!z.heavy||z.atk>=.5)){for(const w of [7,8]){a0.set(target.x,target.y-.18,target.z);P[w].lerp(a0,atk*.8);}}}
  const fx_=sn,fz=cs;reach2(P[3],P[11],.45*s,.42*s,fx_,.1,fz,P[9]);reach2(P[4],P[12],.45*s,.42*s,fx_,.1,fz,P[10]);reach2(P[1],P[7],.28*s,.28*s,cs*.6,-.9,-sn*.6,P[5]);reach2(P[2],P[8],.28*s,.28*s,-cs*.6,-.9,sn*.6,P[6]);
@@ -59,8 +65,11 @@ const scl=(m,s)=>{const e=m.elements;for(let i=0;i<12;i++)e[i]*=s;return m;};
 
 /** A hit: takes health, shoves the joints nearby and may take a limb or the head. Returns what happened. */
 export function hurt(z,dmg,point,dir,force,zone='body',opts={}){
- if(z.dead)return null;if(z.plate>0&&(zone==='body'||zone==='head')){z.plate-=dmg*(opts.sever?1.4:1);z.stun=Math.max(z.stun,.12);for(const i of [0,1,2])z.ov[i].addScaledVector(dir,force*.5);if(z.plate>0)return {armor:true};shed(z,dir);opts.onPlate?.(z);z.stun=.6;return {armor:true};}
- z.hp-=dmg;z.stun=Math.max(z.stun,Math.min(z.kind==='mascot'?.05:z.heavy?.16:.55,.08+force*.05+(opts.stun||0)));const push=Math.min(4.5,force*.42)/(z.kind==='mascot'?6:z.heavy?2.6:1);z.kx+=dir.x*push;z.kz+=dir.z*push;
+ if(z.dead)return null;
+ if(shielded(z,dir,zone)){z.door-=dmg;z.rattle=1;for(const i of [7,8])z.ov[i].addScaledVector(dir,force*.5);if(z.door<=0){dropDoor(z,dir);z.stun=1.6;z.cd=2;z.speed*=1.35;opts.onDoor?.(z);}return {armor:true};}
+ if(z.kind==='howler'&&z.wind>0&&zone==='head'){dmg*=2;z.flinch+=dmg;if(z.flinch>z.max*.05){z.wind=0;z.flinch=0;z.cd=6;z.stun=2;opts.onFlinch?.(z);}}
+ if(z.plate>0&&(zone==='body'||zone==='head')){z.plate-=dmg*(opts.sever?1.4:1);z.stun=Math.max(z.stun,.12);for(const i of [0,1,2])z.ov[i].addScaledVector(dir,force*.5);if(z.plate>0)return {armor:true};shed(z,dir);opts.onPlate?.(z);z.stun=.6;return {armor:true};}
+ z.hp-=dmg;z.stun=Math.max(z.stun,Math.min(z.boss?Math.max(.05,z.stun):z.heavy?.16:.55,.08+force*.05+(opts.stun||0)));const push=Math.min(4.5,force*.42)/(z.boss?6:z.heavy?2.6:1);z.kx+=dir.x*push;z.kz+=dir.z*push;
  for(let i=0;i<13;i++){const d=z.j[i].distanceTo(point),k=Math.max(0,1-d/.55);if(k)z.ov[i].addScaledVector(dir,force*k*1.5);}
  if((z.wind>0||z.act>.1)&&(z.kind==='screamer'||z.kind==='spitter')&&z.stun>.2){z.wind=0;z.cd=Math.max(z.cd,2.2);}dust(point,a0.copy(dir).multiplyScalar(.5),5+Math.min(8,force)|0);z.state==='climb'||(z.atk=opts.stun?-1:z.atk);
  const share=dmg/z.max;if(z.mask&&z.hp<z.max*.5){z.mask=false;const m=limbMats(z),g=new THREE.Mesh(dyed('mask',WHITE),m);g.scale.setScalar(z.s);dust(z.j[0],UP,14);const b=addBody(g,z.j[0],a0.copy(dir).multiplyScalar(3).add(a1.set(0,2.6,0)),{r:.22,life:30,spin:8});b.mat=m;z.stun=1.1;z.cd=2;opts.onMask?.(z);}
@@ -76,9 +85,12 @@ function dye(g,shirt,pants){const c=g.attributes.color,w=g.attributes.cloth;for(
 /** A loose copy of a part with its cloth color baked in. */
 function dyed(k,tint){const g=meshes[k].geometry.clone(),c=g.attributes.color,w=g.attributes.cloth;g.deleteAttribute('iBake');g.deleteAttribute('iTint');for(let i=0;i<c.count;i++)if(w.getX(i)>.5)c.setXYZ(i,c.getX(i)*tint.r,c.getY(i)*tint.g,c.getZ(i)*tint.b);return g;}
 function limbMats(z){const m=lit('uni');m.userData.bake.value.copy(z.light);return m;}
+/** The Warden's door, held up in front. side says how far it has been swung out of the way. */
+const dm=new THREE.Matrix4(),dy=V(),dx=V(),dz=V(),dp=V();function doorAt(z){const a=z.atk>=0?Math.sin(Math.min(1,z.atk*1.15)*Math.PI):0,w=Math.max(0,z.rattle||0)*.05,t=z.yaw+a*.9+Math.sin(frame*1.7)*w;dz.set(Math.sin(t),.06,Math.cos(t)).normalize();dx.crossVectors(UP,dz).normalize();dy.crossVectors(dz,dx);const s=z.s;dp.copy(z.j[7]).add(z.j[8]).multiplyScalar(.5);dp.x=dp.x*.35+(z.x+Math.sin(z.yaw)*.52*s-Math.cos(z.yaw)*a*.42*s)*.65;dp.z=dp.z*.35+(z.z+Math.cos(z.yaw)*.52*s+Math.sin(z.yaw)*a*.42*s)*.65;dp.y=z.y+(1.02-a*.1)*s;return dm.makeBasis(dx,dy,dz).scale(hint.set(s,s,s)).setPosition(dp);}
+function dropDoor(z,dir){z.door=0;const m=limbMats(z),g=new THREE.Mesh(dyed('door',WHITE),m);doorAt(z);dm.decompose(a0,g.quaternion,g.scale);const q=g.quaternion.clone(),b=addBody(g,a0.clone(),a1.copy(dir).multiplyScalar(2).add(a2.set(0,1.6,0)).clone(),{r:.2,life:25,spin:3});b.mat=m;b.q?.copy(q);dust(a0,UP,22);}
 /** The sheet metal comes off in one go. */
 function shed(z,dir){z.plate=0;for(const [k,j] of [['plate',1],['helm',0]]){const m=limbMats(z),b=addBody(new THREE.Mesh(dyed(k,WHITE),m),z.j[j].clone(),a0.copy(dir).multiplyScalar(2.2).add(a1.set((Math.random()-.5)*2,2.2,(Math.random()-.5)*2)),{r:.12,life:12,spin:9});b.mat=m;}}
-function die(z,dir,force,point){z.dead=true;z.t=0;z.prev=z.j.map(p=>p.clone());z.rest=JOINS.map(([a,b])=>z.pose[a].distanceTo(z.pose[b]));const dt=1/60,vx=Math.sin(z.yaw)*(z.vel||0),vz=Math.cos(z.yaw)*(z.vel||0);
+function die(z,dir,force,point){z.dead=true;if(z.door>0)dropDoor(z,dir);z.t=0;z.prev=z.j.map(p=>p.clone());z.rest=JOINS.map(([a,b])=>z.pose[a].distanceTo(z.pose[b]));const dt=1/60,vx=Math.sin(z.yaw)*(z.vel||0),vz=Math.cos(z.yaw)*(z.vel||0);
  for(let i=0;i<13;i++){const k=.35+Math.max(0,1-z.j[i].distanceTo(point)/.8)*1.3;z.prev[i].x-=(vx+dir.x*force*k*.9+z.ov[i].x*.3)*dt;z.prev[i].y-=(dir.y*force*k*.9+force*.12)*dt;z.prev[i].z-=(vz+dir.z*force*k*.9+z.ov[i].z*.3)*dt;}}
 const rag=V(),rv=V();
 function ragdoll(z,dt){z.t+=dt;if(z.t>3.2&&z.still>.6)return;const h=1/72;z.acc=Math.min(.05,(z.acc||0)+dt);let moved=0;
@@ -116,23 +128,24 @@ export function updateZombies(dt,api){
  for(let n=zombies.length-1;n>=0;n--){const z=zombies[n];
   if(z.dead){ragdoll(z,dt);if(z.t>8){for(const p of z.j)p.y-=dt*.25;if(z.t>10)zombies.splice(n,1);}continue;}
   z.stun=Math.max(0,z.stun-dt);z.groan-=dt;if(z.groan<0){z.groan=3+Math.random()*7;api.groan(z);}
-  z.fast=Math.max(0,z.fast-dt);z.stuck=Math.max(0,z.stuck-dt);z.act+=((z.wind>0&&z.kind!=='mascot'?1:0)-z.act)*Math.min(1,dt*7);const crawl=crawling(z),quick=z.kind==='crawler';let sp=(crawl&&!quick?Math.min(.75,z.speed*.55):z.speed)*(z.fast>0?1.55:1)*(z.stuck>0?.4:1)*(z.stun>0?.12:1)*(api.freeze?0:1),tx=z.x,tz=z.z,w=z.win;const ox=z.x,oz=z.z;
+  z.fast=Math.max(0,z.fast-dt);z.stuck=Math.max(0,z.stuck-dt);z.act+=((z.wind>0&&!charger(z)?1:0)-z.act)*Math.min(1,dt*7);const crawl=crawling(z),quick=z.kind==='crawler';let sp=(crawl&&!quick?Math.min(.75,z.speed*.55):z.speed)*(z.fast>0?1.55:1)*(z.stuck>0?.4:1)*(z.stun>0?.12:1)*(api.freeze?0:1),tx=z.x,tz=z.z,w=z.win;const ox=z.x,oz=z.z;
   if(z.state==='out'&&w.gate){tx=w.x+w.nx*1.1+w.tx*z.lat;tz=w.z+w.nz*1.1+w.tz*z.lat;if((z.x-w.x)*w.nx+(z.z-w.z)*w.nz>.75)z.state='in';}
   else if(z.state==='out'){tx=w.x-w.nx*.62;tz=w.z-w.nz*.62;if(Math.hypot(tx-z.x,tz-z.z)<.25||w.busy&&w.busy!==z&&Math.hypot(tx-z.x,tz-z.z)<1.1){if(!w.busy||w.busy.dead||w.busy.win!==w||w.busy.state==='in')w.busy=z;if(w.busy===z){z.state='tear';z.t=0;}else sp=0;}}
-  else if(z.state==='tear'){sp=0;z.yaw=turn(z.yaw,Math.atan2(w.nx,w.nz),dt*6);if(z.stun<=0)z.t+=dt;if(w.planks>0){if(z.t>(z.kind==='mascot'?.35:z.heavy?.55:quick||z.kind==='runner'?.8:1.3)){z.t=0;api.tearPlank(w,z);}}else{z.state='climb';z.t=0;z.cx=z.x;z.cz=z.z;}}
+  else if(z.state==='tear'){sp=0;z.yaw=turn(z.yaw,Math.atan2(w.nx,w.nz),dt*6);if(z.stun<=0)z.t+=dt;if(w.planks>0){if(z.t>(z.boss?.35:z.heavy?.55:quick||z.kind==='runner'?.8:1.3)){z.t=0;api.tearPlank(w,z);}}else{z.state='climb';z.t=0;z.cx=z.x;z.cz=z.z;}}
   else if(z.state==='climb'){sp=0;z.t=Math.min(1,z.t+dt*(z.stun>0?.15:quick?1.2:crawl?.6:.75+z.speed*.15));const k=z.t;z.x=z.cx+(w.x+w.nx*.85-z.cx)*k;z.z=z.cz+(w.z+w.nz*.85-z.cz)*k;z.y=Math.sin(Math.PI*k)*.72+(k>.3&&k<.7?.12:0);z.yaw=turn(z.yaw,Math.atan2(w.nx,w.nz),dt*6);if(k>=1){z.state='in';z.y=0;w.busy=null;}}
   else{
    const dx=api.player.x-z.x,dz=api.player.z-z.z,d=Math.hypot(dx,dz),arm=(crawl?.95:1.14)*z.s;
    if(!api.freeze)z.cd-=dt;const sees=()=>clearWalk(z.x,z.z,api.player.x,api.player.z);
    if(z.hop>0){z.hop-=dt;sp=0;const k=1-z.hop/.5;z.y=Math.sin(Math.PI*Math.min(1,k))*.55*(z.hop>0?1:0);if(d>.8){z.x+=Math.sin(z.yaw)*4.6*dt;z.z+=Math.cos(z.yaw)*4.6*dt;}if(z.hop<=0){z.y=0;z.cd=2.5;if(d<1.25&&z.stun<=.1)api.strike(z);}tx=z.x;tz=z.z;}
-   else if(z.wind>0&&z.kind!=='mascot'){z.wind-=dt;sp=0;tx=z.x;tz=z.z;z.yaw=turn(z.yaw,Math.atan2(dx,dz),dt*6);if(z.wind<=0){if(z.kind==='spitter')api.spit(z);else api.scream(z);z.cd=z.kind==='spitter'?2.8+Math.random():9;}}
+   else if(z.wind>0&&!charger(z)){z.wind-=dt;sp=0;tx=z.x;tz=z.z;z.yaw=turn(z.yaw,Math.atan2(dx,dz),dt*6);if(z.wind<=0){if(z.kind==='spitter')api.spit(z);else if(z.kind==='howler')api.call(z);else api.scream(z);z.cd=z.kind==='spitter'?2.8+Math.random():z.boss?11:9;}}
    else if(z.kind==='spitter'&&z.cd<=0&&z.stun<=0&&z.atk<0&&d>2.4&&d<10&&!api.freeze&&sees()){z.wind=.65;}
    else if(z.kind==='screamer'&&z.cd<=0&&z.stun<=0&&z.atk<0&&d<9&&!api.freeze&&sees()){z.wind=1.2;api.groan(z);}
+   else if(z.kind==='howler'&&z.cd<=0&&z.stun<=0&&z.atk<0&&!api.freeze){z.wind=2;z.flinch=0;api.howl?.(z);}
    else if(quick&&z.cd<=0&&z.stun<=0&&z.atk<0&&d>1.5&&d<3.3&&!api.freeze&&sees()){z.hop=.5;z.yaw=Math.atan2(dx,dz);api.leap(z);}
    else if(z.wind>0){// plants its feet, then runs straight at you; sidestep and it hits the wall
     z.wind-=dt;sp=0;z.yaw=turn(z.yaw,Math.atan2(dx,dz),dt*5);z.ov[0].y+=dt*9;if(z.wind<=0){z.rush=1.9;z.ryaw=z.yaw;}tx=z.x;tz=z.z;}
    else if(z.rush>0){z.rush-=dt;sp=api.freeze?0:5.2;z.yaw=z.ryaw;tx=z.x+Math.sin(z.ryaw)*3;tz=z.z+Math.cos(z.ryaw)*3;if(d<arm+.05){z.rush=0;z.cd=6;api.strike(z);}else if(z.rush<1.4&&z.vel<1.6){z.rush=0;z.cd=5;z.stun=2;api.crash?.(z);}}
-   else if(z.kind==='mascot'&&z.cd<=0&&z.stun<=0&&z.atk<0&&d>2.6&&d<11&&sees()){z.wind=.95;z.cd=7;sp=0;api.roar?.(z);}
+   else if(charger(z)&&z.cd<=0&&z.stun<=0&&z.atk<0&&d>2.6&&d<11&&sees()){z.wind=.95;z.cd=7;sp=0;api.roar?.(z);}
    else if(d<arm+.12||z.atk>=0){sp*=d<arm*.84?0:.45;tx=api.player.x;tz=api.player.z;if(z.atk<0&&z.stun<=0&&!api.freeze&&d<arm+.12){z.atk=0;z.struck=false;api.windup?.(z);}}
    else if((frame+n)%7===0||!z.step){if(clearWalk(z.x,z.z,api.player.x,api.player.z)){tx=api.player.x;tz=api.player.z;}else if(pathStep(z.x,z.z,stepTo)){tx=stepTo.x;tz=stepTo.z;}z.step={x:tx,z:tz};}else{tx=z.step.x;tz=z.step.z;if(Math.hypot(tx-z.x,tz-z.z)<.3)z.step=null;}
    if(z.atk>=0){if(z.stun>.15)z.atk=-1;else{z.atk+=dt/(z.heavy?1.1:z.kind==='runner'?.62:.78);if(z.atk>.5&&!z.struck){z.struck=true;if(d<arm+.35)api.strike(z);}if(z.atk>=1)z.atk=-1;}}
@@ -157,6 +170,7 @@ function draw(){
   if(frame%8===zombies.indexOf(z)%8||!z.lit){z.lit=true;sampleLight(z.dead?z.j[3].x:z.x,z.dead?z.j[3].z:z.z,z.light);}
   const put=(q,m,tint)=>{const k=q,i=n[k]++,M=meshes[k];M.setMatrixAt(i,m);if(q!=='eyes'){const b=M.geometry.attributes.iBake,t=M.geometry.attributes.iTint;b.setXYZ(i,z.light.r,z.light.g,z.light.b);t.setXYZ(i,tint.r,tint.g,tint.b);}};
   const j=z.j,s=z.s;mid.copy(j[1]).add(j[2]).multiplyScalar(.5);hip.copy(j[3]).add(j[4]).multiplyScalar(.5);ty.copy(mid).sub(hip).normalize();side.copy(j[1]).sub(j[2]).normalize();fw.crossVectors(side,ty).normalize();if(!isFinite(fw.x))continue;
+  if(z.door>0&&!z.dead){z.rattle=Math.max(0,(z.rattle||0)-.08);put('door',doorAt(z),WHITE);}
   const row=zombies.indexOf(z),B=(b,M)=>{const e=bm.multiplyMatrices(M,UNBIND[b]).elements,a=bones.image.data;let o=(row*33+b*3)*4;for(let r=0;r<3;r++)for(let c=0;c<4;c++)a[o++]=e[c*4+r];};{const bk=z.body==='belly'&&z.fat<=1?'torso':z.body,m=scl(basis(ty,fw),s).setPosition(hip);if(z.fat>1){const f=z.dead?1.08:1+Math.sin(z.ph*1.3)*.035,e=m.elements;for(const i of [0,1,2,8,9,10])e[i]*=f;}B(0,m);{const i=n[bk]++,g=meshes[bk].geometry.attributes;g.iBake.setXYZ(i,z.light.r,z.light.g,z.light.b);g.iTint.setXYZ(i,z.shirt.r,z.shirt.g,z.shirt.b);g.iPants.setXYZ(i,z.pants.r,z.pants.g,z.pants.b);g.iRow.setX(i,row);}if(z.plate>0)put('plate',m,WHITE);}
   a0.copy(j[3]).sub(j[4]).normalize();a1.copy(ty).lerp(UP,z.dead?0:.6).normalize();hint.crossVectors(a0,a1).normalize();B(1,scl(basis(a1,hint),s).setPosition(hip));
   if(!z.gone.head){hd.copy(j[0]).sub(mid).normalize();hint.copy(fw);if(!z.dead){hint.set(Math.sin(z.yaw),0,Math.cos(z.yaw));hd.lerp(UP,.45).normalize();}B(2,scl(basis(hd,hint),s*1.12).setPosition(j[0]));if(z.mask)put('mask',m4,WHITE);else{put(z.face,m4,z.hair);if(z.plate>0)put('helm',m4,WHITE);else if(z.top)put(z.top,m4,z.hair);if(!z.dead||z.t<.5)put('eyes',m4);}}

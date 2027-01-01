@@ -138,7 +138,7 @@ const bounds=()=>Object.values(ROOMS).reduce((a,r)=>[Math.min(a[0],r[0]),Math.mi
 export function buildLevel(top,id){
  if(world){top.remove(world);world.traverse(o=>{o.geometry?.dispose?.();for(const m of [o.material].flat())if(m){m.map?.dispose?.();m.dispose?.();}});}
  const scene=world=new THREE.Group();top.add(world);map={id,...MAPS[id]};for(const k in ROOMS)delete ROOMS[k];Object.assign(ROOMS,map.rooms);PAL={...map.pal,out:OUT};
- for(const a of [solids,windows,doors,signs,all,flames,glowers,FIRES,HOLES,spots.pads])a.length=0;FIRES.push(...map.fires);HOLES.push(...map.holes);spots.start.set(map.start[0],0,map.start[1]);spots.bench={x:map.bench[0],z:map.bench[1],ry:map.bench[2]};spots.pads.push(...map.pads.map(([type,x,z])=>({type,x,z})));spots.loose=map.loose;
+ for(const a of [solids,windows,doors,signs,all,flames,glowers,FIRES,HOLES,spots.pads])a.length=0;FIRES.push(...map.fires);HOLES.push(...map.holes);spots.start.set(map.start[0],0,map.start[1]);spots.bench={x:map.bench[0],z:map.bench[1],ry:map.bench[2]};spots.boards=map.boards;spots.pads.push(...map.pads.map(([type,x,z])=>({type,x,z})));spots.loose=map.loose;
  const BB=bounds();
  const B=new Builder(),glowOff=new Builder(true),glowOn=new Builder(true),always=new Builder(true),col=h=>new THREE.Color(h);
  // walls

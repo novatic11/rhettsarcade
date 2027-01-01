@@ -61,6 +61,14 @@ function helm(p){
  for(let b=0;b<6;b++)for(let i=0;i<10;i++){if(b===2&&(i===9||i===0||i===8))continue;const j=(i+1)%10,f=[R[b][i],R[b][j],R[b+1][j],R[b+1][i]];p.face(f,...c(b,i));if(b>0&&b<4)p.face(f.map(v=>V(v.x*.96,v.y,v.z*.96)).reverse(),0x47443e);}p.face(R[6],0x6a675c,0,.45);
  for(const y of [-.022,.04])p.bar(V(-.1,y,.134),V(.1,y,.134),.008,.008,0x7a766a,.8);for(const s of [-1,1])p.bar(V(s*.14,.01,.0),V(s*.156,.01,.0),.02,.014,0x7a766a);p.loft([oct(-.12,.03,.012,{z:.152}),oct(-.075,.034,.014,{z:.16})],0x47443e);
 }
+/** A cell door torn off its hinges: riveted sheet, a barred slit and a painted number. */
+function door(p){const E=0x6b6f6c,F=0x59605f,R=0x7a4a30,W=.43,H=.66;p.box(0,0,0,W,H,.018,(b,i)=>[F,0,.35]);
+ for(const s of [-1,1])p.box(s*(W-.03),0,.022,.036,H+.012,.014,E,1);for(const y of [-H+.03,.0,H-.03])p.box(0,y,.023,W-.05,.034,.012,E,1);
+ p.box(0,.36,.021,.19,.075,.006,0x211d19);for(let i=-2;i<=2;i++)p.bar(V(i*.07,.275,.032),V(i*.07,.445,.032),.011,.011,0x8a867a);for(const y of [.27,.45])p.box(0,y,.03,.21,.016,.014,E);
+ for(const s of [-1,1])for(const y of [-.56,-.3,.16,.56])p.box(s*(W-.03),y,.04,.013,.013,.006,0x9a968a);
+ p.loft([[[-.3,-.48],[-.3,-.08],[.1,-.08],[-.06,-.3]].map(([x,y])=>V(x,y,.0195)).reverse(),[[-.3,-.48],[-.3,-.08],[.1,-.08],[-.06,-.3]].map(([x,y])=>V(x,y,.0235)).reverse()],R);
+ {const N=0xb9ac86,x=.17;p.box(x+.05,-.33,.022,.014,.12,.004,N);p.box(x,-.224,.022,.064,.014,.004,N);p.box(x-.05,-.275,.022,.014,.065,.004,N);p.box(x-.007,-.326,.022,.043,.014,.004,N);p.box(x-.007,-.436,.022,.043,.014,.004,N);}
+ for(const y of [-.42,.42])p.box(-W-.02,y,0,.035,.07,.026,0x4c4a44);p.box(W-.11,.04,.04,.045,.017,.02,0x8a867a);p.box(0,-.02,-.035,.2,.02,.02,0x4a3a28);p.box(0,.16,-.035,.2,.02,.02,0x4a3a28);}
 // ---------- the body ----------
 /** Bone order. Each bone's own space has its joint at 0 and +Y running back up the bone. */
 export const BONES={torso:0,pelvis:1,head:2,uarmL:3,farmL:4,uarmR:5,farmR:6,thighL:7,shinL:8,thighR:9,shinR:10};
@@ -141,5 +149,5 @@ function body(p,style='jacket'){const o=STYLES[style],am=o.arm||1,lm=o.leg||1,nm
 export function piece(geo,bones){const w=geo.attributes.skinA,c=geo.attributes,keep=[],U=UNBIND[bones[0]];for(let i=0;i<w.count;i+=3){let ok=true;for(let j=i;j<i+3;j++){const b=w.getZ(j)>.5?w.getY(j):w.getX(j);if(!bones.includes(b))ok=false;}if(ok)keep.push(i,i+1,i+2);}
  const g=new THREE.BufferGeometry();for(const n of ['position','normal','color','cloth','gloss']){const s=c[n].itemSize,a=new Float32Array(keep.length*s);keep.forEach((i,o)=>{for(let q=0;q<s;q++)a[o*s+q]=c[n].array[i*s+q];});g.setAttribute(n,new THREE.BufferAttribute(a,s));}g.applyMatrix4(U);return g;}
 /** Parts of the dead. Light enough that one version does for every distance. */
-export const parts=()=>({head:mk(head,HEAD,-.2),hair:mk(hair,HEAD,-.2),eyes:mk(p=>{p.box(-.041,.01,.083,.0135,.0105,.005,0xd9cf9a);p.box(.041,.012,.083,.0115,.0095,.005,0xd9cf9a);for(const [x,y] of [[-.038,.008],[.04,.011]])p.box(x,y,.0885,.0036,.0042,.001,0x2a231b);},HEAD,-.2),torso:mk(body),torso2:mk(p=>body(p,'hoodie')),belly:mk(p=>body(p,'belly')),bulk:mk(p=>body(p,'bulk')),fur:mk(p=>body(p,'fur')),
+export const parts=()=>({door:mk(door),head:mk(head,HEAD,-.2),hair:mk(hair,HEAD,-.2),eyes:mk(p=>{p.box(-.041,.01,.083,.0135,.0105,.005,0xd9cf9a);p.box(.041,.012,.083,.0115,.0095,.005,0xd9cf9a);for(const [x,y] of [[-.038,.008],[.04,.011]])p.box(x,y,.0885,.0036,.0042,.001,0x2a231b);},HEAD,-.2),torso:mk(body),torso2:mk(p=>body(p,'hoodie')),belly:mk(p=>body(p,'belly')),bulk:mk(p=>body(p,'bulk')),fur:mk(p=>body(p,'fur')),
  head2:mk(p=>head(p,{drop:.016,jx:-.014,nose:false}),HEAD,-.2),head3:mk(p=>head(p,{drop:.075,jx:.004,nose:false}),HEAD,-.2),head4:mk(p=>head(p,{drop:.02,jx:0,sac:true}),HEAD,-.2),hair2:mk(longHair,HEAD,-.2),cap:mk(cap,HEAD,-.2),mask:mk(mask),plate:mk(plate),helm:mk(helm,HEAD,-.2)});

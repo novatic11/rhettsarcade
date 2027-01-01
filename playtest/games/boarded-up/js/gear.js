@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 import * as R from './rules.js';
 import {lit,sampleLight,spots,sign,raySolids,group} from './level.js';
 import {spray,addBody,tracer} from './fx.js';
-import {buildGun,buildMelee,buildCan,buildGrenade,buildAmmoBox,buildTrap,buildBell,buildScrap,buildSlats} from './guns.js';
+import {buildShown,buildRack,buildCan,buildGrenade,buildAmmoBox,buildTrap,buildBell,buildScrap,buildSlats} from './guns.js';
 import {zombies} from './zombies.js';
 import {sfx} from './audio.js';
 import {PAINT} from './scrap.js';
@@ -16,12 +16,16 @@ const mats=(x,z,k=.1)=>{const m=lit('uni');sampleLight(x,z,m.userData.bake.value
 export function setupGear(g,a){G=g;api=a;const scene=group(),items=a.items,n=V(Math.sin(spots.bench.ry),0,Math.cos(spots.bench.ry)),ry=spots.bench.ry;pegs=[];pads.length=0;loot.length=0;
  const mat=mats(...[spot(0,0,1)].flatMap(p=>[p.x,p.z]),.16);
  const tag=(l,y,f,w=.6,h=.15)=>{const s=sign([{t:'-'}],{w,h,px:320});s.position.copy(spot(l,y,f));s.rotation.y=ry;scene.add(s);return s;};
- // pegs: three guns and something to swing
- [[-.6,2.06],[.6,2.06],[-.6,1.52],[.6,1.52]].forEach(([l,y],i)=>{const it={type:i<3?'gun':'melee',id:null,pos:spot(l,y,.13),n,r:.34,mat,mesh:null,tag:tag(l,y-.2,.075),label(){if(!this.id||!shopOpen())return null;const d=i<3?R.WEAPONS[this.id]:R.MELEE[this.id];return d.name+' · '+d.cost+' scrap';}};pegs.push(it);items.push(it);});
+ // the workbench pegs: three things to swing, and the pistol you came with
+ const hang=(type,id,pos,tg,m,k=1)=>{const d=type==='gun'?R.WEAPONS[id]:R.MELEE[id],it={type,id,pos,n,r:.3,mat:m,tag:tg,mesh:null,bench:k>1,label(){if(G.over||k>1&&!shopOpen()||G.armory[id]&&!G.armory[id].home)return null;return d.name+' · '+(G.armory[id]?'yours':d.cost+' scrap');}};pegs.push(it);items.push(it);return it;};
+ [['melee','bat',-.6,2.06],['melee','sledge',.6,2.06],['melee','axe',-.6,1.52],['gun','pistol',.6,1.52]].forEach(([t,id,l,y])=>{const it=hang(t,id,spot(l,y,.13),tag(l,y-.2,.075),mat,2);it.ry=ry;});
+ // the gun boards: eight of them, a long gun over a short one, and they never move
+ spots.boards.forEach(([x,z,yaw],i)=>{const s=Math.sin(yaw),c=Math.cos(yaw),m=mats(x+s*.5,z+c*.5,.13),at=(y,f)=>V(x+s*f,y,z+c*f),rack=buildRack(m);rack.position.copy(at(1.5,.04));rack.rotation.y=yaw;scene.add(rack);
+  R.BOARDS[i].forEach((id,k)=>{const y=k?1.24:1.79,t=sign([{t:'-'}],{w:.62,h:.12,px:384});t.position.copy(at(y-(k?.17:.245),.075));t.rotation.y=yaw;scene.add(t);const it=hang('gun',id,at(y,.11),t,m);it.ry=yaw;it.n=V(s,0,c);});});
  const put=(type,l,obj,text,label)=>{obj.position.copy(spot(l,1.02,.34));obj.rotation.y=ry;scene.add(obj);const s=tag(l,.82,.605,.44,.14);if(text)s.userData.rewrite([{t:text}]);const it={type,pos:spot(l,1.09,.36),n,r:.24,obj,mat,label};items.push(it);return [it,s];};
  [,ammoSign]=put('ammo',-.85,buildAmmoBox(mat),'AMMO',()=>{const w=api.weapon();if(!shopOpen()||!w||w.res>=api.wstats(w).res)return null;return 'Ammo for '+R.WEAPONS[w.id].name+' · '+R.WEAPONS[w.id].ammo+' scrap';});
  const nb=new THREE.Group();for(let i=0;i<4;i++){const q=buildGrenade(mat);q.position.set((i%2-.5)*.1,.045,((i>>1)-.5)*.1);nb.add(q);}put('nade',-.3,nb,'BOMB '+R.NADE_COST,()=>shopOpen()&&G.nades<R.MAX_NADES?'Grenade · '+R.NADE_COST+' scrap':null);
- const can=buildCan(0xa85a3a,mat);can.position.y=.06;const cg=new THREE.Group();cg.add(can);put('can',.25,cg,'SOUP '+R.SOUP.cost,()=>shopOpen()&&G.hp<G.maxHp?'Hot soup, heals '+R.SOUP.heal+' · '+R.SOUP.cost+' scrap':null);
+ const can=buildCan(0xa85a3a,mat);can.position.y=.06;const cg=new THREE.Group();cg.add(can);put('can',.25,cg,'SOUP '+R.SOUP.cost,()=>shopOpen()&&(G.hp<G.maxHp||R.packed(G.pack)<R.POCKETS)?(G.hp<G.maxHp?'Hot soup, heals '+R.SOUP.heal:'Soup for your pack')+' · '+R.SOUP.cost+' scrap':null);
  [bell]=put('bell',.85,buildBell(mat),'READY',()=>shopOpen()&&G.rest>3?'Ring for the next wave':null);
  shutter=buildSlats(mat);shutter.position.copy(spot(0,2.5,.5));shutter.rotation.y=ry;scene.add(shutter);const top=sign([{t:'WORKBENCH',c:PAINT.old}],{w:1.5,h:.24});top.position.copy(spot(0,2.66,.52));top.rotation.y=ry;scene.add(top);
  // trap sites
@@ -31,9 +35,12 @@ export function setupGear(g,a){G=g;api=a;const scene=group(),items=a.items,n=V(M
 }
 const uses=t=>R.TRAPS[t].uses||1;
 export function resetGear(){for(const p of pads){p.built=false;p.left=0;p.obj.root.visible=false;p.stake.visible=true;}for(const l of loot)group().remove(l.obj);loot.length=0;restock();}
-export function restock(){const s=R.stock(G.round,G.slots.filter(Boolean).map(w=>w.id),G.melee);pegs.forEach((p,i)=>setPeg(p,i<3?s.guns[i]||null:s.melee));}
-function setPeg(p,id){if(p.mesh)group().remove(p.mesh);p.mesh=null;p.id=id;if(!id){p.tag.visible=false;return;}p.tag.visible=true;const d=p.type==='gun'?R.WEAPONS[id]:R.MELEE[id];p.tag.userData.rewrite([{t:d.name.toUpperCase()+'  '+d.cost}]);const g=p.mesh=p.type==='gun'?buildGun(id,p.mat).root:buildMelee(id,p.mat),o=new THREE.Group();g.rotation.y=Math.PI/2;g.position.x=p.type==='gun'?(d.long?.1:-.08):.3;o.add(g);o.position.copy(p.pos);o.rotation.y=spots.bench.ry;p.mesh=o;group().add(o);}
-export const sold=p=>setPeg(p,null);
+/** Shows what is really hanging up, and tops up your own guns on their boards. */
+export function restock(){for(const id in G.armory){const a=G.armory[id];if(a.w&&a.home)R.topUp(a.w);}drawBoards();}
+export function drawBoards(){for(const p of pegs){const a=G.armory[p.id],d=p.type==='gun'?R.WEAPONS[p.id]:R.MELEE[p.id],key=a?a.home?'here':'out':'new';if(!p.mesh){const g=buildShown(p.id,p.mat),o=new THREE.Group(),bb=g.geometry.boundingBox;g.rotation.y=Math.PI/2;g.position.x=(bb.min.z+bb.max.z)/-2;g.position.y=(bb.min.y+bb.max.y)/-2;o.add(g);o.position.copy(p.pos);o.rotation.y=p.ry;p.mesh=o;group().add(o);}
+  if(p.key===key)continue;p.key=key;p.mesh.visible=key!=='out';p.tag.userData.rewrite([{t:d.name.toUpperCase()+(a?'  YOURS':'  '+d.cost),c:a?PAINT.bone:PAINT.old}]);}}
+/** The hook a gun or club belongs on. */
+export const pegOf=id=>pegs.find(p=>p.id===id);
 export function ammoTag(){const w=api.weapon();ammoSign?.userData.rewrite([{t:w?'AMMO '+R.WEAPONS[w.id].ammo:'AMMO'}]);}
 export function ringBell(){hang=1;sfx('bell',bell.pos);}
 

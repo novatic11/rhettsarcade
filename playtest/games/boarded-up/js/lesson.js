@@ -1,12 +1,14 @@
 // A short, optional practice run. Each step waits until you have actually done the thing.
 import * as THREE from '../vendor/three.min.js';
-import {G,hooks,items,newGame,weapon,wstats,plank} from './game.js';
+import {G,hooks,items,newGame,weapon,wstats,plank,stow} from './game.js';
 import {windows,clearWalk,lit,flow} from './level.js';
 import {zombies,spawn} from './zombies.js';
 import {spray} from './fx.js';
 import {panels} from './panels.js';
 import {sfx} from './audio.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+/** Is the pack open right now? The view layer answers. */
+const packOpen=()=>!!hooks.packOpen();
 let L=null,marker=null;
 /** Puts one slow walker where you can see it. */
 function dummy(){
@@ -24,6 +26,7 @@ const STEPS=[
  {t:'Reload',keys:'Press R',touch:'Tap LOAD',pad:'Press X',vr:['Reload','Press A or X to drop the mag. Take a new one from your belt and push it in'],start(){const w=weapon();L.w=w;if(w&&w.mag>=wstats(w).mag)w.mag-=3;L.mag=w?.mag;},ok(){const w=weapon();if(!w)return false;if(w.mag<L.mag)L.mag=w.mag;return w.magIn!==false&&w.mag>L.mag;}},
  {t:'Board up the window',keys:'Stand by it and hold F',touch:'Stand by it and hold USE',pad:'Stand by it and hold X',vr:['Board up the window','Take a plank from the pile and press it on the window'],start(){const w=near(windows.filter(w=>!w.gate));L.win=w;for(const m of w.meshes.slice(3))m.visible=false;w.planks=3;L.n=G.run.planks;L.mark=()=>V(w.x+w.nx*.4,2.5,w.z+w.nz*.4);},ok:()=>L.win.planks>=5},
  {t:'Buy the bat',keys:'Zombies drop scrap. Spend it at the workbench with F',touch:'Zombies drop scrap. Spend it at the workbench with USE',pad:'Zombies drop scrap. Spend it at the workbench with X',vr:['Buy the bat','Zombies drop scrap. Grab the bat off the workbench to pay'],start(){G.points=Math.max(G.points,30);hooks.changed();const it=items.find(i=>i.type==='melee');L.mark=()=>V(it.pos.x+it.n.x*.3,2.45,it.pos.z+it.n.z*.3);},ok:()=>!!G.melee},
+ {t:'Open your pack',keys:'Press Tab, then press it again to close',touch:'Tap PACK, then close it again',pad:'Press the View button, then close it again',vr:['Open your pack','Grab the buckle on your chest. Let go of things over the pack to put them in'],start(){L.n=G.packs;if(!G.pack.length)stow({kind:'soup',heal:40});},ok:()=>G.packs>L.n&&!packOpen()},
  {t:'Swing it',keys:'Press V',touch:'Tap HIT',pad:'Press the right bumper',vr:['Swing it','A hard swing hits hard. Hold it up to block'],start(){L.k=G.kills;dummy();},tick(){if(!alive()&&G.kills<=L.k)dummy();},ok:()=>G.kills>L.k}
 ];
 export function startLesson(vr){newGame({vr});G.rest=99;G.safe=1e9;L={i:-1,t:0,steps:STEPS.filter(s=>vr||s.only!=='vr')};G.lesson={tick,stop};marker=buildMarker();marker.visible=false;G.scene.add(marker);next();}
