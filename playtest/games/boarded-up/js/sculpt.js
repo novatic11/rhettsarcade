@@ -1,43 +1,19 @@
-// The low-poly sculpting bench. Every form is modelled as one shape, then carved down to big flat facets,
-// each a single solid color. Metal and wood get chunky bevels with worn edges.
+// The workbench for hard things: metal and wood cut from outlines, turned or lofted, with chunky bevels.
+// Every facet is flat and one solid color.
 import * as THREE from '../vendor/three.min.js';
 import {grim} from './level.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),{abs,min,max,sqrt,hypot,sin,cos,PI}=Math,clamp=(v,a=0,b=1)=>max(a,min(b,v));
 
-// ---------- soft shapes: signed distances, negative inside ----------
-export const ball=(p,x,y,z,r)=>hypot(p.x-x,p.y-y,p.z-z)-r;
-export const egg=(p,x,y,z,a,b,c)=>{const X=(p.x-x)/a,Y=(p.y-y)/b,Z=(p.z-z)/c,k=hypot(X,Y,Z),g=hypot(X/a,Y/b,Z/c);return g<1e-9?-min(a,b,c):k*(k-1)/g;};
-/** A limb: a rod whose radius runs from r0 to r1. */
-export const limb=(p,ax,ay,az,bx,by,bz,r0,r1=r0)=>{const dx=bx-ax,dy=by-ay,dz=bz-az,t=clamp(((p.x-ax)*dx+(p.y-ay)*dy+(p.z-az)*dz)/(dx*dx+dy*dy+dz*dz));return hypot(p.x-ax-dx*t,p.y-ay-dy*t,p.z-az-dz*t)-r0-(r1-r0)*t;};
-export const block=(p,x,y,z,a,b,c,r=.01)=>{const X=abs(p.x-x)-a+r,Y=abs(p.y-y)-b+r,Z=abs(p.z-z)-c+r;return hypot(max(X,0),max(Y,0),max(Z,0))+min(max(X,Y,Z),0)-r;};
-export const join=(a,b,k=.02)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25;};
-export const carve=(a,b,k=.01)=>{const h=max(k-abs(a+b),0)/k;return max(a,-b)+h*h*k*.25;};
 const h3=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);};
 /** Smooth noise from 0 to 1. */
 export function noise(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z),l=(a,b,t)=>a+(b-a)*t;return l(l(l(h3(X,Y,Z),h3(X+1,Y,Z),u),l(h3(X,Y+1,Z),h3(X+1,Y+1,Z),u),v),l(l(h3(X,Y,Z+1),h3(X+1,Y,Z+1),u),l(h3(X,Y+1,Z+1),h3(X+1,Y+1,Z+1),u),v),w);}
 
-/** How much coarser than the sculpture the finished facets are. */
-export const FACET=1.75;const C0=new THREE.Color();
-export class Clay{
+const C0=new THREE.Color();
+export class Bench{
  constructor({keep=.5}={}){this.keep=keep;this.p=[];this.n=[];this.c=[];this.g=[];this.k=[];this.i=[];}
  vert(x,y,z,nx,ny,nz,hex,f,gloss,cloth){C0.set(hex);if(!cloth)grim(C0,this.keep);this.p.push(x,y,z);this.n.push(nx,ny,nz);this.c.push(C0.r*f,C0.g*f,C0.b*f);this.g.push(gloss);this.k.push(cloth);return this.p.length/3-1;}
- /** Skins a soft shape. paint(p,n) gives [color, cloth, gloss]. Creases darken by how closed in they are. */
- skin(f,lo,hi,cell,paint,{ao=.05,dark=.62,facet=FACET}={}){
-  cell*=facet;lo=lo.map(v=>v-cell*1.05);hi=hi.map(v=>v+cell*1.05);
-  const N=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/cell)+1),[X,Y,Z]=N,val=new Float32Array(X*Y*Z),p=V(),id=(i,j,k)=>(k*Y+j)*X+i,cells=new Int32Array(X*Y*Z).fill(-1),e=cell*.35;
-  for(let k=0;k<Z;k++)for(let j=0;j<Y;j++)for(let i=0;i<X;i++)val[id(i,j,k)]=f(p.set(lo[0]+i*cell,lo[1]+j*cell,lo[2]+k*cell));
-  const grad=(q,o)=>{const {x,y,z}=q;o.set(f(p.set(x+e,y,z))-f(p.set(x-e,y,z)),f(p.set(x,y+e,z))-f(p.set(x,y-e,z)),f(p.set(x,y,z+e))-f(p.set(x,y,z-e)));const l=o.length()||1;return o.divideScalar(l);},q=V(),n=V();
-  for(let k=0;k<Z-1;k++)for(let j=0;j<Y-1;j++)for(let i=0;i<X-1;i++){let m=0,sx=0,sy=0,sz=0;
-   for(let a=0;a<8;a++)if(val[id(i+(a&1),j+(a>>1&1),k+(a>>2))]<0)m++;if(!m||m===8)continue;m=0;
-   for(let a=0;a<8;a++)for(const b of [1,2,4]){if(a&b)continue;const A=val[id(i+(a&1),j+(a>>1&1),k+(a>>2))],c=a|b,B=val[id(i+(c&1),j+(c>>1&1),k+(c>>2))];if(A<0===B<0)continue;const t=A/(A-B);m++;sx+=(a&1)+(b===1?t:0);sy+=(a>>1&1)+(b===2?t:0);sz+=(a>>2)+(b===4?t:0);}
-   q.set(lo[0]+(i+sx/m)*cell,lo[1]+(j+sy/m)*cell,lo[2]+(k+sz/m)*cell);for(let r=0;r<2;r++){grad(q,n);const d=clamp(f(p.copy(q)),-cell*.5,cell*.5);q.addScaledVector(n,-d);}grad(q,n);
-   const open=clamp(f(p.copy(q).addScaledVector(n,ao))/ao),[hex,cloth=0,gl=0]=paint(q,n);cells[id(i,j,k)]=this.vert(q.x,q.y,q.z,n.x,n.y,n.z,hex,dark+(1-dark)*open,gl,cloth);}
-  const quad=(a,b,c,d,flip)=>{if(a<0||b<0||c<0||d<0)return;flip?this.i.push(a,c,b,a,d,c):this.i.push(a,b,c,a,c,d);};
-  for(let k=1;k<Z-1;k++)for(let j=1;j<Y-1;j++)for(let i=1;i<X-1;i++){const A=val[id(i,j,k)]<0;
-   if(A!==val[id(i+1,j,k)]<0)quad(cells[id(i,j-1,k-1)],cells[id(i,j,k-1)],cells[id(i,j,k)],cells[id(i,j-1,k)],!A);
-   if(A!==val[id(i,j+1,k)]<0)quad(cells[id(i-1,j,k-1)],cells[id(i-1,j,k)],cells[id(i,j,k)],cells[id(i,j,k-1)],!A);
-   if(A!==val[id(i,j,k+1)]<0)quad(cells[id(i-1,j-1,k)],cells[id(i,j-1,k)],cells[id(i,j,k)],cells[id(i-1,j,k)],!A);}
-  return this;}
+ /** Takes in flat panels exactly as they were placed. */
+ take(q,gloss=0){const o=this.p.length/3;this.p.push(...q.P);this.c.push(...q.C);for(let i=0;i<q.P.length/3;i++){this.i.push(o+i);this.g.push(gloss);this.k.push(q.K[i]);}return this;}
  /** Adds loose triangles. Edges sharper than the crease stay crisp, everything softer is rounded over. */
  soup(src,M,color,{gloss=0,crease=34,wear=0,bevel=null,cloth=0,grain=.12}={}){
   const P=src.length/3,v=new Float32Array(src.length),q=V(),key=[],near=new Map(),fn=[],a=V(),b=V(),c=V(),lim=cos(crease*PI/180);for(let i=0;i<P;i++){q.set(src[i*3],src[i*3+1],src[i*3+2]);if(M)q.applyMatrix4(M);v[i*3]=q.x;v[i*3+1]=q.y;v[i*3+2]=q.z;key.push(Math.round(q.x*4e4)+','+Math.round(q.y*4e4)+','+Math.round(q.z*4e4));}
@@ -74,7 +50,7 @@ export class Clay{
  /** Finishes as facets: every triangle gets one normal and one solid color. */
  build(){const P=[],N=[],C=[],G=[],K=[],a=V(),b=V(),c=V(),n=V(),{i:I,p,c:col,g:gl,k}=this;for(let t=0;t<I.length;t+=3){const A=I[t],B=I[t+1],D=I[t+2];a.fromArray(p,A*3);b.fromArray(p,B*3);c.fromArray(p,D*3);n.copy(b).sub(a).cross(V().copy(c).sub(a));if(n.lengthSq()<1e-16)continue;n.normalize();
    // a facet takes the color most of its corners agree on, never a blend
-   const pick=[A,B,D].map(q=>[col[q*3],col[q*3+1],col[q*3+2],k[q],gl[q]]).sort((x,y)=>x[0]+x[1]+x[2]-y[0]-y[1]-y[2])[1],j=1+(h3(a.x*9+b.y*7,b.z*11+c.x*5,c.y*13+a.z*3)-.5)*.11;
+   const pick=[A,B,D].map(q=>[col[q*3],col[q*3+1],col[q*3+2],k[q],gl[q]]).sort((x,y)=>x[0]+x[1]+x[2]-y[0]-y[1]-y[2])[1],j=1+(h3(Math.round(n.x*40),Math.round(n.y*40),Math.round(n.z*40+a.clone().dot(n)*25))-.5)*.11;
    for(const q of [a,b,c]){P.push(q.x,q.y,q.z);N.push(n.x,n.y,n.z);C.push(pick[0]*j,pick[1]*j,pick[2]*j);K.push(pick[3]);G.push(pick[4]*.7);}}
   const g=new THREE.BufferGeometry(),F=(x,m)=>new THREE.Float32BufferAttribute(x,m);g.setAttribute('position',F(P,3));g.setAttribute('normal',F(N,3));g.setAttribute('color',F(C,3));g.setAttribute('gloss',F(G,1));g.setAttribute('cloth',F(K,1));return g;}
  mesh(mat){return new THREE.Mesh(this.build(),mat);}
