@@ -1,0 +1,243 @@
+// Headset play. Everything is done with your hands: draw, aim, reload, swing, block, lift, pull, drink and throw.
+import * as THREE from '../vendor/three.min.js';
+import * as R from './rules.js';
+import {G,hooks,settings,items,heldMat,dxMat,gunMat,wstats,use,fire,damage,throwGrenade,drink,weapon,save,plank,setHand} from './game.js';
+import {pushOut,windows,sampleLight,lit,roomAt,brushSign} from './level.js';
+import {zombies,touch,shoveCorpse,showZombies} from './zombies.js';
+import {addBody,bodies,removeBody,eject,spray,wallHit} from './fx.js';
+import {buildGun,buildMelee,buildMag,buildHand,buildCan,buildGrenade,animGun} from './guns.js';
+import {plank as woodPlank,plate,boards,paint,tally,PAINT} from './scrap.js';
+import {Board,Gauge} from './vrui.js';
+import {sfx,listen,heart,setVolume} from './audio.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),UP=V(0,1,0),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+let scene,rig,camera,renderer,ui,startOver,quit,active=false,bodyYaw=0,seat=0,seatT=0,snapReady=true,moveK=0,stepT=0,msg='',msgT=0,watchKey='',hurtA=0,bounds=0;
+const headQ=Q(),headF=V(),body=new THREE.Group(),models=[null,null],slots={};let meleeObj,meleeId,vig,watch,hint,hintDue=false;
+export const hands={};
+class Hand{constructor(side){this.side=side;this.sd=side==='right'?1:-1;this.g=new THREE.Group();this.model=buildHand(this.sd,heldMat);this.g.add(this.model.root);this.pos=V();this.aim=Q();this.gq=Q();this.vel=V();this.hist=[];this.b={};this.p={};this.held=null;this.pts=[];this.seen=false;}
+ get other(){return hands[this.side==='right'?'left':'right'];}
+ pulse(a,ms){const h=this.src?.gamepad;try{(h?.hapticActuators?.[0])?.pulse?.(Math.min(1,a),ms);}catch{}}
+}
+const main=()=>hands[settings.hand],off=()=>main().other;
+
+export function initVR(o){({scene,rig,camera,renderer,startOver,quit}=o);
+ for(const s of ['left','right']){hands[s]=new Hand(s);hands[s].g.visible=false;scene.add(hands[s].g);}
+ // belt and pouches, seen when you look down
+ const m=heldMat,box=(w,h,d,x,y,z,c)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m),a=new Float32Array(72),k=new THREE.Color(c);for(let i=0;i<72;i+=3)a.set([k.r,k.g,k.b],i);g.geometry.setAttribute('color',new THREE.BufferAttribute(a,3));g.position.set(x,y,z);return g;};
+ slots.belt=new THREE.Group();for(const a of [-1.15,-.55,0,.55,1.15]){const s=box(.17,.05,.03,Math.sin(a)*.2,0,-Math.cos(a)*.15,0x5a3a2a);s.rotation.y=-a;slots.belt.add(s);}slots.pouch=new THREE.Group();for(let i=0;i<3;i++){slots.pouch.add(box(.055,.1,.045,(i-1)*.065,0,0,0x6b4a32),box(.035,.05,.02,(i-1)*.065,.06,0,0x23263a));}body.add(slots.belt,slots.pouch);slots.nade=[0,1].map(i=>{const g=buildGrenade(heldMat);body.add(g);return g;});scene.add(body);body.visible=false;
+ vig=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{red:{value:0},dark:{value:0},fade:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float red;uniform float dark;uniform float fade;void main(){float r=length(u);float a=smoothstep(.34,.72,r)*red;float d=smoothstep(.36,.5,r)*dark;gl_FragColor=vec4(vec3(.55,.01,.05)*a*(1.-d),max(max(a*.85,d),fade));if(fade>.0)gl_FragColor.rgb*=1.-fade;}'}));
+ vig.renderOrder=99;vig.frustumCulled=false;vig.position.z=-.5;camera.add(vig);vig.visible=false;
+ watch=new Gauge();ui=makePanel();
+ hint=new Board(scene);
+}
+
+// ---------- session ----------
+export function enter(session,floor){active=true;G.vr=true;seat=floor?0:1.6;seatT=floor?.8:0;renderer.xr.setReferenceSpaceType(floor?'local-floor':'local');body.visible=vig.visible=true;vig.material.uniforms.fade.value=1;for(const s in hands){hands[s].g.visible=true;hands[s].held=null;}syncModels(true);}
+export function begin(){resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=true;}
+export function leave(){active=false;G.vr=false;for(const s in hands){const h=hands[s];if(h.held)let_go(h,true);h.g.visible=false;}body.visible=vig.visible=false;hint.close(true);watch.g.visible=false;ui.close(true);for(const m of models)if(m)m.root.visible=false;if(meleeObj)meleeObj.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);}
+export const isActive=()=>active;
+let needReset=true;function resetPose(){needReset=true;}
+
+// ---------- models that live on your body or in your hands ----------
+function syncModels(force){
+ for(let i=0;i<2;i++){const w=G.slots[i],m=models[i];if(force||m&&(m.w!==w||m.up!==w?.up)||!m&&w){if(m){m.root.parent?.remove(m.root);for(const s in hands){const h=hands[s];if(h.held?.kind==='gun'&&h.held.m===m){h.held=null;if(h.other.held?.gun===h)h.other.held=null;}}}
+   if(w){const n=buildGun(w.id,gunMat(w));n.w=w;n.up=w.up;n.slot=i;n.kick=0;n.kv=0;n.rise=0;n.rv=0;scene.add(n.root);models[i]=n;}else models[i]=null;}}
+ if(force||meleeId!==G.melee){meleeObj?.parent?.remove(meleeObj);meleeObj=buildMelee(G.melee,heldMat);meleeId=G.melee;scene.add(meleeObj);for(const s in hands)if(hands[s].held?.kind==='melee')hands[s].held=null;}
+}
+const inHand=m=>Object.values(hands).find(h=>h.held?.kind==='gun'&&h.held.m===m);
+const meleeHand=()=>Object.values(hands).find(h=>h.held?.kind==='melee');
+const rightV=V(),fwdV=V(),tmp=V(),tmp2=V(),tq=Q(),e0=new THREE.Euler();
+const at=(r,y,f)=>V(G.head.x+rightV.x*r+fwdV.x*f,y,G.head.z+rightV.z*r+fwdV.z*f);
+function slotSpots(){const s=settings.hand==='right'?1:-1,hy=G.head.y-rig.position.y+0,y0=rig.position.y*0,h=G.head.y;return {hip:at(.25*s,h*.56,.02),back:at(.2*s,h-.1,-.12),club:at(-.2*s,h-.1,-.12),belt:at(-.17*s,h*.57,.13),chest:at(-.09*s,h-.36,.13)};}
+function gunSlots(){const a=models[0],b=models[1],L=m=>R.WEAPONS[m.id].long;if(a&&b){if(L(a)&&!L(b))return {hip:b,back:a};return {hip:a,back:b};}const m=a||b;return !m?{}:L(m)?{back:m}:{hip:m};}
+
+// ---------- grabbing ----------
+function grabPoint(it){if(it.type==='perk')return it.can.position;if(it.type==='claw')return it.state==='ready'?it.prize.position:it.pos;if(it.type==='overclock')return it.state==='ready'?it.prize.position:null;if(it.type==='window')return it.w.planks<5?it.w.pile:null;if(it.type==='lever')return G.power?null:it.pos;if(it.type==='door')return it.d.open?null:it.pos;return it.pos;}
+/** What would this hand pick up right now? The nearest thing wins. */
+function reach(h){
+ const p=h.pos,best={d:1,what:null},tryIt=(pt,r,what)=>{if(!pt)return;const d=p.distanceTo(pt)/r;if(d<best.d){best.d=d;best.what=what;}},o=h.other;
+ if(o.held?.kind==='gun'){const m=o.held.m;if(m.fore)tryIt(m.root.localToWorld(V().copy(m.fore)),.17,{k:'fore',m});if(m.w.magIn&&m.id!=='shotgun'&&(m.w.needsPump||settings.reload==='full'))tryIt(m.root.localToWorld(V().copy(m.rack)),.1,{k:'rack',m});}
+ for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(it.type!=='window'&&!it.label())continue;tryIt(grabPoint(it),it.type==='wall'?.34:it.type==='door'?.36:it.type==='window'?.34:it.type==='perk'?.22:.26,{k:'item',it});}
+ for(const b of bodies)if((b.kind==='prop')&&!b.held)tryIt(b.p,.13+b.r,{k:'body',b});
+ const s=slotSpots(),g=gunSlots();if(g.hip&&!inHand(g.hip))tryIt(s.hip,.24,{k:'gun',m:g.hip});if(g.back&&!inHand(g.back))tryIt(s.back,.26,{k:'gun',m:g.back});if(!meleeHand())tryIt(s.club,.26,{k:'melee'});
+ if(G.waiting&&g.hip&&!inHand(g.hip)&&h!==main()){const m=main().sd;tryIt(at(-.25*m,G.head.y*.56,.02),.24,{k:'gun',m:g.hip});}// the first draw picks the gun hand
+ const aw=o.held?.kind==='gun'?o.held.m.w:null;if(aw&&(aw.res>0))tryIt(s.belt,.25,{k:'ammo',m:o.held.m});if(G.nades>0)tryIt(s.chest,.15,{k:'nade'});
+ return best.what;
+}
+const attach=(h,obj)=>{obj.visible=true;h.g.add(obj);obj.position.set(0,0,0);obj.quaternion.identity();};
+function takeGun(h,m){if(G.waiting&&h.side!==settings.hand)setHand(h.side);m.root.scale.x=h.sd;// a mirrored gun throws its brass away from your face
+ h.held={kind:'gun',m};G.cur=m.slot;attach(h,m.root);h.pulse(.5,40);sfx('grab',h.pos);if(G.waiting){G.waiting=false;G.rest=5;hint.close();}hooks.changed();}
+function grab(h){
+ const w=reach(h);h.pulse(w?.35:.05,w?30:10);if(!w)return;
+ if(w.k==='fore'){h.held={kind:'fore',gun:h.other,base:axis(w.m,h.pos)};return;}
+ if(w.k==='rack'){h.held={kind:'rack',gun:h.other,base:axis(w.m,h.pos),pull:0};return;}
+ if(w.k==='gun')return takeGun(h,w.m);
+ if(w.k==='melee'){h.held={kind:'melee'};attach(h,meleeObj);sfx('grab',h.pos);return;}
+ if(w.k==='ammo'){const obj=buildMag(w.m.id,gunMat(w.m.w));attach(h,obj);obj.position.set(0,-.01,-.03);h.held={kind:'mag',id:w.m.id,obj,n:Math.min(8,w.m.w.res),t:0};sfx('magOut',h.pos);return;}
+ if(w.k==='nade'){const obj=buildGrenade(heldMat);attach(h,obj);obj.position.set(0,.01,-.035);h.held={kind:'nade',obj};sfx('pin',h.pos);return;}
+ if(w.k==='body'){w.b.held=true;h.held={kind:'body',b:w.b};sfx('grab',h.pos);return;}
+ const it=w.it;
+ if(it.type==='door'){if(G.points<it.d.cost)return void use(it);h.held={kind:'door',it,y:h.pos.y};sfx('slideBack',h.pos);return;}
+ if(it.type==='lever'){h.held={kind:'lever',it,y:h.pos.y};return;}
+ if(it.type==='window'){const obj=it.w.meshes[0].clone();obj.scale.setScalar(.8);h.g.add(obj);obj.visible=true;obj.position.set(0,0,-.05);obj.rotation.set(0,0,0);h.held={kind:'plank',w:it.w,obj};sfx('wood',h.pos);return;}
+ if(it.type==='perk'){if(use(it,{hold:true})==='can'){it.out=true;const mat=lit('uni');mat.userData.glow.value.setRGB(.3,.3,.3);const obj=buildCan(R.PERKS[it.id].color,mat);attach(h,obj);obj.position.set(0,0,-.03);h.held={kind:'can',id:it.id,obj};sfx('clink',h.pos,1);}else h.pulse(.8,120);return;}
+ const was=h.other.held?.kind==='gun'?h.other.held.m.slot:-1;let slot=G.slots.findIndex(s=>!s);if(slot<0)slot=was>=0?1-was:G.cur;
+ const r=use(it,{slot});if(r==='weapon'){syncModels();takeGun(h,models[slot]);}else if(r==='melee'){syncModels();h.held={kind:'melee'};attach(h,meleeObj);}else if(!r)h.pulse(.8,120);
+}
+function stow(m){scene.add(m.root);m.kick=m.rise=0;}
+function let_go(h,quiet){
+ const k=h.held;h.held=null;if(!k)return;const o=h.other;
+ if(k.kind==='gun'){if(o.held?.gun===h)o.held=null;stow(k.m);const oc=items.find(i=>i.type==='overclock');if(!quiet&&h.pos.distanceTo(oc.pos)<.42&&oc.state==='idle'&&!k.m.w.up){if(use(oc,{slot:k.m.slot})){syncModels();return;}}if(!quiet)sfx('grab',h.pos);}
+ else if(k.kind==='melee')scene.add(meleeObj);
+ else if(k.kind==='mag'||k.kind==='plank')k.obj.parent?.remove(k.obj);
+ else if(k.kind==='nade'){k.obj.parent?.remove(k.obj);if(h.vel.length()>1.1&&!quiet){G.nades--;throwGrenade(h.pos.clone(),h.vel.clone().multiplyScalar(1.35).add(V(0,.6,0)));}}
+ else if(k.kind==='body'){k.b.held=false;k.b.sleep=false;k.b.p.copy(h.pos);k.b.v.copy(h.vel).multiplyScalar(1.35);k.b.w.set(Math.random()*9,Math.random()*5,Math.random()*9);}
+ else if(k.kind==='can'){const p=h.g.localToWorld(k.obj.position.clone());const b=addBody(k.obj,p,h.vel.clone(),{r:.04,life:Infinity,kind:'prop',onHit:(b,v)=>sfx('clink',b.p,v)});b.perk=k.id;}
+ else if(k.kind==='door'){if(!k.it.d.open)k.it.d.lift=0;}else if(k.kind==='lever'){if(!G.power)k.it.pull=0;}
+}
+const axis=(m,p)=>m.root.worldToLocal(tmp.copy(p)).z;
+
+// ---------- weapons ----------
+function dropMag(h,m){const w=m.w;if(m.id==='shotgun'||!w.magIn){sfx('dry',h.pos);return;}w.res+=w.mag;w.mag=0;w.magIn=false;const obj=buildMag(m.id,gunMat(w)),p=m.root.localToWorld(m.well.clone());m.root.getWorldQuaternion(obj.quaternion);addBody(obj,p,V(0,-.9,0).applyQuaternion(obj.quaternion).add(tmp.copy(h.vel).multiplyScalar(.5)),{r:.025,life:9,spin:4,onHit:(b,v)=>sfx('clink',b.p,v)});sfx('magOut',p);h.pulse(.5,35);hooks.changed();}
+function cycled(h,m){m.w.needsPump=false;sfx('slideHome',h.pos);h.pulse(.55,35);h.other.pulse(.4,30);}
+function gunTick(h,dt){
+ const m=h.held.m,w=m.w,s=wstats(w),o=h.other,sup=o.held?.kind==='fore'&&o.held.gun===h,easy=settings.reload==='easy';let pull=-1;
+ // support hand steers the barrel
+ if(sup){tmp.copy(m.fore).applyQuaternion(h.aim).normalize();tmp2.copy(o.pos).sub(h.pos);if(tmp2.length()>.06&&tmp2.length()<.85){tmp2.normalize();tq.setFromUnitVectors(tmp,tmp2);h.g.quaternion.copy(tq.multiply(h.aim));}else if(tmp2.length()>=.85)let_go(o,true);}
+ const ang=settings.gunAngle*Math.PI/180;m.kv+=(-m.kick*420-m.kv*26)*dt;m.kick+=m.kv*dt;m.rv+=(-m.rise*230-m.rv*19)*dt;m.rise+=m.rv*dt;m.root.position.set(0,0,Math.max(-.01,m.kick));m.root.rotation.set(ang+Math.max(-.05,m.rise),0,0);h.g.updateMatrixWorld(true);
+ // pumping or racking by hand
+ if(m.id==='shotgun'&&sup){const f=o.held,z=axis(m,o.pos);// a stroke counts from wherever your hand is, so a long or short arm both work
+  if(!w.needsPump){f.base=f.far=z;w.back=false;}
+  else if(!w.back){f.base=Math.min(f.base,z);pull=clamp((z-f.base)/m.travel);if(pull>.7){w.back=true;f.far=z;sfx('slideBack',h.pos);o.pulse(.6,30);eject(m.root.localToWorld(m.eject.clone()),V(h.sd,0,0).applyQuaternion(h.g.quaternion),true);}}
+  else{f.far=Math.max(f.far,z);pull=1-clamp((f.far-z)/m.travel);if(pull<.4){w.back=false;cycled(h,m);}}}
+ if(o.held?.kind==='rack'&&o.held.gun===h){const k=clamp((axis(m,o.pos)-o.held.base)/m.travel);pull=k;if(k>.75&&!o.held.back){o.held.back=true;sfx('slideBack',h.pos);o.pulse(.6,30);}if(o.held.back&&k<.4){o.held=null;cycled(h,m);}}
+ if(w.needsPump&&pull<=.05){w.wait=(w.wait||0)+dt;const after=m.id==='shotgun'?(sup?.95:.55):.16;if((easy||m.id==='shotgun'&&!sup)&&w.wait>after&&!w.back){w.auto=(w.auto||0)+dt*(m.id==='shotgun'?3.6:12);if(m.id==='shotgun'&&w.auto>.5&&!w.ej){w.ej=true;sfx('rack',h.pos);eject(m.root.localToWorld(m.eject.clone()),V(h.sd,0,0).applyQuaternion(h.g.quaternion),true);}if(w.auto>=1){w.auto=0;w.ej=false;w.needsPump=false;if(m.id!=='shotgun')cycled(h,m);}}}else{w.wait=0;if(!w.needsPump)w.auto=0;}
+ animGun(m,w,dt,pull);
+ if(h.b.a&&!h.p.a)dropMag(h,m);
+ // trigger
+ const tr=h.b.trig>.55,edge=tr&&!h.trOld;h.trOld=h.b.trig>.35&&(tr||h.trOld);
+ if((s.auto?tr:edge)&&w.cool<=0){
+  if(w.mag>0&&!w.needsPump&&w.magIn!==false){const q=h.g.quaternion.clone().multiply(Q().setFromEuler(e0.set(ang,0,0))),d=V(0,0,-1).applyQuaternion(q),mz=m.root.localToWorld(m.muzzle.clone()),og=mz.clone().addScaledVector(d,-Math.abs(m.muzzle.z)*.9);
+   const r=V(h.sd,0,0).applyQuaternion(q);fire(w,og,d,{aim:sup?.55:1,muzzleAt:mz,right:r,ejectAt:m.root.localToWorld(m.eject.clone())});w.spin=(w.spin||0)+1;G.cur=m.slot;m.cycle=1;const k=s.kick*(sup?.5:1);m.kv+=1.0*k;m.rv+=2.6*k;h.pulse(.35+k*.3,30+k*18);if(sup)o.pulse(.25+k*.2,28);hooks.changed();
+  }else if(edge){sfx('dry',h.pos);h.pulse(.2,15);}}
+}
+function magTick(h,dt){const k=h.held,g=h.other.held;if(g?.kind!=='gun'||g.m.id!==k.id)return;const m=g.m,w=m.w,well=m.root.localToWorld(m.well.clone()),d=well.distanceTo(h.pos),near=G.perks.fizz?.24:.145;
+ if(d<near){
+  if(k.id==='shotgun'){k.t-=dt;if(k.t<=0){const empty=w.mag===0;if(k.n>0&&R.load(w,1,G.perks)){k.n--;k.t=G.perks.fizz?.09:.17;sfx('shell',well);h.pulse(.45,25);h.other.pulse(.2,20);hooks.changed();}else{k.obj.parent.remove(k.obj);h.held=null;}if(k.n<=0&&h.held){k.obj.parent.remove(k.obj);h.held=null;}}return;}
+  if(w.magIn&&w.mag>=wstats(w).mag)return;if(w.magIn)dropMag(h.other,m);w.magIn=true;R.load(w,Infinity,G.perks);w.needsPump=m.id!=='revolver'&&m.id!=='blaster';k.obj.parent.remove(k.obj);h.held=null;sfx('magIn',well);h.pulse(.8,45);h.other.pulse(.5,40);hooks.changed();}
+}
+
+// ---------- melee, shoving and blocking ----------
+const PTS={bat:[.3,.5,.66],axe:[.5,.62]};
+function contactPoints(h){const k=h.held,o=[];if(k?.kind==='melee'){const d=V(0,0,-1).applyQuaternion(h.meleeQ);for(const t of PTS[G.melee])o.push(h.pos.clone().addScaledVector(d,t));}else if(k?.kind==='gun'){o.push(k.m.root.localToWorld(k.m.muzzle.clone()),h.pos.clone());}else o.push(h.pos.clone());return o;}
+function meleeTick(h,dt){
+ const k=h.held;if(k?.kind==='fore'||k?.kind==='rack'||k?.kind==='door'||k?.kind==='lever')return void(h.pts=[]);const pts=contactPoints(h),club=k?.kind==='melee',rad=club?(G.melee==='axe'?.1:.065):k?.kind==='gun'?.05:.07;
+ let top=0;pts.forEach((p,i)=>{const old=h.pts[i];if(!old)return;const v=p.clone().sub(old).divideScalar(dt).sub(h.carry),sp=v.length();top=Math.max(top,sp);h.ptv??=[];const sv=(h.ptv[i]??=V()).lerp(v,.6),speed=sv.length();
+  for(const z of zombies){if(Math.abs(z.x-p.x)>1.3||Math.abs(z.z-p.z)>1.3)continue;
+   if(z.dead){if(speed>1.5&&z.t<7)shoveCorpse(z,p,sv.clone().normalize(),Math.min(5,speed*.6),.3);continue;}
+   let t=null;for(const f of [1,.66,.33]){t=touch(tmp.copy(old).lerp(p,f).clone(),rad,z);if(t)break;}if(!t)continue;
+   const into=V(z.x-G.head.x,0,z.z-G.head.z).normalize(),dir=sv.clone().normalize(),base=club?R.MELEE[G.melee].dmg:k?.kind==='gun'?75:k?.kind==='body'?90:48,dmg=R.swingDamage(base,speed);
+   if(dmg>0&&dir.dot(into)>-.75&&(z.hitAt[h.side]||0)<G.time){z.hitAt[h.side]=G.time+.34;const sharp=club&&G.melee==='axe',f=clamp(speed*(club?.85:.55),1.2,8);damage(z,dmg*(t.zone==='head'?1.7:1),t.at,dir.add(V(0,.1,0)).normalize(),f,t.zone,{melee:true,stun:club?.45:.3,sever:sharp});sfx(club||k?'whack':'hit',t.at,clamp(speed/5,.5,1.2));h.pulse(clamp(.4+speed*.1),55+speed*8);h.swung=.2;}
+   else{// slow contact holds them off
+    const push=clamp(-t.d/.1+.4,.2,1.4)*(z.heavy?.5:1);z.kx+=into.x*push*dt*16;z.kz+=into.z*push*dt*16;for(const j of [0,1,2])z.ov[j].addScaledVector(into,push*dt*12);if(!h.touchT||h.touchT<G.time){h.touchT=G.time+.12;h.pulse(.18,20);}}
+  }});
+ if(top>4.5&&!(h.whoosh>G.time)&&club){h.whoosh=G.time+.35;sfx('swing',h.pos);}h.pts=pts;
+}
+function block(z,from){const seg=V().copy(G.head).setY(G.head.y-.15).sub(from),L=seg.lengthSq();for(const s in hands){const h=hands[s];if(!h.seen)continue;const solid=h.held?.kind==='melee'||h.held?.kind==='gun',pts=contactPoints(h);if(solid&&h.held.kind==='melee')pts.push(h.pos.clone());for(const p of pts){const u=clamp(tmp.copy(p).sub(from).dot(seg)/L);if(tmp2.copy(from).addScaledVector(seg,u).distanceTo(p)<(solid?.24:.13)&&tmp.copy(p).sub(G.head).setY(0).length()>.16){h.pulse(1,110);spray(p,V(0,1,0),4,0xffd68a,1.5,.012);return true;}}}return false;}
+
+// ---------- each frame ----------
+const P0=V(),Q0=Q();
+function readPose(space,ref,frame,pos,q){const p=space&&frame.getPose(space,ref);if(!p)return false;const a=p.transform.position,b=p.transform.orientation;pos.set(a.x,a.y,a.z);q.set(b.x,b.y,b.z,b.w);return true;}
+export function updateVR(dt,frame){
+ const ref=renderer.xr.getReferenceSpace(),vp=ref&&frame?.getViewerPose(ref);if(!vp)return;const hp=vp.transform.position,ho=vp.transform.orientation;P0.set(hp.x,hp.y,hp.z);Q0.set(ho.x,ho.y,ho.z,ho.w);
+ if(seatT>0&&(seatT-=dt)<=0&&P0.y<1.28)seat=1.6-P0.y;
+ if(needReset){needReset=false;const f=V(0,0,-1).applyQuaternion(Q0),yaw=Math.atan2(-f.x,-f.z);rig.rotation.y=-yaw;rig.position.set(0,seat,0);tmp.copy(P0).applyAxisAngle(UP,rig.rotation.y);rig.position.x=G.player.x-tmp.x;rig.position.z=G.player.z-tmp.z;bodyYaw=0;}
+ rig.position.y=seat;const ry=()=>{rig.updateMatrixWorld(true);G.head.copy(P0).applyMatrix4(rig.matrixWorld);headQ.copy(rig.quaternion).multiply(Q0);headF.set(0,0,-1).applyQuaternion(headQ);};ry();
+ // inputs
+ const ses=renderer.xr.getSession();for(const s in hands)hands[s].seen=false;
+ for(const src of ses?.inputSources||[]){const h=hands[src.handedness];if(!h||!src.gamepad)continue;h.src=src;h.p={...h.b};const b=src.gamepad.buttons,a=src.gamepad.axes,v=i=>b[i]?.value??(b[i]?.pressed?1:0);h.b={trig:v(0),grip:Math.max(v(1),0),stick:!!b[3]?.pressed,a:!!b[4]?.pressed,b:!!b[5]?.pressed,x:a[2]??a[0]??0,y:a[3]??a[1]??0};h.rayOk=readPose(src.targetRaySpace,ref,frame,h.rp??=V(),h.rq??=Q());h.seen=readPose(src.gripSpace||src.targetRaySpace,ref,frame,h.lp??=V(),h.lq??=Q());}
+ const L=hands[settings.move].b,Rr=hands[settings.move].other.b,play=!G.paused&&!G.over;
+ // moving and turning
+ const carry=V();let moving=0;
+ if(play){const x=Math.abs(L.x||0)>.14?L.x:0,y=Math.abs(L.y||0)>.14?L.y:0,len=Math.min(1,Math.hypot(x,y));if(len){if(L.stick)moveK=1;const yaw=Math.atan2(-headF.x,-headF.z),sp=(moveK?4.1:2.7)*len,c=Math.cos(yaw),s=Math.sin(yaw),n=Math.hypot(x,y);carry.set((x*c+y*s)/n*sp,0,(-x*s+y*c)/n*sp);moving=sp;}else moveK=0;
+  const p={x:G.head.x,z:G.head.z};if(moving){p.x+=carry.x*dt;p.z+=carry.z*dt;pushOut(p,.24);}else pushOut(p,.14,1.7,1.25);carry.set((p.x-G.head.x)/dt,0,(p.z-G.head.z)/dt);rig.position.x+=p.x-G.head.x;rig.position.z+=p.z-G.head.z;
+  stepT-=dt*moving;if(moving&&stepT<0){stepT=1.55;sfx('step',V(G.head.x,0,G.head.z));}
+  const tx=Rr.x||0;let turn=0;if(settings.turn==='snap'){if(Math.abs(tx)>.7&&snapReady){turn=-Math.sign(tx)*Math.PI/6;snapReady=false;}else if(Math.abs(tx)<.4)snapReady=true;}else if(Math.abs(tx)>.2)turn=-tx*2.3*dt;
+  if(turn){tmp.copy(G.head).sub(rig.position).setY(0);tmp2.copy(tmp).applyAxisAngle(UP,turn);rig.position.add(tmp).sub(tmp2);rig.position.y=seat;rig.rotation.y+=turn;for(const s in hands){hands[s].pts=[];}bodyYaw+=turn;}ry();}
+ G.player.x=G.head.x;G.player.z=G.head.z;
+ // body direction follows the head, and keeps working when you look at your feet
+ const up=tmp.set(0,1,0).applyQuaternion(headQ),k=headF.y<0?1:-1,fx_=headF.x+up.x*k*Math.abs(headF.y),fz=headF.z+up.z*k*Math.abs(headF.y),want=Math.atan2(-fx_,-fz);let dy=(want-bodyYaw)%(Math.PI*2);if(dy>Math.PI)dy-=Math.PI*2;if(dy<-Math.PI)dy+=Math.PI*2;bodyYaw+=dy*Math.min(1,dt*(Math.abs(dy)>.7?9:3));
+ fwdV.set(-Math.sin(bodyYaw),0,-Math.cos(bodyYaw));rightV.set(Math.cos(bodyYaw),0,-Math.sin(bodyYaw));
+ sampleLight(G.head.x,G.head.z,heldMat.userData.bake.value).multiplyScalar(1.1).addScalar(.07);dxMat.userData.bake.value.copy(heldMat.userData.bake.value);
+ syncModels();
+ // place the hands
+ for(const s in hands){const h=hands[s];h.g.visible=h.seen&&true;if(!h.seen)continue;const lp=h.lp;h.hist.push({p:lp.clone(),t:dt});if(h.hist.length>5)h.hist.shift();const a=h.hist[0],T=h.hist.slice(1).reduce((n,e)=>n+e.t,0);if(T)h.vel.copy(lp).sub(a.p).divideScalar(T).applyQuaternion(rig.quaternion);
+  h.carry=carry;h.pos.copy(lp).applyMatrix4(rig.matrixWorld);h.gq.copy(rig.quaternion).multiply(h.lq);h.aim.copy(rig.quaternion).multiply(h.rayOk?h.rq:h.lq);h.g.position.copy(h.pos);h.g.quaternion.copy(h.aim);h.meleeQ=h.gq;if(h.held?.kind==='melee')h.meleeQ=h.gq;h.g.updateMatrixWorld(true);}
+ // grip buttons
+ if(play)for(const s in hands){const h=hands[s];if(!h.seen)continue;const on=h.b.grip>.5,was=h.gOn;h.gOn=h.b.grip>(was?.3:.5);const press=h.gOn&&!was,rel=!h.gOn&&was;
+  if(settings.grip==='toggle'&&['gun','melee'].includes(h.held?.kind)){if(press)let_go(h);}
+  else if(press&&!h.held)grab(h);else if(rel&&h.held&&!(settings.grip==='toggle'&&['gun','melee'].includes(h.held.kind)))let_go(h);
+  if(!h.held&&!h.gOn){const r=reach(h),key=r?r.k+(r.it?.type||'')+(r.m?.id||''):'';if(key&&key!==h.near)h.pulse(.14,14);h.near=key;}
+  if(h.b.b&&!h.p.b){const g=h.held?.kind==='gun'&&h.held.m;if(g&&g.w.needsPump&&g.id!=='shotgun')cycled(h,g);else openMenu();}}
+ // what is being held
+ if(play){for(const s in hands){const h=hands[s];if(!h.seen||!h.held)continue;const c=h.held;
+   if(c.kind==='gun')gunTick(h,dt);
+   else if(c.kind==='melee'){tq.copy(h.aim).invert().multiply(h.gq);meleeObj.quaternion.copy(tq);}
+   else if(c.kind==='body'){c.b.p.copy(h.pos);c.b.obj.position.copy(h.pos).add(tmp.set(0,0,-.05).applyQuaternion(h.aim));c.b.obj.quaternion.copy(h.aim);c.b.q.copy(h.aim);if(c.b.mat)c.b.mat.userData.bake.value.copy(heldMat.userData.bake.value);if(c.b.perk&&mouth(h)){drink(c.b.perk);done(c.b.perk);removeBody(c.b);h.held=null;h.pulse(.6,200);}}
+   else if(c.kind==='can'){if(mouth(h)){c.obj.parent.remove(c.obj);h.held=null;drink(c.id);done(c.id);h.pulse(.6,200);}}
+   else if(c.kind==='door'){const up_=h.pos.y-c.y;c.it.d.lift=clamp(up_/2.2,0,.5);if(h.pos.distanceTo(c.it.pos)>1.1)let_go(h);else if(up_>.34){use(c.it);h.pulse(1,160);h.held=null;}}
+   else if(c.kind==='lever'){const pl=clamp((c.y-h.pos.y)/.42);c.it.pull=pl;if(h.pos.distanceTo(c.it.pos)>.95)let_go(h);else if(pl>.9){use(c.it);h.held=null;h.pulse(1,300);}}
+   else if(c.kind==='plank'){const w=c.w,px=h.pos.x-w.x,pz=h.pos.z-w.z,n=px*w.nx+pz*w.nz,l=px*w.tx+pz*w.tz;if(Math.abs(n)<.5&&Math.abs(l)<.62&&h.pos.y>.75&&h.pos.y<2.3){c.obj.parent.remove(c.obj);h.held=null;plank(w);h.pulse(.9,70);}}}
+  for(const s in hands)if(hands[s].held?.kind==='mag')magTick(hands[s],dt);
+  for(const s in hands)if(hands[s].seen){meleeTick(hands[s],dt);const h=hands[s];if(h.vel.length()>.5&&brushSign(h.pos,h.vel.length()))h.pulse(.5,40);}}
+ // where the idle gear sits
+ const sp=slotSpots(),gs=gunSlots();for(const [key,m] of Object.entries(gs))if(m&&!inHand(m)){m.root.visible=true;m.root.position.copy(sp[key]);m.root.rotation.set(key==='hip'?-1.5:1.35,bodyYaw,0,'YXZ');if(key==='back')m.root.position.addScaledVector(fwdV,-.12);m.root.scale.setScalar(1);animGun(m,m.w,dt);}
+ if(!meleeHand()){meleeObj.position.copy(sp.club).addScaledVector(fwdV,-.13);meleeObj.rotation.set(-1.3,bodyYaw,.15,'YXZ');}
+ body.position.set(G.head.x,0,G.head.z);body.rotation.y=bodyYaw;const sdm=settings.hand==='right'?1:-1;slots.belt.position.y=G.head.y*.58;slots.pouch.position.set(-.15*sdm,G.head.y*.56,-.14);slots.pouch.rotation.y=.5*sdm;slots.nade.forEach((g,i)=>{g.visible=G.nades>i;g.position.set((-.07-i*.085)*sdm,G.head.y-.38,-.13);});
+ // finger poses, and the support hand snaps to the gun
+ for(const s in hands){const h=hands[s];if(!h.seen)continue;const c=h.held;h.model.root.position.set(0,0,0);h.model.root.quaternion.identity();let idx=clamp(h.b.trig*.9+.05),rest=h.b.grip;
+  if(c?.kind==='gun'){idx=.28+h.b.trig*.35;rest=.86;}else if(c?.kind==='melee'){idx=rest=.9;}else if(c){idx=rest=.62;}if(ui.open){idx=.02;rest=.92;}// point at the board
+ 
+  if(c?.kind==='fore'||c?.kind==='rack'){const m=c.gun.held?.m;if(m){const pt=c.kind==='fore'?m.fore.clone():m.rack.clone();if(m.id==='shotgun'||c.kind==='rack')pt.z+=m.slideAt*m.travel;m.root.localToWorld(pt);h.g.position.copy(pt);h.g.quaternion.copy(c.gun.g.quaternion).multiply(tq.setFromEuler(e0.set(0,0,-h.sd*(c.kind==='rack'?-1.1:1.25))));}}
+  h.model.curl(idx,rest,dt*18);}
+ updateWatch(dt);ui.update(dt);if(G.over&&!ui.open&&vig.material.uniforms.fade.value>.55)ui.show('over');
+ // edges of sight
+ const u=vig.material.uniforms,low=clamp(1-G.hp/G.maxHp);hurtA=Math.max(0,hurtA-dt*1.6);u.red.value+=(Math.max(low*low*.95,hurtA)-u.red.value)*Math.min(1,dt*9);u.dark.value+=((settings.vignette&&moving>1?.9:0)-u.dark.value)*Math.min(1,dt*7);const ft=G.over?.72:0;u.fade.value+=(ft-u.fade.value)*Math.min(1,dt*(G.over?1.2:2.5));if(u.fade.value<.004)u.fade.value=0;
+ heart(play?clamp((low-.45)*1.9):0,dt);listen(G.head,headF,tmp.set(0,1,0).applyQuaternion(headQ));
+ if(hintDue&&G.waiting&&play&&u.fade.value<.3){hintDue=false;const f=V(headF.x,0,headF.z).normalize();hint.show({rows:[{t:'DRAW FROM YOUR HIP',big:true},{t:'Right or left: that is your gun hand'}],at:G.head.clone().addScaledVector(f,.85).add(V(0,-.1,0)),face:G.head.clone().add(V(0,-.1,0)),width:.66});}
+ hint.step(dt,[main(),off()]);hint.beam.visible=false;
+}
+const mouth=h=>h.pos.distanceTo(tmp.copy(G.head).addScaledVector(headF,.07).add(V(0,-.09,0)))<.19;
+const done=id=>{const it=items.find(i=>i.type==='perk'&&i.id===id);if(it)it.out=false;};
+
+// ---------- wrist gauge ----------
+function updateWatch(dt){const h=off();if(watch.g.parent!==h.g)h.g.add(watch.g);watch.g.visible=h.seen&&h.held?.kind!=='fore';const s=h.sd;watch.g.position.set(s*.078,-.012,.155);// back of the wrist; text runs from elbow to fingers
+ watch.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,0,s),V(0,-1,0),V(s,0,0)));watch.step(dt);
+ msgT=Math.max(0,msgT-dt);const held=Object.values(hands).map(q=>q.held?.kind==='gun'&&q.held.m.w).find(Boolean)||weapon(),hp=clamp(G.hp/G.maxHp),text=msgT>0?msg:'',key=[G.points,G.round,held?.mag,held?.res,Math.round(hp*24),text,Math.ceil(G.timers.insta),Math.ceil(G.timers.double)].join();if(key===watchKey)return;watchKey=key;
+ const S={points:G.points,mag:held?.mag,msg:text,round:G.round},ammo=held?held.mag+' / '+held.res:'–',timer=G.timers.insta>0?'INSTA-KILL '+Math.ceil(G.timers.insta):G.timers.double>0?'DOUBLE '+Math.ceil(G.timers.double):'';
+ watch.set(S,hp,x=>{plate(x,-20,-20,296,296,{seed:text?14:21,rivets:false,dark:.66});
+  if(text){const ls=[''];x.font='38px "Saira Stencil One"';for(const w of text.split(' ')){if(x.measureText(ls.at(-1)+' '+w).width>206)ls.push('');ls[ls.length-1]+=(ls.at(-1)?' ':'')+w;}ls.slice(0,5).forEach((l,i)=>paint(x,l,128,128+(i-(Math.min(5,ls.length)-1)/2)*42,38,PAINT.old,{max:214}));return;}
+  paint(x,String(S.points),128,62,60,PAINT.old,{max:176});paint(x,ammo,128,130,66,PAINT.bone,{max:232});if(timer)paint(x,timer,128,194,34,PAINT.rust,{max:180});else if(S.round>10)paint(x,'ROUND '+S.round,128,194,34,PAINT.dim,{max:170});else tally(x,S.round,128-(Math.ceil(S.round/5)*41-10)/2+(S.round<5?(5-S.round)*3.5:0),177,36,PAINT.bone);});}
+
+// ---------- menu board, only when paused or finished ----------
+function makePanel(){
+ const B=new Board(scene),flip=(k,a,b)=>()=>{settings[k]=settings[k]===a?b:a;save();};
+ // what you were holding waits out of sight while your hands work the board
+ const stash=v=>{for(const m of models)if(m&&inHand(m))m.root.visible=v;if(meleeHand())meleeObj.visible=v;showZombies(v);};
+ const P={get open(){return B.open;},board:B,
+  show(k){const f=V(headF.x,0,headF.z).normalize();
+   // nose to a wall: step back first, so the board has room to hang
+   const near=.72-wallHit(G.head,f,2).t;if(near>0){const q={x:G.head.x-f.x*near,z:G.head.z-f.z*near};pushOut(q,.24);const mx=q.x-G.head.x,mz=q.z-G.head.z;rig.position.x+=mx;rig.position.z+=mz;G.head.x+=mx;G.head.z+=mz;rig.updateMatrixWorld(true);for(const s in hands){hands[s].pos.x+=mx;hands[s].pos.z+=mz;}}
+   const eye=G.head.clone().add(V(0,-.06,0)),d=clamp(wallHit(eye,f,2).t-.07,.3,.6),quitRow={t:'Leave VR',fn(){quit();}},again={t:k==='over'?'Play again':'Start over',big:k==='over',fn(){P.close();startOver();}};
+   const on=q=>()=>settings[q]?'On':'Off',rows=k==='over'?[again,{...quitRow,big:true}]:[{t:'Keep playing',fn(){closeMenu();}},
+    {t:'Turning',v:()=>settings.turn==='snap'?'Snap':'Smooth',fn:flip('turn','snap','smooth')},{t:'Gun hand',v:()=>settings.hand==='right'?'Right':'Left',fn(){for(const s in hands)let_go(hands[s],true);for(const m of models)if(m)m.root.visible=true;meleeObj.visible=true;setHand(settings.hand==='right'?'left':'right');}},{t:'Walking stick',v:()=>settings.move==='left'?'Left':'Right',fn:flip('move','left','right')},
+    {t:'Reloading',v:()=>settings.reload==='easy'?'Easy':'By hand',fn:flip('reload','easy','full')},{t:'Grip button',v:()=>settings.grip==='hold'?'Hold':'Press once',fn:flip('grip','hold','toggle')},{t:'Gun angle',v:()=>(settings.gunAngle>0?'+':'')+settings.gunAngle+'°',fn(){settings.gunAngle=settings.gunAngle>=30?-30:settings.gunAngle+10;save();}},{t:'Comfort edges',v:on('vignette'),fn:flip('vignette',true,false)},{t:'Blood',v:on('blood'),fn:flip('blood',true,false)},again,quitRow];
+   stash(false);B.show({title:k==='over'?'OVERRUN':'PAUSED',color:k==='over'?PAINT.rust:PAINT.old,note:k==='over'?['You reached round '+G.round,G.kills+(G.kills===1?' zombie · ':' zombies · ')+G.heads+(G.heads===1?' headshot · ':' headshots · ')+'best round '+G.best.round]:null,rows,at:eye.clone().addScaledVector(f,d),face:eye,scale:d/.6});},
+  close(quiet){if(!B.open)return;stash(true);B.close(quiet);},
+  update(dt){B.step(dt,[main(),off()]);}};
+ return P;}
+function openMenu(){if(G.over)return;G.paused=true;ui.show('pause');}
+function closeMenu(){ui.close();G.paused=false;for(const s in hands)hands[s].trOld=true;}
+export const vrPause=()=>{if(active&&!G.paused&&!G.over&&G.mode==='play')openMenu();};
+export const vrHooks={block,message(t){msg=t;msgT=2.6;},hurt(n){hurtA=.95;for(const s in hands)hands[s].pulse(.9,140);},roundStart(){for(const s in hands)hands[s].pulse(.4,300);},blast(p,r){const d=p.distanceTo(G.head);for(const s in hands)hands[s].pulse(clamp(1.2-d/12),240);}};
+/** For tests: the menu board and the floating instruction board. */
+export const uiParts=()=>({menu:ui.board,hint,watch});

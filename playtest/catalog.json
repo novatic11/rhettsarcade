@@ -10,5 +10,17 @@
     "cover": "/api/playtest/game/take-flight/cover.svg",
     "coverAlt": "A twin-tail jet climbs above a waterfront skyline into the setting sun.",
     "url": "/api/playtest/game/take-flight/index.html"
+  },
+  {
+    "id": "boarded-up",
+    "updatedAt": "2027-01-01T01:54:01.000Z",
+    "title": "Boarded Up",
+    "genre": "Action",
+    "mobileFriendly": true,
+    "description": "The town died years ago, and a boarded-up arcade is the last door that still shuts. Nail planks over the windows, earn points, buy guns off the walls and hold out as many rounds as you can. Built for VR headsets: draw from your hip, swap magazines by hand, swing a real bat and shove the dead away. Also plays on phones and computers.",
+    "controls": "VR: grip to grab, trigger to fire · PC: WASD and mouse · Phone: touch · Left or right handed",
+    "cover": "/api/playtest/game/boarded-up/cover.webp",
+    "coverAlt": "Zombies close in through a dark, ruined arcade lit by an oil-drum fire.",
+    "url": "/api/playtest/game/boarded-up/index.html"
   }
 ]
