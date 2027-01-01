@@ -33,9 +33,10 @@ class Board extends T.Group{
 export class Cockpit extends Board{
  constructor(G,pal,cb){super(cb);const m0=G.p.mega,A=paint(pal.a,.5,.35),B=paint(pal.b,.55,.45),Gw=glow(pal.g,1.5);this.hull=m0||G.p;
   // the shell: open to the front and both sides so the real arms of the machine show outside
-  this.add(part(m=>{m.m('dark').box(1.7,.06,2,{p:[0,-1.28,-.1],b:0});for(let i=0;i<9;i++)m.m('steel').box(1.5,.008,.03,{p:[0,-1.246,-.8+i*.2],b:0});
-   m.m(B).box(1.62,.5,.46,{p:[0,-.9,-.98],b:.05,tz:.8});m.m(A).box(1.66,.06,.34,{p:[0,-.62,-1.0],r:[.16,0,0],b:.02});m.m('hazard').box(1.6,.012,.02,{p:[0,-.584,-.84],b:0});
-   for(const s of[-1,1]){m.m(B).box(.1,.6,1.5,{p:[s*.84,-.95,-.05],b:.03});m.m(A).box(.13,.07,1.62,{p:[s*.83,-.62,-.1],b:.02});m.m(A);strut(m,[s*.8,-.62,-1.0],[s*.56,.62,-.62],.055,.08);m.m('dark');strut(m,[s*.775,-.6,-.965],[s*.535,.62,-.585],.03,.03);m.m(A);strut(m,[s*.84,-.62,.42],[s*.58,.62,.36],.07,.12);strut(m,[s*.56,.62,-.64],[s*.58,.62,.5],.07,.07);m.m(Gw).box(.012,.012,.8,{p:[s*.535,.585,-.12],b:0});m.m('rubber').tube([[s*.77,-.55,.35],[s*.74,-.1,.4],[s*.6,.5,.4]],.016,{k:16,n:7,rib:1});m.m('gun').box(.2,.1,.5,{p:[s*.66,-.72,-.1],b:.02});
+  this.add(part(m=>{// the floor is open: a rim, two thin ribs and a lit edge
+   for(const s of[-1,1]){m.m('dark').box(.07,.05,2.05,{p:[s*.84,-1.27,-.12],b:.01});m.m(Gw).box(.01,.006,1.9,{p:[s*.8,-1.242,-.12],b:0});}for(const z of[-1.13,-.42,.3])m.m('dark').box(1.7,.03,.035,{p:[0,-1.27,z],b:.006});
+   m.m(B).box(1.62,.1,.3,{p:[0,-.69,-1.0],b:.03});for(const s of[-1,1])strut(m,[s*.8,-1.26,-1.1],[s*.8,-.7,-1.0],.05);m.m(A).box(1.66,.06,.34,{p:[0,-.62,-1.0],r:[.16,0,0],b:.02});m.m('hazard').box(1.6,.012,.02,{p:[0,-.584,-.84],b:0});
+   for(const s of[-1,1]){m.m(B);strut(m,[s*.84,-1.26,.55],[s*.84,-.66,.5],.05);strut(m,[s*.84,-1.26,-.35],[s*.84,-.66,-.35],.035);m.m(A).box(.13,.07,1.62,{p:[s*.83,-.62,-.1],b:.02});m.m(A);strut(m,[s*.8,-.62,-1.0],[s*.56,.62,-.62],.055,.08);m.m('dark');strut(m,[s*.775,-.6,-.965],[s*.535,.62,-.585],.03,.03);m.m(A);strut(m,[s*.84,-.62,.42],[s*.58,.62,.36],.07,.12);strut(m,[s*.56,.62,-.64],[s*.58,.62,.5],.07,.07);m.m(Gw).box(.012,.012,.8,{p:[s*.535,.585,-.12],b:0});m.m('rubber').tube([[s*.77,-.55,.35],[s*.74,-.1,.4],[s*.6,.5,.4]],.016,{k:16,n:7,rib:1});m.m('gun').box(.2,.1,.5,{p:[s*.66,-.72,-.1],b:.02});
     for(let i=0;i<3;i++)m.m(i?'steel':'brass').cyl(.008,.008,.1,{p:[s*.8,-.53,.0+i*.06],n:8});}
    m.m(A).box(1.2,.07,.09,{p:[0,.63,-.63],b:.02});m.m(B).box(1.2,.05,.34,{p:[0,.66,-.44],b:.02});m.m(B).box(1.18,.06,.7,{p:[0,.67,.18],b:.02});m.m('dark').box(1.7,1.9,.08,{p:[0,-.3,.68],b:.02});
    for(const s of[-1,1]){m.m('gun').box(.3,1.1,.1,{p:[s*.55,-.1,.62],b:.03});m.m('steel').box(.24,.02,.02,{p:[s*.55,.2,.565],b:0}).box(.24,.02,.02,{p:[s*.55,-.1,.565],b:0});}
@@ -63,9 +64,9 @@ export class Cockpit extends Board{
 
 // Strapped to the left forearm when you are the machine.
 export class Wrist extends Board{
- constructor(G,pal,cb){super(cb);this.rotation.order='YXZ';const P=this.P=new Panel(0,.055,.165,0,PI/2-.12,.16,.25,{c:'#343a40'});this.add(P);this.add(part(m=>{m.m('gun').box(.085,.07,.2,{p:[0,.005,.15],b:.02});m.m(paint(pal.a,.5,.35)).box(.1,.03,.16,{p:[0,.035,.15],b:.01});for(const z of[.08,.22])m.m('rubber').box(.1,.085,.02,{p:[0,0,z],b:.008});}));
+ constructor(G,pal,cb){super(cb);this.rotation.order='YXZ';this.scale.setScalar(1.22);const P=this.P=new Panel(0,.055,.165,0,PI/2-.12,.16,.25,{c:'#343a40'});this.add(P);this.add(part(m=>{m.m('gun').box(.085,.07,.2,{p:[0,.005,.15],b:.02});m.m(paint(pal.a,.5,.35)).box(.1,.03,.16,{p:[0,.017,.15],b:.01});for(const z of[.08,.22])m.m('rubber').box(.1,.085,.02,{p:[0,0,z],b:.008});}));
   this.hp=new Blocks(12,.0085,.016,.008,.0025,{row:1});P.add(this.hp);this.hp.position.set(-.061,.105,.004);this.en=new Blocks(12,.0085,.008,.006,.0025,{row:1});P.add(this.en);this.en.position.set(-.061,.089,.004);this.cash=P.label('$0',0,-.112,.0105,GREEN,{max:.13});
   const r=this.radar=new Radar(.046);r.position.set(0,.031,.004);r.rotation.x=PI/2;P.add(r);this.mega=this.b({icon:'mega',c:RED,w:.038,h:.034,d:.016,ink:'#fff2d8',fire:()=>cb.mega()},P,0,-.084);this.abilities(G,P,[[-.052,-.084],[.052,-.084],[-.052,-.045],[.052,-.045],[0,-.045]],{s:.03,bare:1});
-  this.b({icon:'clock',c:'#d8d2c0',w:.02,h:.02,d:.01,fire:()=>cb.pause()},P,.064,.066);}
+  this.b({icon:'clock',c:'#d8d2c0',w:.027,h:.027,d:.012,fire:()=>cb.pause()},P,.0625,.066);}
  update(G,dt,yaw){const p=G.p,m=p.mega,b=m||p,f=clamp(b.hp/b.max);this.common(G,dt);this.hp.set(f,f<.3?RED:f<.6?AMBER:GREEN);this.en.set(m?clamp(m.time/(m.time0||1)):p.energy/p.en,BLUE);if((this.tt=(this.tt||0)-dt)<=0){this.tt=.1;this.cash.text('$'+fmt(G.money)+'  '+(G.state==='fight'?`${G.queue.length+G.foes.filter(e=>!e.dead).length} left`:G.state==='shop'?'Supply stop':'Wave '+(G.wave+1))+(G.relay?`  Relay ${Math.round(clamp(G.relay.hp/G.relay.max)*100)}%`:G.clock!==undefined?'  '+ck(G.clock):''));}if((this.t-=dt)<=0){this.t=.05;this.radar.update(G,yaw);}}
 }

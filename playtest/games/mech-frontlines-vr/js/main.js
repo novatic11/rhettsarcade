@@ -12,7 +12,8 @@ import{loadout,restore}from'mf/resume.js';
 import*as Z from'./save.js';
 import{Button,Label,Lever,Pic,Blocks,part,textGeo,lit,AMBER,TEAL,RED,BLUE,GREEN,PALE,DIM}from'./ui3d.js';
 import{Cockpit,Wrist}from'./cockpit.js';
-import{Hall,Shop,Console,gunModel}from'./hall.js';
+import{Hall,Shop,Console}from'./hall.js';
+import{Fist,MechArm,launcher,scrapHand}from'./hands.js';
 const $=q=>document.querySelector(q),fmt=n=>Math.floor(n).toLocaleString('en-US'),v1=V(),v2=V(),v3=V(),q1=new T.Quaternion(),q2=new T.Quaternion(),m1=new T.Matrix4(),UP=V(0,1,0);
 
 // ---------- picture: the flat game grades its image in a last pass; a headset can't afford one, so every material grades itself ----------
@@ -37,14 +38,14 @@ let mode='hall',paused=false,G=null,scene=null,fx=null,hall,cabin=null,shop=null
 const xr=()=>ren.xr.isPresenting,I0={x:0,z:0,turn:0,fire:0,alt:0,jump:0,dash:0},press={};
 
 // ---------- hands ----------
-const glove=(s,pal,claw)=>part(m=>{const A=paint(pal,.55,.3),K=s;m.m('rubber').box(.07,.03,.085,{p:[0,-.02,.07],b:.01});m.m(A).box(.062,.014,.07,{p:[0,-.002,.072],b:.005});m.m('gun').box(.06,.045,.05,{p:[0,-.018,.135],b:.012});m.m(A).box(.07,.05,.03,{p:[0,-.018,.17],b:.008});
-  m.m('rubber').box(.016,.017,.046,{p:[-K*.022,-.014,.012],b:.005}).box(.0145,.015,.036,{p:[-K*.022,-.015,-.026],b:.005});m.m(A).box(.017,.005,.03,{p:[-K*.022,-.004,.012],b:.002});
-  for(let i=0;i<3;i++){const x=K*(-.003+i*.0175);m.m('rubber').box(.0155,.018,.034,{p:[x,-.018,.018],b:.005}).box(.015,.03,.016,{p:[x,-.034,.004],b:.005}).box(.0145,.015,.03,{p:[x,-.046,.02],b:.005});m.m(A).box(.016,.005,.024,{p:[x,-.007,.018],b:.002});}
-  m.m('rubber').in([-K*.042,-.025,.05],[0,K*.5,0],null,()=>m.box(.017,.018,.046,{b:.006}).box(.015,.016,.026,{p:[K*.004,0,-.034],b:.005}));
-  if(claw){m.m('steel').rod('z',.017,.1,{p:[0,.026,.06],n:14});m.m('dark').ring(.021,.006,.02,{p:[0,.026,.03],r:[PI/2,0,0],n:14});for(let i=0;i<3;i++){const a=i*2.094+PI/2;m.m('chrome').in([Math.cos(a)*.014,.026+Math.sin(a)*.014,-.0],[0,0,a],null,()=>m.box(.008,.006,.045,{b:.002}));}m.m(glow('#5ce6ff',2)).rod('z',.006,.012,{p:[0,.026,.004],n:10});}},.1);
 class Hand{
- constructor(s){this.side=s;this.key=s>0?'R':'L';this.o=new T.Group();rig.add(this.o);this.pos=V();this.dir=V(0,0,-1);this.at=V();this.q=new T.Quaternion();this.ax=[0,0];this.b={};this.src=null;this.on=false;this.trig=0;this.squeeze=false;this.grabbed=null;this.beam=new T.Mesh(new T.BoxGeometry(.0025,.0025,1).translate(0,0,-.5),new T.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.75}));this.beam.visible=false;this.o.add(this.beam);this.dot=new T.Mesh(new T.BoxGeometry(.012,.012,.012),lit(AMBER,1));this.dot.visible=false;rig.add(this.dot);this.skin('#3f4a52');}
- skin(c,claw,g){if(this.m){this.m.removeFromParent();this.m.geometry.dispose();}if(this.g){this.g.removeFromParent();this.g.geometry.dispose();this.g=null;}this.m=glove(this.side,c,claw);this.o.add(this.m);if(g){this.g=g;this.o.add(g);}}
+ constructor(s){this.side=s;this.key=s>0?'R':'L';this.o=new T.Group();rig.add(this.o);this.pos=V();this.dir=V(0,0,-1);this.at=V();this.q=new T.Quaternion();this.ax=[0,0];this.b={};this.src=null;this.on=false;this.trig=0;this.squeeze=false;this.grabbed=null;this.beam=new T.Mesh(new T.BoxGeometry(.0025,.0025,1).translate(0,0,-.5),new T.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.75}));this.beam.visible=false;this.o.add(this.beam);this.dot=new T.Mesh(new T.BoxGeometry(.012,.012,.012),lit(AMBER,1));this.dot.visible=false;rig.add(this.dot);this.point=0;this.near=false;this.skin({a:'#3f4a52',b:'#23282d',c:'#ffb02e',g:'#ffb02e'});}
+ // gloves for a pilot, or a machine's own arm
+ wear(m){if(this.m)scrapHand(this.m);this.m=m;this.g=m.gun||null;this.near=false;this.o.add(m);}
+ skin(pal){this.wear(new Fist(this.side,pal));}
+ // Loose until there is something to push. keys: everything that can be pushed right now, rig: the control rig on your other arm.
+ flex(dt,keys,rig,aiming){this.place();let d=9;const k=this.o.getWorldScale(v3).x;if(rig){rig.getWorldPosition(v1);d=v1.distanceTo(this.pos)/k;this.near=d<(this.near?.34:.27);}else{for(const b of keys){if(!b.visible)continue;const e=b.matrixWorld.elements;d=Math.min(d,Math.hypot(e[12]-this.pos.x,e[13]-this.pos.y,e[14]-this.pos.z)/k-b.w/2);}this.near=d<(this.near?.15:.11);}
+  const grip=this.squeeze||this.grabbed?1:this.b.t&&!aiming?.5:0;if(this.m.tick)this.m.tick(dt,this.near,grip);else{this.point=damp(this.point,this.near||aiming?1:0,14,dt);this.grip=damp(this.grip||0,grip,16,dt);this.m.pose(this.point,this.grip*(1-this.point));}}
  pulse(i=.5,ms=30){const a=this.src?.gamepad?.hapticActuators?.[0];try{a?.pulse?.(Math.min(1,i),ms);}catch{}}
  read(){const gp=this.src?.gamepad,b=i=>!!gp?.buttons[i]?.pressed,t=gp?.buttons[0]?.value||0,sq=(gp?.buttons[1]?.value||0)>.5,p=this.b;this.b={t:t>.35,s:sq,k:b(3),a:b(4),y:b(5)};this.trig=this.b.t;this.trigged=this.b.t&&!p.t;this.squeezed=sq&&!p.s;this.squeeze=sq;this.kd=this.b.k&&!p.k;this.yd=this.b.y&&!p.y;this.ax=[gp?.axes[2]??0,gp?.axes[3]??0].map(x=>Math.abs(x)<.14?0:x);}
  place(){this.o.updateWorldMatrix(true,false);this.pos.set(-this.side*.022,-.015,-.04).applyMatrix4(this.o.matrixWorld);this.o.getWorldPosition(this.at);this.o.getWorldQuaternion(this.q);this.dir.set(0,0,-1).applyQuaternion(this.q);}
@@ -98,17 +99,31 @@ function follow(dt){if(!xr()||hero||!board)return;let e=headYaw();if(HL.on&&HR.o
 function recentre(){headOff.copy(cam.position);const w=yaw+body;square();if(mode==='play')yaw=w-body;calib=true;HR.pulse(.3,30);}
 function put(p,y,eyeY,k=1){rig.scale.setScalar(k);rig.rotation.y=y-PI;v1.set(headOff.x*k,0,headOff.z*k).applyAxisAngle(UP,rig.rotation.y);rig.position.set(p.x-v1.x,p.y+eyeY-headOff.y*k,p.z-v1.z);rig.updateMatrixWorld(true);}
 // the machine's own arms, cut out of its model, so you see them through the windows
-const ARM=/^(arm|fore|hand)[LR]/;function armsOf(inst,M,scale){const B=M.bones,ok=B.map((b,i)=>{for(let j=i;j>=0;j=B[j].parent)if(ARM.test(B[j].name))return true;return false;}),g=M.geo,si=g.attributes.skinIndex.array,n=si.length/4,keep=[];for(let t=0;t<n;t+=3)if(ok[si[t*4]])keep.push(t);const o=new T.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k],z=a.itemSize,x=new a.array.constructor(keep.length*3*z);keep.forEach((t,i)=>x.set(a.array.subarray(t*z,(t+3)*z),i*3*z));o.setAttribute(k,new T.BufferAttribute(x,z,a.normalized));}
- const m=new T.SkinnedMesh(o,skinMaterial(scale));m.bind(inst.mesh.skeleton,new T.Matrix4());m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;inst.root.add(m);return m;}
+const ARM=/^(arm|fore|hand)[LR]/,isArm=(B,i)=>{for(;i>=0;i=B[i].parent)if(ARM.test(B[i].name))return true;return false;},isLeg=(B,i)=>{for(;i>=0;i=B[i].parent)if(B[i].name==='chest')return false;return true;};
+// below you, the machine's own legs are only an outline, so you can see where you step and what is under you
+const GHOST=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:new T.Color(TEAL)}},vertexShader:`#include <common>
+#include <skinning_pars_vertex>
+attribute vec3 edge;varying vec3 e;void main(){
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+e=edge;gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`,fragmentShader:'uniform vec3 c;varying vec3 e;void main(){vec3 w=fwidth(e)*1.1,a=smoothstep(w*.4,w*1.4,e);float l=1.-min(a.x,min(a.y,a.z));gl_FragColor=vec4(c*.75,.03+.6*l);}'});
+// each corner's distance to the three sides of its triangle; sides between two flat neighbours are pushed away so only real edges draw
+function edges(o){const p=o.attributes.position.array,n=p.length/9,key=i=>[0,1,2].map(k=>Math.round(p[i*3+k]*500)).join(),N=[],M=new Map(),out=new Float32Array(n*9),a=V(),b=V(),c=V();
+ for(let t=0;t<n;t++){a.fromArray(p,t*9);b.fromArray(p,t*9+3).sub(a);c.fromArray(p,t*9+6).sub(a);N.push(b.clone().cross(c).normalize());const k=[0,1,2].map(i=>key(t*3+i));for(let i=0;i<3;i++){const e=[k[(i+1)%3],k[(i+2)%3]].sort().join('|');(M.get(e)||M.set(e,[]).get(e)).push(t,i);}}
+ const hide=new Uint8Array(n*3);for(const l of M.values())for(let x=0;x<l.length;x+=2)for(let y=0;y<l.length;y+=2)if(x!==y&&N[l[x]].dot(N[l[y]])>.8)hide[l[x]*3+l[x+1]]=1;
+ for(let t=0;t<n;t++)for(let v=0;v<3;v++)for(let i=0;i<3;i++)out[t*9+v*3+i]=(v===i?1:0)+(hide[t*3+i]?9:0);o.setAttribute('edge',new T.BufferAttribute(out,3));}
+function partOf(inst,M,mine,mat){const B=M.bones,ok=B.map((b,i)=>mine(B,i)),g=M.geo,si=g.attributes.skinIndex.array,n=si.length/4,keep=[];for(let t=0;t<n;t+=3)if(ok[si[t*4]])keep.push(t);const o=new T.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k],z=a.itemSize,x=new a.array.constructor(keep.length*3*z);keep.forEach((t,i)=>x.set(a.array.subarray(t*z,(t+3)*z),i*3*z));o.setAttribute(k,new T.BufferAttribute(x,z,a.normalized));}
+ edges(o);const m=new T.SkinnedMesh(o,mat);m.bind(inst.mesh.skeleton,new T.Matrix4());m.frustumCulled=false;m.castShadow=false;m.receiveShadow=mat!==GHOST;inst.root.add(m);return m;}
 function shroud(inst,on){const m=inst.mesh.material;m.colorWrite=!on;m.depthWrite=!on;}
 // Be the mech: you grow to the machine's own size, so the city is small around you. Fog is measured from your eyes, so it has to grow too.
 let big=1,haze=null;function grow(k){big=k;RK.value.set(k,Math.max(1,pilot.eye.y/1.65));if(!haze||haze.scene!==scene){haze={scene,d:scene.fog?.density||0,u:[]};G.city.g.traverse(o=>{const u=o.material?.uniforms?.d;if(typeof u?.value==='number')haze.u.push([u,u.value]);});}if(scene.fog)scene.fog.density=haze.d*k;for(const[u,v]of haze.u)u.value=v*k;}
 function setView(v){S.view=v;store();hall.redo('L');if(!G||G.cine||G.over||mode!=='play')return;const w=G.look.yaw;climbIn();face(w);}
 function climbIn(){leaveSeat();const p=G.p,m=p.mega,b=m||p,M=b.M,id=m?m.id:p.id,F=(m?MEGAS:FRAMES)[id],k=m?m.S:1,hb=M.bones.find(q=>q.name==='head').w;hero=S.view==='body';square();pilot={b,m,inst:b.inst,eye:V(0,hb.y*k*(m?.99:1),hb.z*k+(m?k*.9:.15)),h:b.h};shroud(b.inst,true);const cb={press:k=>press[k]=.12,mega:()=>G.callMega(),pause:()=>pause(true),recentre,sound:on=>snd.play(on?'latch':'no')};
- if(hero){board=new Wrist(G,F.pal,cb);HL.o.add(board);HL.skin(F.pal.a,id==='wisp');let g=null;if(!m){g=gunModel(G.save.weapon);g.scale.setScalar(.15);g.rotation.y=PI;g.position.set(0,-.01,.02);}HR.skin(F.pal.a,false,g);pilot.eye.x=pilot.eye.z=0;if(id==='wisp')pilot.eye.y=1.72;grow(id==='wisp'?1:pilot.eye.y/1.65);if(m)pilot.fists=[['foreR',HR],['foreL',HL]].map(([n,h])=>({b:b.inst.bones[n],h})).filter(q=>q.b).map(q=>({...q,rest:q.b.position.clone()}));}
- else{grow(1);if(id!=='wisp')pilot.arms=armsOf(b.inst,M,m?.3:.33);board=new Cockpit(G,F.pal,cb);rig.add(board);for(const h of hands)h.skin(F.pal.a);}seen();}
+ if(hero){pilot.eye.x=pilot.eye.z=0;if(id==='wisp')pilot.eye.y=1.72;board=new Wrist(G,F.pal,cb);const cls=m?'mega':D.FRAMES[id].cls,pal={...F.pal,...(m?{}:G.save.build?.[id]?.col)};for(const h of hands)h.wear(new MechArm(h.side,M,pal,id,cls));if(id==='wisp')HL.m.add(launcher());board.position.y=Math.max(0,HL.m.top-.028);HL.o.add(board);grow(id==='wisp'?1:pilot.eye.y/1.65);if(m)pilot.fists=[['foreR',HR],['foreL',HL]].map(([n,h])=>({b:b.inst.bones[n],h})).filter(q=>q.b).map(q=>({...q,rest:q.b.position.clone()}));}
+ else{grow(1);if(id!=='wisp'){pilot.arms=partOf(b.inst,M,isArm,skinMaterial(m?.3:.33));pilot.armMat=pilot.arms.material;}pilot.legs=partOf(b.inst,M,isLeg,GHOST);board=new Cockpit(G,F.pal,cb);rig.add(board);for(const h of hands)h.skin(F.pal);}seen();}
 const seen=()=>rig.traverse(o=>{o.frustumCulled=false;});// three.js guesses wrong about what a giant can see up close
-function leaveSeat(){if(pilot){for(const q of pilot.fists||[])q.b.position.copy(q.rest);shroud(pilot.inst,false);if(pilot.arms){pilot.arms.removeFromParent();pilot.arms.geometry.dispose();pilot.arms.material.dispose();}pilot=null;}if(board){for(const h of hands)if(h.grabbed)h.grabbed=null;board.removeFromParent();board.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry.attributes.aMat)o.geometry.dispose();});board=null;}}
+function leaveSeat(){if(pilot){for(const q of pilot.fists||[])q.b.position.copy(q.rest);shroud(pilot.inst,false);if(pilot.arms){pilot.arms.removeFromParent();pilot.arms.geometry.dispose();pilot.armMat.dispose();}if(pilot.legs){pilot.legs.removeFromParent();pilot.legs.geometry.dispose();}pilot=null;}if(board){for(const h of hands)if(h.grabbed)h.grabbed=null;board.removeFromParent();board.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry.attributes.aMat)o.geometry.dispose();});board=null;}}
 // Point a hanging forearm at something.
 const bx=V(),by=V(),bz=V();function point(b,d,w){if(!b)return;by.copy(d).negate();bz.copy(UP).addScaledVector(by,-UP.dot(by));if(bz.lengthSq()<1e-4)return;bz.normalize();bx.crossVectors(by,bz);q1.setFromRotationMatrix(m1.makeBasis(bx,by,bz));b.parent.getWorldQuaternion(q2).invert().multiply(q1);b.quaternion.slerp(q2,w);}
 
@@ -127,7 +142,7 @@ const CONE=1.2;function cullSky(){cam.getWorldPosition(v3);cam.getWorldDirection
 // the hook's two steel cables
 const ropes=[0,1].map(()=>{const m=new T.Mesh(new T.BoxGeometry(.011,.011,1).translate(0,0,.5),new T.MeshStandardMaterial({color:'#3a3f44',roughness:.45,metalness:.5}));m.frustumCulled=false;m.visible=false;m.t=-9;air.add(m);return m;});
 const clearAir=()=>{for(const m of[...glyph,...bars])m.count=0;ret.visible=false;};
-function home(){leaveSeat();for(const c of Object.values(con))c.removeFromParent();shop?.removeFromParent();if(G){G.dispose();G=null;}scene=null;air.removeFromParent();clearAir();paused=false;bar.visible=false;mode='hall';Z.load();hall.fresh();hall.scene.add(rig);yaw=PI;square();shT=0;for(const h of hands)h.skin('#c7832a');msgT=.01;document.exitPointerLock?.();}
+function home(){leaveSeat();for(const c of Object.values(con))c.removeFromParent();shop?.removeFromParent();if(G){G.dispose();G=null;}scene=null;air.removeFromParent();clearAir();paused=false;bar.visible=false;mode='hall';Z.load();hall.fresh();hall.scene.add(rig);yaw=PI;square();shT=0;for(const h of hands)h.skin({a:'#c7832a',b:'#33363a',c:'#e8e2d2',g:'#ffb02e'});msgT=.01;document.exitPointerLock?.();}
 const volume=()=>snd.volume(Z.save.set.vol,Z.save.set.mus);
 // r: a fight you left, to go back to
 function deploy(r){r=r?.v?r:null;const s=Z.save;volume();leaveSeat();if(G){G.dispose();G=null;}for(const c of Object.values(con))c.removeFromParent();ending=false;paused=false;scene=new T.Scene();fx=new FX(scene);const beam=fx.beam.bind(fx);fx.beam=(k,a,...r)=>{if(hero&&!G.p.mega&&typeof k==='string'&&k.startsWith('cable')){const q=ropes[+k.endsWith('0')],e=r[0];a.set(k.endsWith('0')?-.014:.014,.026,0).applyMatrix4(HL.o.matrixWorld);q.position.copy(a);q.lookAt(e);q.scale.z=a.distanceTo(e);q.t=clock;return;}return beam(k,a,...r);};
@@ -157,9 +172,9 @@ const O=V(),DV=V();function pointers(dt){const[bs,ls]=live(),menu=mode!=='play'|
  if(hero&&tips&&!menu)for(const b of bs)b.tick(dt,tips.filter(t=>t.key==='R'));else for(const b of bs)b.tick(dt,tips);for(const l of ls){l.hands(xr()?hands:[]);l.tick(dt);}
  const near=(o,d,max)=>{let t=max,b=null;for(const q of[...bs,...ls]){const x=q.ray(o,d);if(x<t){t=x;b=q;}}return{t,b};};
  if(xr()){for(const h of hands){h.beam.visible=h.dot.visible=false;if(!menu||!h.on)continue;const{t,b}=near(h.at,h.dir,3*rig.scale.x);if(t<.05)continue;h.beam.visible=true;h.beam.scale.z=b?t/rig.scale.x:.25;if(b){b.hover=1;h.dot.visible=true;h.dot.position.copy(h.at).addScaledVector(h.dir,t);rig.worldToLocal(h.dot.position);if(h.trigged){snd.start();b.poke();h.pulse(.5,25);}}}}
- else{for(const h of hands)h.beam.visible=h.dot.visible=false;cam.updateWorldMatrix(true,false);cam.getWorldPosition(O);if(menu)DV.set(desk.mx,desk.my,.5).unproject(cam).sub(O).normalize();else cam.getWorldDirection(DV);const{b}=near(O,DV,(menu?4:1.5)*rig.scale.x);document.body.style.cursor=b&&menu?'pointer':'';if(b){b.hover=1;if(!menu)used=true;if(click)b.poke();}}click=false;return used;}
+ else{for(const h of hands)h.beam.visible=h.dot.visible=false;cam.updateWorldMatrix(true,false);cam.getWorldPosition(O);if(menu)DV.set(desk.mx,desk.my,.5).unproject(cam).sub(O).normalize();else cam.getWorldDirection(DV);const{b}=near(O,DV,(menu?4:1.5)*rig.scale.x);document.body.style.cursor=b&&menu?'pointer':'';if(b){b.hover=1;if(!menu)used=true;if(click)b.poke();}}click=false;for(const h of hands)h.flex(dt,hero&&!menu?[]:bs,hero&&!menu&&h===HR&&xr()?board?.P:null,menu&&(h.dot.visible||!xr()));return used;}
 function play(dt,i,used){const p=G.p,I=G.input,cine=G.cine,lx=board?.SL?.out,rx=board?.SR?.out;I.x=lx?lx[0]:i.x;I.z=lx?lx[1]:i.z;const tr=rx?rx[0]:i.turn;if(!cine&&!G.over){if(S.snap&&!rx){if(Math.abs(tr)>.6&&!turnHeld){yaw-=Math.sign(tr)*PI/6;turnHeld=true;}if(Math.abs(tr)<.3)turnHeld=false;}else yaw-=tr*Math.abs(tr)**.4*dt*(p.mega?1.1:1.9);}
- const gl=HL.squeeze&&!HL.grabbed,gr=HR.squeeze&&!HR.grabbed,kb=!xr();I.fire=i.fire&&!used?1:0;I.alt=i.alt||press.alt>0?1:0;I.jump=i.jump;I.dash=i.dash;const a=p.id==='wisp'&&!p.mega;
+ const gl=HL.squeeze&&!HL.grabbed,gr=HR.squeeze&&!HR.grabbed,kb=!xr();I.fire=i.fire&&!used&&!(hero&&HR.near)?1:0;I.alt=i.alt||press.alt>0?1:0;I.jump=i.jump;I.dash=i.dash;const a=p.id==='wisp'&&!p.mega;
  I.abil=(a?gl:gr)||kb&&K('KeyE')||press.abil>0?1:0;I.kQ=(a?gr:gl)||HL.b.a||kb&&K('KeyQ')||press.kQ>0?1:0;I.kR=kb&&K('KeyR')||press.kR>0?1:0;I.kZ=kb&&K('KeyZ')||press.kZ>0?1:0;I.kX=kb&&K('KeyX')||press.kX>0?1:0;for(const k in press)press[k]-=dt;
  // the sight sits on your right hand, and on your view when there is no headset
  if(xr()){sight.position.copy(HR.at);sight.quaternion.copy(HR.q);}else{cam.getWorldPosition(sight.position);cam.getWorldQuaternion(sight.quaternion);}sight.updateMatrixWorld();const sp=sight.position.clone(),sq=sight.quaternion.clone();
@@ -168,7 +183,8 @@ function play(dt,i,used){const p=G.p,I=G.input,cine=G.cine,lx=board?.SL?.out,rx=
  // cutscenes move the flat game's camera; here they only ever move the sight, so put it back
  sight.position.copy(sp);sight.quaternion.copy(sq);sight.updateMatrixWorld();if(G.cine?.kind==='board'&&G.cine.t>2.3&&G.cine.t<7&&!then){const c=G.cine;fade(()=>{if(G?.cine===c)c.skip();});}
  if(G&&G.look.yaw!==hy)yaw=G.look.yaw-(hy-yaw);if(ending){ending=false;ended();}}
-function seat(dt){const b=pilot.b,r=b.pos;seatY=Math.abs(seatY-r.y)>8?r.y:damp(seatY,r.y,26,dt);const w=yaw+(hero?0:body),s=Math.sin(w),c=Math.cos(w),e=pilot.eye;eye.set(r.x+s*e.z,seatY,r.z+c*e.z);put(eye,yaw,e.y,big);if(board&&!hero){board.position.copy(headOff);board.rotation.y=body;}shroud(pilot.inst,true);
+function seat(dt){const b=pilot.b,r=b.pos;seatY=Math.abs(seatY-r.y)>8?r.y:damp(seatY,r.y,26,dt);const w=yaw+(hero?0:body),s=Math.sin(w),c=Math.cos(w),e=pilot.eye;eye.set(r.x+s*e.z,seatY,r.z+c*e.z);put(eye,yaw,e.y,big);if(board&&!hero){board.position.copy(headOff);board.rotation.y=body;if(pilot.arms){const dn=cam.matrixWorld.elements[9]/Math.hypot(...cam.matrixWorld.elements.slice(8,11)),o=pilot.arms.material===GHOST;pilot.arms.material=dn>(o?.55:.66)?GHOST:pilot.armMat;}}// look down and the arms thin out to lines too
+ shroud(pilot.inst,true);
  // a Mega Mech's blows and beams leave from its arms, so the arms you can't see go where your hands are
  if(pilot.fists&&xr()&&!G.cine&&!G.over){pilot.inst.root.updateMatrixWorld(true);for(const q of pilot.fists)if(q.h.on){q.b.position.copy(q.h.at);q.b.parent.worldToLocal(q.b.position);point(q.b,q.h.dir,.9);}}
  if(pilot.arms&&!G.cine&&!G.over){const q=pilot.inst.bones,busy=b.anim.act?0:.9,A=pilot.aim;pilot.inst.root.updateMatrixWorld(true);if(A&&busy){q.foreR.getWorldPosition(v1);point(q.foreR,v2.subVectors(A.p,v1).normalize().clone(),busy);if(xr()&&HL.on&&!HL.grabbed)point(q.foreL,HL.dir,busy);}}}

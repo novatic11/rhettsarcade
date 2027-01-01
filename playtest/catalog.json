@@ -13,11 +13,11 @@
   },
   {
     "id": "mech-frontlines-vr",
-    "updatedAt": "2027-01-01T21:42:04.833Z",
+    "updatedAt": "2027-01-01T22:43:10.319Z",
     "title": "Mech Frontlines VR",
     "genre": "VR prototype",
     "description": "The whole of Mech Frontlines for VR headsets, on the same save as the regular game: your mechs, Scrap, limbs, medals and even a fight you left. All six modes, every map, difficulty and twist, picked on solid panels with pictures. Sit in the cockpit and push real keys, or be the mech and use your own hands, and switch any time.",
-    "controls": "Open it in your headset’s browser and press Enter VR · Left stick moves · Turn your body to turn the mech, or use the right stick · Right trigger fires · Left trigger shoulder weapon · Grip uses abilities and the hook · Push every other key with your finger · No headset: mouse and WASD",
+    "controls": "Open it in your headset’s browser and press Enter VR · Left stick moves · Turn your body to turn the mech, or use the right stick · Right trigger fires · Left trigger shoulder weapon · Grip uses abilities and the hook · Reach for your wrist or the dashboard and push keys with your finger (your gun folds away) · No headset: mouse and WASD",
     "cover": "/api/playtest/game/mech-frontlines-vr/cover.webp",
     "coverAlt": "The view from a mech’s cockpit as a gloved hand pushes a glowing red key and a giant oven robot looms outside.",
     "url": "/api/playtest/game/mech-frontlines-vr/index.html"
