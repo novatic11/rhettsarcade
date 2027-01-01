@@ -1,5 +1,19 @@
 [
  {
+  "id": "boarded-up-nightmare",
+  "gameId": "boarded-up",
+  "date": "2027-01-01T11:00:00.000Z",
+  "title": "Nightmare means it",
+  "summary": "Boarded Up was too easy. Normal pushes back now, and Nightmare is a real fight from the first waves.",
+  "changes": [
+   "Nightmare sends more zombies, faster, and the dangerous ones turn up from the start.",
+   "On Nightmare you do not heal between waves. Buy soup.",
+   "Normal has more zombies, harder hits and less healing.",
+   "Bigger crews face more zombies, and scrap no longer piles up in a big team.",
+   "Easy is only a little harder than before."
+  ]
+ },
+ {
   "id": "boarded-up-easier",
   "gameId": "boarded-up",
   "date": "2027-01-01T09:00:00.000Z",
