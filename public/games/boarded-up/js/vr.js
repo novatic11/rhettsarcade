@@ -1,7 +1,7 @@
 // Headset play. Everything is done with your hands: draw, aim, reload, swing, block, lift, pull, drink and throw.
 import * as THREE from '../vendor/three.min.js';
 import * as R from './rules.js';
-import {G,hooks,settings,items,heldMat,wstats,use,fire,damage,throwGrenade,eat,weapon,save,plank,setHand,diff,report,status,look as myLook,setLook,stow as toPack,unpack,packGun,packMelee,hangSlot} from './game.js';
+import {G,hooks,settings,items,heldMat,wstats,use,fire,damage,throwGrenade,eat,weapon,save,setHand,diff,report,status,look as myLook,setLook,stow as toPack,unpack,packGun,packMelee,hangSlot} from './game.js';
 import {Person,LOOK,stepLook,randomLook,handLook,mirrored} from './person.js';
 import {Panels} from './panels.js';
 import {pegOf} from './gear.js';
@@ -19,7 +19,7 @@ import {sfx,listen,heart,setVolume} from './audio.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),UP=V(0,1,0),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 let scene,rig,camera,renderer,ui,play_,lesson_,quit,active=false,bodyYaw=0,seat=0,seatT=0,snapReady=true,moveK=0,stepT=0,msg='',msgT=0,watchKey='',hurtA=0,bounds=0;
 const headQ=Q(),headF=V(),models=[null,null],slots={};let meleeObj,meleeId,vig,watch,hint,hintDue=false,self,tall=1.65,tallDue=false,mirror=null,lobbyDue=false,later=null,menuSeen=false,P_page='main';
-export const hands={};
+export const hands={};let tipLeft=0;
 class Hand{constructor(side){this.side=side;this.sd=side==='right'?1:-1;this.g=new THREE.Group();this.g.name=side;this.pos=V();this.aim=Q();this.gq=Q();this.vel=V();this.hist=[];this.b={};this.p={};this.held=null;this.pts=[];this.seen=false;}
  dress(o){if(this.model)this.g.remove(this.model.root);this.model=buildHand(this.sd,heldMat,o);this.g.add(this.model.root);}
  get other(){return hands[this.side==='right'?'left':'right'];}
@@ -34,18 +34,47 @@ export function initVR(o){({scene,rig,camera,renderer,play:play_,lesson:lesson_,
  vig=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{red:{value:0},dark:{value:0},fade:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float red;uniform float dark;uniform float fade;void main(){float r=length(u);float a=smoothstep(.34,.72,r)*red;float d=smoothstep(.36,.5,r)*dark;gl_FragColor=vec4(vec3(.13,.085,.05)*a*(1.-d),max(max(a*.85,d),fade));if(fade>.0)gl_FragColor.rgb*=1.-fade;}'}));
  vig.renderOrder=99;vig.frustumCulled=false;vig.position.z=-.5;camera.add(vig);vig.visible=false;
  watch=new Gauge();ui=makePanel();
- hint=new Board(scene);
+ hint=new Board(scene);shelf.b=new Board(scene);shelf.b.shy=true;
 }
 
 function dress(){const l=myLook();self.setLook(l,settings.hand==='left');for(const s in hands)hands[s].dress(handLook(l));mirror?.body.setLook(l,settings.hand==='right');}
 // ---------- session ----------
 export function enter(session,floor){active=true;G.vr=true;seat=floor?0:1.6;seatT=floor?.8:0;renderer.xr.setReferenceSpaceType(floor?'local-floor':'local');self.visible=vig.visible=true;vig.material.uniforms.fade.value=1;for(const s in hands){hands[s].g.visible=true;hands[s].held=null;}syncModels(true);}
-export function begin(){closeRoll(true);resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=true;vig.material.uniforms.fade.value=1;}
+export function begin(){tipLeft=0;HELPING.seat=-1;shelf.b.close(true);closeRoll(true);resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=true;vig.material.uniforms.fade.value=1;}
 /** The main menu, standing inside the place you picked last. */
-export function lobby(){resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=false;G.paused=true;lobbyDue=true;vig.material.uniforms.fade.value=1;}
+export function lobby(){shelf.b.close(true);resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=false;G.paused=true;lobbyDue=true;vig.material.uniforms.fade.value=1;}
 /** Goes dark first, so building a place never freezes the picture in your face. */
 function blink(fn){vig.material.uniforms.fade.value=1;later={n:3,fn};}
-export function leave(){active=false;G.vr=false;for(const s in hands){const h=hands[s];if(h.held)let_go(h,true);h.g.visible=false;}self.visible=vig.visible=false;closeRoll(true);closeMirror();hint.close(true);watch.g.visible=false;ui.close(true);for(const m of models)if(m)m.root.visible=false;if(meleeObj)meleeObj.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);}
+export function leave(){active=false;G.vr=false;for(const s in hands){const h=hands[s];if(h.held)let_go(h,true);h.g.visible=false;}self.visible=vig.visible=false;closeRoll(true);closeMirror();hint.close(true);shelf.b.close(true);watch.g.visible=false;ui.close(true);for(const m of models)if(m)m.root.visible=false;if(meleeObj)meleeObj.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);}
+/** Everything you can buy, take or fix also comes to you: walk up to it and a small board hangs at your own height. */
+const shelf={b:null,key:'',set:[],from:V(),pos:V(),hush:0,look:0,pick:''};
+const pistolRow={t:'TAKE YOUR PISTOL',big:true,fn(){const h=hint.by;if(h&&!h.held&&models[0])takeGun(h,models[0]);}};
+const HELPING={seat:-1,t:0};
+const groupOf=it=>it.type==='gun'&&!it.bench?'g'+Math.round(it.pos.x*9)+','+Math.round(it.pos.z*9):it.type==='pad'?it.type+items.indexOf(it):it.type==='mate'?'m'+it.seat:'bench';
+const bare=s=>s.split(' · ')[0];
+function shelfRow(it){const price=(id,cost)=>()=>G.armory[id]?'Yours':cost+' scrap',go=()=>takeUI(it,shelf.b.by);
+ if(it.type==='gun'||it.type==='melee'){const d=it.type==='gun'?R.WEAPONS[it.id]:R.MELEE[it.id];return {t:d.name,v:price(it.id,d.cost),mid:true,fn:go};}
+ if(it.type==='nade')return {t:'Grenade',v:()=>R.NADE_COST+' scrap',mid:true,fn:go};if(it.type==='can')return {t:'Soup, heals '+R.SOUP.heal,v:()=>R.SOUP.cost+' scrap',mid:true,fn:go};
+ if(it.type==='bell')return {t:bare(it.label()),mid:true,fn:go};
+ if(it.type==='pad'){const l=it.label().split(' · ');return {t:l[0],v:()=>l[1],mid:true,fn:go};}return {t:'Help '+mates.get(it.seat).name+' up',mid:true,fn:go};}
+function takeUI(it,h){if(!h||G.down||G.over||!it.label())return;const from=G.points;
+ if(it.type==='mate'){HELPING.seat=it.seat;HELPING.t=0;return;}
+ if(it.type==='gun'){const H=G.waiting?h:main(),s=G.slots.findIndex(s=>!s),slot=s>=0?s:H.held?.kind==='gun'?H.held.m.slot:G.cur;if(!use(it,{slot}))return h.pulse(.8,120);if(H.held)let_go(H,true);syncModels();takeGun(H,models[slot]);}
+ else if(it.type==='melee'){if(!use(it))return h.pulse(.8,120);syncModels();const H=[off(),h,h.other].find(q=>q.seen&&!q.held);if(H){H.held={kind:'melee'};attach(H,meleeObj);}}
+ else if(!use(it))return h.pulse(.8,120);
+ h.pulse(.7,70);}
+function shelfTick(dt){const B=shelf.b,shut=()=>{if(B.open)B.close(true);shelf.key='';};shelf.hush=Math.max(0,shelf.hush-dt);
+ if(HELPING.seat>=0){const m=mates.get(HELPING.seat);if(!m?.down||Math.hypot(m.item.pos.x-G.head.x,m.item.pos.z-G.head.z)>1.9||G.down)HELPING.seat=-1;else{HELPING.t+=dt;msg='Helping '+m.name;msgT=.3;if(HELPING.t>R.HELP.time){helpUp(HELPING.seat);HELPING.seat=-1;for(const s in hands)hands[s].pulse(1,200);}}}
+ if(G.paused||G.over||G.down||G.waiting||roll.open||ui.open||hint.open&&G.lesson&&hint.t<1)return shut();
+ if(zombies.some(z=>!z.dead&&z.state==='in'&&Math.hypot(z.x-G.head.x,z.z-G.head.z)<1.9)){shelf.hush=.8;return shut();}if(shelf.hush>0)return;
+ // what you are standing at and facing
+ let best=null,bs=9;for(const it of items){const dx=it.pos.x-G.head.x,dz=it.pos.z-G.head.z,d=Math.hypot(dx,dz);if(d>1.75||!it.label())continue;const face=(dx*fwdV.x+dz*fwdV.z)/(d||1);if(d>.45&&face<.3)continue;const s=d+(1-face)*.8-(groupOf(it)===shelf.pick?.35:0);if(s<bs){bs=s;best=it;}}
+ if(!best){shelf.look=0;if(!B.open||G.head.distanceTo(shelf.from)>.55||strayed(B,1.3))shut();else if(!shelf.set.some(it=>it.label()))shut();}
+ if(best){const g=groupOf(best);if(g!==shelf.pick){shelf.pick=g;shelf.look=0;}shelf.look+=dt;const set=items.filter(it=>groupOf(it)===g&&it.label()).sort((a,b)=>(a.type==='bell')-(b.type==='bell')),key=g+set.map(it=>it.type+(it.id||'')+(it.type==='pad'||it.type==='bell'?it.label():'')).join(),moved=B.open&&(Math.hypot(G.head.x-shelf.from.x,G.head.z-shelf.from.z)>.5||Math.abs(G.head.y-shelf.from.y)>.3||strayed(B,1.2));
+  if((key!==shelf.key||moved)&&shelf.look>.22&&!B.fire){const still=B.open&&!moved&&shelf.key.startsWith(g);if(!still){const q=best.pos,dx=q.x-G.head.x,dz=q.z-G.head.z,side=g==='bench'?0:best.type==='pad'?.25:.3,f=V(dx,0,dz);if(f.length()<.2||g==='bench')f.copy(fwdV);f.normalize().applyAxisAngle(UP,-side*main().sd);const eye=G.head.clone().add(V(0,set.length>3?-.13:-.2,0)),d=clamp(wallHit(eye,f,.7).t-.06,g==='bench'?.46:.36,.52);shelf.pos.copy(eye).addScaledVector(f,d);shelf.from.copy(G.head);shelf.size=clamp(d/.56,.62,.95);}
+   shelf.key=key;shelf.set=set;B.show({rows:set.map(shelfRow),note:['You have '+G.points+' scrap'],plain:true,at:shelf.pos,face:shelf.from,scale:shelf.size,width:.5,still});shelf.pts=G.points;}}
+ if(B.open&&shelf.pts!==G.points){shelf.pts=G.points;B.setNote?.(['You have '+G.points+' scrap']);}
+ B.step(dt,[main(),off()]);}
 export const isActive=()=>active,look=()=>headF;
 let needReset=true;function resetPose(){needReset=tallDue=true;}
 
@@ -84,18 +113,17 @@ function putAway(h){const k=h.held;if(!['gun','melee','can','body'].includes(k?.
 function holdCan(h,heal){const mat=lit('uni');mat.userData.bake.value.copy(heldMat.userData.bake.value);const obj=buildCan(0xa85a3a,mat);attach(h,obj);obj.position.set(0,0,-.03);h.held={kind:'can',obj,mat,heal};sfx('clink',h.pos,1);}
 
 // ---------- grabbing ----------
-const grabPoint=it=>it.type==='window'?(it.w.planks<it.w.max?it.w.pile:null):it.pos;
 /** What would this hand pick up right now? The nearest thing wins. */
 function reach(h){
  const p=h.pos,best={d:1,what:null},tryIt=(pt,r,what)=>{if(!pt)return;const d=p.distanceTo(pt)/r;if(d<best.d){best.d=d;best.what=what;}},o=h.other;
  if(o.held?.kind==='gun'){const m=o.held.m;if(m.fore)tryIt(m.root.localToWorld(V().copy(m.fore)),.17,{k:'fore',m});if(m.w.magIn&&!R.SHELLS.has(m.id)&&(m.w.needsPump||settings.reload==='full'))tryIt(m.root.localToWorld(V().copy(m.rack)),.1,{k:'rack',m});}
  if(roll.open){for(const q of roll.cells)tryIt(q.obj.getWorldPosition(V()),.15,{k:'pack',cell:q});if(best.what)return best.what;}
  tryIt(buckleAt(),.1,{k:'buckle'});
- for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(it.type!=='window'&&!it.label())continue;tryIt(grabPoint(it),it.type==='gun'||it.type==='melee'||it.type==='window'?.34:it.type==='pad'?.36:it.type==='mate'?.62:.22,{k:'item',it});}
+ for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(!it.label())continue;tryIt(it.pos,it.type==='gun'||it.type==='melee'?.34:it.type==='pad'?.36:it.type==='mate'?.62:.22,{k:'item',it});}
  for(const b of bodies)if((b.kind==='prop')&&!b.held)tryIt(b.p,.13+b.r,{k:'body',b});
  const s=slotSpots(),g=gunSlots();if(g.hip&&!inHand(g.hip))tryIt(s.hip,.24,{k:'gun',m:g.hip});if(g.back&&!inHand(g.back))tryIt(s.back,.26,{k:'gun',m:g.back});if(meleeObj&&!meleeHand())tryIt(s.club,.26,{k:'melee'});
  if(G.waiting&&g.hip&&!inHand(g.hip)&&h!==main()){const m=main().sd;tryIt(self.at(-.215*m,.03,0),.24,{k:'gun',m:g.hip});}// the first draw picks the gun hand
- const aw=o.held?.kind==='gun'?o.held.m.w:null;if(aw&&(aw.res>0))tryIt(s.belt,.25,{k:'ammo',m:o.held.m});if(G.nades>0)tryIt(s.chest,.15,{k:'nade'});
+ const aw=o.held?.kind==='gun'?o.held.m.w:null;if(aw)tryIt(s.belt,.25,{k:'ammo',m:o.held.m});if(G.nades>0)tryIt(s.chest,.15,{k:'nade'});
  return best.what;
 }
 const attach=(h,obj)=>{obj.visible=true;h.g.add(obj);obj.position.set(0,0,0);obj.quaternion.identity();};
@@ -107,16 +135,15 @@ function grab(h){
  if(w.k==='rack'){h.held={kind:'rack',gun:h.other,base:axis(w.m,h.pos),pull:0};return;}
  if(w.k==='gun')return takeGun(h,w.m);
  if(w.k==='melee'){h.held={kind:'melee'};attach(h,meleeObj);sfx('grab',h.pos);return;}
- if(w.k==='ammo'){const obj=buildMag(w.m.id,heldMat);attach(h,obj);obj.position.set(0,-.01,-.03);h.held={kind:'mag',id:w.m.id,obj,n:Math.min(8,w.m.w.res),t:0};sfx('magOut',h.pos);return;}
+ if(w.k==='ammo'){const obj=buildMag(w.m.id,heldMat);attach(h,obj);obj.position.set(0,-.01,-.03);h.held={kind:'mag',id:w.m.id,obj,n:8,t:0};sfx('magOut',h.pos);return;}
  if(w.k==='nade'){const obj=buildGrenade(heldMat);attach(h,obj);obj.position.set(0,.01,-.035);h.held={kind:'nade',obj};sfx('pin',h.pos);return;}
  if(w.k==='body'){w.b.held=true;h.held={kind:'body',b:w.b};sfx('grab',h.pos);return;}
  if(w.k==='buckle')return void toggleRoll(h);
  if(w.k==='pack'){const n=G.pack.indexOf(w.cell.i);if(n<0)return;const i=w.cell.i;if(i.kind==='soup'){unpack(n,-1);holdCan(h,i.heal);return;}if(i.kind==='melee'){unpack(n);syncModels();h.held={kind:'melee'};attach(h,meleeObj);return;}const s=freeSlot(h);unpack(n,s);syncModels();takeGun(h,models[s]);return;}
  const it=w.it;
  if(it.type==='mate'){h.held={kind:'help',seat:it.seat,pos:it.pos,t:0};sfx('grab',h.pos);return;}
- if(it.type==='window'){const obj=it.w.meshes[0].clone();obj.scale.setScalar(.8);h.g.add(obj);obj.visible=true;obj.position.set(0,0,-.05);obj.rotation.set(0,0,0);h.held={kind:'plank',w:it.w,obj};sfx('wood',h.pos);return;}
  if(it.type==='can'){if(use(it,{hold:true})==='can')holdCan(h);else h.pulse(.8,120);return;}
- if(it.type==='bell'||it.type==='pad'||it.type==='ammo'||it.type==='nade'){h.pulse(use(it)?.8:.6,90);return;}
+ if(it.type==='bell'||it.type==='pad'||it.type==='nade'){h.pulse(use(it)?.8:.6,90);return;}
  const slot=freeSlot(h);
  const r=use(it,{slot});if(r==='weapon'){syncModels();takeGun(h,models[slot]);}else if(r==='melee'){syncModels();h.held={kind:'melee'};attach(h,meleeObj);}else if(!r)h.pulse(.8,120);
 }
@@ -128,7 +155,7 @@ function let_go(h,quiet){
  const k=h.held;h.held=null;if(!k)return;const o=h.other;
  if(k.kind==='gun'){if(o.held?.gun===h)o.held=null;stow(k.m);if(!quiet)sfx('grab',h.pos);}
  else if(k.kind==='melee'){if(meleeObj)scene.add(meleeObj);}
- else if(k.kind==='mag'||k.kind==='plank')k.obj.parent?.remove(k.obj);
+ else if(k.kind==='mag')k.obj.parent?.remove(k.obj);
  else if(k.kind==='nade'){k.obj.parent?.remove(k.obj);if(h.vel.length()>1.1&&!quiet){G.nades--;throwGrenade(h.pos.clone(),h.vel.clone().multiplyScalar(1.35).add(V(0,.6,0)));}}
  else if(k.kind==='body'){k.b.held=false;k.b.sleep=false;k.b.p.copy(h.pos);k.b.v.copy(h.vel).multiplyScalar(1.35);k.b.w.set(Math.random()*9,Math.random()*5,Math.random()*9);}
  else if(k.kind==='can'){const p=h.g.localToWorld(k.obj.position.clone());const b=addBody(k.obj,p,h.vel.clone(),{r:.04,life:Infinity,kind:'prop',onHit:(b,v)=>sfx('clink',b.p,v)});b.soup=true;b.heal=k.heal;b.mat=k.mat;}
@@ -137,7 +164,7 @@ const axis=(m,p)=>m.root.worldToLocal(tmp.copy(p)).z;
 
 // ---------- weapons ----------
 function breakOpen(h,m,open){const w=m.w;if(!!w.open===open)return;w.open=open;w.openT=0;if(open){sfx('slideBack',h.pos);h.pulse(.6,40);const at=m.root.localToWorld(m.eject.clone());for(let i=wstats(w).mag-w.mag;i>0&&w.fired;i--)eject(at,V((Math.random()-.5)*.6,.4,.9).applyQuaternion(h.g.quaternion),true);w.fired=false;}else{sfx('slideHome',h.pos);h.pulse(.9,50);h.other.pulse(.3,30);}}
-function dropMag(h,m){const w=m.w;if(m.hinge)return breakOpen(h,m,!w.open);if(m.id==='shotgun'||!w.magIn){sfx('dry',h.pos);return;}w.res+=w.mag;w.mag=0;w.magIn=false;const obj=buildMag(m.id,heldMat),p=m.root.localToWorld(m.well.clone());m.root.getWorldQuaternion(obj.quaternion);addBody(obj,p,V(0,-.9,0).applyQuaternion(obj.quaternion).add(tmp.copy(h.vel).multiplyScalar(.5)),{r:.025,life:9,spin:4,onHit:(b,v)=>sfx('clink',b.p,v)});sfx('magOut',p);h.pulse(.5,35);hooks.changed();}
+function dropMag(h,m){const w=m.w;if(m.hinge)return breakOpen(h,m,!w.open);if(m.id==='shotgun'||!w.magIn){sfx('dry',h.pos);return;}w.mag=0;w.magIn=false;const obj=buildMag(m.id,heldMat),p=m.root.localToWorld(m.well.clone());m.root.getWorldQuaternion(obj.quaternion);addBody(obj,p,V(0,-.9,0).applyQuaternion(obj.quaternion).add(tmp.copy(h.vel).multiplyScalar(.5)),{r:.025,life:9,spin:4,onHit:(b,v)=>sfx('clink',b.p,v)});sfx('magOut',p);h.pulse(.5,35);hooks.changed();}
 function cycled(h,m){m.w.needsPump=false;sfx('slideHome',h.pos);h.pulse(.55,35);h.other.pulse(.4,30);}
 function gunTick(h,dt){
  const m=h.held.m,w=m.w,s=wstats(w),o=h.other,sup=o.held?.kind==='fore'&&o.held.gun===h,easy=settings.reload==='easy';let pull=-1;
@@ -152,10 +179,12 @@ function gunTick(h,dt){
  if(o.held?.kind==='rack'&&o.held.gun===h){const k=clamp((axis(m,o.pos)-o.held.base)/m.travel);pull=k;if(k>.75&&!o.held.back){o.held.back=true;sfx('slideBack',h.pos);o.pulse(.6,30);}if(o.held.back&&k<.4){o.held=null;cycled(h,m);}}
  if(w.needsPump&&pull<=.05){w.wait=(w.wait||0)+dt;const after=m.id==='shotgun'?(sup?.95:.55):.16;if((easy||m.id==='shotgun'&&!sup)&&w.wait>after&&!w.back){w.auto=(w.auto||0)+dt*(m.id==='shotgun'?3.6:12);if(m.id==='shotgun'&&w.auto>.5&&!w.ej){w.ej=true;sfx('rack',h.pos);eject(m.root.localToWorld(m.eject.clone()),V(h.sd,0,0).applyQuaternion(h.g.quaternion),true);}if(w.auto>=1){w.auto=0;w.ej=false;w.needsPump=false;if(m.id!=='shotgun')cycled(h,m);}}}else{w.wait=0;if(!w.needsPump)w.auto=0;}
  // a double barrel breaks open when spent; load two, then flick it shut (or let it close)
- if(s.brk){if(w.mag<=0&&!w.open&&w.cool<=0&&w.res>0)breakOpen(h,m,true);else if(w.open){w.openT+=dt;if(w.mag>0&&w.openT>.12&&(w.mag>=s.mag||h.vel.y>1.3||w.openT>(easy?1.1:6)))breakOpen(h,m,false);}}
+ if(s.brk){if(w.mag<=0&&!w.open&&w.cool<=0)breakOpen(h,m,true);else if(w.open){w.openT+=dt;if(w.mag>0&&w.openT>.12&&(w.mag>=s.mag||h.vel.y>1.3||w.openT>(easy?1.1:6)))breakOpen(h,m,false);}}
  animGun(m,w,dt,pull);
- if(h.b.a&&!h.p.a)dropMag(h,m);
+ if(h.b.a&&!h.p.a){if(easy&&(w.magIn===false||R.SHELLS.has(m.id)&&w.mag<s.mag))h.feed={m,t:.4};else dropMag(h,m);}
+ if(h.feed){const f=h.feed;if(f.m!==m||o.held?.kind==='mag'||w.mag>=s.mag)h.feed=null;else if(m.hinge&&!w.open)breakOpen(h,m,true);else if((f.t-=dt)<=0){if(R.SHELLS.has(m.id)){f.t=.32;w.openT=0;R.load(w,1);sfx('shell',h.pos);h.pulse(.4,25);if(w.mag>=s.mag)h.feed=null;}else{w.magIn=true;R.load(w,Infinity);w.needsPump=!m.cyl;sfx('magIn',h.pos);h.pulse(.7,45);h.feed=null;}hooks.changed();}}
  // trigger
+ const aimed=shelf.b.over(h)||hint.open&&hint.over(h);if(aimed||h.ui){h.ui=h.b.trig>.3;h.trOld=true;if(aimed||h.ui)return;}
  const tr=h.b.trig>.55,edge=tr&&!h.trOld;h.trOld=h.b.trig>.35&&(tr||h.trOld);
  if((s.auto?tr:edge)&&w.cool<=0){
   if(w.mag>0&&!w.needsPump&&!w.open&&w.magIn!==false){w.fired=true;const q=h.g.quaternion.clone().multiply(Q().setFromEuler(e0.set(ang,0,0))),d=V(0,0,-1).applyQuaternion(q),mz=m.root.localToWorld(m.muzzle.clone()),og=mz.clone().addScaledVector(d,-Math.abs(m.muzzle.z)*.9);
@@ -234,7 +263,7 @@ export function updateVR(dt,frame){
  // grip buttons
  if(play)for(const s in hands){const h=hands[s];if(!h.seen)continue;const on=h.b.grip>.5,was=h.gOn;h.gOn=h.b.grip>(was?.3:.5);const press=h.gOn&&!was,rel=!h.gOn&&was;
   if(settings.grip==='toggle'&&['gun','melee'].includes(h.held?.kind)){if(press)let_go(h);}
-  else if(press&&!h.held)grab(h);else if(rel&&h.held&&!(settings.grip==='toggle'&&['gun','melee'].includes(h.held.kind)))let_go(h);
+  else if(press&&!h.held){const p=shelf.b.over(h)||G.waiting&&hint.over(h);if(p&&!reach(h))shelf.b.over(h)?shelf.b.press(p,h):hint.press(p,h);else grab(h);}else if(rel&&h.held&&!(settings.grip==='toggle'&&['gun','melee'].includes(h.held.kind)))let_go(h);
   if(!h.held&&!h.gOn){const r=reach(h),key=r?r.k+(r.it?.type||'')+(r.m?.id||''):'';if(key&&key!==h.near)h.pulse(.14,14);h.near=key;}
   if(h.b.b&&!h.p.b){const g=h.held?.kind==='gun'&&h.held.m;if(g&&g.w.needsPump&&g.id!=='shotgun')cycled(h,g);else if(!menuSeen)openMenu();}
   if(h.b.menu&&!h.p.menu)openMenu();}
@@ -246,8 +275,7 @@ export function updateVR(dt,frame){
    else if(c.kind==='melee'){tq.copy(h.aim).invert().multiply(h.gq);meleeObj.quaternion.copy(tq);}
    else if(c.kind==='body'){c.b.p.copy(h.pos);c.b.obj.position.copy(h.pos).add(tmp.set(0,0,-.05).applyQuaternion(h.aim));c.b.obj.quaternion.copy(h.aim);c.b.q.copy(h.aim);if(c.b.mat)c.b.mat.userData.bake.value.copy(heldMat.userData.bake.value);if(c.b.soup&&mouth(h)){eat(c.b.heal);removeBody(c.b);h.held=null;h.pulse(.6,200);}}
    else if(c.kind==='help'){if(!mateDown(c.seat)||h.pos.distanceTo(c.pos)>1)h.held=null;else{const was=Math.floor(c.t*5);c.t+=dt;if(Math.floor(c.t*5)!==was)h.pulse(.25+c.t*.2,40);msg='Helping '+mates.get(c.seat).name;msgT=.3;if(c.t>R.HELP.time){h.held=null;helpUp(c.seat);h.pulse(1,200);}}}
-   else if(c.kind==='can'){if(mouth(h)){c.obj.parent.remove(c.obj);h.held=null;eat(c.heal);h.pulse(.6,200);}}
-   else if(c.kind==='plank'){const w=c.w,px=h.pos.x-w.x,pz=h.pos.z-w.z,n=px*w.nx+pz*w.nz,l=px*w.tx+pz*w.tz;if(Math.abs(n)<.5&&Math.abs(l)<.62&&h.pos.y>.75&&h.pos.y<2.3){c.obj.parent.remove(c.obj);h.held=null;plank(w);h.pulse(.9,70);}}}
+   else if(c.kind==='can'){if(mouth(h)){c.obj.parent.remove(c.obj);h.held=null;eat(c.heal);h.pulse(.6,200);}}}
   for(const s in hands)if(hands[s].held?.kind==='mag')magTick(hands[s],dt);
   for(const s in hands)if(hands[s].seen){meleeTick(hands[s],dt);const h=hands[s];const v=h.vel.length();if(v>.5&&brushSign(h.pos,v))h.pulse(.5,40);if(v>.9&&bellNear(h.pos)&&!(h.rang>G.time)){h.rang=G.time+1;if(use(bellNear(h.pos)))h.pulse(1,80);else sfx('bell',h.pos);}}}
  // finger poses, and the support hand snaps to the gun
@@ -266,9 +294,9 @@ export function updateVR(dt,frame){
  const u=vig.material.uniforms,low=clamp(1-G.hp/G.maxHp);hurtA=Math.max(0,hurtA-dt*1.6);u.red.value+=(Math.max(low*low*.95,hurtA)-u.red.value)*Math.min(1,dt*9);u.dark.value+=((settings.vignette&&moving>1?.9:0)-u.dark.value)*Math.min(1,dt*7);const ft=G.over?.72:G.down?.38:0;u.fade.value+=(ft-u.fade.value)*Math.min(1,dt*(G.over?1.2:2.5));if(u.fade.value<.004)u.fade.value=0;
  heart(play?clamp((low-.45)*1.9):0,dt);listen(G.head,headF,tmp.set(0,1,0).applyQuaternion(headQ));
  const dark=u.fade.value>.3;if(lobbyDue&&u.fade.value<=.3){lobbyDue=false;ui.show(P_page);P_page='main';}
- if(hintDue&&G.waiting&&play&&!dark){hintDue=false;if(G.lesson)tell();else float(hint,{rows:[{t:'DRAW FROM YOUR HIP',big:true},{t:'Right or left: that is your gun hand'}],width:.66},.85,0);}
+ if(hintDue&&G.waiting&&play&&!dark){hintDue=false;if(G.lesson)tell();else float(hint,{rows:[pistolRow,{t:'Or reach to your hip and squeeze the grip'},{t:'The hand you use is your gun hand'}],width:.62},.85,0);}
  if(hint.open&&G.lesson&&play&&strayed(hint,2.3))tell();
- hint.root.visible=hint.open&&!ui.open;hint.step(dt,[main(),off()],true);
+ hint.root.visible=hint.open&&!ui.open;hint.step(dt,[main(),off()],!G.waiting);if(tipLeft>0&&(tipLeft-=dt)<=0&&!G.lesson&&!G.down)hint.close(true);shelfTick(dt);
 }
 /** Hangs a board in front of you, turned a little to one side if it should not block the view. */
 function float(b,o,d,side){const f=V(headF.x,0,headF.z).normalize().applyAxisAngle(UP,side);const at=G.head.clone().add(V(0,-.1,0)),room=clamp(wallHit(at,f,d+.2).t-.1,.35,d);b.show({...o,at:at.clone().addScaledVector(f,room),face:at,scale:clamp(room/.85,.5,1.1)});}
@@ -280,8 +308,8 @@ const mouth=h=>h.pos.distanceTo(tmp.copy(G.head).addScaledVector(headF,.07).add(
 // ---------- wrist gauge ----------
 function updateWatch(dt){const h=off();if(watch.g.parent!==h.g)h.g.add(watch.g);watch.g.visible=h.seen&&h.held?.kind!=='fore';const s=h.sd;watch.g.position.set(s*.084,-.012,.125);// back of the wrist; text runs from elbow to fingers
  watch.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,0,s),V(0,-1,0),V(s,0,0)));watch.step(dt);
- msgT=Math.max(0,msgT-dt);const held=Object.values(hands).map(q=>q.held?.kind==='gun'&&q.held.m.w).find(Boolean)||weapon(),hp=clamp(G.hp/G.maxHp),text=msgT>0?msg:'',line=G.lesson?'':G.phase==='break'&&!G.waiting&&G.rest>0?'NEXT '+R.clock(G.rest):status().toUpperCase(),key=[G.points,G.round,held?.mag,held?.res,Math.round(hp*24),text,line,G.phase].join();if(key===watchKey)return;watchKey=key;
- const S={points:G.points,mag:held?.mag,msg:text,round:G.round},ammo=held?held.mag+' / '+held.res:'–',timer=line;
+ msgT=Math.max(0,msgT-dt);const held=Object.values(hands).map(q=>q.held?.kind==='gun'&&q.held.m.w).find(Boolean)||weapon(),hp=clamp(G.hp/G.maxHp),text=msgT>0?msg:'',line=G.lesson?'':G.phase==='break'&&!G.waiting&&G.rest>0?'NEXT '+R.clock(G.rest):status().toUpperCase(),key=[G.points,G.round,held?.mag,held?.id,Math.round(hp*24),text,line,G.phase].join();if(key===watchKey)return;watchKey=key;
+ const S={points:G.points,mag:held?.mag,msg:text,round:G.round},ammo=held?held.mag+' / '+wstats(held).mag:'–',timer=line;
  watch.set(S,hp,x=>{plate(x,-20,-20,296,296,{seed:text?14:21,rivets:false,dark:.66});
   if(text){const ls=[''];x.font='38px "Saira Stencil One"';for(const w of text.split(' ')){if(x.measureText(ls.at(-1)+' '+w).width>206)ls.push('');ls[ls.length-1]+=(ls.at(-1)?' ':'')+w;}ls.slice(0,5).forEach((l,i)=>paint(x,l,128,128+(i-(Math.min(5,ls.length)-1)/2)*42,38,PAINT.old,{max:214}));return;}
   paint(x,String(S.points),128,62,60,PAINT.old,{max:176});paint(x,ammo,128,130,66,PAINT.bone,{max:232});if(timer)paint(x,timer,128,194,34,PAINT.rust,{max:180});else if(S.round>10)paint(x,'WAVE '+S.round,128,194,34,PAINT.dim,{max:170});else tally(x,S.round,128-(Math.ceil(S.round/5)*41-10)/2+(S.round<5?(5-S.round)*3.5:0),177,36,PAINT.bone);});}
@@ -333,8 +361,8 @@ export function roomEnded(why){ui.close(true);C.note=why;C.back='main';blink(()=
 function openMenu(){if(G.over)return;G.paused=true;ui.show('pause');}
 function closeMenu(){ui.close();G.paused=false;for(const s in hands)hands[s].trOld=true;}
 export const vrPause=()=>{if(active&&!G.paused&&!G.over&&G.mode==='play')openMenu();};
-export const vrHooks={pose(){if(!pose)return null;const id=s=>{const k=hands[s].held;return k?.kind==='gun'?k.m.id:k?.kind==='melee'?G.melee:'';};return {o:pose,h:[id('left'),id('right'),settings.gunAngle]};},down(v){for(const s in hands){const h=hands[s];if(v&&h.held&&!['gun','melee'].includes(h.held.kind))let_go(h,true);h.pulse(v?1:.6,300);}if(v)float(hint,{title:'YOU ARE DOWN',note:['A teammate can help you up,','or hold on until the wave ends'],plain:true,rows:[],width:.62},1,.25);else hint.close();},packOpen:()=>roll.open,block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},
- lesson(s,i,n){if(!s)return void hint.close();float(hint,{title:s.vr[0].toUpperCase(),note:wrap(s.vr[1]),plain:true,rows:[],width:.62},i?1.05:.9,i?.42:0);},lessonDone(){blink(()=>{newLobby();});},hurt(n){hurtA=.95;for(const s in hands)hands[s].pulse(.9,140);},roundStart(){hint.close();for(const s in hands)hands[s].pulse(.4,300);},blast(p,r){const d=p.distanceTo(G.head);for(const s in hands)hands[s].pulse(clamp(1.2-d/12),240);}};
+export const vrHooks={pose(){if(!pose)return null;const id=s=>{const k=hands[s].held;return k?.kind==='gun'?k.m.id:k?.kind==='melee'?G.melee:'';};return {o:pose,h:[id('left'),id('right'),settings.gunAngle]};},down(v){for(const s in hands){const h=hands[s];if(v&&h.held&&!['gun','melee'].includes(h.held.kind))let_go(h,true);h.pulse(v?1:.6,300);}if(v)float(hint,{title:'YOU ARE DOWN',note:['A teammate can help you up,','or hold on until the wave ends'],plain:true,rows:[],width:.62},1,.25);else hint.close();},packOpen:()=>roll.open,block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},tip(t,s){if(G.lesson||G.down||ui.open)return;const l=wrap(s,30);float(hint,{title:t.toUpperCase(),note:l,plain:true,rows:[],width:.56},1,main().sd*.42);tipLeft=5+l.length*1.6;},
+ lesson(s,i,n){if(!s)return void hint.close();float(hint,{title:s.vr[0].toUpperCase(),note:wrap(s.vr[1]),plain:true,rows:G.waiting?[pistolRow]:[],width:.62},i?1.05:.9,i?.42:0);},lessonDone(){blink(()=>{newLobby();});},hurt(n){hurtA=.95;for(const s in hands)hands[s].pulse(.9,140);},roundStart(){if(!(tipLeft>0))hint.close();for(const s in hands)hands[s].pulse(.4,300);},blast(p,r){const d=p.distanceTo(G.head);for(const s in hands)hands[s].pulse(clamp(1.2-d/12),240);}};
 function newLobby(){play_();lobby();P_page='places';}
 /** For tests: the menu board and the floating instruction board. */
-export const uiParts=()=>({roll,buckleAt,menu:ui.board,hint,watch,self,get mirror(){return mirror;},get menuSeen(){return menuSeen;}});
+export const uiParts=()=>({roll,buckleAt,shelf:shelf.b,menu:ui.board,hint,watch,self,get mirror(){return mirror;},get menuSeen(){return menuSeen;}});

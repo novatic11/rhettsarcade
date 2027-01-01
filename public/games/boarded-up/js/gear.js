@@ -3,13 +3,13 @@ import * as THREE from '../vendor/three.min.js';
 import * as R from './rules.js';
 import {lit,sampleLight,spots,sign,raySolids,group} from './level.js';
 import {spray,addBody,tracer} from './fx.js';
-import {buildShown,buildRack,buildCan,buildGrenade,buildAmmoBox,buildTrap,buildBell,buildScrap,buildSlats} from './guns.js';
+import {buildShown,buildRack,buildCan,buildGrenade,buildTrap,buildBell,buildScrap,buildSlats} from './guns.js';
 import {zombies} from './zombies.js';
 import {sfx} from './audio.js';
 import {PAINT} from './scrap.js';
 import {net} from './net.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
-let G,api,pegs=[],shutter,ammoSign,bell,hang=0;export const pads=[],loot=[];
+let G,api,pegs=[],shutter,bell,hang=0;export const pads=[],loot=[];
 export const shopOpen=()=>G.phase==='break'&&!G.over;
 const spot=(l,y,f)=>{const b=spots.bench,s=Math.sin(b.ry),c=Math.cos(b.ry);return V(b.x+c*l+s*f,y,b.z-s*l+c*f);};
 const mats=(x,z,k=.1)=>{const m=lit('uni');sampleLight(x,z,m.userData.bake.value);m.userData.bake.value.multiplyScalar(1.15).addScalar(k);return m;};
@@ -24,10 +24,9 @@ export function setupGear(g,a){G=g;api=a;const scene=group(),items=a.items,n=V(M
  spots.boards.forEach(([x,z,yaw],i)=>{const s=Math.sin(yaw),c=Math.cos(yaw),m=mats(x+s*.5,z+c*.5,.13),at=(y,f)=>V(x+s*f,y,z+c*f),rack=buildRack(m);rack.position.copy(at(1.5,.04));rack.rotation.y=yaw;scene.add(rack);
   R.BOARDS[i].forEach((id,k)=>{const y=k?1.24:1.79,t=sign([{t:'-'}],{w:.62,h:.12,px:384});t.position.copy(at(y-(k?.17:.245),.075));t.rotation.y=yaw;scene.add(t);const it=hang('gun',id,at(y,.11),t,m);it.ry=yaw;it.n=V(s,0,c);});});
  const put=(type,l,obj,text,label)=>{obj.position.copy(spot(l,1.02,.34));obj.rotation.y=ry;scene.add(obj);const s=tag(l,.82,.605,.44,.14);if(text)s.userData.rewrite([{t:text}]);const it={type,pos:spot(l,1.09,.36),n,r:.24,obj,mat,label};items.push(it);return [it,s];};
- [,ammoSign]=put('ammo',-.85,buildAmmoBox(mat),'AMMO',()=>{const w=api.weapon();if(!shopOpen()||!w||w.res>=api.wstats(w).res)return null;return 'Ammo for '+R.WEAPONS[w.id].name+' · '+R.WEAPONS[w.id].ammo+' scrap';});
- const nb=new THREE.Group();for(let i=0;i<4;i++){const q=buildGrenade(mat);q.position.set((i%2-.5)*.1,.045,((i>>1)-.5)*.1);nb.add(q);}put('nade',-.3,nb,'BOMB '+R.NADE_COST,()=>shopOpen()&&G.nades<R.MAX_NADES?'Grenade · '+R.NADE_COST+' scrap':null);
- const can=buildCan(0xa85a3a,mat);can.position.y=.06;const cg=new THREE.Group();cg.add(can);put('can',.25,cg,'SOUP '+R.SOUP.cost,()=>shopOpen()&&(G.hp<G.maxHp||R.packed(G.pack)<R.POCKETS)?(G.hp<G.maxHp?'Hot soup, heals '+R.SOUP.heal:'Soup for your pack')+' · '+R.SOUP.cost+' scrap':null);
- [bell]=put('bell',.85,buildBell(mat),'READY',()=>shopOpen()&&G.rest>3?(net.on&&api.crew()>1?'Ring when you are ready':'Ring for the next wave'):null);
+ const nb=new THREE.Group();for(let i=0;i<4;i++){const q=buildGrenade(mat);q.position.set((i%2-.5)*.1,.045,((i>>1)-.5)*.1);nb.add(q);}put('nade',-.75,nb,'BOMB '+R.NADE_COST,()=>shopOpen()&&G.nades<R.MAX_NADES?'Grenade · '+R.NADE_COST+' scrap':null);
+ const can=buildCan(0xa85a3a,mat);can.position.y=.06;const cg=new THREE.Group();cg.add(can);put('can',0,cg,'SOUP '+R.SOUP.cost,()=>shopOpen()&&(G.hp<G.maxHp||R.packed(G.pack)<R.POCKETS)?(G.hp<G.maxHp?'Hot soup, heals '+R.SOUP.heal:'Soup for your pack')+' · '+R.SOUP.cost+' scrap':null);
+ [bell]=put('bell',.75,buildBell(mat),'READY',()=>shopOpen()&&G.rest>3?(net.on&&api.crew()>1?'Ring when you are ready':'Ring for the next wave'):null);
  shutter=buildSlats(mat);shutter.position.copy(spot(0,2.5,.5));shutter.rotation.y=ry;scene.add(shutter);const top=sign([{t:'WORKBENCH',c:PAINT.old}],{w:1.5,h:.24});top.position.copy(spot(0,2.66,.52));top.rotation.y=ry;scene.add(top);
  // trap sites
  for(const p of spots.pads){const m=mats(p.x,p.z,.08),T=R.TRAPS[p.type],obj=buildTrap(p.type,m),site=sign([{t:p.type==='barrel'?'FUEL':p.type.toUpperCase()},{t:String(T.cost),c:PAINT.old}],{w:.42,h:.3,px:256});obj.root.position.set(p.x,0,p.z);obj.root.visible=false;scene.add(obj.root);
@@ -42,7 +41,6 @@ export function drawBoards(){for(const p of pegs){const a=G.armory[p.id],d=p.typ
   if(p.key===key)continue;p.key=key;p.mesh.visible=key!=='out';p.tag.userData.rewrite([{t:d.name.toUpperCase()+(a?'  YOURS':'  '+d.cost),c:a?PAINT.bone:PAINT.old}]);}}
 /** The hook a gun or club belongs on. */
 export const pegOf=id=>pegs.find(p=>p.id===id);
-export function ammoTag(){const w=api.weapon();ammoSign?.userData.rewrite([{t:w?'AMMO '+R.WEAPONS[w.id].ammo:'AMMO'}]);}
 export function ringBell(){hang=1;sfx('bell',bell.pos);}
 
 // ---------- traps ----------
@@ -66,7 +64,7 @@ function runTraps(dt){for(const p of pads){if(!p.built)continue;p.t-=dt;
 // ---------- what they drop ----------
 let lootId=1;
 export function dropLoot(kind,p,n=1,from=null){if(!from&&loot.length>46&&kind==='scrap'){const l=loot.find(l=>l.kind==='scrap');if(l){l.n+=n;return;}}
- const m=mats(p.x,p.z,.14);m.userData.glow.value.setRGB(.12,.1,.05);const obj=kind==='scrap'?buildScrap(m,n):kind==='ammo'?buildAmmoBox(m,.6):kind==='food'?buildCan(0xa85a3a,m):buildGrenade(m);obj.position.set(p.x,Math.max(.4,p.y),p.z);group().add(obj);const l={id:from?from.id:lootId++,kind,n,obj,p:obj.position,v:from?from.v:V((Math.random()-.5)*2.2,2+Math.random()*1.4,(Math.random()-.5)*2.2),t:0,spin:Math.random()*6};loot.push(l);if(!from)net.cast('lt',[l.id,kind,n,obj.position.toArray().map(v=>Math.round(v*100)/100),l.v.toArray().map(v=>Math.round(v*100)/100)]);}
+ const m=mats(p.x,p.z,.14);m.userData.glow.value.setRGB(.12,.1,.05);const obj=kind==='scrap'?buildScrap(m,n):kind==='food'?buildCan(0xa85a3a,m):buildGrenade(m);obj.position.set(p.x,Math.max(.4,p.y),p.z);group().add(obj);const l={id:from?from.id:lootId++,kind,n,obj,p:obj.position,v:from?from.v:V((Math.random()-.5)*2.2,2+Math.random()*1.4,(Math.random()-.5)*2.2),t:0,spin:Math.random()*6};loot.push(l);if(!from)net.cast('lt',[l.id,kind,n,obj.position.toArray().map(v=>Math.round(v*100)/100),l.v.toArray().map(v=>Math.round(v*100)/100)]);}
 /** One piece is picked up. Everyone is paid for scrap; anything else goes to whoever got there. */
 export function takeLoot(l,quiet,seat=net.seat){const i=loot.indexOf(l);if(i<0)return;loot.splice(i,1);group().remove(l.obj);if(quiet)return;net.cast('got',l.id,seat);if(seat===net.seat||l.kind==='scrap')api.take(l,seat===net.seat);}
 function runLoot(dt){for(let i=loot.length-1;i>=0;i--){const l=loot[i];l.t+=dt;const dx=G.player.x-l.p.x,dz=G.player.z-l.p.z,d=Math.hypot(dx,dz),pull=l.t>.35&&d<1.15&&!G.down;if(l.asked&&(l.asked-=dt)<=0){l.asked=0;l.obj.visible=true;}if(l.asked)continue;

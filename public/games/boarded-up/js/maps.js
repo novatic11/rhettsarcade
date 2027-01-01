@@ -2,6 +2,7 @@
 // walls: [axis, where, from, to, openings]; openings: ['w' window | 'o' open doorway | 'g' gate they walk in through, centre, width]
 import * as THREE from '../vendor/three.min.js';
 import {rod} from './surface.js';
+import {MORE} from './maps2.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s);},shade=(hex,f)=>new THREE.Color(hex).multiplyScalar(f),WALL_H=3.2;
 const TUBE=0xd8dcc2,BULB=0xffc98a;
 export const MAPS={
@@ -25,7 +26,8 @@ export const MAPS={
   walls:[['z',10,-13,13,[['g',-7,2.8],['w',5]]],['z',-12,-13,13,[['w',-8],['g',3,2.8]]],['x',-13,-12,10,[['w',-5],['w',5]]],['x',13,-12,10,[['o',-2,2.6],['w',7.2]]],['z',-6,13,20,[['w',16.5]]],['z',2,13,20,[]],['x',20,-6,2,[['w',-2]]]],
   lamps:[[0,5.5,-1,0xb4bcbc,1.9,20],[16.5,2.7,-2,BULB,2.2,7.5],[9,3,6,0xffb877,1.1,6]],
   fires:[[-3.4,5.6],[8.6,-8.8],[-10.8,-1.4]],holes:[],view:[2.8,1.8,5.6,.9],face:.8,start:[4.5,3.6],bench:[12.84,3.3,-Math.PI/2],boards:[[2.2,9.8,Math.PI],[8.6,9.8,Math.PI],[12.81,-5.1,-Math.PI/2],[-0.6,9.8,Math.PI],[5.9,-11.8,0],[-12.8,0.9,Math.PI/2],[-2.5,-11.8,0],[18.7,-5.85,0]],pads:[['spikes',-7,8],['spikes',3,-10],['barrel',-9.6,-8],['turret',4.4,-.2],['barrel',0,8],['turret',-5.6,-2.4]],
-  loose:[[-1,.2,3,2],[7.4,.9,2.9,0],[18.4,1.15,1.3,1],[17,1.15,1.3,0],[-8.6,.2,4,2],[5,.2,-6,2]],props:yardProps}
+  loose:[[-1,.2,3,2],[7.4,.9,2.9,0],[18.4,1.15,1.3,1],[17,1.15,1.3,0],[-8.6,.2,4,2],[5,.2,-6,2]],props:yardProps},
+ ...MORE
 };
 function marketProps(B,on,always,{block,rubble}){
  const goods=[0x9a5a48,0x6a8488,0xb08a34,0x6a6a74,0x6f7a4e,0x8a7a60];

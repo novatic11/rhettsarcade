@@ -1,6 +1,6 @@
 // A short, optional practice run. Each step waits until you have actually done the thing.
 import * as THREE from '../vendor/three.min.js';
-import {G,hooks,items,newGame,weapon,wstats,plank,stow} from './game.js';
+import {G,hooks,items,newGame,weapon,wstats,stow} from './game.js';
 import {windows,clearWalk,lit,flow} from './level.js';
 import {zombies,spawn} from './zombies.js';
 import {spray} from './fx.js';
@@ -20,13 +20,12 @@ function dummy(){
 const near=list=>list.filter(Boolean).sort((a,b)=>Math.hypot(a.x-G.player.x,a.z-G.player.z)-Math.hypot(b.x-G.player.x,b.z-G.player.z))[0];
 const alive=()=>zombies.some(z=>!z.dead);
 const STEPS=[
- {vr:['Draw your pistol','Reach to your hip and squeeze the grip'],only:'vr',ok:()=>!G.waiting},
+ {vr:['Draw your pistol','Reach to your hip and squeeze the grip, or point at this board and pull the trigger'],only:'vr',ok:()=>!G.waiting},
  {t:'Walk around',keys:'Mouse to look, WASD to walk, Shift to run',touch:'Left thumb walks, right thumb looks',pad:'Left stick walks, right stick looks',vr:['Walk around','Left stick walks, right stick turns'],start(){L.far=0;L.from=[G.player.x,G.player.z];},ok(){L.far+=Math.hypot(G.player.x-L.from[0],G.player.z-L.from[1]);L.from=[G.player.x,G.player.z];return L.far>2.5;}},
- {t:'Drop the zombie',keys:'Left mouse fires, right mouse aims. Go for the head',touch:'Tap FIRE. Go for the head',pad:'Right trigger fires, left trigger aims',vr:['Drop the zombie','Look down the sights. Go for the head'],start(){L.k=G.kills;dummy();},tick(){const w=weapon();if(w&&!w.res)w.res=30;if(!alive()&&G.kills<=L.k)dummy();},ok:()=>G.kills>L.k},
- {t:'Reload',keys:'Press R',touch:'Tap LOAD',pad:'Press X',vr:['Reload','Press A or X to drop the mag. Take a new one from your belt and push it in'],start(){const w=weapon();L.w=w;if(w&&w.mag>=wstats(w).mag)w.mag-=3;L.mag=w?.mag;},ok(){const w=weapon();if(!w)return false;if(w.mag<L.mag)L.mag=w.mag;return w.magIn!==false&&w.mag>L.mag;}},
- {t:'Board up the window',keys:'Stand by it and hold F',touch:'Stand by it and hold USE',pad:'Stand by it and hold X',vr:['Board up the window','Take a plank from the pile and press it on the window'],start(){const w=near(windows.filter(w=>!w.gate));L.win=w;for(const m of w.meshes.slice(3))m.visible=false;w.planks=3;L.n=G.run.planks;L.mark=()=>V(w.x+w.nx*.4,2.5,w.z+w.nz*.4);},ok:()=>L.win.planks>=5},
- {t:'Buy the bat',keys:'Zombies drop scrap. Spend it at the workbench with F',touch:'Zombies drop scrap. Spend it at the workbench with USE',pad:'Zombies drop scrap. Spend it at the workbench with X',vr:['Buy the bat','Zombies drop scrap. Grab the bat off the workbench to pay'],start(){G.points=Math.max(G.points,30);hooks.changed();const it=items.find(i=>i.type==='melee');L.mark=()=>V(it.pos.x+it.n.x*.3,2.45,it.pos.z+it.n.z*.3);},ok:()=>!!G.melee},
- {t:'Open your pack',keys:'Press Tab, then press it again to close',touch:'Tap PACK, then close it again',pad:'Press the View button, then close it again',vr:['Open your pack','Grab the buckle on your chest. Let go of things over the pack to put them in'],start(){L.n=G.packs;if(!G.pack.length)stow({kind:'soup',heal:40});},ok:()=>G.packs>L.n&&!packOpen()},
+ {t:'Drop the zombie',keys:'Left mouse fires, right mouse aims. Go for the head',touch:'Tap FIRE. Go for the head',pad:'Right trigger fires, left trigger aims',vr:['Drop the zombie','Look down the sights. Go for the head'],start(){L.k=G.kills;dummy();},tick(){if(!alive()&&G.kills<=L.k)dummy();},ok:()=>G.kills>L.k},
+ {t:'Reload',keys:'Press R',touch:'Tap LOAD',pad:'Press X',vr:['Reload','Press A or X to drop the mag, then press it again to load. Or push one in from your belt by hand'],start(){const w=weapon();L.w=w;if(w&&w.mag>=wstats(w).mag)w.mag-=3;L.mag=w?.mag;},ok(){const w=weapon();if(!w)return false;if(w.mag<L.mag)L.mag=w.mag;return w.magIn!==false&&w.mag>L.mag;}},
+ {t:'Buy the bat',keys:'Zombies drop scrap. Spend it at the workbench with F',touch:'Zombies drop scrap. Spend it at the workbench with USE',pad:'Zombies drop scrap. Spend it at the workbench with X',vr:['Buy the bat','Zombies drop scrap. Walk up to the workbench and press Bat'],start(){G.points=Math.max(G.points,30);hooks.changed();const it=items.find(i=>i.type==='melee');L.mark=()=>V(it.pos.x+it.n.x*.3,2.45,it.pos.z+it.n.z*.3);},ok:()=>!!G.melee},
+ {t:'Open your pack',keys:'Press Tab, then press it again to close',touch:'Tap PACK, then close it again',pad:'Press the View button, then close it again',vr:['Open your pack','Grab the buckle on your chest. Let go of things over the pack to put them in'],start(){L.n=G.packs;if(!G.pack.length)stow({kind:'soup',heal:50});},ok:()=>G.packs>L.n&&!packOpen()},
  {t:'Swing it',keys:'Press V',touch:'Tap HIT',pad:'Press the right bumper',vr:['Swing it','A hard swing hits hard. Hold it up to block'],start(){L.k=G.kills;dummy();},tick(){if(!alive()&&G.kills<=L.k)dummy();},ok:()=>G.kills>L.k}
 ];
 export function startLesson(vr){newGame({vr});G.rest=99;G.safe=1e9;L={i:-1,t:0,steps:STEPS.filter(s=>vr||s.only!=='vr')};G.lesson={tick,stop};marker=buildMarker();marker.visible=false;G.scene.add(marker);next();}

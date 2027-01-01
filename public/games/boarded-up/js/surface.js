@@ -27,7 +27,7 @@ export function dressWall(B,o,L,u,y0,y1,n,P,full){
   else{let p=at(l0,2.9,.006);for(let i=0;i<5;i++){const e=p.clone().addScaledVector(u,(hash(i,seed+k)-.5)*.42).add(V(0,-.2-.18*hash(i+6,seed),0)),w=.022-.003*i,a=p.clone().addScaledVector(u,-w/2),b=p.clone().addScaledVector(u,w/2),c=new THREE.Color(shade(P.trim,.5));const f=b.clone().sub(a).cross(e.clone().sub(a)).dot(n)<0;f?B.tri(a,e,b,n,c):B.tri(a,b,e,n,c);p=e;}}}
 }
 /** Paint for one wall panel: a colour above the rail, a deeper one below. */
-export function wallPaint(m,n,P,y0){if(P.tin){const l=m.x*Math.abs(n.z)+m.z*Math.abs(n.x),s=Math.floor(l/1.55+50),q=hash(s,n.x*3+n.z+2);return shade([P.wall,P.wall,0x6d5a50,0x77705f][Math.floor(q*4)],(Math.floor(l/.31+500)%2?.84:1.03)*(m.y<.7?.9:1));}
+export function wallPaint(m,n,P,y0){if(P.tin){const l=m.x*Math.abs(n.z)+m.z*Math.abs(n.x),s=Math.floor(l/1.55+50),q=hash(s,n.x*3+n.z+2);return shade((P.sheet||[P.wall,P.wall,0x6d5a50,0x77705f])[Math.floor(q*4)],(Math.floor(l/.31+500)%2?.84:1.03)*(m.y<.7?.9:1));}
  const l=m.x*Math.abs(n.z)+m.z*Math.abs(n.x),t=.975+.05*hash(Math.floor(l/1.24)+.5,n.x*3+n.z);return n.y?shade(P.trim,.9):m.y<1.28&&y0<1?shade(P.low||shade(P.wall,.74),t*(m.y<.64?.9:1)):shade(P.wall,t);}
 /** Tiled or poured floor of one room. */
 export function floor(B,[x0,z0,x1,z1],P){const A=(x1-x0)*(z1-z0),holes=[];for(let i=0;i<Math.round(A/22);i++)holes.push([x0+.6+(x1-x0-1.2)*hash(i,x0+1),z0+.6+(z1-z0-1.2)*hash(i,z0+2),.35+.55*hash(i,x1)]);const sub=P.sub||0x4c463c;

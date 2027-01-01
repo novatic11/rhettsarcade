@@ -7,14 +7,14 @@ import {MAPS} from './maps.js';
 import {zombies,spawn,hurt,shielded,rayZombies,touch,updateZombies,clearZombies,shoveCorpse,describe} from './zombies.js';
 import {spray,tracer,decal,muzzle,ring,addBody,removeBody,bodies,eject,wallHit} from './fx.js';
 import {buildGrenade,buildProp,buildGlob} from './guns.js';
-import {setupGear,resetGear,restock,updateGear,build,popBarrel,rayBarrel,dropLoot,drawBoards,ammoTag,ringBell,pads} from './gear.js';
+import {setupGear,resetGear,restock,updateGear,build,popBarrel,rayBarrel,dropLoot,drawBoards,ringBell,pads} from './gear.js';
 import {sfx} from './audio.js';
 import {net} from './net.js';
 import {crew,targets,halted,ring as ringReady,resetReady,restarted} from './coop.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 export const G={scene:null,mode:'menu',paused:true,vr:false,player:{x:0,z:0},head:V(0,1.65,0),hp:100,maxHp:100,lastHurt:9,points:0,round:0,phase:'break',rest:0,toSpawn:0,spawnT:0,kills:0,heads:0,slots:[null,null],cur:0,melee:null,nades:1,mod:'',over:false,time:0,pack:[],packs:0,armory:{},bosses:[],best:{},waiting:false,run:null,lesson:null,down:false,level:'',crew:1,cut:0};
 /** The view layer (VR or flat) fills these in. */
-export const hooks={shot(){},hurt(){},block(){return null;},message(){},changed(){},over(){},kill(){},weaponTaken(){},roundStart(){},lesson(){},lessonDone(){},look(){},packOpen(){return false;},down(){},pose(){return null;},facing(){return {x:0,z:-1};}};
+export const hooks={tip(){},shot(){},hurt(){},block(){return null;},message(){},changed(){},over(){},kill(){},weaponTaken(){},roundStart(){},lesson(){},lessonDone(){},look(){},packOpen(){return false;},down(){},pose(){return null;},facing(){return {x:0,z:-1};}};
 export const heldMat=lit('uni');
 export const items=[];// things in the world you can use
 const store='boarded-up-save-v1',seen={};
@@ -40,7 +40,7 @@ export const wstats=w=>R.stats(w);
 // ---------- places ----------
 /** Builds the chosen place if it is not the one already standing. */
 export function openMap(){if(mapId()===settings.map)return false;clearZombies();for(const b of [...bodies])removeBody(b);buildLevel(G.scene,settings.map);items.length=0;
- setupGear(G,{items,weapon,wstats,damage,blast,take,crew,halted});for(const w of windows)if(!w.gate)items.push({type:'window',w,pos:V(w.x+w.nx*.25,1.45,w.z+w.nz*.25),n:V(w.nx,0,w.nz),r:.5,label(){return w.planks<w.max&&!(w.busy&&w.busy.state==='climb')?'Hold to board up':null;}});
+ setupGear(G,{items,weapon,wstats,damage,blast,take,crew,halted});
  G.player.x=spots.start.x;G.player.z=spots.start.z;resetGear();lightSigns();flow(G.player.x,G.player.z);return true;}
 function spawnProps(){for(const b of [...bodies])removeBody(b);for(const [x,y,z,k] of spots.loose){const mat=lit('uni');sampleLight(x,z,mat.userData.bake.value);const b=addBody(buildProp(k,mat,x),V(x,y,z),V(),{r:k===2?.085:.045,life:Infinity,spin:0,kind:'prop'});b.mat=mat;b.glass=k<2;b.heavy=k===2?1:.5;b.sleep=true;b.onHit=propHit;b.onMove=throwHit;}}
 function propHit(b,v){if(b.glass&&v>4){sfx('smash',b.p);spray(b.p,UP,12,0xb8c8b8,2.4,.016);removeBody(b);}else sfx(b.glass?'clink':'thud',b.p,v*.5);}
@@ -53,12 +53,10 @@ export function use(it,opts={}){
  if(G.over||!it.label())return false;const p=it.pos;
  if(it.type==='gun'){const id=it.id;let a=G.armory[id];if(!a){if(!pay(R.WEAPONS[id].cost,p))return false;a=G.armory[id]={w:R.newWeapon(id)};say(R.WEAPONS[id].name+' is yours','It stays free on its board from now on');}else sfx('grab',p);a.home=false;giveWeapon(a.w,opts.slot);drawBoards();return 'weapon';}
  if(it.type==='melee'){const id=it.id;let a=G.armory[id];if(!a){if(!pay(R.MELEE[id].cost,p))return false;a=G.armory[id]={};}else sfx('grab',p);a.home=false;wield(id);return 'melee';}
- if(it.type==='ammo'){const w=weapon();if(!pay(R.WEAPONS[w.id].ammo,p))return false;w.res=wstats(w).res;if(!w.mag&&!G.vr)R.load(w,Infinity);sfx('magIn',p);hooks.changed();return 'ammo';}
  if(it.type==='nade'){if(!pay(R.NADE_COST,p))return false;G.nades++;hooks.changed();return 'nade';}
  if(it.type==='can'){if(!pay(R.SOUP.cost,p))return false;if(!opts.hold){if(G.hp<G.maxHp)eat();else stow({kind:'soup',heal:R.SOUP.heal});}return 'can';}
  if(it.type==='bell'){if(net.on)ringReady();else{ringBell();G.rest=Math.min(G.rest,2.5);}return 'bell';}
  if(it.type==='pad'){const T=R.TRAPS[it.pad.type],cost=it.pad.built?Math.ceil(T.cost/2):T.cost;if(!pay(cost,p))return false;if(net.guest)net.ask('bld',pads.indexOf(it.pad),cost);else build(it.pad);return 'trap';}
- if(it.type==='window')return plank(it.w);
  return false;
 }
 export function eat(n=R.SOUP.heal){sfx('gulp');heal(n);say('Soup','Healed '+n);}
@@ -79,9 +77,8 @@ export function packMelee(){if(!G.melee||!stow({kind:'melee',id:G.melee})){sfx('
 export function hangSlot(slot){const w=G.slots[slot];if(!w)return;G.slots[slot]=null;if(!weapon())G.cur=G.slots[1-slot]?1-slot:slot;hangUp({kind:'gun',w});}
 export function hangPacked(n){const i=G.pack[n];if(!i||i.kind==='soup')return;G.pack.splice(n,1);hangUp(i);}
 export function drinkSoup(){const n=G.pack.findIndex(i=>i.kind==='soup');if(n<0)return say('No soup in your pack');if(G.hp>=G.maxHp)return say('You are not hurt');unpack(n);}
-function take(l,mine=true){if(l.kind==='scrap'){G.cut+=l.n*R.scrapShare(net.on?G.crew:1);const n=Math.floor(G.cut+1e-6);G.cut-=n;if(n)earn(n);if(mine)sfx('scrap',l.p);return;}sfx('part',l.p);if(l.kind==='food'){if(G.hp<G.maxHp||!stow({kind:'soup',heal:20})){heal(20);say('Cold soup','Healed 20');}else say('Cold soup','It is in your pack');}else if(l.kind==='nade'){G.nades=Math.min(R.MAX_NADES,G.nades+1);say('Grenade');}else{const w=weapon()||G.slots.find(Boolean);if(w){const s=wstats(w);w.res=Math.min(s.res,w.res+s.mag);}say('Ammo');}hooks.changed();}
-export function plank(w,free,theirs){if(w.planks>=w.max)return false;if(!free){net.ask('pl',windows.indexOf(w));net.cast('pls',windows.indexOf(w),w.planks+1);}const m=w.meshes[w.planks];w.planks++;m.visible=true;m.position.copy(m.userData.home);m.userData.pop=free?0:.25;sfx('wood',m.position);if(!free&&!theirs)G.run.planks++;spray(m.position,V(w.nx,0,w.nz),4,0xd9a05b,1.2,.012);return true;}
-function tearPlank(w,z){w.planks--;net.cast('pls',windows.indexOf(w),w.planks);const m=w.meshes[w.planks];m.visible=false;sfx('crack',m.position);const c=m.clone();c.visible=true;spray(m.position,V(w.nx,0,w.nz),7,0xb8763f,2,.016);addBody(c,m.position,V(w.nx*(1+Math.random()),1.2,w.nz*(1+Math.random())),{r:.06,life:6,spin:7,onHit:(b,v)=>sfx('thud',b.p,v*.5)});z?.ov[7].set(w.nx,0,w.nz).multiplyScalar(-2);}
+function take(l,mine=true){if(l.kind==='scrap'){G.cut+=l.n*R.scrapShare(net.on?G.crew:1);const n=Math.floor(G.cut+1e-6);G.cut-=n;if(n)earn(n);if(mine)sfx('scrap',l.p);return;}sfx('part',l.p);if(l.kind==='food'){if(G.hp<G.maxHp||!stow({kind:'soup',heal:20})){heal(20);say('Cold soup','Healed 20');}else say('Cold soup','It is in your pack');}else if(l.kind==='nade'){G.nades=Math.min(R.MAX_NADES,G.nades+1);say('Grenade');}hooks.changed();}
+function grab(w){sfx('wood',V(w.x+w.nx*.1,1,w.z+w.nz*.1));}
 
 // ---------- damage ----------
 const ZONES=['head','body','armL','armR','legL','legR'],xyz=v=>[Math.round(v.x*1000)/1000,Math.round(v.y*1000)/1000,Math.round(v.z*1000)/1000],bits=o=>(o.sever?1:0)|(o.melee?2:0)|(o.quiet?4:0);
@@ -100,10 +97,10 @@ function apply(z,dmg,at,dir,force,zone,{melee=false,stun=0,sever=false,quiet=fal
  if(mine){G.kills++;if(r.head)G.heads++;if(gun&&(gun==='fists'||Object.hasOwn(R.WEAPONS,gun)||Object.hasOwn(R.MELEE,gun)))G.run.by[gun]=(G.run.by[gun]||0)+1;hooks.kill(z,r);}if(z.win.busy===z)z.win.busy=null;if(!net.guest)fallen(z,by);else if(z.kind in R.BOSSES)bossDown(z);
 }
 const bursts=[],globs=[];let lootGap=9;const bossDown=z=>{sfx('roar',z.j[0]);sfx('clear');say(R.BOSSES[z.kind].name+' is down','It was carrying plenty');};
-function fallen(z,by){const T=R.TYPES[z.kind],p=V(z.x,z.y+.8,z.z),inside=z.state==='in'||z.state==='climb';if(z.state==='climb'||z.state==='tear'){p.x=z.win.x+z.win.nx*.8;p.z=z.win.z+z.win.nz*.8;}else if(!inside){p.x=z.win.x+z.win.nx*.8;p.z=z.win.z+z.win.nz*.8;}
+function fallen(z,by){const T=R.TYPES[z.kind],p=V(z.x,z.y+.8,z.z),inside=z.state==='in'||z.state==='climb';if(z.state==='climb'||z.state==='grip'){p.x=z.win.x+z.win.nx*.8;p.z=z.win.z+z.win.nz*.8;}else if(!inside){p.x=z.win.x+z.win.nx*.8;p.z=z.win.z+z.win.nz*.8;}
  const n=T.scrap,boss=z.kind in R.BOSSES,bits=Math.min(boss?12:5,Math.ceil(n/5));for(let i=0;i<bits;i++)dropLoot('scrap',p,Math.floor(n/bits)+(i<n%bits?1:0));
- if(boss){bossDown(z);for(const k of ['food','food','ammo','ammo','nade','nade'])dropLoot(k,p);}
- else if(--lootGap<=0&&Math.random()<.35){lootGap=7;const k=Math.random();dropLoot(k<.5?'ammo':k<.82?'food':'nade',p);}
+ if(boss){bossDown(z);for(const k of ['food','food','nade','nade'])dropLoot(k,p);}
+ else if(--lootGap<=0&&Math.random()<.45){lootGap=5;const k=Math.random();dropLoot(k<.65?'food':'nade',p);}
  if(z.kind==='bloater')bursts.push({z,t:.13,by});}
 function burst(z,by){net.cast('burst',z.id);const p=z.j[3].clone();z.gone.head=z.gone.armL=z.gone.armR=true;z.fat=1;sfx('burst',p);blast(p,2.5,R.waveHealth(G.round)*1.1,0xa0924a,false,{by});spray(p,UP,26,0x8a8a5c,3.4,.045,.35,1.1);if(Math.hypot(p.x-G.head.x,p.z-G.head.z)<2.2)takeHit(22,z);}
 /** A spitter's shot. It arcs, so you can step out of the way or knock it aside. */
@@ -153,35 +150,34 @@ function bank(){const r=G.run;if(!r||r.banked||!G.round)return;r.banked=true;con
 export const bankRun=bank;
 const plural=(n,w)=>n.toLocaleString('en-US')+' '+w+(n===1?'':'s');
 /** The lines shown when a run ends. */
-export function report(){const r=G.run,top=Object.entries(r.by).sort((a,b)=>b[1]-a[1])[0],acc=r.shots?Math.round(r.hits/r.shots*100):0,name=top?(R.WEAPONS[top[0]]||R.MELEE[top[0]])?.name||'Fists':'–';return {lead:'You reached wave '+G.round+(r.record?' · new best':''),rows:[['Zombies',G.kills.toLocaleString('en-US')],['Headshots',String(G.heads)],['Accuracy',acc+'%'],['Favorite',name],['Boards nailed',String(r.planks)],['Time',R.clock(r.time)]],line:plural(G.kills,'zombie')+' · '+plural(G.heads,'headshot')+' · '+acc+'% accuracy',best:'Best here: wave '+best().wave};}
+export function report(){const r=G.run,top=Object.entries(r.by).sort((a,b)=>b[1]-a[1])[0],acc=r.shots?Math.round(r.hits/r.shots*100):0,name=top?(R.WEAPONS[top[0]]||R.MELEE[top[0]])?.name||'Fists':'–';return {lead:'You reached wave '+G.round+(r.record?' · new best':''),rows:[['Zombies',G.kills.toLocaleString('en-US')],['Headshots',String(G.heads)],['Accuracy',acc+'%'],['Favorite',name],['Time',R.clock(r.time)]],line:plural(G.kills,'zombie')+' · '+plural(G.heads,'headshot')+' · '+acc+'% accuracy',best:'Best here: wave '+best().wave};}
 
 // ---------- waves ----------
 export function newGame({vr=false}={}){
  if(G.down){G.down=false;hooks.down(false);}G.crew=crew();G.cut=0;
  G.lesson?.stop();bank();openMap();clearZombies();bursts.length=0;for(const b of globs)group().remove(b.g);globs.length=0;spawnProps();
- Object.assign(G,{mode:'play',paused:false,vr,hp:100,maxHp:100,lastHurt:9,points:R.START_SCRAP,round:0,phase:'break',toSpawn:0,rest:R.FIRST_BREAK,kills:0,heads:0,slots:[R.newWeapon('pistol'),null],pack:[],cur:0,melee:null,nades:1,mod:'',bosses:[],over:false,safe:0,waiting:vr,run:{from:0,shots:0,hits:0,planks:0,by:{},time:0,map:settings.map}});
- G.armory={pistol:{w:G.slots[0],home:false}};G.player.x=spots.start.x;G.player.z=spots.start.z;for(const w of windows){w.planks=w.max;for(const m of w.meshes){m.visible=true;m.position.copy(m.userData.home);}}
+ Object.assign(G,{mode:'play',paused:false,vr,hp:100,maxHp:100,lastHurt:9,points:R.START_SCRAP,round:0,phase:'break',toSpawn:0,rest:R.FIRST_BREAK,kills:0,heads:0,slots:[R.newWeapon('pistol'),null],pack:[],cur:0,melee:null,nades:1,mod:'',bosses:[],over:false,safe:0,waiting:vr,run:{from:0,shots:0,hits:0,by:{},time:0,map:settings.map}});
+ G.armory={pistol:{w:G.slots[0],home:false}};G.player.x=spots.start.x;G.player.z=spots.start.z;for(const w of windows)w.busy=null;
  lootGap=7;tipT=5;resetGear();rebuildGrid();lightSigns();flow(G.player.x,G.player.z);if(net.on){const a=net.seat*1.7;G.player.x+=Math.cos(a)*.7*(net.seat?1:0);G.player.z+=Math.sin(a)*.7*(net.seat?1:0);pushOut(G.player,.27);if(net.host){G.rest+=10;setTimeout(restarted,0);}}hooks.changed();
 }
 function startWave(){G.round++;G.phase='wave';G.mod=R.modFor(G.round);G.crew=crew();const P=R.party(G.crew);G.toSpawn=Math.round(R.waveCount(G.round)*diff().count*P.count);G.spawnT=1;G.bosses=R.bossesFor(G.round);if(G.bosses.length){G.toSpawn=Math.round(G.toSpawn*.45);G.bossT=5;G.mod='boss';}net.cast('wave',G.round,G.mod);waveShown(G.round,G.mod);}
 function waveShown(r,mod){G.round=r;G.phase='wave';G.mod=mod==='boss'||mod in R.MODS?mod:'';G.crew=crew();resetReady();sfx('wave');hooks.roundStart(G.round);hooks.changed();flick=1.4;
  const fresh=R.newcomers(G.round);if(G.mod==='fog')say('Fog is rolling in',R.MODS.fog.text);else if(G.mod==='boss')say('Boss wave','The lights are going out');else if(fresh.length)say('New tonight',R.TYPES[fresh[0]].note);}
 function endWave(){net.cast('clr');waveOver();}
-function waveOver(){G.phase='break';G.mod='';G.rest=R.BREAK;resetReady();if(G.down)getUp(R.HELP.dawn);sfx('clear');restock();hooks.changed();}
+function waveOver(){G.phase='break';G.mod='';G.rest=R.BREAK;resetReady();if(G.down)getUp(R.HELP.dawn);else if(!G.over&&G.hp<G.maxHp)heal(R.MEND);sfx('clear');restock();hooks.changed();}
 // what only makes noise, and looks the same to everybody
 const FX={scream(z){sfx('scream',z.j[0]);hooks.blast?.(z.j[0],1);},howl(z){sfx('howl',z.j[0]);hooks.blast?.(z.j[0],1);},roar(z){sfx('roar',z.j[0]);hooks.blast?.(z.j[0].clone().setY(0),1);},leap(z){sfx('hiss',z.j[0]);},crash(z){sfx('crash',z.j[1]);spray(z.j[1],UP,18,0xb0a48c,3,.03);hooks.blast?.(z.j[1],1);},boss(z){if(!(z.kind in R.BOSSES))return;sfx('roar',z.j[0]);say(R.BOSSES[z.kind].name,R.BOSSES[z.kind].text);hooks.blast?.(z.j[0],1);}};
 function show(k,z){if(!Object.hasOwn(FX,k))return;net.cast('zfx',k,z.id);FX[k](z);}
-let flick=0,flowT=0,dim=1;let T=[];const api={pick(z){if(!T.length)return null;if(T.length===1)return T[0];if(T.includes(z.tg)&&(z.pickT=(z.pickT||0)-1)>0)return z.tg;z.pickT=25;let b=null,bd=1e9;for(const t of T){const d=Math.hypot(t.player.x-z.x,t.player.z-z.z)*(t===z.tg?.8:1);if(d<bd){bd=d;b=t;}}return b;},howl:z=>show('howl',z),call(z){scream(z);for(let i=0;i<3;i++)spawnOne(i?'runner':'crawler');},player:G.player,head:G.head,strike,tearPlank,spit,scream,groan:z=>sfx('groan',z.j[0],1,z.kind),windup:z=>sfx('attack',z.j[0],z.kind),freeze:false,roar:z=>show('roar',z),leap:z=>show('leap',z),crash:z=>show('crash',z)};
+let flick=0,flowT=0,dim=1;let T=[];const api={pick(z){if(!T.length)return null;if(T.length===1)return T[0];if(T.includes(z.tg)&&(z.pickT=(z.pickT||0)-1)>0)return z.tg;z.pickT=25;let b=null,bd=1e9;for(const t of T){const d=Math.hypot(t.player.x-z.x,t.player.z-z.z)*(t===z.tg?.8:1);if(d<bd){bd=d;b=t;}}return b;},howl:z=>show('howl',z),call(z){scream(z);for(let i=0;i<3;i++)spawnOne(i?'runner':'crawler');},player:G.player,head:G.head,strike,grab,spit,scream,groan:z=>sfx('groan',z.j[0],1,z.kind),windup:z=>sfx('attack',z.j[0],z.kind),freeze:false,roar:z=>show('roar',z),leap:z=>show('leap',z),crash:z=>show('crash',z)};
 function spawnOne(force){const by=T.length?T[Math.floor(Math.random()*T.length)].player:G.player,list=windows.filter(w=>reachable(w.x+w.nx,w.z+w.nz)&&(!(force in R.BOSSES)||w.gate)).map(w=>({w,d:Math.hypot(w.x-by.x,w.z-by.z)+Math.random()*12+(w.busy?3:0)})).sort((a,b)=>a.d-b.d);if(!list.length)return false;const w=list[Math.floor(Math.random()*Math.min(4,list.length))].w,kind=force||R.pickType(G.round,Math.random(),G.mod),Ty=R.TYPES[kind],D=diff(),z=spawn(w,{kind,hp:R.waveHealth(G.round)*(kind in R.BOSSES?R.bossHealth(kind,G.round)*R.party(G.crew).boss:Ty.hp*R.crewHealth(G.round,G.crew))*D.hp,speed:(Ty.speed[0]+Math.random()*(Ty.speed[1]-Ty.speed[0])+Math.min(.5,G.round*.02))*D.speed});if(z){z.j[0].set(z.x,1.8,z.z);net.cast('sp',describe(z));if(kind in R.BOSSES)show('boss',z);}return !!z;}
 export const bossAlive=()=>zombies.find(z=>!z.dead&&z.kind in R.BOSSES);
 // short lessons, each given once, when it first matters
 const close=w=>Math.hypot(w.x-G.player.x,w.z-G.player.z)<5;
-const TIPS=[{id:'bench',ok:()=>G.round===0,t:'Get ready',vr:'Guns hang on boards around the walls. Buy one once and it is always yours',flat:'Guns hang on boards around the walls. Buy one once and it is always yours'},{id:'board',ok:()=>windows.some(w=>!w.gate&&w.planks<4&&close(w)),t:'Nail the boards back up',vr:'Take a plank from the pile and press it on the window',flat:'Stand at a window and hold the use button'},{id:'scrap',ok:()=>G.kills>2,t:'They drop scrap',vr:'Walk over it to pick it up',flat:'Walk over it to pick it up'},{id:'trap',ok:()=>G.round>0&&G.points>=25&&G.phase==='wave',t:'Build traps any time',vr:'Grab a marker sign on the floor',flat:'Stand at a marker sign and press use'},{id:'hp',ok:()=>G.hp<G.maxHp*.5,t:'You do not heal on your own',vr:'Buy soup at the workbench and drink it',flat:'Buy soup at the workbench'},{id:'pack',ok:()=>G.pack.length>0,t:'It is in your pack',vr:'Grab the buckle on your chest to open it',flat:'Press Tab or tap PACK to open it'},{id:'dry',ok:()=>G.slots.every(w=>!w||!w.mag&&!w.res),t:'Out of ammo',vr:'Hit them with the gun until the wave ends',flat:'Shove them back until the wave ends'}];let tipT=5;
-function tips(dt){tipT-=dt;if(tipT>0||G.safe>0)return;tipT=1;for(const t of TIPS)if(!seen[t.id]&&t.ok()){seen[t.id]=true;tipT=8;say(t.t,G.vr?t.vr:t.flat);save();return;}}
+const TIPS=[{id:'bench',ok:()=>G.round===0,t:'Get ready',vr:'Zombies come through the windows when the clock runs out. Spend scrap on a gun: walk up to a gun on the wall',flat:'Zombies come through the windows when the clock runs out. Spend scrap on a gun: walk up to a gun on the wall'},{id:'scrap',ok:()=>G.kills>2,t:'They drop scrap',vr:'Walk over it to pick it up',flat:'Walk over it to pick it up'},{id:'trap',ok:()=>G.round>0&&G.points>=25&&G.phase==='wave',t:'Build traps any time',vr:'Walk up to a marker sign on the floor',flat:'Stand at a marker sign and press use'},{id:'hp',ok:()=>G.hp<G.maxHp*.5,t:'You are hurt',vr:'You patch up a little after every wave. Soup from the workbench heals more',flat:'You patch up a little after every wave. Soup from the workbench heals more'},{id:'pack',ok:()=>G.pack.length>0,t:'It is in your pack',vr:'Grab the buckle on your chest to open it',flat:'Press Tab or tap PACK to open it'},{id:'dry',ok:()=>!G.waiting&&weapon()?.mag===0,t:'Time to reload',vr:'Press A or X to drop the empty magazine, then press it again to load a new one. Or push one in from your belt by hand. Ammo never runs out',flat:'Press R or tap LOAD. Ammo never runs out'}];let tipT=5;
+function tips(dt){tipT-=dt;if(tipT>0||G.safe>0)return;tipT=1;for(const t of TIPS)if(!seen[t.id]&&t.ok()){const text=G.vr?t.vr:t.flat;seen[t.id]=true;tipT=8;if(text)hooks.tip(t.t,text);save();return;}}
 export const left=()=>G.toSpawn+G.bosses.length+zombies.filter(z=>!z.dead).length;
 /** One line on where the night stands. */
 export const status=()=>G.down?'You are down':G.phase==='break'?(G.waiting?'':G.rest>0?'Next wave in '+R.clock(G.rest):''):bossAlive()?R.BOSSES[bossAlive().kind].name.slice(4)+' '+Math.ceil(Math.max(0,bossAlive().hp/bossAlive().max)*100)+'%':left()<=6?left()+(left()===1?' left':' left'):'';
-let tagKey='';
 export function update(dt){
  G.time+=dt;
  const stop=halted();T=net.guest?[]:targets();
@@ -196,12 +192,10 @@ export function update(dt){
   flowT-=dt;if(flowT<=0){flowT=.25;const a=T[0]?.player||G.player;flow(a.x,a.z,T.slice(1).map(t=>t.player));}
  }
  if(!stop){api.freeze=G.over;updateZombies(dt,api);}
- const tk=weapon()?.id;if(tk!==tagKey){tagKey=tk;ammoTag();}
- updateGear(dt);for(const w of windows)for(const m of w.meshes)if(m.userData.pop>0){m.userData.pop-=dt;const k=Math.max(0,m.userData.pop);m.position.copy(m.userData.home).addScaledVector(V(w.nx,0,w.nz),k*.9);}
+ updateGear(dt);
  updateFires(G.time);swingSigns(Math.min(dt,.03));flick=Math.max(0,flick-dt);if(!flick&&Math.random()<dt*.05)flick=.25;dim+=((G.mode==='play'&&G.mod==='boss'?.55:1)-dim)*Math.min(1,dt*1.5);shared.uFlick.value=dim*(flick>0&&Math.random()<.35?.45+Math.random()*.4:1);
 }
 
 /** What co-op needs from in here. */
-export const co={ZONES,strikeZombie,apply,burst,show,glob,strike,blast,pushBack,getUp,waveShown,waveOver,fall,
- planksTo(w,n,quiet){if(quiet){w.planks=n;w.busy=null;w.meshes.forEach((m,i)=>{m.visible=i<n;m.position.copy(m.userData.home);});return;}while(w.planks<n&&plankOn(w));while(w.planks>n)tearPlank(w,null);}};
-const plankOn=w=>{const on=net.on;net.on=false;const g=net.guest;net.guest=false;try{return plank(w,false,true);}finally{net.on=on;net.guest=g;}};
+export const co={ZONES,strikeZombie,apply,burst,show,glob,strike,blast,pushBack,getUp,waveShown,waveOver,fall
+};

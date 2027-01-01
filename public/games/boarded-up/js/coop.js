@@ -5,7 +5,7 @@ import {MAPS} from './maps.js';
 import {net,room,connect,ready,push,hangUp} from './net.js';
 import {Mate,shrink} from './mates.js';
 import {packPose} from './person.js';
-import {G,hooks,settings,items,co,plank,lookCode} from './game.js';
+import {G,hooks,settings,items,co,lookCode} from './game.js';
 import {windows} from './level.js';
 import {zombies,describe,puppet,rows,follow,byId} from './zombies.js';
 import {pads,loot,padTo,build,popBarrel,dropLoot,takeLoot,ringBell,canBuild} from './gear.js';
@@ -51,13 +51,13 @@ function beat(force){if(!net.host||asleep&&!mates.size)return;const t=now(),key=
 
 // ---------- the host's whole picture, for anyone walking in ----------
 const state=()=>[G.phase==='wave'?1:0,G.round,Math.round(G.rest*10),G.toSpawn+G.bosses.length,G.mod];
-function full(to){net.cast('full',to,{m:settings.map,l:settings.difficulty,r:runId,o:G.over?1:0,g:state(),w:windows.map(w=>w.planks),p:pads.map(p=>[p.built?1:0,p.left]),z:zombies.filter(z=>!z.dead).map(describe),t:loot.map(l=>[l.id,l.kind,l.n,pt(l.p),[0,0,0]])});}
+function full(to){net.cast('full',to,{m:settings.map,l:settings.difficulty,r:runId,o:G.over?1:0,g:state(),p:pads.map(p=>[p.built?1:0,p.left]),z:zombies.filter(z=>!z.dead).map(describe),t:loot.map(l=>[l.id,l.kind,l.n,pt(l.p),[0,0,0]])});}
 function enter(f){if(!Object.hasOwn(MAPS,f.m)||!Array.isArray(f.g))throw Error('bad world');const fresh=f.r!==runId||G.mode!=='play'||G.mode==='play'&&G.over&&!f.o;runId=f.r;G.level=Object.hasOwn(R.DIFFICULTY,f.l)?f.l:'normal';
  if(fresh){settings.map=f.m;entering=true;ui.enter(G.vr,()=>{entering=false;if(!net.on)return;fill(f);net.ask('hi');const r=G.round;G.run.from=r;if(r){G.points+=Math.min(320,r*18);hooks.changed();}G.safe=4;if(r)say('Wave '+r,'You are in with '+hostName());});}else fill(f);joining?.ok();}
-function fill(f){world(f.g,true);f.w?.forEach((n,i)=>{const w=windows[i];if(w)co.planksTo(w,num(n,0,w.max)|0,true);});f.p?.forEach((a,i)=>pads[i]&&padTo(pads[i],!!a[0],num(a[1],0,999),true));
+function fill(f){world(f.g,true);f.p?.forEach((a,i)=>pads[i]&&padTo(pads[i],!!a[0],num(a[1],0,999),true));
  zombies.splice(0,zombies.length,...zombies.filter(z=>z.dead));for(const z of f.z||[])puppet(z);for(const l of [...loot])takeLoot(l,true);for(const l of f.t||[])newLoot(l);if(f.o&&!G.over)co.fall();}
 function world(g,first){if(!Array.isArray(g))return;const wave=!!g[0],r=num(g[1],0,9999)|0,mod=typeof g[4]==='string'?g[4]:'';const was=G.phase;G.phase=wave?'wave':'break';G.round=r;const rest=num(g[2],0,9999)/10;if(Math.abs(G.rest-rest)>.5||first)G.rest=rest;G.toSpawn=num(g[3],0,999)|0;G.bosses=[];G.mod=mod==='boss'||Object.hasOwn(R.MODS,mod)?mod:'';if(was!==G.phase)hooks.changed();}
-const newLoot=l=>{const p=vec(l[3]),v=vec(l[4]);if(p&&v&&['scrap','ammo','food','nade'].includes(l[1]))dropLoot(l[1],p,num(l[2],1,500)|0,{id:l[0],v});};
+const newLoot=l=>{const p=vec(l[3]),v=vec(l[4]);if(p&&v&&['scrap','food','nade'].includes(l[1]))dropLoot(l[1],p,num(l[2],1,500)|0,{id:l[0],v});};
 
 // ---------- hearing from the others ----------
 function hear(seat,m){const mate=mates.get(seat);if(!mate)return;mate.take(m,now());
@@ -75,7 +75,6 @@ const ANY={
 const HOST={
  hi(m){full(m.seat);},
  hit(m,[,id,dmg,at,dir,force,zone,stun,flags,gun]){const z=byId(id);at=vec(at);dir=vec(dir,2);if(!z||z.dead||!at||!dir||!co.ZONES.includes(zone))return;if(at.distanceTo(z.j[3])>3.5)at.copy(z.j[3]);co.strikeZombie(z,num(dmg,0,2e4),at,dir,num(force,0,12),zone,{stun:num(stun,0,2),sever:!!(flags&1),melee:!!(flags&2),quiet:!!(flags&4),gun:typeof gun==='string'?gun.slice(0,12):''},m.seat);},
- pl(m,[,i]){const w=windows[i];if(w)plank(w,false,true);},
  bld(m,[,i,cost]){const p=pads[i];if(!p)return;if(canBuild(p))build(p,m.seat);else net.cast('ref',m.seat,num(cost,0,200)|0);},
  pop(m,[,i]){if(pads[i])popBarrel(pads[i]);},
  get(m,[,id]){const l=loot.find(l=>l.id===id);if(l)takeLoot(l,false,m.seat);},
@@ -88,7 +87,6 @@ const GUEST={
  burst([,id]){const z=zombies.find(z=>z.id===id);if(z)co.burst(z);},
  zfx([,k,id]){const z=byId(id);if(z)co.show(k,z);},
  spit([,p,v]){p=vec(p);v=vec(v,40);if(p&&v)co.glob(p,v);},
- pls([,i,n]){const w=windows[i];if(w)co.planksTo(w,num(n,0,w.max)|0);},
  pad([,i,on,left]){if(pads[i])padTo(pads[i],!!on,num(left,0,999));},
  ref([,seat,n]){if(seat===net.seat){G.points+=num(n,0,200)|0;hooks.changed();say('Someone built it first','You got your scrap back');}},
  lt([,l]){if(Array.isArray(l))newLoot(l);},

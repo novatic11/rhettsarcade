@@ -108,9 +108,9 @@ const signs=[],all=[];
 function signSlab(w,h){const d=.022,g=new THREE.BoxGeometry(w,h,d).translate(0,0,d/2),n=g.attributes.normal,u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<p.count;i++)if(n.getZ(i)<.5)u.setXY(i,p.getX(i)/w+.5,.012);return g;}
 const loc=new THREE.Vector3();
 /** Hit, bought from or brushed past, a sign swings on its nail. */
-export function kickSign(at,force=1,reach=1.7){let best=null,d=reach;for(const m of all){if(!m.parent)continue;const l=m.getWorldPosition(loc).distanceTo(at);if(l<d){d=l;best=m;}}if(best)best.userData.v+=force*(Math.random()<.5?-1:1)*2.4/Math.max(.5,best.userData.w);return best;}
-export function brushSign(at,speed){for(const m of all){if(!m.parent||m.userData.quiet>0)continue;m.worldToLocal(loc.copy(at));const s=m.userData;if(Math.abs(loc.x)<s.w/2+.05&&Math.abs(loc.y)<s.h/2+.05&&Math.abs(loc.z)<.09){s.v+=Math.min(5,speed*1.4)*(loc.x<0?-1:1)/Math.max(.6,s.w);s.quiet=.3;return m;}}return null;}
-export function swingSigns(dt){for(const m of all){const s=m.userData;s.quiet-=dt;if(!s.r&&!s.v)continue;s.v+=(-s.r*130-s.v*5)*dt;s.r+=s.v*dt;if(Math.abs(s.r)+Math.abs(s.v)*.05<.0006)s.r=s.v=0;m.rotation.z=s.r;}}
+export function kickSign(at,force=1,reach=1.7){let best=null,d=reach;for(const m of all){if(!m.parent)continue;const l=m.getWorldPosition(loc).distanceTo(at);if(l<d){d=l;best=m;}}if(best)best.userData.v+=force*(Math.random()<.5?-1:1)*.7/Math.max(.5,best.userData.w);return best;}
+export function brushSign(at,speed){for(const m of all){if(!m.parent||m.userData.quiet>0)continue;m.worldToLocal(loc.copy(at));const s=m.userData;if(Math.abs(loc.x)<s.w/2+.05&&Math.abs(loc.y)<s.h/2+.05&&Math.abs(loc.z)<.09){s.v+=Math.min(1.4,speed*.4)*(loc.x<0?-1:1)/Math.max(.6,s.w);s.quiet=.3;return m;}}return null;}
+export function swingSigns(dt){for(const m of all){const s=m.userData;s.quiet-=dt;if(!s.r&&!s.v)continue;s.v+=(-s.r*130-s.v*11)*dt;s.r+=s.v*dt;if(Math.abs(s.r)+Math.abs(s.v)*.05<.0006)s.r=s.v=0;m.rotation.z=s.r;}}
 /** Painted boards or sheet metal, nailed up by whoever was here before. */
 export function sign(lines,{w=.7,h=.35,px=512,metal=false,raw=false}={}){
  const c=document.createElement('canvas');c.width=px;c.height=Math.round(px*h/w);const m=write(c,lines,w,h,metal,raw);m.userData.rewrite=l=>{letter(c,l,w,h,metal);m.material.map.needsUpdate=true;};return m;}
@@ -150,7 +150,7 @@ export function buildLevel(top,id){
    if(kind!=='o'){const gate=kind==='g';if(!gate)box(p-w/2,at,0,SILL);box(p-w/2,at,gate?DTOP:WTOP,WALL_H);
     const x=axis==='z'?p:c,z=axis==='z'?c:p,test=axis==='z'?roomAt(x,z+.6):roomAt(x+.6,z),s=test?1:-1,nx=axis==='x'?s:0,nz=axis==='z'?s:0;
     if(gate)axis==='z'?solid(p-w/2,0,c-.1,at,DTOP,c+.1,{ghost:true}):solid(c-.1,0,p-w/2,c+.1,DTOP,at,{ghost:true});
-    windows.push({i:windows.length,x,z,nx,nz,tx:-nz,tz:nx,w,gate,room:roomAt(x+nx*.6,z+nz*.6),planks:gate?0:5,max:gate?0:5,meshes:[]});
+    windows.push({i:windows.length,x,z,nx,nz,tx:-nz,tz:nx,w,gate,room:roomAt(x+nx*.6,z+nz*.6)});
    }else{box(p-w/2,at,DTOP,WALL_H);doors.push({x:axis==='z'?p:c,z:axis==='z'?c:p,w,axis});}
   }
   box(at,end,0,WALL_H);
@@ -172,20 +172,18 @@ export function buildLevel(top,id){
  }
  ground(B,BB[0]-20,BB[1]-20,BB[2]+20,BB[3]+20,2.4,[0x56524a,0x4a473f,0x625c50],{y:-.02,seed:4});
  dress(B,glowOn,always);
+ for(const [t,x,y,z,ry,w,h,metal] of map.signs||[]){const s=sign([{t}],{w,h,px:512,metal:!!metal});s.position.set(x,y,z);s.rotation.y=ry;scene.add(s);}
  setupLights();
  const mesh=new THREE.Mesh(bake(B.build()),lit('static'));mesh.matrixAutoUpdate=false;scene.add(mesh);bakeGrid(BB);
  const gOn=new THREE.Mesh(glowOn.build(),new THREE.MeshBasicMaterial({vertexColors:true})),gOff=new THREE.Mesh(glowOff.build(),new THREE.MeshBasicMaterial({vertexColors:true})),gF=buildFires(scene),gA=new THREE.Mesh(always.build(),new THREE.MeshBasicMaterial({vertexColors:true}));
  scene.add(gOn,gOff,gA);glowers.push(gOn.material);setPowerGlow(1);
  if(!map.dark)outside(scene,BB);
- // planks and shutters
- const pg=new THREE.BoxGeometry(WW+.24,.19,.05).toNonIndexed(),pc=new Float32Array(pg.attributes.position.count*3);for(let i=0;i<pc.length;i+=3){const f=.85+.25*hash(Math.floor(i/18),3);pc[i]=.72*f;pc[i+1]=.36*f;pc[i+2]=.13*f;}pg.setAttribute('color',new THREE.BufferAttribute(pc,3));
- for(const w of windows){if(w.gate)continue;const light=new THREE.Color();sampleLight(w.x+w.nx,w.z+w.nz,light);const mat=lit('uni');mat.userData.bake.value.copy(light);w.mat=mat;w.ry=Math.atan2(w.nx,w.nz);
-  for(let i=0;i<5;i++){const m=new THREE.Mesh(pg,mat);m.position.set(w.x+w.nx*(.17+.01*(i%2)),SILL+.14+i*.255,w.z+w.nz*(.17+.01*(i%2)));m.rotation.set(0,w.ry,[.05,-.07,.1,-.05,.08][i],'YXZ');m.userData.home=m.position.clone();scene.add(m);w.meshes.push(m);}
-  w.pile=V(w.x+w.tx*1.35+w.nx*.35,1.02,w.z+w.tz*1.35+w.nz*.35);}
  rebuildGrid();
 }
 export function setPowerGlow(v){for(const m of glowers)m.color.setScalar(.07+1.05*v);}
 
+/** A wall with open sky on one side and nothing roofed on the other gets a pipe and wire along its top. */
+const fence=s=>{const X=s.x1-s.x0>s.z1-s.z0,x=(s.x0+s.x1)/2,z=(s.z0+s.z1)/2,r=[X?roomAt(x,s.z0-.3):roomAt(s.x0-.3,z),X?roomAt(x,s.z1+.3):roomAt(s.x1+.3,z)];return r.some(k=>map.open.includes(k));};
 const block=(x,z,w,d,h)=>solid(x-w/2,0,z-d/2,x+w/2,h,z+d/2,{prop:true});
 function dress(B,on,always){
  // holes in the roof, with the sky and what fell through
@@ -194,11 +192,15 @@ function dress(B,on,always){
   rubble(B,x,z,r*.95,26);}
 
  for(const [x,z] of FIRES){B.cyl(x,.42,z,.28,.28,.84,0x7a4a30,9);for(const y of [.22,.5,.8])B.cyl(x,y,z,.295,.295,.035,0x5a3626,9);B.cyl(x,.85,z,.24,.24,.02,0x1c1713,9);block(x,z,.56,.56,.9);}
- // plank stacks beside each window
- for(const w of windows){if(w.gate)continue;const x=w.x+w.tx*1.35+w.nx*.35,z=w.z+w.tz*1.35+w.nz*.35,ry=Math.atan2(w.nx,w.nz);B.box(x,.45,z,.62,.9,.34,0x5a4632,ry);for(let i=0;i<3;i++)B.box(x,.93+i*.05,z,.72,.045,.2,i%2?0x9e6133:0xb8763f,ry+.06*i);block(x,z,w.nx?.4:.62,w.nx?.62:.4,1.05);}
+ // empty window frames: splintered trim, teeth of old glass, and what fell out of them
+ for(const w of windows){if(w.gate)continue;const ry=Math.atan2(w.nx,w.nz),P=(a,y,f)=>V(w.x+w.tx*a+w.nx*f,y,w.z+w.tz*a+w.nz*f),bx=(a,y,f,W,H,D,c,rz=0)=>{const p=P(a,y,f);B.box(p.x,p.y,p.z,W,H,D,c,ry,0,rz);},h=i=>hash(w.x*3.1+i,w.z*1.7+i),fr=[0x5f4a36,0x6b5440];
+  for(const s of [-1,1]){bx(s*(WW/2+.05),(SILL+WTOP)/2,.14,.1,WTOP-SILL+.2,.06,fr[s>0?1:0],s*.012);bx(s*(WW/2-.02),(SILL+WTOP)/2,0,.05,WTOP-SILL,.1,0x46382b);}
+  bx(0,WTOP+.06,.145,WW+.3,.12,.065,fr[1],.01);bx(0,SILL-.015,.16,WW+.26,.06,.16,0x75604a);bx(0,WTOP-.02,0,WW,.05,.1,0x46382b);
+  for(let i=0;i<9;i++){const top=i>5,a=-WW/2+.1+h(i)*(WW-.2),L=.07+.2*h(i+20),y=top?WTOP-.04:SILL+.02,p=P(a,y,.01);const W=.03+.05*h(i+9),T=(h(i+70)-.5)*.1;B.prism(p.x,p.y,p.z,top?[[-W,0],[T,-L],[W,0]]:[[-W,0],[W,0],[T,L]],.012,0x7b8f8c,ry+Math.PI/2);}
+  for(let i=0;i<8;i++){const p=P((h(i+30)-.5)*WW*1.1,.012,.3+h(i+40)*.7);B.box(p.x,p.y,p.z,.05+.09*h(i+50),.008,.04+.06*h(i+60),0x869995,h(i)*6);}}
  // gate posts, and what is left of the gates
  for(const w of windows)if(w.gate)for(const s of [-1,1]){const x=w.x+w.tx*s*(w.w/2+.05),z=w.z+w.tz*s*(w.w/2+.05),ry=Math.atan2(w.nx,w.nz);B.box(x,DTOP/2,z,.16,DTOP,.42,0x4a4038,ry);for(let i=0;i<3;i++)B.box(x-w.tx*s*(.2+.1*i),.35+i*.62,z-w.tz*s*(.2+.1*i),.55,.13,.04,i%2?0x6b5138:0x574432,ry,0,s*(.3-.35*i));}
- if(map.open)for(const s of solids)if(s.wall&&s.y1>=WALL_H&&s.x1<=13.2){const X=s.x1-s.x0>s.z1-s.z0,L=X?s.x1-s.x0:s.z1-s.z0;if(L<.6)continue;const P=(t,y)=>V(X?s.x0+t:(s.x0+s.x1)/2,y,X?(s.z0+s.z1)/2:s.z0+t),N=Math.max(1,Math.round(L/2.4));rod(B,P(0,WALL_H+.03),P(L,WALL_H+.03),.38,0x4a3c32,.07);for(let i=0;i<=N;i++){rod(B,P(i*L/N,WALL_H),P(i*L/N+.06,WALL_H+.62),.05,0x5a4a3e);if(i<N)for(const y of [.22,.42,.6])rod(B,P(i*L/N,WALL_H+y),P((i+1)*L/N,WALL_H+y-.05*hash(i,y)),.014,0x4a443e);}}
+ if(map.open)for(const s of solids)if(s.wall&&s.y1>=WALL_H&&fence(s)){const X=s.x1-s.x0>s.z1-s.z0,L=X?s.x1-s.x0:s.z1-s.z0;if(L<.6)continue;const P=(t,y)=>V(X?s.x0+t:(s.x0+s.x1)/2,y,X?(s.z0+s.z1)/2:s.z0+t),N=Math.max(1,Math.round(L/2.4));rod(B,P(0,WALL_H+.03),P(L,WALL_H+.03),.38,0x4a3c32,.07);for(let i=0;i<=N;i++){rod(B,P(i*L/N,WALL_H),P(i*L/N+.06,WALL_H+.62),.05,0x5a4a3e);if(i<N)for(const y of [.22,.42,.6])rod(B,P(i*L/N,WALL_H+y),P((i+1)*L/N,WALL_H+y-.05*hash(i,y)),.014,0x4a443e);}}
  map.props(B,on,always,{block,roomAt,rubble});
  // the workbench: a counter and a pegboard under a little roof
  {const b=spots.bench,sn=Math.sin(b.ry),cs=Math.cos(b.ry),P=(l,f)=>[b.x+cs*l+sn*f,b.z-sn*l+cs*f],put=(l,y,f,w,h,d,c,rx=0)=>{const [x,z]=P(l,f);B.box(x,y,z,w,h,d,c,b.ry,rx);};

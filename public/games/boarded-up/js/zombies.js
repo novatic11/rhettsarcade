@@ -52,7 +52,7 @@ function pose(z,target){// fills z.pose with world joints
   const hy=.9+bob-climb*.12;put(3,-.1+sway,hy,0);put(4,.1+sway,hy,0);// the spine keeps its length however far it leans, and the neck bends with it
   const tw=Math.sin(ph)*.06*moving,th=Math.atan((ln+climb*.2)*1.7),sy=hy+.5*Math.cos(th),sz=.5*Math.sin(th);put(1,-.2+sway*.5,sy,sz+tw);put(2,.2+sway*.5,sy,sz-tw);const A=z.act||0,back=z.kind==='screamer'||z.kind==='howler'?A:0,sp=z.kind==='spitter'?A:0;put(0,sway*.5+Math.sin(ph*.5)*.03+Math.sin(z.ph*9)*.02*back,sy+.21*Math.cos(th*.8)-back*.02,sz+.21*Math.sin(th*.8)-back*.16-sp*.1);
   const st=.22+run*.2,a=Math.sin(ph),b=-a;put(11,-.12,Math.max(0,Math.cos(ph))*.13*moving+.05+climb*.5,a*st*moving*z.limp);put(12,.12,Math.max(0,-Math.cos(ph))*.13*moving+.05+climb*.5,b*st*moving);
-  const tear=z.state==='tear'?Math.sin(z.t*7):0,rl=Math.sin(ph*.9)*.06,rs=z.state==='out'?.35:.75+z.lean;
+  const tear=z.state==='grip'?Math.sin(z.t*5):0,rl=Math.sin(ph*.9)*.06,rs=z.state==='out'?.35:.75+z.lean;
   put(7,-.2,1.02+rs*.25+rl+tear*.18+atk*.3,.22+rs*.36+tear*.1+atk*.12);put(8,.2,1.02+rs*.2-rl-tear*.18+atk*.3,.22+rs*.3-tear*.1+atk*.12);
   if(z.kind==='runner'&&z.state==='in'&&atk<.1){const a2=Math.sin(ph)*.34*moving;put(7,-.24,.95+Math.abs(a2)*.35,.16-a2);put(8,.24,.95+Math.abs(a2)*.35,.16+a2);}
   if(z.heavy&&atk<.1&&z.state==='in'){const a2=Math.sin(ph)*.16*moving;put(7,-.34,.5+bob,.14-a2);put(8,.34,.5+bob,.14+a2);}else if(z.heavy&&atk>=.1&&z.atk<.5){put(7,-.16,1.62,.1+atk*.1);put(8,.16,1.62,.1+atk*.1);}
@@ -123,7 +123,7 @@ export function touch(p,r,z){let best=null;const test=(a,b,rad,zone)=>{sd.copy(b
 
 const eye={x:0,z:0};/** Where the camera is, for choosing who gets full detail. */export const lookFrom=p=>{eye.x=p.x;eye.z=p.z;};
 const stepTo={x:0,z:0},pp={x:0,z:0};let frame=0;
-/** api: player {x,z}, head V3, strike(z), tearPlank(win,z), groan(z), freeze */
+/** api: player {x,z}, head V3, strike(z), grab(win,z), groan(z), freeze */
 export function updateZombies(dt,api){
  frame++;eye.x=api.head.x;eye.z=api.head.z;
  for(let n=zombies.length-1;n>=0;n--){const z=zombies[n];
@@ -132,8 +132,8 @@ export function updateZombies(dt,api){
   const ox=z.x,oz=z.z,tg=z.tg=api.pick?.(z)||api,me=tg.player;if(z.net)trail(z,dt,api);else{
   z.fast=Math.max(0,z.fast-dt);z.stuck=Math.max(0,z.stuck-dt);z.act+=((z.wind>0&&!charger(z)?1:0)-z.act)*Math.min(1,dt*7);const crawl=crawling(z),quick=z.kind==='crawler';let sp=(crawl&&!quick?Math.min(.75,z.speed*.55):z.speed)*(z.fast>0?1.55:1)*(z.stuck>0?.4:1)*(z.stun>0?.12:1)*(api.freeze?0:1),tx=z.x,tz=z.z,w=z.win;
   if(z.state==='out'&&w.gate){tx=w.x+w.nx*1.1+w.tx*z.lat;tz=w.z+w.nz*1.1+w.tz*z.lat;if((z.x-w.x)*w.nx+(z.z-w.z)*w.nz>.75)z.state='in';}
-  else if(z.state==='out'){tx=w.x-w.nx*.62;tz=w.z-w.nz*.62;if(Math.hypot(tx-z.x,tz-z.z)<.25||w.busy&&w.busy!==z&&Math.hypot(tx-z.x,tz-z.z)<1.1){if(!w.busy||w.busy.dead||w.busy.win!==w||w.busy.state==='in')w.busy=z;if(w.busy===z){z.state='tear';z.t=0;}else sp=0;}}
-  else if(z.state==='tear'){sp=0;z.yaw=turn(z.yaw,Math.atan2(w.nx,w.nz),dt*6);if(z.stun<=0)z.t+=dt;if(w.planks>0){if(z.t>(z.boss?.35:z.heavy?.55:quick||z.kind==='runner'?.8:1.3)){z.t=0;api.tearPlank(w,z);}}else{z.state='climb';z.t=0;z.cx=z.x;z.cz=z.z;}}
+  else if(z.state==='out'){tx=w.x-w.nx*.62;tz=w.z-w.nz*.62;if(Math.hypot(tx-z.x,tz-z.z)<.25||w.busy&&w.busy!==z&&Math.hypot(tx-z.x,tz-z.z)<1.1){if(!w.busy||w.busy.dead||w.busy.win!==w||w.busy.state==='in')w.busy=z;if(w.busy===z){z.state='grip';z.t=0;api.grab(w,z);}else sp=0;}}
+  else if(z.state==='grip'){sp=0;z.yaw=turn(z.yaw,Math.atan2(w.nx,w.nz),dt*6);if(z.stun<=0)z.t+=dt;if(z.t>(z.heavy?1.1:quick?.6:z.kind==='runner'?.7:1)&&!api.hold){z.state='climb';z.t=0;z.cx=z.x;z.cz=z.z;}}
   else if(z.state==='climb'){sp=0;z.t=Math.min(1,z.t+dt*(z.stun>0?.15:quick?1.2:crawl?.6:.75+z.speed*.15));const k=z.t;z.x=z.cx+(w.x+w.nx*.85-z.cx)*k;z.z=z.cz+(w.z+w.nz*.85-z.cz)*k;z.y=Math.sin(Math.PI*k)*.72+(k>.3&&k<.7?.12:0);z.yaw=turn(z.yaw,Math.atan2(w.nx,w.nz),dt*6);if(k>=1){z.state='in';z.y=0;w.busy=null;}}
   else{
    const dx=me.x-z.x,dz=me.z-z.z,d=Math.hypot(dx,dz),arm=(crawl?.95:1.14)*z.s;
@@ -186,7 +186,7 @@ function draw(){
 }
 
 // ---------- co-op: the host describes its dead, and guests move copies of them ----------
-const STATES=['out','tear','climb','in'],hex=c=>c.getHex(),n2=v=>Math.round(v*100),ok=(v,a,b,d=0)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
+const STATES=['out','grip','climb','in'],hex=c=>c.getHex(),n2=v=>Math.round(v*100),ok=(v,a,b,d=0)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
 export const byId=id=>zombies.find(z=>z.id===id&&!z.dead);
 const row=z=>[z.id,n2(z.x),n2(z.z),n2(z.y),n2(z.yaw),STATES.indexOf(z.state),z.atk<0?-1:n2(z.atk),n2(Math.min(9,z.t)),(z.wind>0?1:0)|(z.hop>0?2:0)|(z.stun>.05?4:0),Math.ceil(z.hp)];
 export const rows=()=>zombies.filter(z=>!z.dead).map(row);
@@ -201,7 +201,7 @@ function set(z,r,now){if(!Array.isArray(r)||r.length<10||!r.every(Number.isFinit
 /** Takes a round of news. Says false if the host has zombies we have never heard of. */
 export function follow(list,now){let all=true;for(const z of zombies)if(z.net)z.net.miss=(z.net.miss||0)+1;for(const r of list){const z=Array.isArray(r)&&byId(r[0]);if(z?.net)set(z,r,now);else if(!zombies.some(q=>q.id===r?.[0]))all=false;}for(let i=zombies.length-1;i>=0;i--){const z=zombies[i];if(!z.dead&&z.net?.miss>6)zombies.splice(i,1);}return all;}
 function trail(z,dt,api){const n=z.net,age=Math.min(.25,(performance.now()-n.at)/1000),k=1-Math.exp(-dt*13),dx=n.x+n.vx*age-z.x,dz=n.z+n.vz*age-z.z;if(Math.hypot(dx,dz)>2.5){z.x+=dx;z.z+=dz;}else{z.x+=dx*k;z.z+=dz*k;}z.y+=(n.y-z.y)*Math.min(1,dt*18);z.yaw=turn(z.yaw,n.yaw,dt*9);z.state=n.st;z.t=n.st==='climb'?Math.min(1,n.t+age*.9):n.t+age;const was=z.atk;z.atk=n.atk<0?-1:Math.min(1,n.atk+age/(z.heavy?1.1:z.kind==='runner'?.62:.78));if(was<0&&z.atk>=0)api.windup?.(z);z.wind=n.f&1?.5:0;z.hop=n.f&2?.2:0;if(n.f&4)z.stun=Math.max(z.stun,.1);z.act+=((z.wind>0&&!charger(z)?1:0)-z.act)*Math.min(1,dt*7);
- const w=z.win;if(z.state==='tear'||z.state==='climb')w.busy=z;else if(w.busy===z)w.busy=null;}
+ const w=z.win;if(z.state==='grip'||z.state==='climb')w.busy=z;else if(w.busy===z)w.busy=null;}
 export function clearZombies(){zombies.length=0;for(const w of windows)w.busy=null;}
 
 export function showZombies(v){for(const k in meshes)meshes[k].visible=v;shadow.visible=v;}
