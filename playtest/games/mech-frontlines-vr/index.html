@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mech Frontlines VR</title>
+<style>html,body{margin:0;height:100%;background:#0b0c0e;overflow:hidden;color:#e7e2d2;font:600 16px Bahnschrift,"Arial Narrow",sans-serif}canvas{display:block;width:100vw;height:100vh;touch-action:none}#gate{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}#gate button{font:700 24px Bahnschrift,sans-serif;padding:14px 34px;border:0;border-bottom:5px solid #a86a00;border-radius:8px;background:#ffb02e;color:#17120a;cursor:pointer}#gate button:disabled{background:#4a4d52;border-color:#2b2d30;color:#b9bcc0;cursor:default}#gate p{margin:0;padding:5px 12px;background:#0b0c0ecc;border-radius:6px;max-width:min(720px,88vw)}.off{display:none!important}#load{position:fixed;inset:0;display:grid;place-items:center;background:#0b0c0e;font-size:22px}</style></head>
+<body><canvas id="c"></canvas><div id="gate"><button id="vr" disabled>Looking for a headset</button><p id="tip"></p></div><div id="load">Loading the hangar</div>
+<script>
+// The mechs, enemies, maps and rules are the released game's own files. Only the VR front end lives here.
+window.VR_HOME=new URL('.',location.href).href;window.MF_HOME=new URL(window.MF_BASE||'/games/mech-frontlines/',location.href).href;
+document.write('<base href="'+MF_HOME+'"><script type="importmap">'+JSON.stringify({imports:{'mf/':MF_HOME+'js/'}})+'<\/script><script type="module" src="'+VR_HOME+'js/main.js"><\/script>');
+</script></body></html>

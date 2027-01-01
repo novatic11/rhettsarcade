@@ -10,5 +10,16 @@
     "cover": "/api/playtest/game/take-flight/cover.svg",
     "coverAlt": "A twin-tail jet climbs above a waterfront skyline into the setting sun.",
     "url": "/api/playtest/game/take-flight/index.html"
+  },
+  {
+    "id": "mech-frontlines-vr",
+    "updatedAt": "2027-01-01T07:37:45.762Z",
+    "title": "Mech Frontlines VR",
+    "genre": "VR prototype",
+    "description": "Mech Frontlines from the inside, for VR headsets. Climb into a solid cockpit, push real keys with your finger, throw the lever to deploy and call a Mega Mech to look down on the city. Or pick the human-sized mech and be it: your own two hands, a gun in the right, a grappling hook in the left and a control rig on your wrist.",
+    "controls": "Open it in your headset’s browser and press Enter VR · Left stick moves · Right stick turns · Right trigger fires · Left trigger shoulder weapon · Grip uses abilities and the hook · Push every other key with your finger · No headset: mouse and WASD",
+    "cover": "/api/playtest/game/mech-frontlines-vr/cover.webp",
+    "coverAlt": "The view from a mech’s cockpit as a gloved hand pushes a glowing red key and a giant oven robot looms outside.",
+    "url": "/api/playtest/game/mech-frontlines-vr/index.html"
   }
 ]
