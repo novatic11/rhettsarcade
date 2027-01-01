@@ -10,17 +10,5 @@
     "cover": "/api/playtest/game/take-flight/cover.svg",
     "coverAlt": "A twin-tail jet climbs above a waterfront skyline into the setting sun.",
     "url": "/api/playtest/game/take-flight/index.html"
-  },
-  {
-    "id": "boarded-up",
-    "updatedAt": "2027-01-01T12:00:00.000Z",
-    "title": "Boarded Up",
-    "genre": "Action",
-    "mobileFriendly": true,
-    "description": "Wave survival in a dead town. Nail planks over the windows, earn scrap, and spend it on traps, soup and seventeen guns. Buy a gun once and it waits on its board for free. Carry spares in your pack. No power-ups and no upgrades, just what you can carry and how well you aim. See how long you last against nine kinds of zombie and a boss every ten waves, in a looted supermarket, an abandoned subway station or a scrapyard. Dress your own survivor. Built for VR headsets: draw from your hip, swap magazines by hand and swing a real bat. Also plays on phones and computers.",
-    "controls": "VR: grip to grab, trigger to fire · PC: WASD and mouse · Phone: touch · Left or right handed",
-    "cover": "/api/playtest/game/boarded-up/cover.webp",
-    "coverAlt": "Zombies close in on a scrapyard beside a wrecked bus and an oil-drum fire.",
-    "url": "/api/playtest/game/boarded-up/index.html"
   }
 ]

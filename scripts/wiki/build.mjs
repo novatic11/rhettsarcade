@@ -13,7 +13,7 @@ const fits=(where,c)=>where instanceof RegExp?where.test(c):where.endsWith('.*')
 export async function build(){
  const info=json('public/game-info.json');
  // Only released and archived games. Playtest is private, so its games join when they come out.
- const games=[...json('public/games.json'),...json('public/junkyard-games.json')].filter((g,i,l)=>l.findIndex(x=>x.id===g.id)===i);
+ const games=[...json('public/games.json'),...json('public/junkyard-games.json'),...json('public/vr-games.json')].filter((g,i,l)=>l.findIndex(x=>x.id===g.id)===i);
  const items=[],problems=[];
  for(const [g,game] of games.entries()){
   const seen=new Map(),tips=info[game.id];

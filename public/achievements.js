@@ -17,8 +17,8 @@ export function achievementList(storage,stats,catalog,favoriteIds=[]){
  add('five-worlds','Five different worlds','Launch five different games.',played.length,5,null,'games');
  add('ten-worlds','Branching out','Launch ten different games.',played.length,10,null,'games');
  add('twenty-worlds','A world of possibilities','Launch twenty different games.',played.length,20,null,'games');
- const main=available.filter(g=>!g.archived);
- if(main.length)add('full-library','The grand tour','Launch every game in the main collection.',played.filter(g=>!g.game.archived).length,main.length,null,'games');
+ const main=available.filter(g=>!g.archived&&!g.vr);
+ if(main.length)add('full-library','The grand tour','Launch every game in the main collection.',played.filter(g=>!g.game.archived&&!g.game.vr).length,main.length,null,'games');
  add('ten-minutes','Settle in','Spend ten minutes in visible games.',seconds,600,null,'seconds');
  add('arcade-regular','Make yourself at home','Spend an hour in visible games.',seconds,3600,null,'seconds');
  add('five-hours','A familiar place','Spend five hours in visible games.',seconds,18000,null,'seconds');

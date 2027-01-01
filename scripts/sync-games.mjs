@@ -104,7 +104,7 @@ export function syncGame(game,destination){
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const sources=JSON.parse(fs.readFileSync(path.join(root,'game-sources.json'),'utf8'));
-  const catalogFiles=['public/games.json','public/junkyard-games.json','public/secret-games.json'],catalogs=catalogFiles.map(file=>JSON.parse(fs.readFileSync(path.join(root,file),'utf8'))),catalog=catalogs.flat();
+  const catalogFiles=['public/games.json','public/junkyard-games.json','public/vr-games.json','public/secret-games.json'],catalogs=catalogFiles.map(file=>JSON.parse(fs.readFileSync(path.join(root,file),'utf8'))),catalog=catalogs.flat();
   if(catalog.some(g=>!sources.some(s=>s.id===g.id)))throw Error('A library game has no update source; review its registration.');
   const selected=new Set(process.argv.slice(2)),results=[];
   if([...selected].some(id=>!sources.some(s=>s.id===id)))throw Error('Unknown game selection.');

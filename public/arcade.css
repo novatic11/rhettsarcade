@@ -105,7 +105,7 @@ option,optgroup{background:var(--surface-sunken);color:var(--input-text)}
 .request-notification-count{background:var(--accent);color:var(--on-accent)}
 .sidebar-admin-archives{display:flex;flex-direction:column;flex-shrink:0;margin-top:auto;padding-top:10px}
 .secret-entry{display:block;flex-shrink:0;width:100%;height:14px;padding:0;margin:0;border:0;background:transparent;border-radius:var(--radius-sm);cursor:pointer}
-.sidebar nav .junkyard-link{border-color:transparent}
+.sidebar nav :is(.junkyard-link,.vr-link){border-color:transparent}
 
 /* Player card: who you are, your level, XP and Tokens. account.js fills it. */
 .sidebar-bottom{display:flex;align-items:center;gap:11px;flex:none;margin-top:8px;padding:10px 11px;border:1px solid var(--sidebar-line);border-radius:var(--radius);background:color-mix(in srgb,var(--surface-2) 55%,transparent);color:var(--sidebar-text);font-size:13px;font-weight:650;transition:border-color .2s,background .2s,transform .3s var(--ease-out)}
@@ -335,14 +335,14 @@ a.card-art::after{content:'';position:absolute;left:50%;top:50%;width:58px;heigh
 .footer-links :is(a,button):hover{color:var(--accent-text)}
 
 /* Page modes */
-.hub-mode .main-shell>main>:not(#arcade-hub):not(#arcade-back),.secret-mode .main-shell>main>:not(#secret-games),.junkyard-mode .main-shell>main>:not(#junkyard){display:none!important}
+.hub-mode .main-shell>main>:not(#arcade-hub):not(#arcade-back),.secret-mode .main-shell>main>:not(#secret-games),.junkyard-mode .main-shell>main>:not(#junkyard),.vr-mode .main-shell>main>:not(#vr){display:none!important}
 .hub-mode .search,.secret-mode .search{visibility:hidden}
 
 /* Archives and Admin pages */
 .secret-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 26px}
 .secret-heading h1{font-size:calc(var(--ds) * 40px)}
 .secret-heading p:last-child{margin-top:8px;font-size:15px;color:var(--text-muted)}
-#junkyard>.browse-options{margin:0 0 20px}
+:is(#junkyard,#vr)>.browse-options{margin:0 0 20px}
 .secret-footnote{margin-top:22px;font-size:13px;line-height:1.6;color:var(--text-faint)}
 .secret-card{border-style:dashed}
 .secret-card .card-meta{color:var(--accent-text)}
@@ -351,7 +351,7 @@ a.card-art::after{content:'';position:absolute;left:50%;top:50%;width:58px;heigh
 .secret-placeholder>span{font-size:64px;font-weight:200;color:var(--accent-text)}
 .secret-edit{margin-left:auto;min-height:32px;padding:5px 10px;font-size:12px}
 .secret-choice-quote{margin:14px 0 18px;padding-left:12px;border-left:3px solid var(--accent);font-size:14px;line-height:1.6;font-style:italic;color:var(--text-muted)}
-.junkyard-card .card-meta{color:var(--tint-text)}
+:is(.junkyard-card,.vr-card) .card-meta{color:var(--tint-text)}
 
 /* ==========================================================================
    Hub pages (What’s New, Stats, Settings, Requests, News, Playtest)

@@ -150,9 +150,13 @@ Backrooms: For Survival, three endings and a main menu (2026-12-30): js/endings.
 
 Backrooms: For Survival, stopping the player’s song (2026-12-30): song() in js/main.js decides when the arcade’s Music Player song is cut (a creature after you, Level 0’s blackout and chase, G.music===false, the last scenes) and calls arcadeCutSong, which public/arcade-settings-bridge.js sends to public/music.js. The pause menu, and closing the game, always give the song back.
 
-## Boarded Up (Playtest)
+## VR
 
-`playtest/games/boarded-up` is developed directly in that folder, with no outside source. VR comes first; phones and computers use the same rules in `js/rules.js`. Frame caps live there too: 120 in VR and on phones, 240 on computers. The launcher's game frame must keep `xr-spatial-tracking` in its `allow` list, or headsets never show the VR permission prompt. Add `?dev=1` to reach the running game as `window.gs`. Best rounds and settings save under `boarded-up-save-v1`; register that key in `public/save-code.js` when the game is released.
+The VR page (`?vr=1`, the button right above Archives) lists `public/vr-games.json` and is drawn by `public/junkyard.js` with the Archives page. Its games are public, count for play time, favorites and achievements, and stay out of Rhett’s Choice, quests and the main collection. Register one in `game-sources.json` with `"collection": "vr"`.
+
+## Boarded Up (VR page, released from Playtest)
+
+`public/games/boarded-up` is developed directly in that folder, with no outside source. VR comes first; phones and computers use the same rules in `js/rules.js`. Frame caps live there too: 120 in VR and on phones, 240 on computers. The launcher's game frame must keep `xr-spatial-tracking` in its `allow` list, or headsets never show the VR permission prompt. Add `?dev=1` to reach the running game as `window.gs`. Best rounds and settings save under `boarded-up-save-v1`; register that key in `public/save-code.js` when the game is released.
 
 Boarded Up, wave survival (2027-01-01): there is no goal or ending; waves keep coming until the player falls. `js/rules.js` holds zombie types, waves, prices and difficulty. Rhett wants it to feel realistic: no upgrades, perks, power-ups, slow motion, hit markers or free healing. `js/maps.js` describes each place as data, `js/surface.js` dresses walls and floors, and `art/<map id>.webp` is its menu picture. `js/person.js` is the player's own body: `packLook`/`unpackLook` turn an outfit into nine characters and `packPose`/`unpackPose` turn a pose into 28 numbers, ready for a future multiplayer mode. Never rebuild its models with a blended clay-style generator; they are flat panels placed by hand.
 

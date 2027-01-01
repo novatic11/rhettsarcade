@@ -1,19 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as R from '../playtest/games/boarded-up/js/rules.js';
+import * as R from '../public/games/boarded-up/js/rules.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('the launcher lets games ask for a VR headset',()=>{
  assert.match(read('public/index.html').match(/<iframe id="game-frame"[^>]*>/)[0],/allow="[^"]*xr-spatial-tracking/);
  // The request has to run straight from the tap, or the browser drops the permission prompt.
- assert.match(read('playtest/games/boarded-up/js/main.js'),/requestSession\('immersive-vr'/);
+ assert.match(read('public/games/boarded-up/js/main.js'),/requestSession\('immersive-vr'/);
 });
-test('Boarded Up is listed in Playtest as mobile friendly, with every file it names',()=>{
- const game=JSON.parse(read('playtest/catalog.json')).find(g=>g.id==='boarded-up');
- assert.equal(game.mobileFriendly,true);assert.notEqual(game.inPlaytest,false);
- for(const url of [game.url,game.cover])assert.ok(fs.existsSync(new URL('../playtest/games/'+url.slice('/api/playtest/game/'.length),import.meta.url)),url);
- assert.match(read('public/playtest.js'),/mobileFriendly/);
+test('Boarded Up sits in VR, right above Archives, and nowhere else',()=>{
+ const html=read('public/index.html'),nav=[...html.matchAll(/<(?:a|button)[^>]* id="([\w-]+-nav)"/g)].map(m=>m[1]);assert.equal(nav.indexOf('junkyard-nav')-nav.indexOf('vr-nav'),1);
+ const game=JSON.parse(read('public/vr-games.json')).find(g=>g.id==='boarded-up');assert.equal(game.mobileFriendly,true);
+ for(const file of [game.url+'index.html',game.cover])assert.ok(fs.existsSync(new URL('../public/'+file,import.meta.url)),file);
+ for(const list of ['public/games.json','public/junkyard-games.json','playtest/catalog.json'])assert.ok(!read(list).includes('"boarded-up"'),list);
+ assert.match(read('public/save-code.js'),/boarded-up-save-v1/);
 });
 test('frame rate is held to 120 on phones and headsets and 240 on computers',()=>{
  assert.deepEqual(R.CAP,{vr:120,mobile:120,pc:240});
@@ -32,27 +33,27 @@ test('a wave only sends zombies that have already been introduced',()=>{
 test('nothing but the starting pistol is free, and every other gun has its own board',()=>{
  for(const [id,w] of Object.entries(R.WEAPONS))assert.equal(w.cost===0,id==='pistol',id);for(const [id,m] of Object.entries(R.MELEE))assert.ok(m.cost>0,id);
  assert.deepEqual([...R.BOARDS.flat(),'pistol'].sort(),Object.keys(R.WEAPONS).sort());assert.ok(R.BOARDS.every(([a,b])=>R.WEAPONS[a].long&&!R.WEAPONS[b].long));assert.ok(Object.values(R.WEAPONS).filter(w=>!w.long).length>=8);
- const maps=read('playtest/games/boarded-up/js/maps.js');for(const m of maps.matchAll(/boards:(\[\[.*?\]\]),/g))assert.equal(m[1].split('],[').length,R.BOARDS.length);assert.equal([...maps.matchAll(/boards:/g)].length,3);
+ const maps=read('public/games/boarded-up/js/maps.js');for(const m of maps.matchAll(/boards:(\[\[.*?\]\]),/g))assert.equal(m[1].split('],[').length,R.BOARDS.length);assert.equal([...maps.matchAll(/boards:/g)].length,3);
 });
 test('it stays grounded: no upgrades, and a clean headshot ends an ordinary zombie on any wave',()=>{
- const dir=new URL('../playtest/games/boarded-up/js/',import.meta.url);
+ const dir=new URL('../public/games/boarded-up/js/',import.meta.url);
  for(const f of fs.readdirSync(dir))assert.doesNotMatch(fs.readFileSync(new URL(f,dir),'utf8'),/UPGRADES|G\.ups|slowT|blaster/,f);
  for(const r of [1,10,50])for(const k of Object.keys(R.TYPES)){const dead=R.headshot(k,R.WEAPONS.pistol.dmg)>=R.waveHealth(r)*R.TYPES[k].hp*R.DIFFICULTY.hard.hp;assert.equal(dead,k!=='brute'&&!(k in R.BOSSES),k+' on wave '+r);}
  assert.ok(R.waveHealth(500)<R.waveHealth(1)*2);
 });
 test('every name one game file imports is exported by the other',()=>{
- const dir=new URL('../playtest/games/boarded-up/js/',import.meta.url),src=Object.fromEntries(fs.readdirSync(dir).map(f=>[f,fs.readFileSync(new URL(f,dir),'utf8')]));
+ const dir=new URL('../public/games/boarded-up/js/',import.meta.url),src=Object.fromEntries(fs.readdirSync(dir).map(f=>[f,fs.readFileSync(new URL(f,dir),'utf8')]));
  for(const [f,s] of Object.entries(src))for(const [,names,from] of s.matchAll(/import \{([^}]*)\} from '\.\/([\w.]+)'/g))for(const n of names.split(',').map(x=>x.trim().split(' as ')[0]).filter(Boolean))
   assert.ok(src[from].split('\n').some(l=>/^export |;export |\}export /.test(l)&&new RegExp('\\b'+n+'\\b').test(l)),f+' needs '+n+' from '+from);
 });
 test('left-handed swaps the gun hand and leaves walking alone',()=>{
- const g=p=>read('playtest/games/boarded-up/'+p);
+ const g=p=>read('public/games/boarded-up/'+p);
  assert.match(g('js/main.js'),/'Left-handed'/);assert.match(g('js/vr.js'),/hands\[settings\.move\]/);
  assert.match(g('js/game.js').split('\n').find(l=>l.startsWith('export function setHand')),/^export function setHand\(side\)\{settings\.hand=side;save\(\);\}$/);
 });
 test('every place has its picture and there is no arcade map left',()=>{
- const src=read('playtest/games/boarded-up/js/maps.js'),ids=[...src.matchAll(/^ (\w+):\{ground:/gm)].map(m=>m[1]);assert.deepEqual(ids,['market','station','yard']);
- for(const id of ids)assert.ok(fs.existsSync(new URL('../playtest/games/boarded-up/art/'+id+'.webp',import.meta.url)),id);
+ const src=read('public/games/boarded-up/js/maps.js'),ids=[...src.matchAll(/^ (\w+):\{ground:/gm)].map(m=>m[1]);assert.deepEqual(ids,['market','station','yard']);
+ for(const id of ids)assert.ok(fs.existsSync(new URL('../public/games/boarded-up/art/'+id+'.webp',import.meta.url)),id);
 });
 test('hanging a gun on its board never makes free ammo beyond one magazine',()=>{
  for(const id of Object.keys(R.WEAPONS)){const full=R.newWeapon(id),total=full.mag+full.res;R.topUp(full);assert.equal(full.mag+full.res,total,id);const dry=R.newWeapon(id),size=dry.mag;dry.mag=dry.res=0;R.topUp(dry);assert.equal(dry.mag+dry.res,size,id);R.topUp(dry);assert.equal(dry.mag+dry.res,size,id);}

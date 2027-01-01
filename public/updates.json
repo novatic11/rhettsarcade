@@ -1,5 +1,19 @@
 [
  {
+  "id": "boarded-up-vr",
+  "gameId": "boarded-up",
+  "date": "2027-01-01T18:00:00.000Z",
+  "title": "VR has its own page",
+  "summary": "Open VR in the menu, right above Archives. The first game in it is Boarded Up, a zombie survival game built for headsets.",
+  "changes": [
+   "Hold three places against nine kinds of zombie, with a boss every ten waves.",
+   "Buy 17 guns from boards on the walls. Once one is yours, it is free there for the rest of the run.",
+   "Carry spare guns, a bat and soup in your pack.",
+   "No headset? It plays on phones and computers too.",
+   "Your Playtest progress carries over."
+  ]
+ },
+ {
   "id": "backrooms-for-survival-song",
   "gameId": "backrooms-for-survival",
   "date": "2026-12-31T00:34:08.380Z",

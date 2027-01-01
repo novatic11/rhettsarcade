@@ -1,8 +1,12 @@
 import { env } from "cloudflare:workers";
 import main from "../../../../../public/games.json";
-import archives from "../../../../../public/junkyard-games.json";
+import archived from "../../../../../public/junkyard-games.json";
+import vr from "../../../../../public/vr-games.json";
 import playtest from "../../../../../playtest/catalog.json";
 import { handleSocial } from "../../../../../lib/social.mjs";
+
+// Both stay out of the main collection: no quests or Rhett's Choice, but they can be played, tracked and shared.
+const archives = [...archived, ...vr];
 
 const catalogs = {
   // Card Clash is part of the launcher, so it isn't in games.json, but friends can be invited to a match.

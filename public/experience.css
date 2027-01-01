@@ -58,13 +58,13 @@ html[data-motion=full] .game-card.tilting:hover{transform:perspective(900px) tra
 /* ---------- Entrances ---------- */
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes rise-scale{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
-.page-enter :is(.page-heading,.choice-header,.featured,.today,.collection,#arcade-hub>*,#junkyard>*,#secret-games>*){animation:rise .65s var(--ease-out) both}
+.page-enter :is(.page-heading,.choice-header,.featured,.today,.collection,#arcade-hub>*,:is(#junkyard,#vr)>*,#secret-games>*){animation:rise .65s var(--ease-out) both}
 .page-enter .choice-header{animation-delay:.05s}
 .page-enter .featured{animation-delay:.08s}
 .page-enter .today{animation-delay:.14s}
 .page-enter .collection{animation-delay:.2s}
-.page-enter #arcade-hub>:nth-child(2),.page-enter #junkyard>:nth-child(2),.page-enter #secret-games>:nth-child(2){animation-delay:.06s}
-.page-enter #arcade-hub>:nth-child(3),.page-enter #junkyard>:nth-child(3),.page-enter #secret-games>:nth-child(3){animation-delay:.12s}
+.page-enter #arcade-hub>:nth-child(2),.page-enter :is(#junkyard,#vr)>:nth-child(2),.page-enter #secret-games>:nth-child(2){animation-delay:.06s}
+.page-enter #arcade-hub>:nth-child(3),.page-enter :is(#junkyard,#vr)>:nth-child(3),.page-enter #secret-games>:nth-child(3){animation-delay:.12s}
 .page-enter #arcade-hub>:nth-child(4){animation-delay:.18s}
 .page-enter #arcade-hub>:nth-child(n+5){animation-delay:.22s}
 .reveal{opacity:0;transform:translateY(22px) scale(.97)}
