@@ -1,8 +1,22 @@
 [
  {
+  "id": "boarded-up-coop",
+  "gameId": "boarded-up",
+  "date": "2027-01-01T05:00:41.000Z",
+  "title": "Hold out together",
+  "summary": "Boarded Up now has co-op for up to four players, in VR, on phones and on computers. It is in the main library too.",
+  "changes": [
+   "Create a room, or open Discover rooms to join one. Every room is public.",
+   "No account needed. Signed-in players use their username, and everyone else picks a nickname.",
+   "Waves and bosses grow with the size of your crew, and scrap is paid to everyone.",
+   "If you go down, a teammate can hold on to you to help you up.",
+   "Traps, planks and zombies are shared. Your guns and your pack are your own."
+  ]
+ },
+ {
   "id": "boarded-up-vr",
   "gameId": "boarded-up",
-  "date": "2027-01-01T18:00:00.000Z",
+  "date": "2027-01-01T03:45:00.000Z",
   "title": "VR has its own page",
   "summary": "Open VR in the menu, right above Archives. The first game in it is Boarded Up, a zombie survival game built for headsets.",
   "changes": [

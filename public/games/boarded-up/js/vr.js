@@ -6,6 +6,8 @@ import {Person,LOOK,stepLook,randomLook,handLook,mirrored} from './person.js';
 import {Panels} from './panels.js';
 import {pegOf} from './gear.js';
 import {tell} from './lesson.js';
+import {net} from './net.js';
+import {who,nickname,discover,create,join,leave as quitRoom,helpUp,mateDown,mates,hostName} from './coop.js';
 import {MAPS} from './maps.js';
 import {pushOut,sampleLight,lit,brushSign,place} from './level.js';
 import {zombies,touch,shoveCorpse,showZombies} from './zombies.js';
@@ -89,7 +91,7 @@ function reach(h){
  if(o.held?.kind==='gun'){const m=o.held.m;if(m.fore)tryIt(m.root.localToWorld(V().copy(m.fore)),.17,{k:'fore',m});if(m.w.magIn&&!R.SHELLS.has(m.id)&&(m.w.needsPump||settings.reload==='full'))tryIt(m.root.localToWorld(V().copy(m.rack)),.1,{k:'rack',m});}
  if(roll.open){for(const q of roll.cells)tryIt(q.obj.getWorldPosition(V()),.15,{k:'pack',cell:q});if(best.what)return best.what;}
  tryIt(buckleAt(),.1,{k:'buckle'});
- for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(it.type!=='window'&&!it.label())continue;tryIt(grabPoint(it),it.type==='gun'||it.type==='melee'||it.type==='window'?.34:it.type==='pad'?.36:.22,{k:'item',it});}
+ for(const it of items){if(Math.abs(it.pos.x-p.x)>2||Math.abs(it.pos.z-p.z)>2)continue;if(it.type!=='window'&&!it.label())continue;tryIt(grabPoint(it),it.type==='gun'||it.type==='melee'||it.type==='window'?.34:it.type==='pad'?.36:it.type==='mate'?.62:.22,{k:'item',it});}
  for(const b of bodies)if((b.kind==='prop')&&!b.held)tryIt(b.p,.13+b.r,{k:'body',b});
  const s=slotSpots(),g=gunSlots();if(g.hip&&!inHand(g.hip))tryIt(s.hip,.24,{k:'gun',m:g.hip});if(g.back&&!inHand(g.back))tryIt(s.back,.26,{k:'gun',m:g.back});if(meleeObj&&!meleeHand())tryIt(s.club,.26,{k:'melee'});
  if(G.waiting&&g.hip&&!inHand(g.hip)&&h!==main()){const m=main().sd;tryIt(self.at(-.215*m,.03,0),.24,{k:'gun',m:g.hip});}// the first draw picks the gun hand
@@ -98,7 +100,7 @@ function reach(h){
 }
 const attach=(h,obj)=>{obj.visible=true;h.g.add(obj);obj.position.set(0,0,0);obj.quaternion.identity();};
 function takeGun(h,m){if(G.waiting&&h.side!==settings.hand)setHand(h.side);m.root.scale.x=h.sd;// a mirrored gun throws its brass away from your face
- h.held={kind:'gun',m};G.cur=m.slot;attach(h,m.root);h.pulse(.5,40);sfx('grab',h.pos);if(G.waiting){G.waiting=false;G.rest=R.FIRST_BREAK;if(!G.lesson)hint.close();}hooks.changed();}
+ h.held={kind:'gun',m};G.cur=m.slot;attach(h,m.root);h.pulse(.5,40);sfx('grab',h.pos);if(G.waiting){G.waiting=false;if(!net.on)G.rest=R.FIRST_BREAK;if(!G.lesson)hint.close();}hooks.changed();}
 function grab(h){
  const w=reach(h);h.pulse(w?.35:.05,w?30:10);if(!w)return;
  if(w.k==='fore'){h.held={kind:'fore',gun:h.other,base:axis(w.m,h.pos)};return;}
@@ -111,6 +113,7 @@ function grab(h){
  if(w.k==='buckle')return void toggleRoll(h);
  if(w.k==='pack'){const n=G.pack.indexOf(w.cell.i);if(n<0)return;const i=w.cell.i;if(i.kind==='soup'){unpack(n,-1);holdCan(h,i.heal);return;}if(i.kind==='melee'){unpack(n);syncModels();h.held={kind:'melee'};attach(h,meleeObj);return;}const s=freeSlot(h);unpack(n,s);syncModels();takeGun(h,models[s]);return;}
  const it=w.it;
+ if(it.type==='mate'){h.held={kind:'help',seat:it.seat,pos:it.pos,t:0};sfx('grab',h.pos);return;}
  if(it.type==='window'){const obj=it.w.meshes[0].clone();obj.scale.setScalar(.8);h.g.add(obj);obj.visible=true;obj.position.set(0,0,-.05);obj.rotation.set(0,0,0);h.held={kind:'plank',w:it.w,obj};sfx('wood',h.pos);return;}
  if(it.type==='can'){if(use(it,{hold:true})==='can')holdCan(h);else h.pulse(.8,120);return;}
  if(it.type==='bell'||it.type==='pad'||it.type==='ammo'||it.type==='nade'){h.pulse(use(it)?.8:.6,90);return;}
@@ -210,7 +213,8 @@ export function updateVR(dt,frame){
  // inputs
  const ses=renderer.xr.getSession();for(const s in hands)hands[s].seen=false;
  for(const src of ses?.inputSources||[]){const h=hands[src.handedness];if(!h||!src.gamepad)continue;h.src=src;h.p={...h.b};const b=src.gamepad.buttons;menuWatch(h,src,b);const a=src.gamepad.axes,v=i=>b[i]?.value??(b[i]?.pressed?1:0);h.b={trig:v(0),grip:Math.max(v(1),0),stick:!!b[3]?.pressed,a:!!b[4]?.pressed,b:!!b[5]?.pressed,menu:h.menuDown,x:a[2]??a[0]??0,y:a[3]??a[1]??0};h.rayOk=readPose(src.targetRaySpace,ref,frame,h.rp??=V(),h.rq??=Q());h.seen=readPose(src.gripSpace||src.targetRaySpace,ref,frame,h.lp??=V(),h.lq??=Q());}
- const L=hands[settings.move].b,Rr=hands[settings.move].other.b,play=!G.paused&&!G.over;
+ const L=hands[settings.move].b,Rr=hands[settings.move].other.b,play=!G.paused&&!G.over&&!G.down;
+ if(G.down&&!G.paused&&!G.over)for(const s in hands){const h=hands[s];if(h.seen&&(h.b.menu&&!h.p.menu||!menuSeen&&h.b.b&&!h.p.b)){openMenu();break;}}
  // moving and turning
  const carry=V();let moving=0;
  if(play){const x=Math.abs(L.x||0)>.14?L.x:0,y=Math.abs(L.y||0)>.14?L.y:0,len=Math.min(1,Math.hypot(x,y));if(len){if(L.stick)moveK=1;const yaw=Math.atan2(-headF.x,-headF.z),sp=(moveK?4.1:2.7)*len,c=Math.cos(yaw),s=Math.sin(yaw),n=Math.hypot(x,y);carry.set((x*c+y*s)/n*sp,0,(-x*s+y*c)/n*sp);moving=sp;}else moveK=0;
@@ -241,6 +245,7 @@ export function updateVR(dt,frame){
    if(c.kind==='gun')gunTick(h,dt);
    else if(c.kind==='melee'){tq.copy(h.aim).invert().multiply(h.gq);meleeObj.quaternion.copy(tq);}
    else if(c.kind==='body'){c.b.p.copy(h.pos);c.b.obj.position.copy(h.pos).add(tmp.set(0,0,-.05).applyQuaternion(h.aim));c.b.obj.quaternion.copy(h.aim);c.b.q.copy(h.aim);if(c.b.mat)c.b.mat.userData.bake.value.copy(heldMat.userData.bake.value);if(c.b.soup&&mouth(h)){eat(c.b.heal);removeBody(c.b);h.held=null;h.pulse(.6,200);}}
+   else if(c.kind==='help'){if(!mateDown(c.seat)||h.pos.distanceTo(c.pos)>1)h.held=null;else{const was=Math.floor(c.t*5);c.t+=dt;if(Math.floor(c.t*5)!==was)h.pulse(.25+c.t*.2,40);msg='Helping '+mates.get(c.seat).name;msgT=.3;if(c.t>R.HELP.time){h.held=null;helpUp(c.seat);h.pulse(1,200);}}}
    else if(c.kind==='can'){if(mouth(h)){c.obj.parent.remove(c.obj);h.held=null;eat(c.heal);h.pulse(.6,200);}}
    else if(c.kind==='plank'){const w=c.w,px=h.pos.x-w.x,pz=h.pos.z-w.z,n=px*w.nx+pz*w.nz,l=px*w.tx+pz*w.tz;if(Math.abs(n)<.5&&Math.abs(l)<.62&&h.pos.y>.75&&h.pos.y<2.3){c.obj.parent.remove(c.obj);h.held=null;plank(w);h.pulse(.9,70);}}}
   for(const s in hands)if(hands[s].held?.kind==='mag')magTick(hands[s],dt);
@@ -258,9 +263,9 @@ export function updateVR(dt,frame){
  if(play)rollTick(dt);else if(roll.open)closeRoll(true);
  updateWatch(dt);ui.update(dt);if(mirror)mirrorTick(dt);if(G.over&&!later&&!ui.open&&vig.material.uniforms.fade.value>.55)ui.show('over');
  // edges of sight
- const u=vig.material.uniforms,low=clamp(1-G.hp/G.maxHp);hurtA=Math.max(0,hurtA-dt*1.6);u.red.value+=(Math.max(low*low*.95,hurtA)-u.red.value)*Math.min(1,dt*9);u.dark.value+=((settings.vignette&&moving>1?.9:0)-u.dark.value)*Math.min(1,dt*7);const ft=G.over?.72:0;u.fade.value+=(ft-u.fade.value)*Math.min(1,dt*(G.over?1.2:2.5));if(u.fade.value<.004)u.fade.value=0;
+ const u=vig.material.uniforms,low=clamp(1-G.hp/G.maxHp);hurtA=Math.max(0,hurtA-dt*1.6);u.red.value+=(Math.max(low*low*.95,hurtA)-u.red.value)*Math.min(1,dt*9);u.dark.value+=((settings.vignette&&moving>1?.9:0)-u.dark.value)*Math.min(1,dt*7);const ft=G.over?.72:G.down?.38:0;u.fade.value+=(ft-u.fade.value)*Math.min(1,dt*(G.over?1.2:2.5));if(u.fade.value<.004)u.fade.value=0;
  heart(play?clamp((low-.45)*1.9):0,dt);listen(G.head,headF,tmp.set(0,1,0).applyQuaternion(headQ));
- const dark=u.fade.value>.3;if(lobbyDue&&!dark){lobbyDue=false;ui.show(P_page);P_page='main';}
+ const dark=u.fade.value>.3;if(lobbyDue&&u.fade.value<=.3){lobbyDue=false;ui.show(P_page);P_page='main';}
  if(hintDue&&G.waiting&&play&&!dark){hintDue=false;if(G.lesson)tell();else float(hint,{rows:[{t:'DRAW FROM YOUR HIP',big:true},{t:'Right or left: that is your gun hand'}],width:.66},.85,0);}
  if(hint.open&&G.lesson&&play&&strayed(hint,2.3))tell();
  hint.root.visible=hint.open&&!ui.open;hint.step(dt,[main(),off()],true);
@@ -285,30 +290,50 @@ function updateWatch(dt){const h=off();if(watch.g.parent!==h.g)h.g.add(watch.g);
 function makePanel(){
  const B=new Board(scene),flip=(k,a,b)=>()=>{settings[k]=settings[k]===a?b:a;save();};
  // what you were holding waits out of sight while your hands work the board
- const stash=v=>{for(const m of models)if(m&&inHand(m))m.root.visible=v;if(meleeHand())meleeObj.visible=v;showZombies(v);};
+ const stash=v=>{for(const m of models)if(m&&inHand(m))m.root.visible=v;if(meleeHand())meleeObj.visible=v;showZombies(v||net.on);};
  const P={get open(){return B.open;},board:B,
   show(k){const f=V(headF.x,0,headF.z).normalize();if(k!=='look')closeMirror();else if(!mirror)openMirror(f);if(k==='look')f.copy(mirror.f).applyAxisAngle(UP,-.62);
    // nose to a wall: step back first, so the board has room to hang
    const near=.72-wallHit(G.head,f,2).t;if(near>0){const q={x:G.head.x-f.x*near,z:G.head.z-f.z*near};pushOut(q,.24);const mx=q.x-G.head.x,mz=q.z-G.head.z;rig.position.x+=mx;rig.position.z+=mz;G.head.x+=mx;G.head.z+=mz;rig.updateMatrixWorld(true);for(const s in hands){hands[s].pos.x+=mx;hands[s].pos.z+=mz;}}
    const eye=G.head.clone().add(V(0,-.06,0)),d=clamp(wallHit(eye,f,2).t-.07,.3,.6);
-   P.page=k;const on=q=>()=>settings[q]?'On':'Off',rep=k==='over'?report():null,home={t:'Main menu',fn(){G.lesson?.stop();P.close();blink(()=>{play_();lobby();});}},back={t:'Back',fn(){P.show(P.from);}},again={t:k==='over'?'Play again':'Start over',big:k==='over',fn(){G.lesson?blink(lesson_):blink(play_);P.close();}};
+   P.page=k;const on=q=>()=>settings[q]?'On':'Off',rep=k==='over'?report():null,home={t:net.on?(net.host?'Close the room':'Leave the room'):'Main menu',fn(){G.lesson?.stop();quitRoom(true);P.close();blink(()=>{play_();lobby();});}},mine=!net.guest,back={t:'Back',fn(){P.show(P.from);}},again={t:k==='over'?'Play again':'Start over',big:k==='over',fn(){G.lesson?blink(lesson_):blink(play_);P.close();}};
    const set={t:'Settings',big:k==='main',fn(){P.from=k;P.show('settings');}},rows={
-    main:()=>[{t:'Play',big:true,fn(){P.show('places');}},{t:'Tutorial',big:true,fn(){blink(lesson_);P.close();}},{t:'Your look',big:true,fn(){P.show('look');}},set,
+    main:()=>[{t:'Play',big:true,fn(){C.making=false;P.show('places');}},{t:'Co-op',big:true,fn:openCoop},{t:'Tutorial',big:true,fn(){blink(lesson_);P.close();}},{t:'Your look',big:true,fn(){P.show('look');}},set,
     {t:'Leave VR',fn(){quit();}}],
-    places:()=>[...Object.entries(MAPS).map(([id,m])=>({t:m.name,sub:m.text+(G.best[id]?.wave?'  ·  Best: wave '+G.best[id].wave:''),fn(){settings.map=id;save();blink(play_);P.close();}})),{t:'Difficulty',v:()=>diff().name,fn(){const a=Object.keys(R.DIFFICULTY);settings.difficulty=a[(a.indexOf(settings.difficulty)+1)%3];save();}},{t:'Back',fn(){P.show('main');}}],
+    places:()=>[...Object.entries(MAPS).map(([id,m])=>({t:m.name,sub:m.text+(G.best[id]?.wave?'  ·  Best: wave '+G.best[id].wave:''),fn(){settings.map=id;save();if(C.making)return during('Opening your room',create);blink(play_);P.close();}})),{t:'Difficulty',v:()=>diff().name,fn(){const a=Object.keys(R.DIFFICULTY);settings.difficulty=a[(a.indexOf(settings.difficulty)+1)%3];save();}},{t:'Back',fn(){P.show(G.over?'over':C.making?'coop':'main');}}],
+    coop:()=>[{t:'Create room',big:true,fn(){named(()=>{C.making=true;P.show('places');});}},{t:'Discover rooms',big:true,fn(){named(find);}},...(C.account?[]:[{t:'Nickname',v:()=>settings.nick||'None yet',fn(){C.next=null;P.show('nick');}}]),{t:'Back',fn(){P.show('main');}}],
+    rooms:()=>[...C.rooms.slice(0,5).map(q=>({t:q.title+' with '+q.host,sub:(q.wave?'Wave '+q.wave:'Just starting')+'  ·  '+q.players+' of '+C.size+' players  ·  '+q.level,fn(){during('Joining '+q.host,()=>join(q.code));}})),{t:'Look again',big:!C.rooms.length,fn:find},{t:'Create room',fn(){C.making=true;P.show('places');}},{t:'Back',fn(){P.show('coop');}}],
+    oops:()=>[{t:'Back',big:true,fn(){P.show(C.back||'main');}}],wait:()=>[],
+    nick:()=>[...['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(l=>({keys:[...l].map(c=>({t:c,fn(){type(c);}}))})),{keys:[{t:'Space',fn(){type(' ');}},{t:'Erase',fn(){type('');}},{t:'Pick one for me',w:1.7,fn(){C.text=inventName();type(null);}}]},{t:'Done',big:true,fn:named_},{t:'Back',fn(){P.show('coop');}}],
     look:()=>[...Object.entries(LOOK).map(([k,o])=>({t:o.name,v:()=>o.list[myLook()[k]],fn(){setLook(stepLook(myLook(),k));}})),{t:'Surprise me',fn(){setLook(randomLook());for(const q of B.rows)if(q.row.v){q.row.val=q.row.v();q.flip=1;q.turned=false;}}},{t:'Back',fn(){P.show('main');}}],
-    over:()=>[again,{t:'Pick another place',fn(){P.show('places');}},home],
-    pause:()=>[{t:'Keep playing',big:true,fn(){closeMenu();}},set,again,home,{t:'Leave VR',fn(){quit();}}],
+    over:()=>mine?[again,{t:'Pick another place',fn(){C.making=false;P.show('places');}},home]:[home],
+    pause:()=>[{t:'Keep playing',big:true,fn(){closeMenu();}},set,...(mine?[again]:[]),home,{t:'Leave VR',fn(){quit();}}],
     settings:()=>[{t:'Music',v:on('music'),fn:flip('music',true,false)},{t:'Volume',v:()=>Math.round(settings.volume*100)+'%',fn(){settings.volume=settings.volume>=1?.2:Math.round(settings.volume*5+1)/5;setVolume(settings.volume);save();}},{t:'Turning',v:()=>settings.turn==='snap'?'Snap':'Smooth',fn:flip('turn','snap','smooth')},{t:'Gun hand',v:()=>settings.hand==='right'?'Right':'Left',fn(){for(const s in hands)let_go(hands[s],true);setHand(settings.hand==='right'?'left':'right');}},{t:'Walking stick',v:()=>settings.move==='left'?'Left':'Right',fn:flip('move','left','right')},
     {t:'Reloading',v:()=>settings.reload==='easy'?'Easy':'By hand',fn:flip('reload','easy','full')},{t:'Grip button',v:()=>settings.grip==='hold'?'Hold':'Press once',fn:flip('grip','hold','toggle')},{t:'Gun angle',v:()=>(settings.gunAngle>0?'+':'')+settings.gunAngle+'°',fn(){settings.gunAngle=settings.gunAngle>=30?-30:settings.gunAngle+10;save();}},{t:'Comfort edges',v:on('vignette'),fn:flip('vignette',true,false)},back]}[k]();
-   stash(false);B.show({title:{over:'OVERRUN',settings:'SETTINGS',main:'BOARDED UP',places:'PICK A PLACE',look:'YOUR LOOK',pause:'PAUSED'}[k],color:k==='over'||k==='main'?PAINT.rust:PAINT.old,note:k==='over'?[rep.lead,rep.line,rep.best]:k==='pause'?[G.lesson?'Tutorial':G.round?'Wave '+G.round+' at '+place().name:place().name]:null,rows,at:eye.clone().addScaledVector(f,d),face:eye,scale:d/.6});},
+   stash(false);B.show({title:{over:'OVERRUN',settings:'SETTINGS',main:'BOARDED UP',places:'PICK A PLACE',look:'YOUR LOOK',pause:net.on?'MENU':'PAUSED',coop:'CO-OP',rooms:'OPEN ROOMS',oops:'HOLD ON',wait:'ONE MOMENT',nick:'YOUR NICKNAME'}[k],color:k==='over'||k==='main'?PAINT.rust:PAINT.old,note:k==='over'?[rep.lead,rep.line,mine?rep.best:'Waiting for '+hostName()+' to start again']:k==='coop'?['Hold out with up to three others',C.account?'You are '+C.name:'No account needed']:k==='rooms'&&!C.rooms.length?['Nobody has a room open right now','Create one and others can find it']:k==='oops'||k==='wait'?wrap(C.note):k==='nick'?[shownName()]:k==='places'&&C.making?['Your room is public. Anyone can join']:k==='pause'?[G.lesson?'Tutorial':G.round?'Wave '+G.round+' at '+place().name:place().name]:null,rows,at:eye.clone().addScaledVector(f,d),face:eye,scale:d/.6});},
   close(quiet){if(!B.open)return;closeMirror();stash(true);B.close(quiet);},
   update(dt){B.step(dt,[main(),off()]);}};
  return P;}
+// ---------- co-op from inside the headset ----------
+const C={name:null,account:false,rooms:[],size:4,note:'',back:'main',text:'',next:null,making:false};
+function fail(e,back='coop'){if(!active)return;C.note=e?.message||'Something went wrong.';C.back=back;ui.show('oops');}
+/** Runs something slow behind a board that says what it is. */
+function during(note,fn,then){C.note=note;ui.show('wait');fn().then(r=>{if(active)then?.(r);},e=>fail(e));}
+function openCoop(){during('Ringing the arcade',who,name=>{C.name=name;C.account=!!name;ui.show('coop');});}
+function named(fn){if(C.account||settings.nick)return fn();C.next=fn;C.text='';ui.show('nick');}
+function find(){during('Looking for rooms',discover,r=>{C.rooms=r.rooms;C.size=r.size;ui.show('rooms');});}
+const shownName=()=>(C.text||'')+(C.text.length<16?'_':'');
+function type(c){if(c==='')C.text=C.text.slice(0,-1);else if(c&&C.text.length<16)C.text+=!C.text||C.text.endsWith(' ')?c:c.toLowerCase();ui.board.setNote([shownName()]);}
+function named_(){const t=C.text.trim();if(!t){ui.board.setNote(['Type a name first']);return;}during('Checking your nickname',()=>nickname(t),()=>{save();const f=C.next;C.next=null;f?f():ui.show('coop');});}
+const one=a=>a[Math.floor(Math.random()*a.length)];
+export const inventName=()=>one(['Rusty','Quiet','Lucky','Dusty','Grim','Brave','Sleepy','Iron','Wild','Stray'])+' '+one(['Crow','Nail','Hammer','Fox','Boot','Otter','Lantern','Badger','Plank','Moth']);
+/** Steps into a room, in the dark, and lays out its night. */
+export function enterRoom(fill){ui.close(true);blink(()=>{play_();fill?.();});}
+export function roomEnded(why){ui.close(true);C.note=why;C.back='main';blink(()=>{play_();lobby();P_page='oops';});}
 function openMenu(){if(G.over)return;G.paused=true;ui.show('pause');}
 function closeMenu(){ui.close();G.paused=false;for(const s in hands)hands[s].trOld=true;}
 export const vrPause=()=>{if(active&&!G.paused&&!G.over&&G.mode==='play')openMenu();};
-export const vrHooks={packOpen:()=>roll.open,block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},
+export const vrHooks={pose(){if(!pose)return null;const id=s=>{const k=hands[s].held;return k?.kind==='gun'?k.m.id:k?.kind==='melee'?G.melee:'';};return {o:pose,h:[id('left'),id('right'),settings.gunAngle]};},down(v){for(const s in hands){const h=hands[s];if(v&&h.held&&!['gun','melee'].includes(h.held.kind))let_go(h,true);h.pulse(v?1:.6,300);}if(v)float(hint,{title:'YOU ARE DOWN',note:['A teammate can help you up,','or hold on until the wave ends'],plain:true,rows:[],width:.62},1,.25);else hint.close();},packOpen:()=>roll.open,block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},
  lesson(s,i,n){if(!s)return void hint.close();float(hint,{title:s.vr[0].toUpperCase(),note:wrap(s.vr[1]),plain:true,rows:[],width:.62},i?1.05:.9,i?.42:0);},lessonDone(){blink(()=>{newLobby();});},hurt(n){hurtA=.95;for(const s in hands)hands[s].pulse(.9,140);},roundStart(){hint.close();for(const s in hands)hands[s].pulse(.4,300);},blast(p,r){const d=p.distanceTo(G.head);for(const s in hands)hands[s].pulse(clamp(1.2-d/12),240);}};
 function newLobby(){play_();lobby();P_page='places';}
 /** For tests: the menu board and the floating instruction board. */

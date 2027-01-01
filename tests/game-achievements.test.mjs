@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {GAME_ACHIEVEMENTS,gameAchievementDefs,gameAchievementReward,measure,saveReader} from '../public/game-achievements.js';
 import {validStats} from '../public/arcade-model.js';
-const read=p=>fs.readFileSync(new URL('../public/'+p,import.meta.url),'utf8'),games=[...JSON.parse(read('games.json')),...JSON.parse(read('junkyard-games.json')),...JSON.parse(read('vr-games.json'))];
+const read=p=>fs.readFileSync(new URL('../public/'+p,import.meta.url),'utf8'),games=[...JSON.parse(read('games.json')),...JSON.parse(read('junkyard-games.json'))];
 const storage=rows=>({getItem:k=>k in rows?(typeof rows[k]==='string'?rows[k]:JSON.stringify(rows[k])):null});
 const unlocked=rows=>gameAchievementDefs().filter(d=>measure(d.test,saveReader(storage(rows))).unlocked).map(d=>d.id);
 const ids=(n,p='x')=>Array.from({length:n},(_,i)=>p+i),map=(keys,v=1)=>Object.fromEntries(keys.map(k=>[k,v])),big=1e13;

@@ -37,6 +37,16 @@ export function pickType(r,rand,mod=''){if(mod==='stampede'&&rand<.8)return 'run
  const open=Object.entries(TYPES).filter(([,t])=>t.weight&&t.from<=r);let at=rand*open.reduce((a,[,t])=>a+t.weight,0);for(const [k,t] of open){at-=t.weight;if(at<0)return k;}return 'walker';}
 export const newcomers=r=>Object.keys(TYPES).filter(k=>TYPES[k].from===r&&TYPES[k].note);
 
+// ---------- co-op ----------
+/** How a night grows with each extra player. Four get more than twice the zombies of one, sooner and more at a time. */
+export const party=n=>{const k=Math.max(0,Math.min(3,n-1));return {count:1+.9*k,alive:MAX_ALIVE+k*5,pace:1+1.1*k,boss:1+.8*k};};
+/** Only so many fit in one place, so past wave 9 a bigger crew meets tougher zombies instead of more of them. */
+export const crewHealth=(r,n)=>1+.045*Math.max(0,Math.min(3,n-1))*Math.max(0,Math.min(25,r-9));
+/** Everyone is paid for every piece of scrap, whoever picks it up, so each piece is worth less in a crowd. */
+export const scrapShare=n=>1/party(n).count;
+/** Seconds of holding on to a fallen teammate, and the health they get up with. */
+export const HELP={time:2.6,hp:45,dawn:35};
+
 // ---------- weapons; cost is in scrap ----------
 export const WEAPONS={
  pistol:{name:'Nickel 9',dmg:42,rpm:420,mag:10,res:60,auto:false,pellets:1,spread:.006,kick:.8,cost:0,ammo:8,long:false},

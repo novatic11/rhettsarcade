@@ -1,5 +1,6 @@
-// The Archives and VR pages: two shelves of games kept out of the main collection. Only one is open at a time.
-const SHELVES={junkyard:{crumb:'ARCHIVES',games:()=>junkyardGames},vr:{crumb:'VR',games:()=>vrGames}};
+// The Archives and VR pages. Archives holds games set aside from the main collection; VR shows the main
+// collection's headset games ("vr": true in games.json) together. Only one is open at a time.
+const SHELVES={junkyard:{crumb:'ARCHIVES',games:()=>junkyardGames},vr:{crumb:'VR',games:()=>games.filter(g=>g.vr)}};
 function showShelf(name){
  if(name){window.arcadeShowSecret?.(false);window.arcadeHub?.show(null);}
  for(const id of Object.keys(SHELVES)){const on=id===name;$('#library').classList.toggle(id+'-mode',on);$('#'+id).hidden=!on;$('#'+id+'-nav').classList.toggle('nav-active',on);$('#'+id+'-nav').setAttribute('aria-current',on?'page':'false');}
@@ -16,3 +17,6 @@ window.arcadeShowJunkyard=show=>showShelf(show?'junkyard':null);
 window.arcadeShowShelf=showShelf;
 window.arcadeRenderJunkyard=()=>{for(const name of Object.keys(SHELVES))renderShelf(name);};
 for(const name of Object.keys(SHELVES))$('#'+name+'-nav').addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.button!==0)return;event.preventDefault();history.pushState({},'','?'+name+'=1');stopGame();showShelf(name);window.scrollTo(0,0);});
+// A game started from the VR page goes back there.
+$('#vr-grid').addEventListener('click',event=>{const link=event.target.closest('a.launch');if(link)window.arcadeCameFromVr=new URL(link.href).searchParams.get('play');},true);
+$('#game-grid').addEventListener('click',()=>{window.arcadeCameFromVr=null;},true);

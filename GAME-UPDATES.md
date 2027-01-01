@@ -152,7 +152,7 @@ Backrooms: For Survival, stopping the player’s song (2026-12-30): song() in js
 
 ## VR
 
-The VR page (`?vr=1`, the button right above Archives) lists `public/vr-games.json` and is drawn by `public/junkyard.js` with the Archives page. Its games are public, count for play time, favorites and achievements, and stay out of Rhett’s Choice, quests and the main collection. Register one in `game-sources.json` with `"collection": "vr"`.
+The VR page (`?vr=1`, the button right above Archives) shows every game in `public/games.json` with `"vr": true`. It is drawn by `public/junkyard.js`, like Archives. VR games are ordinary library games everywhere else.
 
 ## Boarded Up (VR page, released from Playtest)
 
@@ -161,3 +161,7 @@ The VR page (`?vr=1`, the button right above Archives) lists `public/vr-games.js
 Boarded Up, wave survival (2027-01-01): there is no goal or ending; waves keep coming until the player falls. `js/rules.js` holds zombie types, waves, prices and difficulty. Rhett wants it to feel realistic: no upgrades, perks, power-ups, slow motion, hit markers or free healing. `js/maps.js` describes each place as data, `js/surface.js` dresses walls and floors, and `art/<map id>.webp` is its menu picture. `js/person.js` is the player's own body: `packLook`/`unpackLook` turn an outfit into nine characters and `packPose`/`unpackPose` turn a pose into 28 numbers, ready for a future multiplayer mode. Never rebuild its models with a blended clay-style generator; they are flat panels placed by hand.
 
 Guns, pack and bosses (2027-01-01): `BOARDS` in `js/rules.js` pairs the guns, and each map's `boards:[x,z,yaw]` in `js/maps.js` places them. `G.armory` remembers bought guns with their ammo; `topUp` allows at most one magazine on a board so there is no free-ammo loop. `G.pack` holds up to six pockets (long guns take two). `BOSSES` and `bossesFor` decide who comes on waves 10, 20, 30 and so on; from wave 40 two come at once.
+
+## Boarded Up co-op
+
+Rooms use the shared match service (`lib/match-rooms.mjs`, `lib/arcade-room.mjs`) with `"rooms":"public"` in `public/games.json`: every room is listed, up to four players, and no account is needed. In `public/games/boarded-up/js/`, `net.js` is the connection, `coop.js` keeps everyone's night the same, and `mates.js` draws the other players. The host's game runs the zombies, waves, traps and loot. Everyone else sends what they hit, build and pick up. Crew balance is in `rules.js` (`party`, `crewHealth`, `scrapShare`, `HELP`).

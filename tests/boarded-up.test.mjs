@@ -9,11 +9,11 @@ test('the launcher lets games ask for a VR headset',()=>{
  // The request has to run straight from the tap, or the browser drops the permission prompt.
  assert.match(read('public/games/boarded-up/js/main.js'),/requestSession\('immersive-vr'/);
 });
-test('Boarded Up sits in VR, right above Archives, and nowhere else',()=>{
+test('Boarded Up is in the main library and on the VR page, right above Archives',()=>{
  const html=read('public/index.html'),nav=[...html.matchAll(/<(?:a|button)[^>]* id="([\w-]+-nav)"/g)].map(m=>m[1]);assert.equal(nav.indexOf('junkyard-nav')-nav.indexOf('vr-nav'),1);
- const game=JSON.parse(read('public/vr-games.json')).find(g=>g.id==='boarded-up');assert.equal(game.mobileFriendly,true);
+ const game=JSON.parse(read('public/games.json')).find(g=>g.id==='boarded-up');assert.equal(game.mobileFriendly,true);assert.equal(game.vr,true);
  for(const file of [game.url+'index.html',game.cover])assert.ok(fs.existsSync(new URL('../public/'+file,import.meta.url)),file);
- for(const list of ['public/games.json','public/junkyard-games.json','playtest/catalog.json'])assert.ok(!read(list).includes('"boarded-up"'),list);
+ for(const list of ['public/junkyard-games.json','playtest/catalog.json'])assert.ok(!read(list).includes('"boarded-up"'),list);
  assert.match(read('public/save-code.js'),/boarded-up-save-v1/);
 });
 test('frame rate is held to 120 on phones and headsets and 240 on computers',()=>{
@@ -66,4 +66,17 @@ test('every tenth wave, and only then, is a boss wave',()=>{
  for(let r=1;r<=80;r++)assert.equal(R.bossesFor(r).length,r%10?0:r<40?1:2,'wave '+r);
  assert.deepEqual([10,20,30].map(r=>R.bossesFor(r)[0]).sort(),Object.keys(R.BOSSES).sort());
  for(const k in R.BOSSES)assert.ok(R.bossHealth(k,40)>R.bossHealth(k,10)&&R.TYPES[k]);
+});
+test('co-op grows with the crew and pays everyone fairly',()=>{
+ assert.deepEqual(R.party(1),{count:1,alive:R.MAX_ALIVE,pace:1,boss:1});assert.equal(R.scrapShare(1),1);
+ for(let n=2;n<=4;n++){const a=R.party(n-1),b=R.party(n);for(const k of ['count','alive','pace','boss'])assert.ok(b[k]>a[k],k+' for '+n);
+  // everyone is paid for every piece, so a wave earns each player what it would have earned them alone
+  assert.ok(Math.abs(b.count*R.scrapShare(n)-1)<1e-9);assert.ok(b.boss<=n,'a boss never takes longer per player than it does alone');
+  for(let r=1;r<40;r++){assert.ok(R.crewHealth(r+1,n)>=R.crewHealth(r,n));assert.ok(R.crewHealth(r,1)===1);}}
+ assert.ok(R.HELP.hp>0&&R.HELP.hp<100&&R.HELP.dawn<R.HELP.hp);
+});
+test('co-op rooms are public, need no account, and trust only the host with the night',()=>{
+ const net=read('public/games/boarded-up/js/net.js'),coop=read('public/games/boarded-up/js/coop.js'),page=read('public/games/boarded-up/index.html'),vr=read('public/games/boarded-up/js/vr.js');
+ assert.match(net,/guest:visitor\(\)/);for(const w of ['Create room','Discover rooms'])assert.ok(page.includes(w)&&vr.includes(w),w+' is on screens and in VR');
+ assert.match(coop,/seat===0&&Object\.hasOwn\(GUEST/);assert.match(coop,/net\.host&&Object\.hasOwn\(HOST/);assert.doesNotMatch(net+coop+read('public/games/boarded-up/js/mates.js'),/innerHTML/);
 });

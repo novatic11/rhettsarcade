@@ -96,7 +96,7 @@ const SPECIFIC={
 export function questsFor(game){
  return (SPECIFIC[game.id]||[]).map(([kind,text,metric,goal,unit])=>({id:game.id+':'+kind,gameId:game.id,text,metric,goal,unit}));
 }
-export function questGames(catalog){return catalog.filter(g=>g&&!g.archived&&!g.vr&&!g.upcoming&&g.url&&g.status!=='coming-soon').sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
+export function questGames(catalog){return catalog.filter(g=>g&&!g.archived&&!g.upcoming&&g.url&&g.status!=='coming-soon').sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
 
 function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return (h>>>0)/4294967296;};}
 /** The same five quests for everyone on a given day, each in a different game. */

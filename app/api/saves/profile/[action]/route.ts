@@ -1,12 +1,8 @@
 import { env } from "cloudflare:workers";
 import main from "../../../../../public/games.json";
-import archived from "../../../../../public/junkyard-games.json";
-import vr from "../../../../../public/vr-games.json";
+import archives from "../../../../../public/junkyard-games.json";
 import playtest from "../../../../../playtest/catalog.json";
 import { handleProfile, profileCatalogs } from "../../../../../lib/profiles.mjs";
-
-// Both stay out of the main collection: no quests or Rhett's Choice, but they can be played, tracked and shared.
-const archives = [...archived, ...vr];
 
 const catalogs = profileCatalogs(main, archives, playtest);
 
