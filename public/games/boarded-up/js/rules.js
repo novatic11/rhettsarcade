@@ -17,11 +17,13 @@ export const TYPES={
  warden:{from:20,weight:0,hp:18,speed:[1.35,1.35],hurt:25,scrap:130},
  howler:{from:30,weight:0,hp:20,speed:[1.7,1.7],hurt:22,scrap:150}
 };
-export const waveCount=r=>Math.min(90,Math.round(4+r*2.4+Math.max(0,r-6)*1.5));
+export const waveCount=r=>Math.min(90,Math.round(4+r*2.4+Math.max(0,r-6)*1.5+Math.max(0,r-10)*2));
 /** Bodies toughen a little and then stop. Later waves are hard because there are more of them and they come faster. */
 export const waveHealth=r=>Math.round(85*Math.min(1.9,1+.05*(r-1)));
 /** A clean shot to the head ends anything except brutes and bosses. */
 export const headshot=(kind,dmg)=>kind==='brute'||kind in BOSSES?dmg*2.5:Math.max(dmg*2.5,1e4);
+/** Metres a second added as the nights go on: gentle up to wave 10, then quicker. */
+export const haste=r=>Math.min(1.5,Math.min(.2,r*.02)+Math.max(0,r-10)*.1);
 export const spawnDelay=r=>Math.max(.4,2.2*Math.pow(.925,r-1));
 /** Every tenth wave is a boss level. The three bosses take turns, and from wave 40 two come at once. */
 export const isBoss=r=>r>0&&r%10===0;

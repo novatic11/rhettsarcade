@@ -57,11 +57,13 @@ function shelfRow(it){const price=(id,cost)=>()=>G.armory[id]?'Yours':cost+' scr
  if(it.type==='nade')return {t:'Grenade',v:()=>R.NADE_COST+' scrap',mid:true,fn:go};if(it.type==='can')return {t:'Soup, heals '+R.SOUP.heal,v:()=>R.SOUP.cost+' scrap',mid:true,fn:go};
  if(it.type==='bell')return {t:bare(it.label()),mid:true,fn:go};
  if(it.type==='pad'){const l=it.label().split(' · ');return {t:l[0],v:()=>l[1],mid:true,fn:go};}return {t:'Help '+mates.get(it.seat).name+' up',mid:true,fn:go};}
+/** Says why a button did nothing. */
+function refuse(it,h){const m=/ · (\d+) scrap$/.exec(it.label()||''),need=m?+m[1]-G.points:0;h.pulse(.8,120);if(need>0)shelf.b.setNote?.(['You need '+need+' more scrap']);}
 function takeUI(it,h){if(!h||G.down||G.over||!it.label())return;const from=G.points;
  if(it.type==='mate'){HELPING.seat=it.seat;HELPING.t=0;return;}
- if(it.type==='gun'){const H=G.waiting?h:main(),s=G.slots.findIndex(s=>!s),slot=s>=0?s:H.held?.kind==='gun'?H.held.m.slot:G.cur;if(!use(it,{slot}))return h.pulse(.8,120);if(H.held)let_go(H,true);syncModels();takeGun(H,models[slot]);}
- else if(it.type==='melee'){if(!use(it))return h.pulse(.8,120);syncModels();const H=[off(),h,h.other].find(q=>q.seen&&!q.held);if(H){H.held={kind:'melee'};attach(H,meleeObj);}}
- else if(!use(it))return h.pulse(.8,120);
+ if(it.type==='gun'){const H=G.waiting?h:main(),s=G.slots.findIndex(s=>!s),slot=s>=0?s:H.held?.kind==='gun'?H.held.m.slot:G.cur;if(!use(it,{slot}))return refuse(it,h);if(H.held)let_go(H,true);syncModels();takeGun(H,models[slot]);}
+ else if(it.type==='melee'){if(!use(it))return refuse(it,h);syncModels();const H=[off(),h,h.other].find(q=>q.seen&&!q.held);if(H){H.held={kind:'melee'};attach(H,meleeObj);}}
+ else if(!use(it))return refuse(it,h);
  h.pulse(.7,70);}
 function shelfTick(dt){const B=shelf.b,shut=()=>{if(B.open)B.close(true);shelf.key='';};shelf.hush=Math.max(0,shelf.hush-dt);
  if(HELPING.seat>=0){const m=mates.get(HELPING.seat);if(!m?.down||Math.hypot(m.item.pos.x-G.head.x,m.item.pos.z-G.head.z)>1.9||G.down)HELPING.seat=-1;else{HELPING.t+=dt;msg='Helping '+m.name;msgT=.3;if(HELPING.t>R.HELP.time){helpUp(HELPING.seat);HELPING.seat=-1;for(const s in hands)hands[s].pulse(1,200);}}}
@@ -326,7 +328,7 @@ function makePanel(){
    const eye=G.head.clone().add(V(0,-.06,0)),d=clamp(wallHit(eye,f,2).t-.07,.3,.6);
    P.page=k;const on=q=>()=>settings[q]?'On':'Off',rep=k==='over'?report():null,home={t:net.on?(net.host?'Close the room':'Leave the room'):'Main menu',fn(){G.lesson?.stop();quitRoom(true);P.close();blink(()=>{play_();lobby();});}},mine=!net.guest,back={t:'Back',fn(){P.show(P.from);}},again={t:k==='over'?'Play again':'Start over',big:k==='over',fn(){G.lesson?blink(lesson_):blink(play_);P.close();}};
    const set={t:'Settings',big:k==='main',fn(){P.from=k;P.show('settings');}},rows={
-    main:()=>[{t:'Play',big:true,fn(){C.making=false;P.show('places');}},{t:'Co-op',big:true,fn:openCoop},{t:'Tutorial',big:true,fn(){blink(lesson_);P.close();}},{t:'Your look',big:true,fn(){P.show('look');}},set,
+    main:()=>[{t:'Play',big:true,fn(){C.making=false;P.show('places');}},{t:'Co-op',big:true,fn:openCoop},{t:'Tutorial',big:true,sub:Object.values(G.best).some(b=>b.wave>0)?'':'New here? Start with this.',fn(){blink(lesson_);P.close();}},{t:'Your look',big:true,fn(){P.show('look');}},set,
     {t:'Leave VR',fn(){quit();}}],
     places:()=>[...Object.entries(MAPS).map(([id,m])=>({t:m.name,sub:m.text+(G.best[id]?.wave?'  ·  Best: wave '+G.best[id].wave:''),fn(){settings.map=id;save();if(C.making)return during('Opening your room',create);blink(play_);P.close();}})),{t:'Difficulty',v:()=>diff().name,fn(){const a=Object.keys(R.DIFFICULTY);settings.difficulty=a[(a.indexOf(settings.difficulty)+1)%3];save();}},{t:'Back',fn(){P.show(G.over?'over':C.making?'coop':'main');}}],
     coop:()=>[{t:'Create room',big:true,fn(){named(()=>{C.making=true;P.show('places');});}},{t:'Discover rooms',big:true,fn(){named(find);}},...(C.account?[]:[{t:'Nickname',v:()=>settings.nick||'None yet',fn(){C.next=null;P.show('nick');}}]),{t:'Back',fn(){P.show('main');}}],

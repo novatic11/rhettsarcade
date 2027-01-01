@@ -1,5 +1,20 @@
 [
  {
+  "id": "boarded-up-easier",
+  "gameId": "boarded-up",
+  "date": "2027-01-01T09:00:00.000Z",
+  "title": "Easier nights, more places",
+  "summary": "Boarded Up is easier, most of all in co-op. Ammo never runs out, and there are three new places to hold.",
+  "changes": [
+   "New places: Starlite Motel, Mercy Ward and Harrow Farm.",
+   "Spare ammo is unlimited. You still swap magazines.",
+   "In VR, walk up to a gun, trap or workbench and a board comes to your own height, so nobody has to reach.",
+   "VR boards swing much less.",
+   "The windows are open now. There is nothing to nail up.",
+   "Better tips for new players, and a new painted cover."
+  ]
+ },
+ {
   "id": "boarded-up-coop",
   "gameId": "boarded-up",
   "date": "2027-01-01T05:00:41.000Z",

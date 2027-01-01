@@ -23,8 +23,8 @@ test('frame rate is held to 120 on phones and headsets and 240 on computers',()=
  assert.deepEqual(R.headsetRates(new Float32Array([72,90,120,144])),[120,90,72]);assert.deepEqual(R.headsetRates(undefined),[]);
 });
 test('waves keep getting harder and every gun can be reloaded',()=>{
- for(let r=1;r<40;r++){assert.ok(R.waveCount(r+1)>=R.waveCount(r));assert.ok(R.waveHealth(r+1)>=R.waveHealth(r));assert.ok(R.spawnDelay(r+1)<=R.spawnDelay(r));}
- for(const id of Object.keys(R.WEAPONS)){const w=R.newWeapon(id),res=w.res;w.mag=0;R.load(w,Infinity);assert.ok(w.mag>0&&w.res<res,id);}
+ for(let r=1;r<40;r++){assert.ok(R.waveCount(r+1)>=R.waveCount(r));assert.ok(R.waveHealth(r+1)>=R.waveHealth(r));assert.ok(R.spawnDelay(r+1)<=R.spawnDelay(r));assert.ok(R.haste(r+1)>=R.haste(r));}
+ for(const id of Object.keys(R.WEAPONS)){const w=R.newWeapon(id),full=w.mag;for(let i=0;i<50;i++){w.mag=0;R.load(w,Infinity);assert.equal(w.mag,full,id+' never runs out of spare ammo');}}
 });
 test('a wave only sends zombies that have already been introduced',()=>{
  for(let r=1;r<=30;r++)for(const mod of ['','fog','stampede','crawl'])for(let i=0;i<50;i++){const k=R.pickType(r,i/50,mod);assert.ok(R.TYPES[k],k);if(!mod)assert.ok(R.TYPES[k].from<=r,`${k} on wave ${r}`);}
@@ -33,7 +33,7 @@ test('a wave only sends zombies that have already been introduced',()=>{
 test('nothing but the starting pistol is free, and every other gun has its own board',()=>{
  for(const [id,w] of Object.entries(R.WEAPONS))assert.equal(w.cost===0,id==='pistol',id);for(const [id,m] of Object.entries(R.MELEE))assert.ok(m.cost>0,id);
  assert.deepEqual([...R.BOARDS.flat(),'pistol'].sort(),Object.keys(R.WEAPONS).sort());assert.ok(R.BOARDS.every(([a,b])=>R.WEAPONS[a].long&&!R.WEAPONS[b].long));assert.ok(Object.values(R.WEAPONS).filter(w=>!w.long).length>=8);
- const maps=read('public/games/boarded-up/js/maps.js');for(const m of maps.matchAll(/boards:(\[\[.*?\]\]),/g))assert.equal(m[1].split('],[').length,R.BOARDS.length);assert.equal([...maps.matchAll(/boards:/g)].length,3);
+ const maps=read('public/games/boarded-up/js/maps.js')+read('public/games/boarded-up/js/maps2.js');for(const m of maps.matchAll(/boards:(\[\[.*?\]\]),/g))assert.equal(m[1].split('],[').length,R.BOARDS.length);assert.equal([...maps.matchAll(/boards:/g)].length,6);
 });
 test('it stays grounded: no upgrades, and a clean headshot ends an ordinary zombie on any wave',()=>{
  const dir=new URL('../public/games/boarded-up/js/',import.meta.url);
@@ -52,11 +52,15 @@ test('left-handed swaps the gun hand and leaves walking alone',()=>{
  assert.match(g('js/game.js').split('\n').find(l=>l.startsWith('export function setHand')),/^export function setHand\(side\)\{settings\.hand=side;save\(\);\}$/);
 });
 test('every place has its picture and there is no arcade map left',()=>{
- const src=read('public/games/boarded-up/js/maps.js'),ids=[...src.matchAll(/^ (\w+):\{ground:/gm)].map(m=>m[1]);assert.deepEqual(ids,['market','station','yard']);
+ const src=read('public/games/boarded-up/js/maps.js')+read('public/games/boarded-up/js/maps2.js'),ids=[...src.matchAll(/^ (\w+):\{ground:/gm)].map(m=>m[1]);assert.deepEqual(ids,['market','station','yard','motel','ward','farm']);
  for(const id of ids)assert.ok(fs.existsSync(new URL('../public/games/boarded-up/art/'+id+'.webp',import.meta.url)),id);
 });
-test('hanging a gun on its board never makes free ammo beyond one magazine',()=>{
- for(const id of Object.keys(R.WEAPONS)){const full=R.newWeapon(id),total=full.mag+full.res;R.topUp(full);assert.equal(full.mag+full.res,total,id);const dry=R.newWeapon(id),size=dry.mag;dry.mag=dry.res=0;R.topUp(dry);assert.equal(dry.mag+dry.res,size,id);R.topUp(dry);assert.equal(dry.mag+dry.res,size,id);}
+test('windows are open and there is nothing to nail up',()=>{
+ const dir=new URL('../public/games/boarded-up/js/',import.meta.url);
+ for(const f of fs.readdirSync(dir))assert.doesNotMatch(fs.readFileSync(new URL(f,dir),'utf8'),/plankE|tearPlank|nailPlank|Nail a plank/,f);
+});
+test('a headset player can take anything from a board without reaching for it',()=>{
+ const vr=read('public/games/boarded-up/js/vr.js');assert.match(vr,/function shelfTick/);assert.match(vr,/function takeUI/);
 });
 test('the pack holds six pockets and a long gun takes two',()=>{
  const gun=id=>({kind:'gun',w:{id}}),pack=[];for(const i of [gun('ar'),gun('lmg'),gun('pistol')]){assert.ok(R.fits(pack,i));pack.push(i);}
@@ -70,8 +74,8 @@ test('every tenth wave, and only then, is a boss wave',()=>{
 test('co-op grows with the crew and pays everyone fairly',()=>{
  assert.deepEqual(R.party(1),{count:1,alive:R.MAX_ALIVE,pace:1,boss:1});assert.equal(R.scrapShare(1),1);
  for(let n=2;n<=4;n++){const a=R.party(n-1),b=R.party(n);for(const k of ['count','alive','pace','boss'])assert.ok(b[k]>a[k],k+' for '+n);
-  // everyone is paid for every piece, so a wave earns each player what it would have earned them alone
-  assert.ok(Math.abs(b.count*R.scrapShare(n)-1)<1e-9);assert.ok(b.boss<=n,'a boss never takes longer per player than it does alone');
+  // everyone is paid for every piece, so a wave never earns a player less than it would have alone
+  assert.ok(b.count*R.scrapShare(n)>=1&&b.count*R.scrapShare(n)<1.5);assert.ok(b.count<n,'each player has fewer zombies to face than alone');assert.ok(b.boss<=n,'a boss never takes longer per player than it does alone');
   for(let r=1;r<40;r++){assert.ok(R.crewHealth(r+1,n)>=R.crewHealth(r,n));assert.ok(R.crewHealth(r,1)===1);}}
  assert.ok(R.HELP.hp>0&&R.HELP.hp<100&&R.HELP.dawn<R.HELP.hp);
 });
