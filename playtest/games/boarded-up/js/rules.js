@@ -16,7 +16,10 @@ export const TYPES={
  mascot:{from:10,weight:0,hp:16,speed:[1.35,1.35],hurt:36,scrap:60}
 };
 export const waveCount=r=>Math.min(110,Math.round(7+r*3.6+Math.max(0,r-5)*1.8));
-export const waveHealth=r=>Math.round(85*Math.pow(1.115,r-1));
+/** Bodies toughen a little and then stop. Later waves are hard because there are more of them and they come faster. */
+export const waveHealth=r=>Math.round(85*Math.min(1.9,1+.05*(r-1)));
+/** A clean shot to the head ends anything except the two giants. */
+export const headshot=(kind,dmg)=>kind==='brute'||kind==='mascot'?dmg*2.5:Math.max(dmg*2.5,1e4);
 export const spawnDelay=r=>Math.max(.28,1.7*Math.pow(.91,r-1));
 /** Every fifth wave the old mascot walks in. */
 export const isBoss=r=>r>0&&r%5===0;
@@ -38,17 +41,13 @@ export const WEAPONS={
  revolver:{name:'Judge .44',dmg:260,rpm:150,mag:6,res:36,auto:false,pellets:1,spread:.003,kick:2.6,cost:165,ammo:22,long:false,pierce:2,from:4},
  smg:{name:'Wasp',dmg:38,rpm:820,mag:32,res:192,auto:true,pellets:1,spread:.018,kick:.55,cost:190,ammo:22,long:true,from:4},
  ar:{name:'Patrolman',dmg:58,rpm:620,mag:30,res:180,auto:true,pellets:1,spread:.01,kick:.75,cost:270,ammo:28,long:true,pierce:1,from:6},
- lmg:{name:'Hog',dmg:72,rpm:560,mag:75,res:225,auto:true,pellets:1,spread:.02,kick:.8,cost:380,ammo:38,long:true,pierce:2,from:8},
- blaster:{name:'Scrap Cannon',dmg:420,rpm:190,mag:12,res:48,auto:false,pellets:1,spread:0,kick:1,cost:460,ammo:50,long:false,splash:2.2,from:10}
+ lmg:{name:'Hog',dmg:72,rpm:560,mag:75,res:225,auto:true,pellets:1,spread:.02,kick:.8,cost:380,ammo:38,long:true,pierce:2,from:8}
 };
 /** Guns fed with loose shells. */
 export const SHELLS=new Set(['shotgun','double']);
 export const MELEE={bat:{name:'Bat',dmg:120,len:.72,cost:30},sledge:{name:'Sledge',dmg:270,len:.75,cost:120,knock:1.8},axe:{name:'Fire axe',dmg:420,len:.7,cost:210}};
-/** Damage of a full swing, counting upgrades. No id means a shove. */
-export const meleeDmg=(id,u={},base=SHOVE)=>(id?MELEE[id].dmg:base)*(1+.4*(u.swing||0));
-export const walkSpeed=(u={})=>1+.08*(u.legs||0);
-/** How much faster hands work with Quick Hands. */
-export const handSpeed=(u={})=>1+.3*(u.quick||0);
+/** Damage of a full swing. No id means a shove. */
+export const meleeDmg=(id,base=SHOVE)=>id?MELEE[id].dmg:base;
 /** With no melee weapon you can still shove with your fists or your gun. */
 export const SHOVE=26;
 export const SOUP={cost:22,heal:40},NADE_COST=14,MAX_NADES=4;
@@ -57,30 +56,11 @@ export const TRAPS={spikes:{name:'spikes',cost:25,uses:26},barrel:{name:'fuel ba
 export function stock(r,have,melee,rand=Math.random){const pool=Object.keys(WEAPONS).filter(k=>WEAPONS[k].cost&&(WEAPONS[k].from||1)<=r+1&&!have.includes(k)),guns=[];while(guns.length<3&&pool.length)guns.push(pool.splice(Math.floor(rand()*pool.length),1)[0]);
  const clubs=Object.keys(MELEE),next=!melee?'bat':clubs[clubs.indexOf(melee)+1]||null;return {guns,melee:next};}
 
-// ---------- upgrades: pick one of three after every wave ----------
-export const UPGRADES={
- tough:{name:'Thick Skin',text:'25 more health',max:6},
- quick:{name:'Quick Hands',text:'Reload faster',max:3},
- hard:{name:'Hot Loads',text:'Guns hit 15% harder',max:8},
- rapid:{name:'Filed Trigger',text:'Guns fire 12% faster',max:4},
- mag:{name:'Taped Mags',text:'Hold 25% more rounds',max:4},
- head:{name:'Steady Eye',text:'Headshots hit 35% harder',max:5},
- swing:{name:'Strong Arm',text:'Melee hits 40% harder',max:5},
- legs:{name:'Light Boots',text:'Move 8% faster',max:4},
- eat:{name:'Iron Stomach',text:'Every kill heals a little',max:3},
- scav:{name:'Magpie',text:'Find 25% more scrap',max:4},
- boards:{name:'Long Nails',text:'Boards take longer to tear off',max:3},
- pierce:{name:'Steel Core',text:'Bullets go through one more',max:3},
- shock:{name:'Loose Wire',text:'Reloading shocks what is close',max:3},
- bombs:{name:'Bomb Maker',text:'A free grenade every wave',max:2},
- trap:{name:'Handyman',text:'Traps last 50% longer',max:3},
- second:{name:'Second Wind',text:'Get back up once',max:1}
-};
-export function offer(ups,rand=Math.random){const pool=Object.keys(UPGRADES).filter(k=>(ups[k]||0)<UPGRADES[k].max),out=[];while(out.length<3&&pool.length)out.push(pool.splice(Math.floor(rand()*pool.length),1)[0]);return out;}
-export const stats=(w,u={})=>{const d=WEAPONS[w.id],n=k=>u[k]||0;return {...d,dmg:d.dmg*(1+.15*n('hard')),rpm:d.rpm*(1+.12*n('rapid')),mag:d.brk?2:Math.round(d.mag*(1+.25*n('mag'))),pierce:(d.pierce||0)+n('pierce')};};
-export const newWeapon=(id,u)=>{const w={id,mag:0,res:0,magIn:true,needsPump:false,cool:0},s=stats(w,u);w.mag=s.mag;w.res=s.res;return w;};
+/** A gun as it comes. Nothing makes one stronger; a better gun is a better gun. */
+export const stats=w=>WEAPONS[w.id];
+export const newWeapon=id=>({id,mag:WEAPONS[id].mag,res:WEAPONS[id].res,magIn:true,needsPump:false,cool:0});
 /** Moves rounds from reserve to the weapon. Returns how many went in. */
-export function load(w,max=Infinity,u){const n=Math.max(0,Math.min(stats(w,u).mag-w.mag,w.res,max));w.mag+=n;w.res-=n;return n;}
+export function load(w,max=Infinity){const n=Math.max(0,Math.min(stats(w).mag-w.mag,w.res,max));w.mag+=n;w.res-=n;return n;}
 /** Swing damage grows with real hand speed. Slow contact only pushes. */
 export const swingDamage=(base,speed)=>speed<1.7?0:base*Math.min(1.6,.35+speed*.16);
 export const clock=t=>Math.floor(Math.ceil(t)/60)+':'+String(Math.ceil(t)%60).padStart(2,'0');

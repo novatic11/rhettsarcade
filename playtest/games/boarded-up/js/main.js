@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 import {windows,updateFires,swingSigns,place,mapId} from './level.js';
 import * as R from './rules.js';
 import {MAPS} from './maps.js';
-import {initFx,updateFx,initAsh,updateAsh,spray} from './fx.js';
+import {initFx,updateFx,initAsh,updateAsh,spray,wallHit} from './fx.js';
 import {initZombies,updateZombies,zombies,spawn,clearZombies} from './zombies.js';
 import {G,hooks,settings,loadSave,save,newGame,update,setHand,openMap,report,bankRun,left,look,setLook} from './game.js';
 import {startLesson} from './lesson.js';
@@ -22,7 +22,6 @@ hooks.look=()=>{Flat.dress();VR.vrHooks.look();doll?.setLook(look());};
 hooks.lessonDone=()=>{if(G.vr)return VR.vrHooks.lessonDone();document.exitPointerLock?.();toTitle();show('places');};
 function cells(el,rows){el.replaceChildren(...rows.map(([k,v])=>{const d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;d.append(a,b);return d;}));}
 function paintOver(){const r=report();$('#over-lead').textContent=r.lead;cells($('#over-stats'),r.rows);$('#over-best').textContent=r.best;}
-const ups=()=>Object.entries(G.ups).map(([k,n])=>R.UPGRADES[k].name+(n>1?' ×'+n:'')).join(', ');
 // The menu looks in on the place you picked last, with something already at the windows.
 const show0={t:0,api:{player:{x:0,z:0},head:new THREE.Vector3(0,1.5,0),strike(){},tearPlank(w){const m=w.meshes[1+Math.floor(Math.random()*3)];m.userData.rattle=.35;spray(m.position,new THREE.Vector3(w.nx,0,w.nz),4,0xb8763f,1.2,.014);},groan(){},windup(){},leap(){},roar(){},spit(){},scream(){},crash(){},freeze:false}};
 function titleScene(dt){const t=show0,[cx,,cz]=place().view;t.api.player.x=t.api.head.x=cx;t.api.player.z=t.api.head.z=cz;t.t-=dt;const w=windows.filter(w=>!w.gate).sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz)).slice(0,4);if(t.t<=0&&zombies.length<7&&w.length){t.t=2;const at=w[Math.floor(Math.random()*w.length)],z=spawn(at,{kind:['walker','walker','runner','plated','brute'][Math.floor(Math.random()*5)],hp:100,speed:.8+Math.random()*.3});if(z&&(t.warm=(t.warm||0)+1)<3){z.win=w[t.warm-1]||at;const q=z.win;z.x=q.x-q.nx*.9;z.z=q.z-q.nz*.9;z.yaw=Math.atan2(q.nx,q.nz);}}for(const q of w)if(q.planks<5)q.planks=5;updateZombies(dt,t.api);for(const q of w)for(const m of q.meshes)if(m.userData.rattle>0){m.userData.rattle-=dt;const k=Math.max(0,m.userData.rattle);m.visible=true;m.position.copy(m.userData.home);m.position.x+=q.nx*Math.sin(k*70)*.05*k*3;m.position.z+=q.nz*Math.sin(k*70)*.05*k*3;}updateFires(menuT);swingSigns(dt);updateFx(dt);}
@@ -42,12 +41,11 @@ function tick(t,frame){
  if(G.vr&&frame)VR.updateVR(dt,frame);else if(G.mode==='play')Flat.updateFlat(dt);
  else{menuT+=dt;const v=place().view;camera.fov=innerWidth<innerHeight?88:66;camera.updateProjectionMatrix();camera.position.set(v[0]+Math.sin(menuT*.11)*.35,v[1],v[2]+Math.cos(menuT*.13)*.35);camera.rotation.set(-.04,v[3]+Math.sin(menuT*.16)*.13,0,'YXZ');if(document.body.dataset.screen==='look')showDoll(dt,v);else if(doll)doll.visible=false;titleScene(dt);if(document.body.dataset.screen)music('menu',0,false,settings.music);}
  air(dt);
- if(G.mode==='play'){// a short slow beat when the last one falls; your own hands and head never slow down
-  G.slowT=Math.max(0,(G.slowT||0)-dt);const g=dt*(G.slowT>0?.32:1);update(g);if(!G.paused){updateFx(g);score(dt);}}
+ if(G.mode==='play'){update(dt);if(!G.paused){updateFx(dt);score(dt);}}
  if(!(G.mode==='play'&&G.paused))updateAsh(dt,t/1000,G.mode==='play'?G.head:camera.position);
  // the flashlight rides on the gun in VR and by your eyes otherwise
  const h=G.vr&&Object.values(VR.hands).find(h=>h.held?.kind==='gun');if(h){P.copy(h.pos);D.set(0,0,-1).applyQuaternion(h.g.quaternion);}else if(G.vr){P.copy(G.head);D.set(0,0,-1).applyQuaternion(camera.getWorldQuaternion(QT));}else{camera.getWorldPosition(P);camera.getWorldDirection(D);P.y-=.12;}
- spot.position.copy(P).addScaledVector(D,.6);spot.target.position.copy(P).addScaledVector(D,6);
+ const near=wallHit(P,D,2).t;spot.position.copy(P).addScaledVector(D,Math.max(.12,Math.min(.6,near-1)));spot.intensity=13*Math.max(.12,Math.min(1,near/1.6));spot.target.position.copy(P).addScaledVector(D,6);
  // drop resolution if this device struggles; resizing clears the picture, so it comes before drawing
  if(!G.vr&&G.mode==='play'&&!G.paused){slow=slow*.98+(dt>.027?.02:0);if(slow>.6&&ratio>.7){ratio*=.85;slow=0;resize();}}
  renderer.render(scene,camera);
@@ -64,7 +62,7 @@ function paintLook(){const now=look();$('#look-list').replaceChildren(...Object.
 let heat=0;function score(dt){if(G.paused)return music('rest',0,false,settings.music);if(G.over)return music('rest',0,false,false);ambience(dt,G.head);const live=zombies.filter(z=>!z.dead),close=live.filter(z=>z.state!=='out'&&Math.hypot(z.x-G.player.x,z.z-G.player.z)<9).length,fight=G.phase==='wave'&&!G.lesson,want=Math.min(1,close/7+(1-G.hp/G.maxHp)*.3+Math.min(.25,left()/60));heat+=(want-heat)*Math.min(1,dt*(want>heat?.9:.3));music(fight?'fight':'rest',heat,live.some(z=>z.kind==='mascot'),settings.music);}
 
 // ---------- screens ----------
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;document.body.dataset.screen=id||'';if(id)setTimeout(()=>$('#'+id+' .primary:not([hidden])')?.focus({preventScroll:true}),30);paintVR();if(id==='places')paintPlaces();if(id==='look')paintLook();if(id==='pause'){$('#pause-line').textContent=G.lesson?'Tutorial':G.round?'Wave '+G.round+' at '+place().name:place().name;$('#pause-ups').textContent=ups();}}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;document.body.dataset.screen=id||'';if(id)setTimeout(()=>$('#'+id+' .primary:not([hidden])')?.focus({preventScroll:true}),30);paintVR();if(id==='places')paintPlaces();if(id==='look')paintLook();if(id==='pause'){$('#pause-line').textContent=G.lesson?'Tutorial':G.round?'Wave '+G.round+' at '+place().name:place().name;}}
 function choices(el,label,vals,now,set){const s=document.createElement('span'),g=document.createElement('div');el.className='option';s.textContent=label;g.setAttribute('role','group');g.setAttribute('aria-label',label);for(const [v,t] of vals){const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',now===v);b.onclick=()=>set(v);g.append(b);}el.replaceChildren(s,g);return el;}
 function paintPlaces(){choices($('#diff-row'),'Difficulty',Object.entries(R.DIFFICULTY).map(([k,d])=>[k,d.name]),settings.difficulty,v=>{settings.difficulty=v;save();paintPlaces();});
  $('#place-list').replaceChildren(...Object.entries(MAPS).map(([id,m])=>{const b=document.createElement('button'),i=document.createElement('img'),n=document.createElement('strong'),t=document.createElement('span'),w=document.createElement('small'),top=G.best[id]?.wave;b.type='button';i.src='art/'+id+'.webp';i.alt='';n.textContent=m.name;t.textContent=m.text;w.textContent=top?'Best: wave '+top:'Not played yet';b.append(i,n,t,w);b.onclick=()=>playFlat(id);return b;}));}
@@ -73,7 +71,7 @@ function playFlat(id){goFlat();if(id)settings.map=id;save();newGame();Flat.start
 function lessonFlat(){goFlat();startLesson(false);Flat.start(place().face);show('');Flat.lock();}
 function pause(){if(G.mode!=='play'||G.paused||G.over||G.vr)return;G.paused=true;Flat.clear();document.exitPointerLock?.();show('pause');}
 function resume(){G.paused=false;show('');Flat.lock();}
-function toTitle(){G.lesson?.stop();bankRun();Flat.stop();G.mode='menu';G.paused=true;G.over=false;G.offer=null;G.mod='';hooks.offer(null);clearZombies();show0.warm=0;show0.t=0;for(const w of windows){w.planks=w.max;w.busy=null;for(const m of w.meshes){m.visible=true;m.position.copy(m.userData.home);}}show('title');}
+function toTitle(){G.lesson?.stop();bankRun();Flat.stop();G.mode='menu';G.paused=true;G.over=false;G.mod='';clearZombies();show0.warm=0;show0.t=0;for(const w of windows){w.planks=w.max;w.busy=null;for(const m of w.meshes){m.visible=true;m.position.copy(m.userData.home);}}show('title');}
 addEventListener('gs-pause',pause);
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!Flat.isTouch())pause();});
 addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP'){if(G.mode==='play'&&!G.paused)pause();else if(!$('#settings').hidden)closeSettings();else if(!$('#places').hidden||!$('#look').hidden)toTitle();}});

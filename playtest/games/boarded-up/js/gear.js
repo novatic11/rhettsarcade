@@ -29,7 +29,7 @@ export function setupGear(g,a){G=g;api=a;const scene=group(),items=a.items,n=V(M
   const stake=new THREE.Group(),post=buildTrap('stake',m).root;stake.add(post);site.position.set(0,.78,.03);stake.add(site);const back=site.clone();back.rotation.y=Math.PI;back.position.z=-.03;stake.add(back);stake.position.set(p.x,0,p.z);scene.add(stake);
   const pad={...p,obj,stake,left:0,built:false,mat:m,t:0,yaw:0,kick:0};pads.push(pad);items.push({type:'pad',pad,pos:V(p.x,.8,p.z),n:UP,r:.4,label(){const max=T.uses?uses(p.type):1;if(pad.built&&(!T.uses||pad.left>max*.5))return null;return (pad.built?'Repair ':'Build ')+T.name+' · '+(pad.built?Math.ceil(T.cost/2):T.cost)+' scrap';}});}
 }
-const uses=t=>Math.round((R.TRAPS[t].uses||1)*(1+.5*(G.ups.trap||0)));
+const uses=t=>R.TRAPS[t].uses||1;
 export function resetGear(){for(const p of pads){p.built=false;p.left=0;p.obj.root.visible=false;p.stake.visible=true;}for(const l of loot)group().remove(l.obj);loot.length=0;restock();}
 export function restock(){const s=R.stock(G.round,G.slots.filter(Boolean).map(w=>w.id),G.melee);pegs.forEach((p,i)=>setPeg(p,i<3?s.guns[i]||null:s.melee));}
 function setPeg(p,id){if(p.mesh)group().remove(p.mesh);p.mesh=null;p.id=id;if(!id){p.tag.visible=false;return;}p.tag.visible=true;const d=p.type==='gun'?R.WEAPONS[id]:R.MELEE[id];p.tag.userData.rewrite([{t:d.name.toUpperCase()+'  '+d.cost}]);const g=p.mesh=p.type==='gun'?buildGun(id,p.mat).root:buildMelee(id,p.mat),o=new THREE.Group();g.rotation.y=Math.PI/2;g.position.x=p.type==='gun'?(d.long?.1:-.08):.3;o.add(g);o.position.copy(p.pos);o.rotation.y=spots.bench.ry;p.mesh=o;group().add(o);}
@@ -45,18 +45,18 @@ export function popBarrel(p){if(!p.built)return;p.built=false;p.obj.root.visible
 export function rayBarrel(o,d,max){const a=d.x*d.x+d.z*d.z;if(a<1e-4)return null;let best=null;for(const p of pads){if(p.type!=='barrel'||!p.built)continue;const t=((p.x-o.x)*d.x+(p.z-o.z)*d.z)/a,y=o.y+d.y*t;if(t<0||t>max||y<0||y>.95)continue;if(Math.hypot(o.x+d.x*t-p.x,o.z+d.z*t-p.z)<.31&&(!best||t<best.t))best={p,t};}return best;}
 const aim=V(),dir=V();
 function runTraps(dt){for(const p of pads){if(!p.built)continue;p.t-=dt;
-  if(p.type==='spikes'){for(const z of zombies){if(z.dead||z.state!=='in'||Math.hypot(z.x-p.x,z.z-p.z)>.85)continue;z.stuck=.25;if((z.spiked||0)<G.time){z.spiked=G.time+.55;p.left--;api.damage(z,26+R.waveHealth(G.round)*.16,z.j[11].clone(),UP.clone(),.6,Math.random()<.5?'legL':'legR',{quiet:true,trap:true});sfx('stab',V(p.x,.1,p.z));if(p.left<=0){wreck(p);break;}}}}
+  if(p.type==='spikes'){for(const z of zombies){if(z.dead||z.state!=='in'||Math.hypot(z.x-p.x,z.z-p.z)>.85)continue;z.stuck=.25;if((z.spiked||0)<G.time){z.spiked=G.time+.55;p.left--;api.damage(z,26+R.waveHealth(G.round)*.16,z.j[11].clone(),UP.clone(),.6,Math.random()<.5?'legL':'legR',{quiet:true});sfx('stab',V(p.x,.1,p.z));if(p.left<=0){wreck(p);break;}}}}
   if(p.type==='turret'){let best=null,bd=9.5;const o=V(p.x,1.12,p.z);for(const z of zombies){if(z.dead||z.state==='out')continue;const d=Math.hypot(z.x-p.x,z.z-p.z);if(d<bd){aim.copy(z.j[1]).lerp(z.j[3],.4);dir.copy(aim).sub(o);const L=dir.length();dir.divideScalar(L);if(raySolids(o.clone().addScaledVector(dir,.4),dir,L)<L-.5)continue;bd=d;best={z,at:aim.clone(),dir:dir.clone()};}}
    const want=best?Math.atan2(-best.dir.x,-best.dir.z):p.yaw+dt*.5;let q=(want-p.yaw)%(Math.PI*2);if(q>Math.PI)q-=Math.PI*2;if(q<-Math.PI)q+=Math.PI*2;p.yaw+=Math.max(-dt*5,Math.min(dt*5,q));p.kick*=Math.exp(-dt*18);p.obj.head.rotation.set(best?Math.asin(best.dir.y)*.9:0,p.yaw,0,'YXZ');p.obj.head.position.z=0;
-   if(best&&Math.abs(q)<.25&&p.t<=0){p.t=.2;p.left--;const mz=p.obj.head.localToWorld(V(0,.04,-.42));tracer(mz,best.at,0xd8c8a0);sfx('shot',mz,'nailer');api.damage(best.z,24+R.waveHealth(G.round)*.07,best.at,best.dir,.9,'body',{quiet:true,trap:true});if(p.left<=0)wreck(p);}}
+   if(best&&Math.abs(q)<.25&&p.t<=0){p.t=.2;p.left--;const mz=p.obj.head.localToWorld(V(0,.04,-.42));tracer(mz,best.at,0xd8c8a0);sfx('shot',mz,'nailer');api.damage(best.z,24+R.waveHealth(G.round)*.07,best.at,best.dir,.9,'body',{quiet:true});if(p.left<=0)wreck(p);}}
  }}
 
 // ---------- what they drop ----------
 export function dropLoot(kind,p,n=1){if(loot.length>46&&kind==='scrap'){const l=loot.find(l=>l.kind==='scrap');if(l){l.n+=n;return;}}
  const m=mats(p.x,p.z,.14);m.userData.glow.value.setRGB(.12,.1,.05);const obj=kind==='scrap'?buildScrap(m,n):kind==='ammo'?buildAmmoBox(m,.6):kind==='food'?buildCan(0xa85a3a,m):buildGrenade(m);obj.position.set(p.x,Math.max(.4,p.y),p.z);group().add(obj);loot.push({kind,n,obj,p:obj.position,v:V((Math.random()-.5)*2.2,2+Math.random()*1.4,(Math.random()-.5)*2.2),t:0,spin:Math.random()*6});}
-function runLoot(dt){for(let i=loot.length-1;i>=0;i--){const l=loot[i];l.t+=dt;const dx=G.player.x-l.p.x,dz=G.player.z-l.p.z,d=Math.hypot(dx,dz),pull=l.t>.35&&(d<1.9||G.phase==='break');
-  if(pull){const s=Math.min(14,5+l.t*(G.phase==='break'?6:3)),y=G.head.y-.5-l.p.y,L=Math.hypot(d,y)||1;l.p.x+=dx/L*s*dt;l.p.z+=dz/L*s*dt;l.p.y+=y/L*s*dt;if(L<.45){group().remove(l.obj);loot.splice(i,1);api.take(l);continue;}}
+function runLoot(dt){for(let i=loot.length-1;i>=0;i--){const l=loot[i];l.t+=dt;const dx=G.player.x-l.p.x,dz=G.player.z-l.p.z,d=Math.hypot(dx,dz),pull=l.t>.35&&d<1.15;
+  if(pull){const s=6,y=G.head.y-.5-l.p.y,L=Math.hypot(d,y)||1;l.p.x+=dx/L*s*dt;l.p.z+=dz/L*s*dt;l.p.y+=y/L*s*dt;if(L<.45){group().remove(l.obj);loot.splice(i,1);api.take(l);continue;}}
   else{l.v.y-=9*dt;l.p.addScaledVector(l.v,dt);if(l.p.y<.1){l.p.y=.1;l.v.set(l.v.x*.5,Math.abs(l.v.y)>.8?-l.v.y*.35:0,l.v.z*.5);}const t=V(l.p.x,l.p.y,l.p.z),s=Math.hypot(l.v.x,l.v.z);if(s>.1&&raySolids(t,V(l.v.x/s,0,l.v.z/s),.2)<.2){l.v.x*=-.4;l.v.z*=-.4;}}
-  l.obj.rotation.set(l.v.y*.3,l.spin+G.time*1.8,0);l.obj.visible=l.t<14||Math.sin(l.t*16)>0;if(l.t>18){group().remove(l.obj);loot.splice(i,1);}}}
+  const air=Math.min(1,Math.abs(l.v.y)*.5);l.obj.rotation.set(l.v.y*.3*air,l.spin,0);if(l.t>150){group().remove(l.obj);loot.splice(i,1);}}}
 
 export function updateGear(dt){if(!shutter)return;const o=shopOpen()?0:1;shutter.userData.k=(shutter.userData.k??1)+(o-(shutter.userData.k??1))*Math.min(1,dt*(o?9:5));const k=shutter.userData.k;shutter.scale.y=.06+.94*k;shutter.visible=true;hang=Math.max(0,hang-dt*.8);bell.obj.rotation.z=Math.sin(G.time*26)*hang*.22;if(!G.paused&&!G.over){runTraps(dt);runLoot(dt);}}

@@ -34,6 +34,6 @@ export function tell(){if(!L)return;const s=L.steps[L.i];if(s)hooks.lesson(s,L.i
 function next(){L.i++;L.mark=null;const s=L.steps[L.i];if(!s){hooks.lesson({t:'You are ready',keys:'Waves come one after another. Last as long as you can',touch:'Waves come one after another. Last as long as you can',pad:'Waves come one after another. Last as long as you can',vr:['You are ready','Waves come one after another. Last as long as you can']},L.i,L.i);L.end=3.5;return;}s.start?.();tell();}
 function tick(dt){const s=L.steps[L.i];G.safe=1e9;G.rest=99;L.t+=dt;if(!s){if((L.end-=dt)<=0){stop();hooks.lessonDone();}return;}
  const m=L.mark?.();marker.visible=!!m;if(m){marker.position.copy(m);marker.position.y+=Math.sin(L.t*4)*.07;marker.rotation.y=L.t*1.6;}
- flow(G.player.x,G.player.z);s.tick?.();if(s.ok()){sfx('upgrade');next();}}
+ flow(G.player.x,G.player.z);s.tick?.();if(s.ok()){sfx('done');next();}}
 function buildMarker(){const mat=lit('uni');mat.userData.bake.value.setRGB(1.1,1.1,1.1);mat.userData.glow.value.setRGB(.35,.3,.2);const ring=(y,r)=>Array.from({length:4},(_,i)=>V(Math.cos(i*Math.PI/2)*r,y,Math.sin(i*Math.PI/2)*r));
  return new THREE.Mesh(panels(p=>{p.loft([ring(-.17,.004),ring(0,.12)],(b,i)=>[i%2?0xc99a3f:0xb4512e]);p.loft([ring(0,.05),ring(.16,.05)],(b,i)=>[i%2?0x7a5a3a:0x8a6844]);const a=ring(0,.12);p.face([a[3],a[2],a[1],a[0]],0x7a5a3a);}),mat);}

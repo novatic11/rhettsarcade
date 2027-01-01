@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import {boards,plate,paint,PAINT} from './scrap.js';
 import {MAPS} from './maps.js';
+import {rod,dressWall,wallPaint,floor,ground} from './surface.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export const WALL_H=3.2,THICK=.3;
 export const ROOMS={};let PAL={},map=null,world=null;export const place=()=>map,mapId=()=>map?.id,group=()=>world;
@@ -43,7 +44,7 @@ class Builder{
  constructor(raw=false){this.raw=raw;this.p=[];this.n=[];this.c=[];}
  tri(a,b,c,n,col){if(!this.raw)col=grim(col.clone());for(const v of [a,b,c]){this.p.push(v.x,v.y,v.z);this.n.push(n.x,n.y,n.z);this.c.push(col.r,col.g,col.b);}}
  quad(o,u,v,n,color,step=1){
-  const lu=u.length(),lv=v.length(),nu=Math.max(1,Math.round(lu/step)),nv=Math.max(1,Math.round(lv/step)),flip=u.clone().cross(v).dot(n)<0;
+  const lu=u.length(),lv=v.length(),[su,sv]=Array.isArray(step)?step:[step,step],nu=Math.max(1,Math.round(lu/su)),nv=Math.max(1,Math.round(lv/sv)),flip=u.clone().cross(v).dot(n)<0;
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
    const P=(a,b)=>o.clone().addScaledVector(u,a/nu).addScaledVector(v,b/nv),a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1),col=typeof color==='function'?color(a.clone().add(c).multiplyScalar(.5),i,j):color;
    if(flip){this.tri(a,c,b,n,col);this.tri(a,d,c,n,col);}else{this.tri(a,b,c,n,col);this.tri(a,c,d,n,col);}
@@ -157,19 +158,19 @@ export function buildLevel(top,id){
  const faces=s=>[[V(s.x0,s.y0,s.z1),V(s.x1-s.x0,0,0),V(0,s.y1-s.y0,0),V(0,0,1)],[V(s.x0,s.y0,s.z0),V(s.x1-s.x0,0,0),V(0,s.y1-s.y0,0),V(0,0,-1)],[V(s.x1,s.y0,s.z0),V(0,0,s.z1-s.z0),V(0,s.y1-s.y0,0),V(1,0,0)],[V(s.x0,s.y0,s.z0),V(0,0,s.z1-s.z0),V(0,s.y1-s.y0,0),V(-1,0,0)],[V(s.x0,s.y1,s.z0),V(s.x1-s.x0,0,0),V(0,0,s.z1-s.z0),V(0,1,0)],[V(s.x0,s.y0,s.z0),V(s.x1-s.x0,0,0),V(0,0,s.z1-s.z0),V(0,-1,0)]];
  for(const s of solids.filter(s=>s.wall))for(const [o,u,v,n] of faces(s)){
   if(n.y>0&&s.y1>=WALL_H||n.y<0&&s.y0===0)continue;
-  B.quad(o,u,v,n,(m)=>{const r=roomAt(m.x+n.x*.25,m.z+n.z*.25)||'out',P=PAL[r],q=hash(Math.round(m.x*3+n.x),Math.round(m.z*3+m.y*7)),base=m.y<.28||n.y!==0,hole=hash(Math.floor(m.x/1.9+n.x)+7,Math.floor(m.z/1.9+n.z)*3+Math.floor(m.y/1.5));return shade(base?P.trim:hole>.8&&q>.35?0x6e4c3c:hole<.16&&m.y<1.3&&q>.3?0x5c6450:P.tin&&Math.floor((m.x+m.z)*1.6)%2?shade(P.wall,.8).getHex():P.wall,(base?.75:1)*(.9+.14*q)*(hole>.8?.85:1));},.62);
+  const r=p=>PAL[roomAt(p.x+n.x*.25,p.z+n.z*.25)||'out'];
+  if(n.y){B.quad(o,u,v,n,m=>wallPaint(m,n,r(m),s.y0),.64);continue;}
+  // one stretch of wall can pass from one room into the next, so it is dressed room by room
+  const L=u.length(),d=u.clone().divideScalar(L),cut=[0,L];for(const k in ROOMS){const R=ROOMS[k];for(const e of d.x?[R[0],R[2]]:[R[1],R[3]]){const t=(e-(d.x?o.x:o.z));if(t>.2&&t<L-.2)cut.push(t);}}cut.sort((a,b)=>a-b);
+  for(let i=0;i+1<cut.length;i++){const l=cut[i+1]-cut[i];if(l<.01)continue;const q=o.clone().addScaledVector(d,cut[i]),P=r(q.clone().addScaledVector(d,l/2));B.quad(q.clone().addScaledVector(d,-.005),d.clone().multiplyScalar(l+.01),v,n,m=>wallPaint(m,n,P,s.y0),P.tin?[.31,.8]:.64);if(P!==OUT)dressWall(B,q,l,d,s.y0,s.y1,n,P,s.y0===0&&s.y1>=WALL_H);}
  }
  // floors and ceilings
  for(const k in ROOMS){const [x0,z0,x1,z1]=ROOMS[k],P=PAL[k],open=map.open?.includes(k);
-  B.quad(V(x0,0,z0),V(x1-x0,0,0),V(0,0,z1-z0),V(0,1,0),(m,i,j)=>{
-   const q=hash(i*3.1+x0,j*1.7),dirt=.7+.4*hash(Math.floor(i/2),Math.floor(j/2)+x0);if(q>.97)return shade(0x38342d,1);if(q>.92)return shade(0x515a40,dirt);
-   if(P.tile==='check')return shade(q>.83?0x5a5246:P.floor[(i+j)%2],dirt);
-   if(P.tile==='plank')return shade(P.floor[(j+Math.floor(hash(Math.floor(i/3),j)*3))%3],dirt*(.85+.2*hash(i>>1,j)));
-   return shade(P.floor[Math.floor(hash(i,j)*P.floor.length)],dirt);},P.tile==='plank'?.4:.5);if(open)continue;
-  B.quad(V(x0,WALL_H,z0),V(x1-x0,0,0),V(0,0,z1-z0),V(0,-1,0),(m,i,j)=>shade(P.ceil,.85+.25*hash(i,j)),1);
+  if(P.tile==='dirt')ground(B,x0,z0,x1,z1,.95,P.floor);else floor(B,ROOMS[k],P);if(open)continue;
+  B.quad(V(x0,WALL_H,z0),V(x1-x0,0,0),V(0,0,z1-z0),V(0,-1,0),(m,i,j)=>shade(P.ceil,(hash(i*3,j)>.93?.72:.97)+.06*hash(i,j)),1);
   if(P.beams)for(let z=z0+2;z<z1;z+=3)B.box((x0+x1)/2,WALL_H-.12,z,x1-x0-.3,.2,.16,0x3f3a33);
  }
- B.quad(V(BB[0]-20,-.02,BB[1]-20),V(BB[2]-BB[0]+40,0,0),V(0,0,BB[3]-BB[1]+40),V(0,1,0),(m,i,j)=>shade(0x56524a,.55+.5*hash(i,j)),2);
+ ground(B,BB[0]-20,BB[1]-20,BB[2]+20,BB[3]+20,2.4,[0x56524a,0x4a473f,0x625c50],{y:-.02,seed:4});
  dress(B,glowOn,always);
  setupLights();
  const mesh=new THREE.Mesh(bake(B.build()),lit('static'));mesh.matrixAutoUpdate=false;scene.add(mesh);bakeGrid(BB);
@@ -197,6 +198,7 @@ function dress(B,on,always){
  for(const w of windows){if(w.gate)continue;const x=w.x+w.tx*1.35+w.nx*.35,z=w.z+w.tz*1.35+w.nz*.35,ry=Math.atan2(w.nx,w.nz);B.box(x,.45,z,.62,.9,.34,0x5a4632,ry);for(let i=0;i<3;i++)B.box(x,.93+i*.05,z,.72,.045,.2,i%2?0x9e6133:0xb8763f,ry+.06*i);block(x,z,w.nx?.4:.62,w.nx?.62:.4,1.05);}
  // gate posts, and what is left of the gates
  for(const w of windows)if(w.gate)for(const s of [-1,1]){const x=w.x+w.tx*s*(w.w/2+.05),z=w.z+w.tz*s*(w.w/2+.05),ry=Math.atan2(w.nx,w.nz);B.box(x,DTOP/2,z,.16,DTOP,.42,0x4a4038,ry);for(let i=0;i<3;i++)B.box(x-w.tx*s*(.2+.1*i),.35+i*.62,z-w.tz*s*(.2+.1*i),.55,.13,.04,i%2?0x6b5138:0x574432,ry,0,s*(.3-.35*i));}
+ if(map.open)for(const s of solids)if(s.wall&&s.y1>=WALL_H&&s.x1<=13.2){const X=s.x1-s.x0>s.z1-s.z0,L=X?s.x1-s.x0:s.z1-s.z0;if(L<.6)continue;const P=(t,y)=>V(X?s.x0+t:(s.x0+s.x1)/2,y,X?(s.z0+s.z1)/2:s.z0+t),N=Math.max(1,Math.round(L/2.4));rod(B,P(0,WALL_H+.03),P(L,WALL_H+.03),.38,0x4a3c32,.07);for(let i=0;i<=N;i++){rod(B,P(i*L/N,WALL_H),P(i*L/N+.06,WALL_H+.62),.05,0x5a4a3e);if(i<N)for(const y of [.22,.42,.6])rod(B,P(i*L/N,WALL_H+y),P((i+1)*L/N,WALL_H+y-.05*hash(i,y)),.014,0x4a443e);}}
  map.props(B,on,always,{block,roomAt,rubble});
  // the workbench: a counter and a pegboard under a little roof
  {const b=spots.bench,sn=Math.sin(b.ry),cs=Math.cos(b.ry),P=(l,f)=>[b.x+cs*l+sn*f,b.z-sn*l+cs*f],put=(l,y,f,w,h,d,c,rx=0)=>{const [x,z]=P(l,f);B.box(x,y,z,w,h,d,c,b.ry,rx);};
@@ -209,8 +211,9 @@ function outside(scene,bb){const cx=(bb[0]+bb[2])/2,cz=(bb[1]+bb[3])/2,far0=Math
  far.geo(new THREE.IcosahedronGeometry(5,1),new THREE.Matrix4().setPosition(-32,34,-62),0xa9a794);far.geo(new THREE.IcosahedronGeometry(5,1),new THREE.Matrix4().setPosition(40,26,52),0xa9a794);
  for(let i=0;i<46;i++){const a=i/46*Math.PI*2,r=far0+hash(i,1)*9,x=cx+Math.cos(a)*r*1.1,z=cz+Math.sin(a)*r,h=3+hash(i,2)*4,c=shade(0x3a3a35,.55+hash(i,3)*.35).getHex();
   if(i%3===0){far.box(x,h*.7,z,4,h*1.4,4,0x33322e,a);for(let k=0;k<4;k++)far.box(x+(k-1.5),h*1.4+hash(i,k)*1.3,z,.8,1.6,2.6,0x33322e,a);for(let k=0;k<5;k++)far.box(x+(cx-x)*.015+(k-2)*.7,h*(.5+.4*hash(k,i)),z+(cz-z)*.015,.4,.55,4.1,0x1b1a18,a);}else{far.cyl(x,h*.4,z,.2,.09,h*.85,0x24221e,5);for(let k=0;k<5;k++)far.cyl(x+Math.cos(k*1.9)*.45,h*(.45+k*.1),z+Math.sin(k*1.9)*.45,.06,.02,1.3,0x24221e,4,Math.sin(k*1.9)*.9,-Math.cos(k*1.9)*.9);}}
- // gravestones: the lot next door is a graveyard
- for(const w of windows)for(let i=0;i<4;i++){const d=4+hash(i,w.i)*5,l=(i-1.5)*1.9,x=w.x-w.nx*d+w.tx*l,z=w.z-w.nz*d+w.tz*l;if(roomAt(x,z))continue;far.box(x,.35,z,.5,.75,.13,0x55544e,Math.atan2(w.nx,w.nz)+(hash(i,7)-.5)*.5,(hash(i,8)-.5)*.25);}
+ // burnt-out cars left in the street
+ for(const w of windows){if(w.i%2&&!w.gate)continue;const d=w.gate?9:6+hash(w.i,5)*3,l=(hash(w.i,6)-.5)*(w.gate?9:5)+(w.gate?4:0),x=w.x-w.nx*d+w.tx*l,z=w.z-w.nz*d+w.tz*l;if(roomAt(x,z)||roomAt(x+2,z)||roomAt(x-2,z)||roomAt(x,z+2)||roomAt(x,z-2))continue;const r=hash(w.i,7)*6;
+  far.prism(x,.28,z,[[-2,0],[2,0],[2.02,.42],[1.05,.55],[.5,1],[-.9,1.02],[-1.35,.6],[-2,.5]],1.6,0x2e2b27,r);far.prism(x,.28,z,[[.92,.58],[.45,.94],[-.85,.96],[-1.2,.62]],1.64,0x171614,r);for(const f of [-1.25,1.25])for(const k of [-.8,.8]){const c=Math.cos(r),q=Math.sin(r);far.box(x+q*f+c*k,.24,z+c*f-q*k,.2,.48,.5,0x141311,r);}}
  scene.add(new THREE.Mesh(far.build(),new THREE.MeshBasicMaterial({vertexColors:true})));
 }
 

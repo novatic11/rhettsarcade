@@ -50,25 +50,24 @@ const GUN={pistol:{g:.9,c:3000,b:5200,f:165,d:.15,t:.34},revolver:{g:1.35,c:2400
 const S={
  // ---- guns ----
  shot(p,id){ducked(id==='smg'||id==='nailer'?.85:.62);if(id==='nailer'){const b=bus(p,.55,.25);hiss(b,{d:.05,f:2600,f2:900,q:.8,g:1});tone(b,{d:.06,f:340,f2:90,g:.9});hiss(b,{t:.03,d:.09,type:'highpass',f:5200,g:.22});click(b,.045,1900,.4);return;}
-  if(id==='blaster'){const b=bus(p,.75,.8,{hard:true});tone(b,{d:.28,type:'sawtooth',f:900,f2:70,g:.6});tone(b,{d:.4,f:120,f2:30,g:1});hiss(b,{d:.25,f:2600,f2:300,g:.7});metal(b,{t:.03,d:.5,f:520,g:.25});return;}
   const G=GUN[id],k=rnd(.94,1.06),b=bus(p,.6*G.g,.55,{hard:true});hiss(b,{d:.014,type:'highpass',f:G.c,g:1.3});hiss(b,{d:G.d,type:'lowpass',f:G.b*k,f2:240,g:1.3});tone(b,{d:G.d*.9,f:G.f*k,f2:34,g:1.5});hiss(b,{t:.012,d:G.d*2.2,type:'lowpass',f:1100*k,f2:110,g:.5,low:true});
   const tail=bus(p,.2*G.g,1.1);hiss(tail,{t:.03,d:G.t,type:'lowpass',f:1500,f2:160,g:.9,a:.02});const m=bus(p,.3,.1);click(m,G.d*.5+.03,2300,.5,.025);},
  dry(p){const b=bus(p,.5,.1);click(b,0,2600);click(b,.03,1700,.25);},magOut(p){const b=bus(p,.6,.2);click(b,0,1900);hiss(b,{t:.02,d:.1,f:2600,f2:900,g:.3});metal(b,{t:.02,d:.08,f:1500,g:.1,n:3});},
  magIn(p){const b=bus(p,.8,.25);hiss(b,{d:.06,f:900,f2:2200,g:.3});click(b,.045,1300,1,.05);tone(b,{t:.045,d:.07,f:230,f2:80,g:.7});metal(b,{t:.05,d:.1,f:1250,g:.12,n:3});},
  rack(p){const b=bus(p,.8,.25);hiss(b,{d:.07,f:1800,f2:900,g:.45});click(b,.07,1500,.8);tone(b,{t:.07,d:.05,f:210,f2:110,g:.4});hiss(b,{t:.13,d:.05,f:900,f2:2000,g:.4});click(b,.18,2100,1,.04);tone(b,{t:.18,d:.06,f:190,f2:80,g:.6});},
- slideBack(p){const b=bus(p,.7,.2);hiss(b,{d:.06,f:1800,f2:800,g:.45});click(b,.05,1400,.7);metal(b,{t:.05,d:.07,f:1700,g:.08,n:3});},slideHome(p){const b=bus(p,.78,.2);hiss(b,{d:.04,f:900,f2:2200,g:.4});click(b,.03,2200,1,.04);tone(b,{t:.03,d:.06,f:210,f2:90,g:.5});},
+ slideBack(p){const b=bus(p,1.15,.2);hiss(b,{d:.06,f:1800,f2:800,g:.45});click(b,.05,1400,.7);metal(b,{t:.05,d:.07,f:1700,g:.08,n:3});},slideHome(p){const b=bus(p,.78,.2);hiss(b,{d:.04,f:900,f2:2200,g:.4});click(b,.03,2200,1,.04);tone(b,{t:.03,d:.06,f:210,f2:90,g:.5});},
  shell(p){const b=bus(p,.65,.2);hiss(b,{d:.04,f:700,f2:1500,g:.3});click(b,.03,1600,.6);tone(b,{t:.03,d:.05,f:320,f2:140,g:.4});},
- pin(p){const b=bus(p,.5,.15);metal(b,{d:.18,f:2500,g:.35,n:3});click(b,.05,3000,.3);},
+ pin(p){const b=bus(p,.9,.15);metal(b,{d:.18,f:2500,g:.35,n:3});click(b,.05,3000,.3);},
  // ---- hitting things ----
- swing(p){const b=bus(p,.42,.1);hiss(b,{d:.24,f:320,f2:1300,q:1.4,g:.9,a:.09});},
+ swing(p){const b=bus(p,.9,.1);hiss(b,{d:.24,f:320,f2:1300,q:1.4,g:.9,a:.09});},
  whack(p,k=1){const b=bus(p,.85*k,.3,{hard:true});timber(b,{d:.13,f:190,g:1});tone(b,{d:.13,f:120,f2:45,g:1});hiss(b,{d:.06,type:'lowpass',f:2200,f2:260,g:.7});},
  hit(p){const b=bus(p,.48,.15);hiss(b,{d:.07,type:'lowpass',f:rnd(1100,1700),f2:220,g:1});tone(b,{d:.08,f:rnd(130,170),f2:55,g:.7});},
  pop(p){const b=bus(p,.8,.3);hiss(b,{d:.13,type:'lowpass',f:3000,f2:220,g:1});tone(b,{d:.13,f:380,f2:55,g:.9});timber(b,{t:.01,d:.08,f:420,g:.5});},
  tap(){const b=bus(null,.2,0);hiss(b,{d:.03,f:2600,f2:1600,q:2,g:.9});},crack2(){const b=bus(null,.38,.05);hiss(b,{d:.04,type:'highpass',f:2200,f2:3600,g:.8});tone(b,{d:.08,type:'triangle',f:900,f2:300,g:.6});},
  wall(p){const b=bus(p,.34,.35);hiss(b,{d:.06,f:rnd(2400,3600),f2:800,g:.9});if(Math.random()<.3)tone(b,{t:.01,d:.22,f:rnd(1800,2600),f2:900,g:.12});for(let i=0;i<3;i++)hiss(b,{t:.05+i*.05,d:.03,f:1800,f2:900,g:.16});},
- clink(p,v=1){metal(bus(p,.11*Math.min(1.5,v),.25),{d:.16,f:rnd(1900,2800),g:.8,n:4});},thud(p,v=1){const b=bus(p,.34*Math.min(1.6,v*.5),.2);tone(b,{d:.11,f:120,f2:46,g:1});hiss(b,{d:.07,type:'lowpass',f:800,f2:160,g:.6});},
- smash(p){const b=bus(p,.5,.35);hiss(b,{d:.2,type:'highpass',f:3200,f2:5000,g:.8});for(let i=0;i<9;i++)tone(b,{t:i*.028+Math.random()*.02,d:rnd(.05,.16),f:rnd(2300,5200),g:.14});},
- stab(p){const b=bus(p,.5,.2);metal(b,{d:.14,f:1400,g:.35,n:4});hiss(b,{d:.07,type:'lowpass',f:1400,f2:300,g:.8});},
+ clink(p,v=1){metal(bus(p,.2*Math.min(1.5,v),.25),{d:.16,f:rnd(1900,2800),g:.8,n:4});},thud(p,v=1){const b=bus(p,.34*Math.min(1.6,v*.5),.2);tone(b,{d:.11,f:120,f2:46,g:1});hiss(b,{d:.07,type:'lowpass',f:800,f2:160,g:.6});},
+ smash(p){const b=bus(p,1.3,.35);hiss(b,{d:.2,type:'highpass',f:3200,f2:5000,g:.8});for(let i=0;i<9;i++)tone(b,{t:i*.028+Math.random()*.02,d:rnd(.05,.16),f:rnd(2300,5200),g:.14});},
+ stab(p){const b=bus(p,1.1,.2);metal(b,{d:.14,f:1400,g:.35,n:4});hiss(b,{d:.07,type:'lowpass',f:1400,f2:300,g:.8});},
  block(p){const b=bus(p,.9,.3);timber(b,{d:.14,f:170,g:1});metal(b,{d:.12,f:700,g:.25,n:3});},
  boom(p){ducked(.3);const b=bus(p,1.5,1,{hard:true});hiss(b,{d:.05,type:'highpass',f:1600,g:1});hiss(b,{d:1,type:'lowpass',f:2200,f2:45,g:1.4});tone(b,{d:.75,f:88,f2:22,g:1.6});const r=bus(p,.5,.8);hiss(r,{t:.1,d:1.9,type:'lowpass',f:600,f2:60,g:1,a:.08,low:true});for(let i=0;i<8;i++)hiss(r,{t:.35+Math.random()*.8,d:.05,f:rnd(900,2400),f2:600,g:.2});},
  zap(p){const b=bus(p,.6,.6);for(let i=0;i<7;i++){hiss(b,{t:i*.045+Math.random()*.02,d:.035,f:rnd(2200,5200),q:2,g:.7});tone(b,{t:i*.045,d:.04,type:'square',f:rnd(90,160),g:.2});}tone(b,{d:.32,type:'sawtooth',f:118,f2:96,g:.28});},
@@ -97,7 +96,7 @@ const S={
  buy(p){const b=bus(p,.6,.35);for(let i=0;i<4;i++)metal(b,{t:i*.045+Math.random()*.01,d:.14,f:rnd(1500,2700),g:.3,n:3});timber(b,{t:.19,d:.09,f:210,g:.8});},no(p){const b=bus(p,.55,.15);timber(b,{d:.08,f:140,g:.8});timber(b,{t:.12,d:.1,f:110,g:.9});},
  scrap(p){metal(bus(p,.24,.25),{d:.18,f:rnd(1500,2300),g:.7,n:4});},part(p){const b=bus(p,.5,.4);click(b,0,1700,.8);metal(b,{t:.03,d:.4,f:880,g:.3,n:4});},
  tick(p){const b=bus(p,.3,.1);timber(b,{d:.04,f:700,g:.5});},bell(p){const b=bus(p,.7,.9);for(const t of [0,.17,.34]){metal(b,{t,d:1.5,f:1180,g:.5,n:6});click(b,t,3000,.3);}},
- upgrade(){const b=bus(null,.5,.6);timber(b,{d:.1,f:180,g:.8});for(const [f,t] of [[146.8,.02],[220,.1],[293.7,.18]])pluck(b,f,t,.5,1.8);},
+ done(){const b=bus(null,.5,.6);timber(b,{d:.1,f:180,g:.8});for(const [f,t] of [[146.8,.02],[220,.1],[293.7,.18]])pluck(b,f,t,.5,1.8);},
  wave(){ducked(.5,1.4);const b=bus(null,.7,1,{hard:true});tone(b,{d:2.6,f:55,f2:36,g:1,a:.02});for(const [f,t] of [[73.4,0],[77.8,0],[110,.03]])tone(b,{t,d:2.4,type:'sawtooth',f,f2:f*.97,g:.14,a:.25});metal(b,{d:2.2,f:160,g:.5,n:6});},
  clear(){const b=bus(null,.55,.9);[146.8,174.6,220,293.7].forEach((f,i)=>pluck(b,f,i*.14,.45,2.6));tone(b,{d:2.4,f:73.4,g:.35,a:.3});}
 };

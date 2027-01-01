@@ -1,8 +1,9 @@
 // Headset play. Everything is done with your hands: draw, aim, reload, swing, block, lift, pull, drink and throw.
 import * as THREE from '../vendor/three.min.js';
 import * as R from './rules.js';
-import {G,hooks,settings,items,heldMat,wstats,use,fire,damage,throwGrenade,eat,weapon,save,plank,setHand,reloaded,diff,report,choose,status,look as myLook,setLook} from './game.js';
+import {G,hooks,settings,items,heldMat,wstats,use,fire,damage,throwGrenade,eat,weapon,save,plank,setHand,diff,report,status,look as myLook,setLook} from './game.js';
 import {Person,LOOK,stepLook,randomLook,handLook,mirrored} from './person.js';
+import {Panels} from './panels.js';
 import {tell} from './lesson.js';
 import {MAPS} from './maps.js';
 import {pushOut,sampleLight,lit,brushSign,place} from './level.js';
@@ -13,8 +14,8 @@ import {plank as woodPlank,plate,boards,paint,tally,PAINT} from './scrap.js';
 import {Board,Gauge} from './vrui.js';
 import {sfx,listen,heart,setVolume} from './audio.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),UP=V(0,1,0),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-let scene,rig,camera,renderer,ui,pick,play_,lesson_,quit,active=false,bodyYaw=0,seat=0,seatT=0,snapReady=true,moveK=0,stepT=0,msg='',msgT=0,watchKey='',hurtA=0,bounds=0;
-const headQ=Q(),headF=V(),models=[null,null],slots={};let meleeObj,meleeId,vig,watch,hint,hintDue=false,self,tall=1.65,tallDue=false,mirror=null,lobbyDue=false,later=null,menuSeen=false,P_page='main',picks=null,pickT=0;
+let scene,rig,camera,renderer,ui,play_,lesson_,quit,active=false,bodyYaw=0,seat=0,seatT=0,snapReady=true,moveK=0,stepT=0,msg='',msgT=0,watchKey='',hurtA=0,bounds=0;
+const headQ=Q(),headF=V(),models=[null,null],slots={};let meleeObj,meleeId,vig,watch,hint,hintDue=false,self,tall=1.65,tallDue=false,mirror=null,lobbyDue=false,later=null,menuSeen=false,P_page='main';
 export const hands={};
 class Hand{constructor(side){this.side=side;this.sd=side==='right'?1:-1;this.g=new THREE.Group();this.g.name=side;this.pos=V();this.aim=Q();this.gq=Q();this.vel=V();this.hist=[];this.b={};this.p={};this.held=null;this.pts=[];this.seen=false;}
  dress(o){if(this.model)this.g.remove(this.model.root);this.model=buildHand(this.sd,heldMat,o);this.g.add(this.model.root);}
@@ -30,18 +31,18 @@ export function initVR(o){({scene,rig,camera,renderer,play:play_,lesson:lesson_,
  vig=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{red:{value:0},dark:{value:0},fade:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float red;uniform float dark;uniform float fade;void main(){float r=length(u);float a=smoothstep(.34,.72,r)*red;float d=smoothstep(.36,.5,r)*dark;gl_FragColor=vec4(vec3(.13,.085,.05)*a*(1.-d),max(max(a*.85,d),fade));if(fade>.0)gl_FragColor.rgb*=1.-fade;}'}));
  vig.renderOrder=99;vig.frustumCulled=false;vig.position.z=-.5;camera.add(vig);vig.visible=false;
  watch=new Gauge();ui=makePanel();
- hint=new Board(scene);pick=new Board(scene);
+ hint=new Board(scene);
 }
 
 function dress(){const l=myLook();self.setLook(l,settings.hand==='left');for(const s in hands)hands[s].dress(handLook(l));mirror?.body.setLook(l,settings.hand==='right');}
 // ---------- session ----------
 export function enter(session,floor){active=true;G.vr=true;seat=floor?0:1.6;seatT=floor?.8:0;renderer.xr.setReferenceSpaceType(floor?'local-floor':'local');self.visible=vig.visible=true;vig.material.uniforms.fade.value=1;for(const s in hands){hands[s].g.visible=true;hands[s].held=null;}syncModels(true);}
-export function begin(){resetPose();syncModels(true);ui.close(true);hint.close(true);pick.close(true);picks=null;hintDue=true;vig.material.uniforms.fade.value=1;}
+export function begin(){resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=true;vig.material.uniforms.fade.value=1;}
 /** The main menu, standing inside the place you picked last. */
-export function lobby(){resetPose();syncModels(true);ui.close(true);hint.close(true);pick.close(true);picks=null;hintDue=false;G.paused=true;lobbyDue=true;vig.material.uniforms.fade.value=1;}
+export function lobby(){resetPose();syncModels(true);ui.close(true);hint.close(true);hintDue=false;G.paused=true;lobbyDue=true;vig.material.uniforms.fade.value=1;}
 /** Goes dark first, so building a place never freezes the picture in your face. */
 function blink(fn){vig.material.uniforms.fade.value=1;later={n:3,fn};}
-export function leave(){active=false;G.vr=false;for(const s in hands){const h=hands[s];if(h.held)let_go(h,true);h.g.visible=false;}self.visible=vig.visible=false;closeMirror();hint.close(true);pick.close(true);watch.g.visible=false;ui.close(true);for(const m of models)if(m)m.root.visible=false;if(meleeObj)meleeObj.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);}
+export function leave(){active=false;G.vr=false;for(const s in hands){const h=hands[s];if(h.held)let_go(h,true);h.g.visible=false;}self.visible=vig.visible=false;closeMirror();hint.close(true);watch.g.visible=false;ui.close(true);for(const m of models)if(m)m.root.visible=false;if(meleeObj)meleeObj.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);}
 export const isActive=()=>active,look=()=>headF;
 let needReset=true;function resetPose(){needReset=tallDue=true;}
 
@@ -126,13 +127,13 @@ function gunTick(h,dt){
  const tr=h.b.trig>.55,edge=tr&&!h.trOld;h.trOld=h.b.trig>.35&&(tr||h.trOld);
  if((s.auto?tr:edge)&&w.cool<=0){
   if(w.mag>0&&!w.needsPump&&!w.open&&w.magIn!==false){w.fired=true;const q=h.g.quaternion.clone().multiply(Q().setFromEuler(e0.set(ang,0,0))),d=V(0,0,-1).applyQuaternion(q),mz=m.root.localToWorld(m.muzzle.clone()),og=mz.clone().addScaledVector(d,-Math.abs(m.muzzle.z)*.9);
-   const r=V(h.sd,0,0).applyQuaternion(q);pick.shoot(og,d,h);fire(w,og,d,{aim:sup?.55:1,muzzleAt:mz,right:r,ejectAt:m.root.localToWorld(m.eject.clone())});w.spin=(w.spin||0)+1;G.cur=m.slot;m.cycle=1;const k=s.kick*(sup?.5:1);m.kv+=1.0*k;m.rv+=2.6*k;h.pulse(.35+k*.3,30+k*18);if(sup)o.pulse(.25+k*.2,28);hooks.changed();
+   const r=V(h.sd,0,0).applyQuaternion(q);fire(w,og,d,{aim:sup?.55:1,muzzleAt:mz,right:r,ejectAt:m.root.localToWorld(m.eject.clone())});w.spin=(w.spin||0)+1;G.cur=m.slot;m.cycle=1;const k=s.kick*(sup?.5:1);m.kv+=1.0*k;m.rv+=2.6*k;h.pulse(.35+k*.3,30+k*18);if(sup)o.pulse(.25+k*.2,28);hooks.changed();
   }else if(edge){sfx('dry',h.pos);h.pulse(.2,15);}}
 }
-function magTick(h,dt){const k=h.held,g=h.other.held;if(g?.kind!=='gun'||g.m.id!==k.id)return;const m=g.m,w=m.w,well=m.root.localToWorld(m.well.clone()),d=well.distanceTo(h.pos),near=.145*(1+.22*(G.ups.quick||0));
+function magTick(h,dt){const k=h.held,g=h.other.held;if(g?.kind!=='gun'||g.m.id!==k.id)return;const m=g.m,w=m.w,well=m.root.localToWorld(m.well.clone()),d=well.distanceTo(h.pos),near=.145;
  if(d<near){
-  if(R.SHELLS.has(k.id)){if(m.hinge&&!w.open){if(w.mag<wstats(w).mag)breakOpen(h.other,m,true);return;}k.t-=dt;if(k.t<=0){w.openT=0;const empty=w.mag===0;if(k.n>0&&R.load(w,1,G.ups)){k.n--;k.t=.17/R.handSpeed(G.ups);sfx('shell',well);h.pulse(.45,25);h.other.pulse(.2,20);hooks.changed();}else{k.obj.parent.remove(k.obj);h.held=null;if(!m.hinge&&w.mag>=wstats(w).mag)reloaded();}if(k.n<=0&&h.held){k.obj.parent.remove(k.obj);h.held=null;}}return;}
-  if(w.magIn&&w.mag>=wstats(w).mag)return;if(w.magIn)dropMag(h.other,m);w.magIn=true;R.load(w,Infinity,G.ups);w.needsPump=m.id!=='revolver'&&m.id!=='blaster';k.obj.parent.remove(k.obj);h.held=null;sfx('magIn',well);reloaded();h.pulse(.8,45);h.other.pulse(.5,40);hooks.changed();}
+  if(R.SHELLS.has(k.id)){if(m.hinge&&!w.open){if(w.mag<wstats(w).mag)breakOpen(h.other,m,true);return;}k.t-=dt;if(k.t<=0){w.openT=0;const empty=w.mag===0;if(k.n>0&&R.load(w,1)){k.n--;k.t=.17;sfx('shell',well);h.pulse(.45,25);h.other.pulse(.2,20);hooks.changed();}else{k.obj.parent.remove(k.obj);h.held=null;}if(k.n<=0&&h.held){k.obj.parent.remove(k.obj);h.held=null;}}return;}
+  if(w.magIn&&w.mag>=wstats(w).mag)return;if(w.magIn)dropMag(h.other,m);w.magIn=true;R.load(w,Infinity);w.needsPump=m.id!=='revolver';k.obj.parent.remove(k.obj);h.held=null;sfx('magIn',well);h.pulse(.8,45);h.other.pulse(.5,40);hooks.changed();}
 }
 
 // ---------- melee, shoving and blocking ----------
@@ -144,7 +145,7 @@ function meleeTick(h,dt){
   for(const z of zombies){if(Math.abs(z.x-p.x)>1.3||Math.abs(z.z-p.z)>1.3)continue;
    if(z.dead){if(speed>1.5&&z.t<7)shoveCorpse(z,p,sv.clone().normalize(),Math.min(5,speed*.6),.3);continue;}
    let t=null;for(const f of [1,.66,.33]){t=touch(tmp.copy(old).lerp(p,f).clone(),rad,z);if(t)break;}if(!t)continue;
-   const into=V(z.x-G.head.x,0,z.z-G.head.z).normalize(),dir=sv.clone().normalize(),base=club?R.meleeDmg(G.melee,G.ups):R.meleeDmg(null,G.ups,k?.kind==='gun'?46:k?.kind==='body'?60:R.SHOVE),dmg=R.swingDamage(base,speed);
+   const into=V(z.x-G.head.x,0,z.z-G.head.z).normalize(),dir=sv.clone().normalize(),base=club?R.meleeDmg(G.melee):R.meleeDmg(null,k?.kind==='gun'?46:k?.kind==='body'?60:R.SHOVE),dmg=R.swingDamage(base,speed);
    if(dmg>0&&dir.dot(into)>-.75&&(z.hitAt[h.side]||0)<G.time){z.hitAt[h.side]=G.time+.34;const sharp=club&&G.melee==='axe',f=clamp(speed*(club?.85*(R.MELEE[G.melee].knock||1):.55),1.2,11);damage(z,dmg*(t.zone==='head'?1.7:1),t.at,dir.add(V(0,.1,0)).normalize(),f,t.zone,{melee:true,stun:club?.45:.6,sever:sharp});sfx(club||k?'whack':'hit',t.at,clamp(speed/5,.5,1.2));h.pulse(clamp(.4+speed*.1),55+speed*8);h.swung=.2;}
    else{// slow contact holds them off
     const push=clamp(-t.d/.1+.4,.2,1.4)*(z.heavy?.5:1);z.kx+=into.x*push*dt*16;z.kz+=into.z*push*dt*16;for(const j of [0,1,2])z.ov[j].addScaledVector(into,push*dt*12);if(!h.touchT||h.touchT<G.time){h.touchT=G.time+.12;h.pulse(.18,20);}}
@@ -160,10 +161,10 @@ let pose=null;function wear(dt,carry){if(tallDue){tallDue=false;tall=clamp(G.hea
  for(const s in hands){const h=hands[s];if(!h.seen){h.g.visible=true;h.g.position.copy(self.rest[s].p);h.g.quaternion.copy(self.rest[s].q);h.model.curl(.4,.5,dt*9);}}
  const s=pose.gunSide;slots.nade.forEach((g,i)=>{g.visible=G.nades>i;g.position.copy(self.at((-.06-(i%2)*.07)*s,.37-(i>>1)*.1,.15));g.quaternion.copy(self.gear.root.quaternion);g.rotateZ(.2*s);});}
 /** An old frame that shows you as others will see you. */
-function openMirror(f){const c=G.head.clone().setY(0).addScaledVector(f,clamp((wallHit(G.head,f,4).t-.35)/2,.55,.95)),g=new THREE.Group(),mat=lit('uni');g.position.copy(c);g.rotation.y=Math.atan2(-f.x,-f.z);scene.add(g);const wood=new THREE.MeshLambertMaterial({color:0x6b5138,flatShading:true});for(const [x,y,w,h,r] of [[-.46,1,.07,2.02,.008],[.46,1,.075,2,-.01],[0,1.98,1.06,.085,.012],[0,.05,1.02,.08,-.006]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.045),wood);m.position.set(x,y,0);m.rotation.z=r;g.add(m);}
+function openMirror(f){const c=G.head.clone().setY(0).addScaledVector(f,clamp((wallHit(G.head,f,4).t-.35)/2,.55,.95)),g=new THREE.Group(),mat=lit('uni');g.position.copy(c);g.rotation.y=Math.atan2(-f.x,-f.z);scene.add(g);const frame=new Panels();for(const [x,y,w,h,r] of [[-.46,1,.07,2.02,.008],[.46,1,.075,2,-.01],[0,1.98,1.06,.085,.012],[0,.05,1.02,.08,-.006]]){const v=h>w,d=v?[r*h/2,h/2]:[w/2,r*w/2];frame.bar(V(x-d[0],y-d[1],0),V(x+d[0],y+d[1],0),v?w/2:h/2,.022,v?0x6b5138:0x7a5f42,.3);}for(const sx of [-.46,.46])for(const sy of [.05,1.98])frame.box(sx,sy,.03,.012,.012,.006,0x9a9284,.5);const wood=new THREE.Mesh(frame.build(),mat);wood.geometry.deleteAttribute('cloth');g.add(wood);
  const body=new Person(scene,mat);mirror={g,c,f:f.clone(),n:f.clone().negate(),body};body.setLook(myLook(),settings.hand==='right');}
 function closeMirror(){if(!mirror)return;mirror.body.dispose();scene.remove(mirror.g);mirror=null;}
-function mirrorTick(dt){const m=mirror,b=m.body;if(!pose)return;b.pose(mirrored(pose,m.c,m.n),dt);b.light(b.hip.x,b.hip.z,.2);for(const s of ['left','right']){const h=hands[s==='left'?'right':'left'];b.hands[s].curl(clamp(h.b.trig*.9+.05),clamp(h.b.grip??0),dt*18);}}
+function mirrorTick(dt){const m=mirror,b=m.body;if(!pose)return;b.pose(mirrored(pose,m.c,m.n),dt);b.light(b.hip.x,b.hip.z,.12);for(const s of ['left','right']){const h=hands[s==='left'?'right':'left'];b.hands[s].curl(clamp(h.b.trig*.9+.05),clamp(h.b.grip??0),dt*18);}}
 
 // ---------- each frame ----------
 const P0=V(),Q0=Q();
@@ -182,7 +183,7 @@ export function updateVR(dt,frame){
  const L=hands[settings.move].b,Rr=hands[settings.move].other.b,play=!G.paused&&!G.over;
  // moving and turning
  const carry=V();let moving=0;
- if(play){const x=Math.abs(L.x||0)>.14?L.x:0,y=Math.abs(L.y||0)>.14?L.y:0,len=Math.min(1,Math.hypot(x,y));if(len){if(L.stick)moveK=1;const yaw=Math.atan2(-headF.x,-headF.z),sp=(moveK?4.1:2.7)*len*R.walkSpeed(G.ups),c=Math.cos(yaw),s=Math.sin(yaw),n=Math.hypot(x,y);carry.set((x*c+y*s)/n*sp,0,(-x*s+y*c)/n*sp);moving=sp;}else moveK=0;
+ if(play){const x=Math.abs(L.x||0)>.14?L.x:0,y=Math.abs(L.y||0)>.14?L.y:0,len=Math.min(1,Math.hypot(x,y));if(len){if(L.stick)moveK=1;const yaw=Math.atan2(-headF.x,-headF.z),sp=(moveK?4.1:2.7)*len,c=Math.cos(yaw),s=Math.sin(yaw),n=Math.hypot(x,y);carry.set((x*c+y*s)/n*sp,0,(-x*s+y*c)/n*sp);moving=sp;}else moveK=0;
   const p={x:G.head.x,z:G.head.z};if(moving){p.x+=carry.x*dt;p.z+=carry.z*dt;pushOut(p,.24);}else pushOut(p,.14,1.7,1.25);carry.set((p.x-G.head.x)/dt,0,(p.z-G.head.z)/dt);rig.position.x+=p.x-G.head.x;rig.position.z+=p.z-G.head.z;
   stepT-=dt*moving;if(moving&&stepT<0){stepT=1.55;sfx('step',V(G.head.x,0,G.head.z),moving>3.4);}
   const tx=Rr.x||0;let turn=0;if(settings.turn==='snap'){if(Math.abs(tx)>.7&&snapReady){turn=-Math.sign(tx)*Math.PI/6;snapReady=false;}else if(Math.abs(tx)<.4)snapReady=true;}else if(Math.abs(tx)>.2)turn=-tx*2.3*dt;
@@ -229,13 +230,12 @@ export function updateVR(dt,frame){
  heart(play?clamp((low-.45)*1.9):0,dt);listen(G.head,headF,tmp.set(0,1,0).applyQuaternion(headQ));
  const dark=u.fade.value>.3;if(lobbyDue&&!dark){lobbyDue=false;ui.show(P_page);P_page='main';}
  if(hintDue&&G.waiting&&play&&!dark){hintDue=false;if(G.lesson)tell();else float(hint,{rows:[{t:'DRAW FROM YOUR HIP',big:true},{t:'Right or left: that is your gun hand'}],width:.66},.85,0);}
- if(pickT>0&&play&&(pickT-=dt)<=0&&picks)showPicks();if(pick.open&&play&&strayed(pick,1.5))showPicks();if(hint.open&&G.lesson&&play&&strayed(hint,2.3))tell();
- hint.root.visible=hint.open&&!ui.open;pick.root.visible=pick.open&&!ui.open;hint.step(dt,[main(),off()],true);if(play)pick.step(dt,[off(),main()],true);
+ if(hint.open&&G.lesson&&play&&strayed(hint,2.3))tell();
+ hint.root.visible=hint.open&&!ui.open;hint.step(dt,[main(),off()],true);
 }
 /** Hangs a board in front of you, turned a little to one side if it should not block the view. */
 function float(b,o,d,side){const f=V(headF.x,0,headF.z).normalize().applyAxisAngle(UP,side);const at=G.head.clone().add(V(0,-.1,0)),room=clamp(wallHit(at,f,d+.2).t-.1,.35,d);b.show({...o,at:at.clone().addScaledVector(f,room),face:at,scale:clamp(room/.85,.5,1.1)});}
 function strayed(b,far){const dx=b.root.position.x-G.head.x,dz=b.root.position.z-G.head.z,d=Math.hypot(dx,dz);return b.t>1.2&&(d>far||(dx*headF.x+dz*headF.z)/(d||1)<-.25);}
-function showPicks(){float(pick,{title:'PICK ONE',rows:picks.map((id,i)=>({t:R.UPGRADES[id].name,sub:R.UPGRADES[id].text,fn(){choose(i);}})),width:.5},.62,0);}
 const bellNear=p=>{const b=items.find(i=>i.type==='bell');return b&&b.pos.distanceTo(p)<.15?b:null;};
 const wrap=(t,n=34)=>{const o=[''];for(const w of t.split(' ')){if((o.at(-1)+' '+w).length>n)o.push('');o[o.length-1]+=(o.at(-1)?' ':'')+w;}return o;};
 const mouth=h=>h.pos.distanceTo(tmp.copy(G.head).addScaledVector(headF,.07).add(V(0,-.09,0)))<.19;
@@ -255,7 +255,7 @@ function makePanel(){
  // what you were holding waits out of sight while your hands work the board
  const stash=v=>{for(const m of models)if(m&&inHand(m))m.root.visible=v;if(meleeHand())meleeObj.visible=v;showZombies(v);};
  const P={get open(){return B.open;},board:B,
-  show(k){const f=V(headF.x,0,headF.z).normalize();if(k!=='look')closeMirror();else if(!mirror)openMirror(f);if(k==='look')f.copy(mirror.f).applyAxisAngle(UP,-.72);
+  show(k){const f=V(headF.x,0,headF.z).normalize();if(k!=='look')closeMirror();else if(!mirror)openMirror(f);if(k==='look')f.copy(mirror.f).applyAxisAngle(UP,-.62);
    // nose to a wall: step back first, so the board has room to hang
    const near=.72-wallHit(G.head,f,2).t;if(near>0){const q={x:G.head.x-f.x*near,z:G.head.z-f.z*near};pushOut(q,.24);const mx=q.x-G.head.x,mz=q.z-G.head.z;rig.position.x+=mx;rig.position.z+=mz;G.head.x+=mx;G.head.z+=mz;rig.updateMatrixWorld(true);for(const s in hands){hands[s].pos.x+=mx;hands[s].pos.z+=mz;}}
    const eye=G.head.clone().add(V(0,-.06,0)),d=clamp(wallHit(eye,f,2).t-.07,.3,.6);
@@ -269,16 +269,15 @@ function makePanel(){
     pause:()=>[{t:'Keep playing',big:true,fn(){closeMenu();}},set,again,home,{t:'Leave VR',fn(){quit();}}],
     settings:()=>[{t:'Music',v:on('music'),fn:flip('music',true,false)},{t:'Volume',v:()=>Math.round(settings.volume*100)+'%',fn(){settings.volume=settings.volume>=1?.2:Math.round(settings.volume*5+1)/5;setVolume(settings.volume);save();}},{t:'Turning',v:()=>settings.turn==='snap'?'Snap':'Smooth',fn:flip('turn','snap','smooth')},{t:'Gun hand',v:()=>settings.hand==='right'?'Right':'Left',fn(){for(const s in hands)let_go(hands[s],true);setHand(settings.hand==='right'?'left':'right');}},{t:'Walking stick',v:()=>settings.move==='left'?'Left':'Right',fn:flip('move','left','right')},
     {t:'Reloading',v:()=>settings.reload==='easy'?'Easy':'By hand',fn:flip('reload','easy','full')},{t:'Grip button',v:()=>settings.grip==='hold'?'Hold':'Press once',fn:flip('grip','hold','toggle')},{t:'Gun angle',v:()=>(settings.gunAngle>0?'+':'')+settings.gunAngle+'°',fn(){settings.gunAngle=settings.gunAngle>=30?-30:settings.gunAngle+10;save();}},{t:'Comfort edges',v:on('vignette'),fn:flip('vignette',true,false)},back]}[k]();
-   const got=Object.entries(G.ups).map(([i,n])=>R.UPGRADES[i].name+(n>1?' x'+n:'')).join(', ');
-   stash(false);B.show({title:{over:'OVERRUN',settings:'SETTINGS',main:'BOARDED UP',places:'PICK A PLACE',look:'YOUR LOOK',pause:'PAUSED'}[k],color:k==='over'||k==='main'?PAINT.rust:PAINT.old,note:k==='over'?[rep.lead,rep.line,rep.best]:k==='pause'?[G.lesson?'Tutorial':G.round?'Wave '+G.round+' at '+place().name:place().name,...(got?wrap(got,44).slice(0,3):[])]:null,rows,at:eye.clone().addScaledVector(f,d),face:eye,scale:d/.6});},
+   stash(false);B.show({title:{over:'OVERRUN',settings:'SETTINGS',main:'BOARDED UP',places:'PICK A PLACE',look:'YOUR LOOK',pause:'PAUSED'}[k],color:k==='over'||k==='main'?PAINT.rust:PAINT.old,note:k==='over'?[rep.lead,rep.line,rep.best]:k==='pause'?[G.lesson?'Tutorial':G.round?'Wave '+G.round+' at '+place().name:place().name]:null,rows,at:eye.clone().addScaledVector(f,d),face:eye,scale:d/.6});},
   close(quiet){if(!B.open)return;closeMirror();stash(true);B.close(quiet);},
   update(dt){B.step(dt,[main(),off()]);}};
  return P;}
 function openMenu(){if(G.over)return;G.paused=true;ui.show('pause');}
 function closeMenu(){ui.close();G.paused=false;for(const s in hands)hands[s].trOld=true;}
 export const vrPause=()=>{if(active&&!G.paused&&!G.over&&G.mode==='play')openMenu();};
-export const vrHooks={block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},offer(list){picks=list;pickT=list?1.1:0;if(!list)pick.close();},
- lesson(s,i,n){if(!s)return void hint.close();float(hint,{title:s.vr[0].toUpperCase(),note:wrap(s.vr[1]).map((l,k)=>l),rows:[],width:.62},i?1.05:.9,i?.42:0);},lessonDone(){blink(()=>{newLobby();});},hurt(n){hurtA=.95;for(const s in hands)hands[s].pulse(.9,140);},roundStart(){hint.close();for(const s in hands)hands[s].pulse(.4,300);},blast(p,r){const d=p.distanceTo(G.head);for(const s in hands)hands[s].pulse(clamp(1.2-d/12),240);}};
+export const vrHooks={block,look:dress,facing:()=>headF,message(t){msg=t;msgT=2.6;},
+ lesson(s,i,n){if(!s)return void hint.close();float(hint,{title:s.vr[0].toUpperCase(),note:wrap(s.vr[1]),plain:true,rows:[],width:.62},i?1.05:.9,i?.42:0);},lessonDone(){blink(()=>{newLobby();});},hurt(n){hurtA=.95;for(const s in hands)hands[s].pulse(.9,140);},roundStart(){hint.close();for(const s in hands)hands[s].pulse(.4,300);},blast(p,r){const d=p.distanceTo(G.head);for(const s in hands)hands[s].pulse(clamp(1.2-d/12),240);}};
 function newLobby(){play_();lobby();P_page='places';}
 /** For tests: the menu board and the floating instruction board. */
-export const uiParts=()=>({menu:ui.board,hint,watch,pick,self,get mirror(){return mirror;},get menuSeen(){return menuSeen;}});
+export const uiParts=()=>({menu:ui.board,hint,watch,self,get mirror(){return mirror;},get menuSeen(){return menuSeen;}});

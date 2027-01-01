@@ -13,14 +13,14 @@
   },
   {
     "id": "boarded-up",
-    "updatedAt": "2027-01-01T02:45:01.000Z",
+    "updatedAt": "2027-01-01T04:00:00.000Z",
     "title": "Boarded Up",
     "genre": "Action",
     "mobileFriendly": true,
-    "description": "The town died years ago, and a boarded-up arcade is the last door that still shuts. Nail planks over the windows, earn points and buy guns off the walls. Find three radio parts, call for help and hold out until the truck comes, or stay and see how many rounds you last. Built for VR headsets: draw from your hip, swap magazines by hand, swing a real bat and shove the dead away. Also plays on phones and computers.",
+    "description": "Wave survival in a dead town. Nail planks over the windows, earn scrap, and spend it on guns, traps and soup at the workbench. No power-ups and no upgrades, just what you can carry and how well you aim. See how long you last against nine kinds of zombie, in a looted supermarket, an abandoned subway station or a scrapyard. Dress your own survivor. Built for VR headsets: draw from your hip, swap magazines by hand and swing a real bat. Also plays on phones and computers.",
     "controls": "VR: grip to grab, trigger to fire · PC: WASD and mouse · Phone: touch · Left or right handed",
     "cover": "/api/playtest/game/boarded-up/cover.webp",
-    "coverAlt": "Zombies close in through a dark, ruined arcade lit by an oil-drum fire.",
+    "coverAlt": "Zombies close in on a scrapyard beside a wrecked bus and an oil-drum fire.",
     "url": "/api/playtest/game/boarded-up/index.html"
   }
 ]

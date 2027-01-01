@@ -108,14 +108,6 @@ const MODELS={
   const slide=part(r,m,'n1',c=>{c.cut([[.218,.074],[.24,.068],[.24,.044],[.218,.038]],.026,RUST,{b:.003,gloss:.3});bore(c,.055,.2405,.005);});
   const mag=part(r,m,'n2',c=>{c.cut([[.196,.036],[.152,.034],[.05,-.118],[.092,-.13]],.02,0x55585a,{b:.003,gloss:.5});c.cut([[.096,-.122],[.046,-.112],[.042,-.124],[.094,-.136]],.03,0x2a2926,{b:.003});for(const s of [-1,1])for(let i=0;i<11;i++)c.cut([[.17-i*.0092,.016-i*.0132],[.142-i*.0092,.02-i*.0132],[.1415-i*.0092,.0175-i*.0132],[.1695-i*.0092,.0135-i*.0132]],.0018,BRASS,{x:s*.0102,b:0,gloss:.8});});
   return {slide,mag,travel:.016,muzzle:V(0,.055,-.245),well:V(0,-.05,-.12),rack:V(0,.1,-.03),sight:.118,eject:V(.03,.06,-.05)};},
- blaster(r,m){// a fire extinguisher, a spark plug and a lot of hose clamps
-  part(r,m,'b0',c=>{c.cut([[.018,.03],[.018,.006],[.004,-.03,-.012,-.086],[-.04,-.096,-.056,-.082],[-.044,-.03,-.04,.03]],.03,WOOD2,{b:.007,gloss:.2});for(let i=0;i<6;i++)c.loft([[-.02-i*.0095,-.0165-i*.0026,.0335,.045,2.6],[-.027-i*.0095,-.0185-i*.0026,.0338,.0455,2.6]],i%2?0x2b2a28:0x35332f,{axis:'y',fine:1,gloss:.05});
-   c.turn([[-.09,0],[-.09,.022],[-.082,.034],[-.066,.039],[.1,.039],[.125,.034],[.14,.022],[.15,.0165],[.17,.0165]],0,.062,0x8a3a2a,{seg:22,gloss:.5});for(const f of [-.045,.085]){c.turn([[f-.006,.0402],[f+.006,.0402]],0,.062,BRIGHT,{seg:22,gloss:.8});c.slab(.01,.012,.014,.012,.102,f,STEEL,{b:.002});}c.cut([[-.02,.046],[.05,.046],[.05,.078],[-.02,.078]],.001,0xb0a47c,{x:-.0391,b:0});
-   c.turn([[.165,.02],[.18,.02],[.182,.0145],[.3,.0145],[.3,.0175],[.315,.0175],[.335,.027],[.337,.0235],[.315,.0135],[.3,.012],[.3,0]],0,.062,STEEL,{seg:18,gloss:.7});const t=new Bench({keep:.6});t.turn([[-.003,.0145],[-.003,.023],[.003,.023],[.003,.0145]],0,0,BRASS,{seg:16,gloss:.7});for(let i=0;i<7;i++)c.add(t,spin(0,.062,.194+i*.0145));
-   for(const s of [-1,1]){c.loft([[-.07,.03,.008,.008,2,s*.03],[0,.02,.008,.008,2,s*.043],[.09,.028,.008,.008,2,s*.04],[.175,.05,.008,.008,2,s*.02]],0x1c1b1a,{seg:8,gloss:.2});}c.turn([[.1,0],[.1,.013],[.118,.013],[.12,.0115],[.1205,0]],0,-.012,BRASS,{axis:'y',seg:14,gloss:.6});c.turn([[.1207,.0095],[.1208,0]],0,-.012,0xd0c6a6,{axis:'y',seg:14,gloss:.2});guard(c,.018,.018,.056,STEEL);c.cut([[.11,.1],[.13,.094],[.13,.112],[.122,.12],[.114,.112]],.004,BRIGHT,{b:.0008});});
-  const slide=part(r,m,'b1',c=>{c.slab(.012,.014,.05,0,.106,.05,STEEL,{b:.002});c.turn([[-.016,0],[-.016,.0058],[.016,.0058],[.016,0]],.112,.03,POLY,{axis:'x',seg:10});});
-  const mag=part(r,m,'b2',c=>{c.turn([[.04,0],[.04,.018],[.045,.0215],[.058,.0215],[.06,.0185]],0,.004,STEEL,{seg:16,gloss:.6});c.turn([[.06,.0178],[.118,.0178]],0,.004,0x7a8448,{seg:16,gloss:.9});c.turn([[.118,.0185],[.12,.0215],[.132,.0215],[.136,.018],[.136,0]],0,.004,STEEL,{seg:16,gloss:.6});for(let i=0;i<3;i++){const a=i*2.1;c.slab(.003,.003,.066,cos(a)*.0192,.004+sin(a)*.0192,.089,STEEL,{b:.0006});}});
-  return {slide,mag,travel:.03,muzzle:V(0,.062,-.35),well:V(0,0,-.085),rack:V(0,.11,-.05),sight:.118,eject:V(.03,.05,-.06)};}
 };
 export function buildGun(id,mat){const root=new THREE.Group(),g=MODELS[id](root,mat);g.root=root;g.id=id;g.slideAt=0;g.mag.userData.home=g.mag.position.clone();return g;}
 const one=(mat,key,fn)=>{const g=new THREE.Group();part(g,mat,key,fn);return g;};
@@ -192,7 +184,7 @@ export function buildTrap(type,mat){const root=new THREE.Group(),head=new THREE.
  return {root,head};}
 /** Moves the working parts: slide, bolt or pump, magazine and cylinder. hand 0..1 is a real hand pulling the action. */
 export function animGun(m,w,dt,pull=-1){
- m.cycle=Math.max(0,(m.cycle||0)-dt*(m.id==='shotgun'?0:14));const empty=w.mag<=0&&m.id!=='revolver'&&!SHELLS.has(m.id)&&m.id!=='blaster';
+ m.cycle=Math.max(0,(m.cycle||0)-dt*(m.id==='shotgun'?0:14));const empty=w.mag<=0&&m.id!=='revolver'&&!SHELLS.has(m.id);
  const want=pull>=0?pull:w.auto>0?sin(Math.min(1,w.auto)*PI):Math.max(m.cycle>0?sin(Math.min(1,m.cycle)*PI):0,empty||w.needsPump&&m.id!=='shotgun'?1:0);
  m.slideAt+=(want-m.slideAt)*Math.min(1,dt*(pull>=0?40:32));m.slide.position.z=m.slideAt*m.travel;
  m.mag.visible=w.magIn!==false||SHELLS.has(m.id);if(m.hinge)m.hinge.rotation.x+=((w.open?-.62:0)-m.hinge.rotation.x)*Math.min(1,dt*(w.open?16:26));if(m.cyl){const t=(w.spin||0)*PI/3;m.cylA=(m.cylA||0)+(t-(m.cylA||0))*Math.min(1,dt*20);const c=.046;m.mag.rotation.z=m.cylA;m.mag.position.set(sin(m.cylA)*c+(w.magIn===false?-.04:0),c-cos(m.cylA)*c,0);}
