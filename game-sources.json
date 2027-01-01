@@ -276,6 +276,7 @@
   },
   {
     "id": "rustbound-2-colonies",
+    "collection": "junkyard",
     "title": "Rustbound 2",
     "mode": "bundled",
     "source": "public/games/rustbound-2-colonies",

@@ -1,5 +1,21 @@
 [
  {
+  "id": "rustbound-remaster",
+  "gameId": "rustbound",
+  "date": "2027-01-01T22:55:06.618Z",
+  "title": "The Rustbound remaster",
+  "summary": "The original Rustbound, rebuilt from the ground up. Same look, new tutorial, and far less waiting around. Your old save still works.",
+  "changes": [
+   "A new ten-step tutorial takes you from the crash to your first moon.",
+   "Buildings are bigger, connect themselves, and tell you what they are waiting for.",
+   "Landings take seconds, not minutes, and a soft one pays a bonus. The ship can also land itself.",
+   "Drive the rover to find crates on every world, and follow 18 goals with rewards.",
+   "Speed up time, sell automatically, undo in the Mill, and let the Observatory chart everything in one go.",
+   "Works on phones: hold a side of the screen to drive, or hold anywhere to brake.",
+   "Rustbound 2 has moved to Archives. Your save there is safe."
+  ]
+ },
+ {
   "id": "boarded-up-nightmare",
   "gameId": "boarded-up",
   "date": "2027-01-01T11:00:00.000Z",

@@ -10,7 +10,7 @@ export const GAME_MUSIC={
  'square-off-2/js/music.js':[bus('this.gain = ac.createGain();','this.gain')],
  'mech-frontlines/js/music.js':[bus('this.out=c.createGain();','this.out')],
  'pocket-heist/sfx.js':sfx,'odd-hours/sfx.js':sfx,'ricochet-club/sfx.js':sfx,'parcel-panic/sfx.js':sfx,'arcade-tycoon/sfx.js':sfx,
- 'rustbound/index.html':[bus('this.musicBus = this.context.createGain();','this.musicBus')],
+ 'rustbound/js/audio.js':[bus('this.musicBus = this.context.createGain();','this.musicBus')],
  'rustbound-2-colonies/js/audio.js':[bus('this.music = ctx.createGain();','this.music')],
  'deep-signal/audio.js':[bus('this.song=c.createGain();','this.song')],
  'cargo-swing/audio.js':[bus('this.song=c.createGain();','this.song')],

@@ -298,5 +298,23 @@
     "number": "A12",
     "buildSha256": "32994be1559604582a52087ce883e85ecd78063aee5f4a5a4b142ab917777ca5",
     "updatedAt": "2026-12-24T02:48:46Z"
+  },
+  {
+    "id": "rustbound-2-colonies",
+    "title": "Rustbound 2",
+    "choiceQuote": "",
+    "genre": "Building",
+    "status": "archived",
+    "description": "Rustbound reimagined in 3D. Build mines, smelters, fabricators and labs on the curved surface of Cinder and wire them into working chains. Then pay for a rocket launch, pick a signal to fly to, and spectate the whole trip. Found colonies on new worlds and keep them supplied with repeat launches.",
+    "controls": "Drag to orbit · Scroll to zoom · Click to build and inspect · W wire · G move · X remove · V rockets · Space pause · M map",
+    "number": "A13",
+    "color": "#e8926a",
+    "accent": "#a9c4ff",
+    "url": "games/rustbound-2-colonies/",
+    "cover": "covers/rustbound-2-colonies.webp",
+    "coverAlt": "A red and white rocket lifts off from a launch tower on a curved red planet, surrounded by drills, factories and solar panels, with a dotted path to a small metal asteroid and a striped gas giant in the sky.",
+    "releasedAt": "2026-12-22T23:51:58.787Z",
+    "updatedAt": "2026-12-22T23:51:58.787Z",
+    "buildSha256": "9850d53186be2560b3ff38d074041e1c9a6abbc98d7f6c4c138fb97f35fdd448"
   }
 ]

@@ -19,7 +19,7 @@ const meridian=mood=>async h=>{const S=h.run(await h.text('meridian-space-progra
 const sort=d=>async h=>{const src=await h.text('crazy-sort/index.html'),s=h.run(h.cut(src,'const sfx = (() => {','/* ---------- canvas & layout')+';return sfx;',{save:{muted:false,music:true},DIFFS:[0,1,2,3,4]});if(d===null)s.music.menu();else s.music.game(d);s.music.start();if(d!==null)h.frame((dt,t)=>s.music.progress(Math.min(1,t/70)));};
 const run=region=>async h=>{const src=await h.text('guanlong-rush/index.html'),score=h.run('let audio=new AudioContext(),music=true,beat=0,due=0,rush=0;'+h.cut(src,'const phrases=[','function power(type)')+';return score;',{region});h.frame(()=>score());};
 const arena=phase=>async()=>{const {AudioDirector}=await import('/games/square-off/audio.js'),a=new AudioDirector({storage:null});a.setPhase(phase);await a.unlock();};
-const colony=tense=>async h=>{const a=h.run(cls(await h.text('rustbound/index.html'),'ColonyAudio {','\n    }\n')+';return new ColonyAudio();');a.start();if(tense)a.setTension(true);};
+const colony=tense=>async()=>{const {audio:a}=await import('/games/rustbound/js/audio.js');a.start();if(tense)a.setTension(true);};
 const rink=s=>async h=>{const {createAudio}=await import('/games/backrooms-for-survival/js/audio.js'),a=createAudio();a.start();h.frame(dt=>a.ambience(dt,s,true));};
 const backrooms=shop=>async h=>{
  const src=await h.text('backrooms-for-science/index.html'),i=src.indexOf('const AU = {'),AU=h.run(src.slice(i,src.indexOf('\n};\n',i)+3)+';return AU;',{U:{clamp:h.clamp,rand:(a,b)=>a+Math.random()*(b-a)},G:{opts:{}}});
@@ -61,7 +61,6 @@ export const TRACKS=[
  {id:'mech-mega',game:'mech-frontlines',title:'Mega Mech',secs:64,play:mech('mega')},
  {id:'rustbound-colony',game:'rustbound',title:'Quiet Colony',secs:80,play:colony(false)},
  {id:'rustbound-tension',game:'rustbound',title:'Under Threat',secs:71,play:colony(true)},
- {id:'rustbound-2-frontier',game:'rustbound-2-colonies',title:'Colony Ambience',secs:100,async play(){const {Audio}=await import('/games/rustbound-2-colonies/js/audio.js');new Audio().start();}},
  {id:'meridian-center',game:'meridian-space-program',title:'Space Center',secs:84,play:meridian('center')},
  {id:'meridian-flight',game:'meridian-space-program',title:'In Flight',secs:86,play:meridian('flight')},
  {id:'meridian-space',game:'meridian-space-program',title:'Deep Space',secs:92,play:meridian('space')},

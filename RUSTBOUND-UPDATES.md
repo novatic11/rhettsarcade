@@ -24,3 +24,7 @@ Use `C:/Users/rhett/.codex/plugins/cache/openai-curated-remote/sites/1.0.1/scrip
 In that helper process set `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=safe.directory`, and `GIT_CONFIG_VALUE_0=C:/Users/rhett/Documents/Codex/2026-10-10/is-x20/outputs/game-library`. Prepend `C:/Program Files/Git/bin` and `C:/Program Files/Git/usr/bin` to PATH; set `TAR_OPTIONS=--force-local`. These are process-scoped settings. Use the normal runtime permission flow if network access requires it.
 
 Open with no archivePath; package with an absolute archivePath under the task’s work directory and the complete opening result as source. No dependency install or build is needed. Keep tokens in session memory only. If source access or deployment cannot proceed, preserve the source and report the blocker.
+
+## Remaster (January 2027)
+
+Rustbound is now a set of modules in `public/games/rustbound/` and is edited there directly. `scripts/sync-rustbound.mjs` belongs to the old single-file version and must not be used any more: it would put the old game back in `dist`. Saves keep the same key and format, and every save from the original still loads (`tests/rustbound-remaster.test.mjs`).

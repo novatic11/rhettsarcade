@@ -1,0 +1,81 @@
+/* What the remaster adds, in the original's painted style. */
+[hidden] { display:none!important; }
+body { height:100svh; min-height:0; overflow:hidden; }
+.scene { padding:0; min-height:200px; }
+.planet { position:absolute; inset:0; width:100%; height:100%; cursor:grab; user-select:none; }
+.planet:active { cursor:grabbing; } .scene.placing .planet { cursor:crosshair; }
+.wallet,.audio-controls { z-index:6; }
+.shop { margin-bottom:12px; padding:12px 16px; flex:none; }
+.shop-header { margin-bottom:0; } #world-summary { margin:0 0 8px; } .utility-row { padding:6px 0; }
+#shop-toggle { margin-left:auto; border:2px solid var(--ui-border); border-radius:10px; padding:6px 10px; background:var(--ui-paper); color:#583b2e; font:800 11px ui-rounded,"Trebuchet MS",sans-serif; cursor:pointer; }
+.shop-hidden .shop :is(.utility-row,#world-summary,.shop-items) { display:none; } #colony-income { margin-left:auto; font-weight:800; }
+.item-details { min-height:64px; } .shop-card { flex-basis:196px; } .utility-row button:disabled { opacity:.5; cursor:default; transform:none!important; }
+/* Right-hand buttons */
+#game-tools,#goals-toggle,#map-toggle,#admin-toggle { position:fixed; right:max(20px,calc((100% - 1140px) / 2)); z-index:8; width:104px; padding:7px 10px; font-size:11px; cursor:pointer; }
+#map-toggle { top:72px; } #goals-toggle { top:108px; } #game-tools { top:144px; } #admin-toggle { top:180px; }
+#goals-toggle { border:2px solid var(--ui-border); border-radius:10px; background:var(--ui-paper); color:#583b2e; box-shadow:0 3px 0 #895b43,inset 0 1px 0 #fff0d7; font-family:ui-rounded,"Trebuchet MS",sans-serif; font-weight:800; }
+/* Buildings */
+.building.chosen .foundation { stroke:#ffd992; } .building.dragging { opacity:.85; } .building.blocked { opacity:.45; } #placement-ghost.invalid { filter:saturate(.2); }
+.port.dim { opacity:.2; } .port.match .port-dot { stroke:#fff0c9; stroke-width:6; } .port.match .port-label { opacity:1; } .port.open .port-dot { stroke-dasharray:4 3; }
+.ship-ports .port-label { opacity:0; } .ship-ports .port.match .port-label,.ship-ports .port:hover .port-label { opacity:1; }
+.wire-hit { pointer-events:stroke; cursor:context-menu; } .crate .life-beacon { animation:crate-glint 1.6s ease-in-out infinite; } @keyframes crate-glint { 50% { opacity:.25; } }
+#indicators[hidden] { display:none; }
+.production-indicator { transform:translate(-50%,-100%); min-width:74px; padding:4px 7px; font-size:11px; line-height:1.35; }
+.production-indicator .stored { font-size:10px; } .production-indicator.warn { border-color:#b5533a; background:#f7c6acf5; } .production-indicator.warn .stored { color:#96341f; font-weight:800; }
+.production-indicator .mill-open { width:100%; font-size:11px; padding:4px 8px; } .mill-open:disabled,.take-control:disabled { opacity:.55; cursor:default; }
+#indicators.far .production-indicator button,#indicators.far .fuel-track { display:none; } .production-indicator.fuel-indicator { width:150px; } .production-indicator .take-control,.production-indicator .wheel-button { font-size:11px; }
+/* Inspector and speed */
+#inspector { position:absolute; z-index:7; right:max(140px,calc((100% - 1140px) / 2 + 120px)); top:72px; width:230px; padding:11px 13px; border:2px solid #a87554; border-radius:14px; background:#f5d7b7; box-shadow:0 4px 0 #583b2e; font-size:12px; line-height:1.5; } #inspector[hidden] { display:none; }
+#inspector header { display:flex; justify-content:space-between; align-items:center; font-size:14px; } #inspector p { margin:4px 0; color:#79543f; } #inspector .inspect-state { font-weight:800; color:#4f6a3c; } #inspector .inspect-state[data-kind=warn] { color:#a33c23; } #inspector .inspect-state[data-kind=idle] { color:#8a5f1e; }
+#inspector header button { border:0; background:none; font-size:17px; color:#79543f; cursor:pointer; } .inspect-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+:is(.inspect-row,.guide-row,#story,#goals header,#menu-confirm) button { border:2px solid var(--ui-border); border-radius:9px; padding:6px 9px; background:#ffe7c9; color:#583b2e; font:800 11px ui-rounded,"Trebuchet MS",sans-serif; cursor:pointer; } :is(.inspect-row,.guide-row,#story,#goals header) button:hover { background:#fff0d9; }
+#speed-control { position:absolute; left:16px; bottom:16px; z-index:8; display:flex; gap:4px; } #speed-control[hidden] { display:none; }
+#speed-control button,#surface-zoom button { min-width:34px; padding:7px; border:2px solid var(--ui-border); border-radius:9px; background:var(--ui-paper); color:#583b2e; box-shadow:0 2px 0 #895b43; font:800 12px ui-rounded,"Trebuchet MS",sans-serif; cursor:pointer; } #speed-control button[aria-pressed=true] { background:#b7c99c; border-color:#718358; } #surface-zoom button:hover { background:#ffe3be; } #surface-zoom { bottom:16px; }
+.placement-help { bottom:16px; pointer-events:none; z-index:4; font-size:13px; font-weight:700; text-shadow:0 1px 3px #3e2d2a; } .placement-help button { pointer-events:auto; } #status:empty { display:none; }
+/* Tutorial and goals */
+#guide { position:absolute; z-index:7; left:max(20px,calc((100% - 1140px) / 2)); top:76px; width:min(290px,calc(100% - 150px)); padding:13px 15px; border:2px solid #a87554; border-radius:15px; background:#f5d7b7; box-shadow:0 4px 0 #583b2e; font-size:13px; line-height:1.5; } #guide[hidden] { display:none; }
+#guide small { display:block; color:#986547; font-size:10px; font-weight:800; letter-spacing:1.4px; } #guide strong { font-size:16px; } #guide p { margin:5px 0 0; color:#694735; } .guide-row { display:flex; gap:7px; margin-top:10px; flex-wrap:wrap; } .guide-row[hidden],.guide-row button[hidden] { display:none; }
+#guide.small { padding:8px 12px; cursor:pointer; width:min(250px,calc(100% - 150px)); font-size:11px; } #guide.small strong { font-size:13px; } #guide.small p { margin:1px 0 0; }
+body.flight-mode #guide { top:20px; } .guide-lit { outline:3px solid #fff0a8!important; outline-offset:2px; }
+#guide-pointer { position:fixed; left:0; top:0; z-index:50; pointer-events:none; } #guide-pointer[hidden] { display:none; }
+#guide-pointer::before { content:''; position:absolute; left:-15px; top:-40px; width:30px; height:32px; background:#ffd35c; clip-path:polygon(30% 0,70% 0,70% 50%,100% 50%,50% 100%,0 50%,30% 50%); filter:drop-shadow(0 2px 0 #583b2e); animation:guide-bob .9s ease-in-out infinite; } @keyframes guide-bob { 50% { transform:translateY(-9px); } }
+:is(#story,#goals) { border:3px solid var(--ui-ink); border-radius:22px; background:var(--ui-panel); color:#493126; box-shadow:0 6px 0 var(--ui-ink),0 18px 45px #241b294d; padding:24px; width:min(460px,calc(100% - 24px)); } :is(#story,#goals)::backdrop { background:#211c2999; }
+#story small { font-weight:800; letter-spacing:2px; color:#986547; } #story h2 { margin:6px 0 10px; font-size:26px; } #story p { line-height:1.55; font-size:14px; margin:8px 0; } #story button { font-size:13px; padding:10px 14px; } #story .primary { background:#d8794f; border-color:#a65c3e; color:#fff2dc; }
+#goals { width:min(560px,calc(100% - 24px)); max-height:calc(100svh - 32px); } #goals header { display:flex; align-items:center; gap:12px; } #goals h2 { margin:0; font-size:22px; } #goals header span { margin-right:auto; font-size:12px; color:#79543f; }
+#goals ul { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:7px; } #goals li { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; padding:9px 13px; border:2px solid #b78461; border-radius:12px; background:#f5d7b7; font-size:12px; } #goals li span { display:block; color:#79543f; } #goals li em { font-style:normal; font-weight:800; } #goals li.done { background:#cfd2a8; border-color:#8f9a6c; opacity:.8; } #goals progress { grid-column:1/-1; width:100%; height:7px; accent-color:#d8794f; }
+/* Flight */
+#flight-hud { z-index:8; } #flight-hud button { padding:7px 10px; margin:2px; font-size:11px; cursor:pointer; } #flight-hud button:disabled { opacity:.45; cursor:default; } #flight-hud [hidden] { display:none!important; } #flight-buttons { margin-top:9px; }
+#flight-hud.low-fuel #flight-fuel-fill { background:#b5331f; } #landing-cue { font-size:16px; font-weight:800; margin-bottom:7px; padding:6px; border-radius:9px; background:#d9b590; } #landing-cue[data-kind=burn] { background:#b5331f; color:#fff2dc; } #landing-cue[data-kind=ok] { background:#b7c99c; }
+body.flight-mode #emergency-tank { bottom:auto; top:20px; } #emergency-tank { bottom:16px; z-index:5; } body:not(.flight-mode) .placement-help { bottom:60px; } .rover-mode #emergency-tank { bottom:auto; top:20px; }
+body.flight-mode #admin-toggle,body.flight-mode #goals-toggle,body.flight-mode #map-toggle { display:none; } body.flight-mode #game-tools { top:72px; }
+#rover-hud button { padding:8px; font-size:12px; margin-top:7px; } #rover-fuel { justify-content:center; font-size:12px; } .rover-mode .shop { display:none; }
+#game-toast { bottom:auto; top:20px; font-weight:700; max-width:min(520px,calc(100% - 300px)); } body.flight-mode #game-toast { top:64px; }
+#game-menu { max-height:calc(100svh - 24px); overflow:auto; } #menu-keys { display:grid; gap:3px; margin-top:10px; font-size:11px; line-height:1.5; } #menu-keys span { color:#79543f; } #menu-confirm { padding:10px; border:2px solid #b78461; border-radius:12px; background:#f5d7b7; } #menu-confirm[hidden] { display:none; }
+.supply { margin:4px 0; } .supply i { display:block; height:100%; background:#d8794f; } .supply-energy { background:#e0a532!important; } .supply-metal { background:#87938c!important; } .supply-antimatter { background:#8d72d8!important; } #part-info { font-size:11px; color:#79543f; min-height:30px; line-height:1.4; margin:8px 0; } #mill-designs { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } #mill-hangar svg { display:block; } .mill-recycle { margin-top:6px; }
+@media(max-width:700px) { .wallet { top:10px; left:10px; padding:7px 10px; } .audio-controls { top:10px; right:10px; } .audio-toggle span { display:none; } #guide { top:58px; left:10px; padding:9px 11px; font-size:12px; } #guide strong { font-size:14px; } #game-tools,#goals-toggle,#map-toggle,#admin-toggle { right:10px; width:92px; font-size:10px; padding:5px; } #map-toggle { top:58px; } #goals-toggle { top:90px; } #game-tools { top:122px; } #admin-toggle { display:none; } #inspector { right:10px; top:auto; bottom:60px; } .shop { width:calc(100% - 12px); margin-bottom:6px; padding:8px 10px; } #world-summary { display:none; } #game-toast { top:58px; max-width:calc(100% - 20px); } #speed-control { left:8px; } #surface-zoom { right:8px; } #emergency-tank { bottom:58px; } body:not(.flight-mode) .placement-help { bottom:96px; } }
+@media(prefers-reduced-motion:reduce) { #guide-pointer::before,.crate .life-beacon { animation:none; } }
+.shop-items { padding-top:5px; } .shop-items { scroll-padding:6px; padding-left:4px; }
+/* The map fills whatever the controls leave free. */
+#system-map[open] { display:flex; flex-direction:column; } #map-canvas { flex:1; min-height:0; height:0; outline:none; } .map-header { flex:none; height:auto; padding:12px 18px; } .map-footer { flex:none; height:auto; max-height:45%; } #map-system-select { max-width:190px; }
+/* One compact flight panel: zoom and timewarp share a row, trim is a single line. */
+#flight-hud { width:min(430px,calc(100% - 24px)); padding:12px 16px; bottom:16px; } .flight-subtitle { margin-bottom:7px; } #flight-hud .flight-zoom,#flight-timewarp { display:inline-flex; margin:8px 6px 0; gap:5px; }
+#electric-trim { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:8px; padding-top:6px; border-top:1px solid #b78461; } #electric-trim small { color:#79543f; font-size:11px; } #electric-trim div { margin:0; }
+/* Mill: everything, including Print, fits without scrolling */
+#mill-panel { width:min(980px,calc(100vw - 24px)); padding:16px 20px; } .mill-header p { margin:3px 0 10px; } .mill-layout { grid-template-columns:minmax(250px,390px) minmax(280px,1fr); gap:18px; } #mill-palette { grid-template-columns:repeat(3,1fr); gap:6px; }
+#mill-panel #mill-palette button { display:flex; align-items:center; gap:6px; padding:5px 7px; text-align:left; font-size:11px; line-height:1.2; } #mill-palette svg { width:24px; height:24px; flex:none; } #mill-palette small { display:block; font-weight:600; opacity:.75; } #mill-palette [data-module=erase] { justify-content:center; }
+#mill-stats,#mill-supply { padding:7px 11px; margin-top:8px; line-height:1.5; } #mill-supply { display:flex; gap:14px; } .supply { flex:1; margin:0; } #mill-message { margin:8px 0; min-height:18px; } #mill-panel #mill-designs button { padding:6px 9px; font-size:11px; } .mill-fields { margin-bottom:8px; }
+#mill-hangar { padding:8px 12px; margin-top:8px; } #mill-hangar svg { height:84px; } .mill-help { margin-top:7px; }
+@media(max-width:620px) { .mill-layout { grid-template-columns:1fr; } #mill-palette { grid-template-columns:repeat(2,1fr); } }
+/* Station buttons sit under the menu column, clear of the goal card */
+#station-controls { left:auto; right:max(20px,calc((100% - 1140px) / 2)); top:218px; max-width:240px; justify-content:flex-end; }
+body.flight-mode #station-controls { top:112px; }
+@media(max-width:700px) { #station-controls { right:10px; top:150px; max-width:150px; } }
+/* The placing hint and its Cancel button stay in the sky: on the ground they covered the very spot you click */
+body:not(.flight-mode) .placement-help { top:88px; bottom:auto; }
+dialog { scrollbar-color:#bc8b67 transparent; scrollbar-width:thin; }
+@media(max-width:700px) { body:not(.flight-mode) .placement-help { top:156px; left:auto; right:10px; } .placement-help #status { display:none; } #cancel-placement { width:92px; padding:8px; } }
+@media(max-width:700px) { #game-toast,body.flight-mode #game-toast { top:172px; max-width:calc(100% - 40px); } body.flight-mode #emergency-tank,.rover-mode #emergency-tank { top:112px; left:auto; right:10px; transform:none; width:auto; font-size:10px; padding:6px; } }
+/* Phones: a shorter shop leaves the sky free for the ship's own buttons */
+@media(max-width:700px) { .item-category { display:none; } .item-description { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } .shop-card { padding:8px; } .shop-card .buy-button { margin-top:6px; padding-block:8px; } .item-details { min-height:0; } .utility-row { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .utility-row > * { flex:none; } }
+@media(max-width:700px) { .rover-mode #speed-control { display:none; } .rover-mode #emergency-tank { top:156px; } }
+html { -webkit-user-select:none; user-select:none; } input,textarea { -webkit-user-select:text; user-select:text; }

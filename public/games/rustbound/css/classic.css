@@ -1,0 +1,428 @@
+* { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; min-height: 100%; background: #75503e; }
+    body {
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+      color: #493126;
+      background:
+        radial-gradient(ellipse at 20% 15%, rgba(224, 158, 111, 0.16), transparent 65%),
+        linear-gradient(180deg, #3e2d2a 0%, #75503e 55%, #ae7958 100%);
+    }
+    .scene { flex: 1; position: relative; display: grid; place-items: center; min-height: 350px; padding: 70px 0 20px; touch-action: none; }
+    .planet { display: block; overflow: visible; width: min(92vw, clamp(280px, calc(100svh - 440px), 880px)); height: auto; }
+    .wallet { position: absolute; top: 20px; left: max(20px, calc((100% - 1140px) / 2)); display: flex; align-items: center; gap: 9px; padding: 10px 15px; border: 2px solid #bd8b67; border-radius: 14px; background: #f5d7b7; box-shadow: 0 3px 0 #583b2e; font-size: 15px; font-weight: 800; }
+    .wallet small { color: #8b624b; font-size: 11px; font-weight: 600; }
+    .audio-controls { position: absolute; z-index: 5; top: 20px; right: max(20px, calc((100% - 1140px) / 2)); display: flex; gap: 7px; }
+    .audio-toggle { display: flex; align-items: center; gap: 5px; padding: 10px; border: 2px solid #bd8b67; border-radius: 12px; background: #f5d7b7; color: #68442f; box-shadow: 0 3px 0 #583b2e; cursor: pointer; font: 800 11px "Trebuchet MS", sans-serif; }
+    .audio-toggle svg { width: 15px; height: 15px; }
+    .audio-toggle[aria-pressed="false"] { background: #b4967c; color: #493126; }
+    #indicators { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    #indicator-leaders { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #building-actions { position: absolute; inset: 0; pointer-events: none; }
+    .export-action { position: absolute; transform: translate(-50%, -50%); width: 54px; height: 18px; padding: 0; border: 1.5px solid #5d6650; border-radius: 4px; background: #afc397; color: #354532; box-shadow: 0 1px 0 #505a43; font: 800 9px "Trebuchet MS", sans-serif; cursor: pointer; pointer-events: auto; }
+    .export-action:hover:not(:disabled) { background: #cad9ac; }
+    .export-action:disabled { background: #c5b498; color: #8a7b63; border-color: #958569; box-shadow: 0 2px 0 #958569; cursor: default; }
+    .production-indicator.exporter-stock { display: flex; align-items: center; justify-content: center; gap: 3px; width: 58px; height: 14px; padding: 1px 2px; border: 1px solid #566750; border-radius: 3px; background: #e6e6c8; color: #354532; font-size: 8.5px; line-height: 1.1; box-shadow: none; }
+    #wire-preview { pointer-events: none; stroke-dasharray: 6 5; opacity: .8; }
+    .production-indicator { position: absolute; width: 86px; transform: translate(-50%, -50%); border: 1px solid #bc8b67; border-radius: 7px; background: #f5d7b7ed; color: #493126; padding: 3px 4px; text-align: center; box-shadow: 0 1px 0 #583b2e; font-size: 9px; line-height: 1.3; white-space: nowrap; }
+    .production-indicator .rate { display: flex; justify-content: center; align-items: center; gap: 4px; font-weight: 800; }
+    .resource-dot { display: inline-block; width: 6px; height: 6px; border: 1px solid #7a5a42; border-radius: 50%; }
+    .production-indicator .stored { color: #8b624b; font-size: 8px; }
+    .production-indicator.idle { background: #dfc3a8f2; }
+    .production-indicator.lander-indicator { width: 132px; }
+    .production-indicator.fuel-indicator { width: 112px; padding: 5px 6px; }
+    .fuel-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 9px; }
+    .fuel-heading span { color: #8b624b; font-size: 8px; }
+    .fuel-track { height: 7px; overflow: hidden; border: 1px solid #a6775a; border-radius: 4px; background: #bb9779; }
+    .fuel-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #ca5548, #ec9568); transition: width 150ms linear; }
+    .fuel-indicator.full .fuel-fill { background: #d26551; }
+    .take-control { display: block; width: 100%; margin-top: 6px; padding: 5px 3px; border: 1px solid #7c4533; border-radius: 5px; background: #d8794f; color: #fff2dc; font: 800 10px "Trebuchet MS", sans-serif; cursor: pointer; pointer-events: auto; }
+    .take-control[hidden] { display: none; }
+    .take-control:hover { background: #e68e5f; }
+    #space-sky { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+    .scene, .shop { z-index: 1; }
+    .shop { position: relative; }
+    body.flight-mode { overflow: hidden; height: 100svh; }
+    body.flight-mode .scene { height: 100svh; min-height: 100svh; padding: 0; flex: none; overflow: hidden; }
+    body.flight-mode .planet { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    body.flight-mode .shop, body.flight-mode .wallet, body.flight-mode .placement-help, body.flight-mode #indicators, body.flight-mode #building-actions, body.flight-mode #wires, body.flight-mode #lander-ports { display: none; }
+    #flight-hud { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); padding: 15px 18px; border: 1px solid #d4ac8655; border-radius: 15px; background: #111b2bde; color: #ffdfbb; text-align: center; box-shadow: 0 5px 22px #0003; }
+    #flight-hud[hidden] { display: none; }
+    #emergency-tank { position:absolute; bottom:52px; left:50%; transform:translateX(-50%); z-index:5; width:min(340px,calc(100% - 32px)); padding:11px 16px; border:1px solid #739dcc; border-radius:12px; background:#15253aef; color:#dceaff; font:800 14px/1.3 system-ui,sans-serif; box-shadow:0 5px 22px #0003; cursor:pointer; }
+    #emergency-tank small { display:block; margin-top:4px; color:#a8bdd7; font:500 11px/1.4 system-ui,sans-serif; }
+    #emergency-tank:disabled { cursor:default; border-color:#506783; background:#152033ed; }
+    #emergency-tank:not(:disabled):hover { background:#263e5e; border-color:#adcbff; }
+    #emergency-tank:focus-visible { outline:3px solid #adcbff; outline-offset:3px; }
+    #emergency-tank[hidden] { display:none; }
+    .planet-emergency { display:block; width:100%; margin-top:7px; padding:6px 3px; border:1px solid #739dcc; border-radius:6px; background:#1a2e48; color:#e4eeff; font:800 10px/1.35 system-ui,sans-serif; cursor:pointer; pointer-events:auto; white-space:normal; }
+    .planet-emergency small { display:block; font-size:9px; color:#b6cae5; margin-top:2px; }
+    .planet-emergency:disabled { background:#253347; color:#c5d1e1; cursor:default; }
+    .planet-emergency:not(:disabled):hover { background:#345681; }
+    .planet-emergency:focus-visible { outline:3px solid #adcbff; outline-offset:2px; }
+    #target-arrow { position:absolute; z-index:7; width:24px; height:24px; transform:translate(-50%,-50%); pointer-events:none; }
+    #target-arrow[hidden] { display:none; }
+    #target-arrow svg { display:block; width:24px; height:24px; filter:drop-shadow(0 2px 3px #0008); }
+    #target-arrow span { position:absolute; top:27px; left:50%; transform:translateX(-50%); max-width:140px; padding:3px 6px; border-radius:5px; background:#101e2bba; color:#c7f1e5; font:800 10px "Trebuchet MS",sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #autopilot-controls { display: flex; gap: 6px; margin-top: 10px; }
+    #autopilot-controls[hidden] { display: none; }
+    #autopilot-destination { min-width: 0; flex: 1; padding: 7px; border: 1px solid #65768a; border-radius: 6px; background: #263449; color: #ffdfbb; font: 11px "Trebuchet MS", sans-serif; }
+    #autopilot-toggle, #map-autopilot { padding: 7px 9px; border: 1px solid #b9916c; border-radius: 6px; background: #d08b59; color: #202a35; font: 800 11px "Trebuchet MS", sans-serif; cursor: pointer; }
+    #autopilot-status { margin-top: 5px; font-size: 10px; color: #becbdc; }
+    .timewarp-control { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 8px; font-size: 11px; }
+    .timewarp-control[hidden] { display: none; }
+    .timewarp-select { padding: 5px 7px; border: 1px solid #65768a; border-radius: 6px; background: #263449; color: #ffdfbb; font: 800 11px "Trebuchet MS", sans-serif; }
+    .map-footer .timewarp-control { margin: 0; }
+    .warp-note { color: #a7c7cf; font-size: 9px; }
+    #rover-hud { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); padding: 14px 18px; border: 1px solid #d4ac8655; border-radius: 15px; background: #111b2bde; color: #ffdfbb; text-align: center; box-shadow: 0 5px 22px #0003; }#rover-hud[hidden] { display: none; }
+    .wheel-button { display: block; width: 100%; margin-top: 5px; padding: 5px 3px; border: 1px solid #65756b; border-radius: 5px; background: #84927c; color: #fff2dc; font: 800 10px "Trebuchet MS", sans-serif; cursor: pointer; pointer-events: auto; }
+    #rover-hud button:disabled { opacity: .4; cursor: default; }
+    .flight-title { font-size: 17px; font-weight: 800; margin-bottom: 5px; }
+    .flight-subtitle { color: #bec9d1; font-size: 11px; margin-bottom: 11px; }
+    .flight-fuel-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 10px; }
+    .flight-fuel-track { height: 5px; border-radius: 4px; overflow: hidden; background: #344454; }
+    #flight-fuel-fill { height: 100%; background: #dfa774; border-radius: inherit; }
+    #flight-heat { margin-top: 10px; color: #ffab85; font-size: 10px; }#flight-heat[hidden] { display: none; }#heat-fill { background: #f36b45; height: 100%; }
+    .flight-zoom { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 11px; color: #bec9d1; }
+    .flight-zoom[hidden] { display: none; }
+    .flight-zoom button { min-width: 30px; height: 27px; border: 1px solid #7e8a99; border-radius: 6px; background: #263449; color: #ffdfbb; font: 800 14px "Trebuchet MS", sans-serif; cursor: pointer; }
+    .flight-zoom button:hover { background: #3b4d66; }
+    .flight-zoom button:disabled { opacity: .4; cursor: default; }
+    .flight-zoom #zoom-reset { font-size: 10px; padding: 0 8px; }
+    #zoom-value { min-width: 37px; font-variant-numeric: tabular-nums; }
+    #landing-controls { margin-top: 12px; font-size: 11px; color: #dce4eb; }
+    #landing-controls[hidden] { display: none; }
+    #landing-controls label { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    #landing-throttle { width: 100%; accent-color: #eaa572; }
+    #landing-telemetry { color: #c6cdd6; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    #landing-prompt { margin-top: 12px; padding: 10px; border: 1px solid #827059; border-radius: 8px; background: #263342; font-size: 12px; }
+    #landing-prompt[hidden], #landing-prompt button[hidden], #landing-question[hidden] { display: none; }
+    #landing-prompt p { margin: 0 0 8px; }
+    #landing-prompt small { display: block; margin-top: 4px; color: #b9c7d4; font-size: 10px; }
+    #landing-prompt button { margin: 2px; padding: 7px 9px; border: 1px solid #b9916c; border-radius: 6px; background: #d08b59; color: #201d20; font: 800 10px "Trebuchet MS", sans-serif; cursor: pointer; }
+    #landing-prompt #landing-no { background: #263449; border-color: #75879b; color: #e4ebf2; }
+    #impact-flash { position: fixed; inset: 0; z-index: 10; pointer-events: none; background: #fff0d0; opacity: 0; }
+    #surface-takeoff[hidden] { display: none; }
+    #surface-takeoff { margin-top: 12px; padding: 8px 14px; border: 1px solid #a2b4c6; border-radius: 7px; background: #334c66; color: #e7eff9; font: 800 12px "Trebuchet MS", sans-serif; cursor: pointer; }
+    #surface-takeoff:disabled { opacity: .45; cursor: default; }
+    #admin-toggle { position: fixed; top: 76px; right: 20px; z-index: 20; padding: 7px 12px; border: 1px solid #667d94; border-radius: 8px; color: #c5e9f5; background: #162638e8; font: 800 11px "Trebuchet MS", sans-serif; cursor: pointer; }
+    #admin-panel { width: min(740px, calc(100% - 24px)); max-height: 88svh; overflow-y: auto; padding: 24px; border: 1px solid #3d6079; border-radius: 18px; background: linear-gradient(145deg, #152338, #0b1322); color: #e6f1fb; box-shadow: 0 25px 90px #0008; }
+    #admin-panel::backdrop { background: #02050bd9; backdrop-filter: blur(8px); }
+    .admin-header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .admin-eyebrow { color: #85d7e9; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+    #admin-panel h2 { font-size: 27px; margin: 7px 0; }
+    #admin-panel p { color: #a2b6cb; font-size: 12px; line-height: 1.6; }
+    #admin-panel button { padding: 10px; border: 1px solid #405670; border-radius: 7px; color: #d4e8f6; background: #1c2c43; font: 800 11px "Trebuchet MS", sans-serif; cursor: pointer; }
+    #admin-panel button:hover { background: #2b425c; border-color: #85d7e9; }
+    #admin-panel button:disabled { opacity: .4; cursor: default; }
+    #admin-panel #admin-unlock { color: #bcf5e5; border-color: #488e85; background: #1a443f; }
+    .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .admin-section { border: 1px solid #30445e; border-radius: 12px; padding: 16px; background: #17233899; }
+    .admin-section h3 { font-size: 12px; color: #8edbe9; margin: 0 0 13px; }
+    .admin-row { display: flex; gap: 7px; margin-top: 8px; }
+    .admin-row > * { flex: 1; min-width: 0; }
+    .admin-row input { width: 100%; border: 1px solid #405670; border-radius: 7px; background: #080f1f; color: #e6f1fb; padding: 8px; font: inherit; font-size: 12px; }
+    #admin-world-select { border: 1px solid #405670; border-radius: 7px; background: #080f1f; color: #e6f1fb; padding: 8px; font: 12px "Trebuchet MS", sans-serif; }
+    #admin-message { min-height: 40px; padding: 10px 13px; border: 1px solid #30566b; border-radius: 8px; background: #102536; font-size: 12px; color: #b1e1eb; margin: 14px 0; }
+    #admin-panel :focus-visible { outline: 2px solid #90e6ff; outline-offset: 3px; }
+    @media(max-width:560px) { .admin-grid { grid-template-columns: 1fr; } #admin-panel { padding: 18px; } }
+    #map-toggle { position: fixed; top: 114px; right: 20px; z-index: 20; padding: 7px 12px; border: 1px solid #667d94; border-radius: 8px; color: #c5e9f5; background: #162638e8; font: 800 11px "Trebuchet MS", sans-serif; cursor: pointer; }
+    #system-map { width: min(1100px, calc(100% - 24px)); height: min(800px, calc(100svh - 24px)); max-width: none; max-height: none; padding: 0; overflow: hidden; border: 1px solid #53677f; border-radius: 18px; color: #e1ebf6; background: #070e1b; box-shadow: 0 20px 100px #0009; }
+    #system-map::backdrop { background: #02050bdd; }
+    .map-header { height: 76px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #24354b; }
+    .map-header h2 { margin: 0 0 5px; font-size: 21px; }.map-header p { margin: 0; color: #8fa6c0; font-size: 11px; }
+    #system-map button { border: 1px solid #465c78; border-radius: 7px; padding: 8px 10px; background: #17283e; color: #dce8f7; font: 800 11px "Trebuchet MS", sans-serif; cursor: pointer; }
+    #system-map button:hover { background: #29415e; }
+    #map-canvas { display: block; width: 100%; height: calc(100% - 200px); touch-action: none; cursor: grab; }
+    #map-canvas:active { cursor: grabbing; }
+    .map-footer { height: 124px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 16px; border-top: 1px solid #24354b; }
+    #map-system-select { max-width: 140px; padding: 7px; border: 1px solid #465c78; border-radius: 7px; background: #17283e; color: #dce8f7; font: 11px "Trebuchet MS", sans-serif; }
+    #map-world-select { width: 180px; max-width: 48%; border: 1px solid #465c78; border-radius: 7px; background: #17283e; color: #dce8f7; padding: 8px; font: 11px "Trebuchet MS", sans-serif; }
+    #map-world-details { flex: 0 0 100%; color: #a9bed3; font-size: 11px; line-height: 1.4; margin: 0; }
+    #map-object-actions { position:absolute; z-index:4; width:184px; padding:8px; border:1px solid #779baf; border-radius:10px; background:#142436f5; box-shadow:0 5px 18px #0006; font-size:11px; }
+    #map-object-actions[hidden],#map-pilot-mode,#map-autopilot { display:none!important; }
+    #map-object-actions header { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; }
+    #map-object-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #map-object-actions .object-buttons { display:flex; gap:6px; }
+    #map-object-actions .object-buttons + .object-buttons { margin-top:6px; }
+    #system-map #map-object-actions button { padding:6px 9px; }
+    #map-object-actions .object-buttons button { flex:1; }
+    #system-map #map-object-close { padding:0 3px; border:0; background:transparent; color:#aebfd0; }
+    #system-map #map-object-actions button:disabled { opacity:.45; cursor:default; }
+    #map-object-hint { margin:6px 0 0; color:#adbecd; font-size:10px; line-height:1.3; }
+    #world-summary { color: #79543f; font-size: 11px; line-height: 1.45; margin: -5px 0 12px; }
+    @media(max-width:560px) { .map-footer { height: 190px; align-content: start; }#map-canvas { height: calc(100% - 266px); }#map-world-details { max-height: 54px; overflow-y: auto; } }
+    #map-info { margin-left: auto; font-size: 11px; color: #94b2d0; }
+    @media(max-width:560px) { .map-header { padding: 12px; }.map-header h2 { font-size: 18px; }.map-footer { padding: 8px; gap: 5px; }#map-info { font-size: 9px; }#system-map button { padding: 8px; font-size: 10px; } }
+    .lander-readouts { display: flex; justify-content: space-around; gap: 7px; }
+    .lander-readouts > div + div { border-left: 1px solid #bc8b6766; padding-left: 7px; }
+    .ship-ports .port-label { opacity: 1; font-size: 10px; }
+    .placement-help { position: absolute; bottom: 14px; left: 16px; right: 16px; display: flex; justify-content: center; align-items: center; gap: 10px; text-align: center; color: #ffe4c6; font-size: 12px; min-height: 24px; }
+    #cancel-placement { border: 1px solid #ddb58d; border-radius: 7px; background: #674636; color: #ffe4c6; padding: 4px 8px; cursor: pointer; }
+    .building { cursor: grab; }
+    .building.dragging { cursor: grabbing; }
+    .building:focus { outline: none; }
+    .building:focus .foundation { stroke: #ffd992; }
+    .port { cursor: crosshair; }
+    .port circle { stroke: #4d3b32; stroke-width: 3; }
+    .port:hover circle, .port.selected circle, .port:focus circle { stroke: #fff0c9; stroke-width: 4; }
+    .port:focus { outline: none; }
+    .port .port-label { opacity: 0; pointer-events: none; font: 800 12px "Trebuchet MS", sans-serif; fill: #fff1d7; paint-order: stroke; stroke: #493126; stroke-width: 4px; stroke-linejoin: round; }
+    .port:hover .port-label, .port:focus .port-label { opacity: 1; }
+    .wire { fill: none; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+    .wire-outline { stroke: #493126; stroke-width: 9; }
+    #placement-ghost { pointer-events: none; opacity: .7; }
+    #placement-ghost.invalid { opacity: .35; }
+    .scene.placing { cursor: crosshair; }
+    .shop {
+      flex-shrink: 0;
+      width: min(1140px, calc(100% - 40px));
+      margin: 0 auto 22px;
+      padding: 20px;
+      border: 3px solid #583b2e;
+      border-radius: 24px;
+      background: #e9bf99;
+      box-shadow: 0 7px 0 #583b2e, 0 16px 36px #35251c33, inset 0 2px 0 #ffe0bd;
+    }
+    .shop-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .shop-header svg { width: 26px; height: 26px; }
+    .shop-header h1 { font-size: 21px; margin: 0; letter-spacing: -.5px; }
+    .shop-header span { margin-left: auto; font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #8c6048; }
+    .shop-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    #mill-panel { width: min(850px, calc(100vw - 24px)); max-height: calc(100svh - 32px); padding: 22px; overflow: auto; border: 2px solid #b9906b; border-radius: 20px; background: #182334; color: #f5dfc4; box-shadow: 0 20px 80px #0009; }
+    #mill-panel::backdrop { background: #020711b8; }
+    .mill-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .mill-header h2 { margin: 0; font-size: 24px; }.mill-header p { margin: 6px 0 16px; font-size: 12px; color: #b6c2cb; }
+    #mill-panel button { border: 1px solid #687985; border-radius: 7px; padding: 8px 10px; background: #304052; color: #f5dfc4; cursor: pointer; font: 800 12px "Trebuchet MS", sans-serif; }
+    #mill-panel button:disabled { opacity: .45; cursor: default; }
+    .mill-layout { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(230px, .85fr); gap: 22px; }
+    .mill-board-wrap { border: 1px solid #4d6273; border-radius: 14px; padding: 12px; background: #0e1929; }
+    .mill-orientation { color: #85bdc5; text-align: center; font-size: 11px; margin-bottom: 8px; }
+    #mill-grid { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    #mill-grid.printing::after { content: ''; position: absolute; left: 0; right: 0; top: var(--print-line, 0%); height: 2px; background: #ffcf7d; box-shadow: 0 0 12px #eebd79; pointer-events: none; }
+    #mill-grid button { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid #314353; border-radius: 5px; background: #172536; }
+    #mill-grid button svg { width: 100%; height: 100%; display: block; }#mill-grid button:hover { border-color: #edbb78; background: #273f50; }
+    #mill-grid.erase-mode button.has-part { cursor: crosshair; border-color: #af786a; }
+    #mill-grid.erase-mode button.has-part:hover { background: #693e3c; border-color: #ffb296; }
+    .mill-help { color: #99adbf; font-size: 11px; line-height: 1.5; margin: 10px 0 0; }
+    .mill-fields { display: flex; gap: 8px; margin-bottom: 12px; }.mill-fields input[type=text] { min-width: 0; flex: 1; padding: 9px; border: 1px solid #65768a; border-radius: 7px; background: #253649; color: #f5dfc4; font: 14px "Trebuchet MS", sans-serif; }.mill-fields input[type=color] { width: 40px; height: 37px; border: 0; background: none; cursor: pointer; }
+    #mill-palette { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }#mill-palette button[aria-pressed=true] { border-color: #ffc67f; background: #6c503b; }
+    #mill-stats, #mill-supply, #mill-hangar { padding: 12px; margin-top: 12px; border: 1px solid #465a6d; border-radius: 9px; font-size: 12px; line-height: 1.7; }
+    #mill-message { min-height: 32px; color: #efbc7e; font-size: 12px; line-height: 1.4; margin: 12px 0; }
+    #mill-panel #mill-print, #mill-panel #mill-board { width: 100%; background: #cb8657; color: #172536; border-color: #edb77a; }
+    #mill-progress { width: 100%; height: 9px; accent-color: #eebd79; margin-top: 8px; }
+    .mill-open { margin-top: 4px; padding: 4px 6px; border: 1px solid #966a4f; border-radius: 4px; background: #dca574; color: #493126; font: 800 10px "Trebuchet MS", sans-serif; cursor: pointer; pointer-events: auto; }
+    @media(max-width:620px) { #mill-panel { padding: 14px; }.mill-layout { grid-template-columns: 1fr; gap: 12px; }.mill-board-wrap { max-width: 350px; width: 100%; margin: auto; } }
+    .shop-card {
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      border: 2px solid #bc8b67;
+      border-radius: 16px;
+      background: #f5d7b7;
+      box-shadow: inset 0 2px 0 #ffe8cc;
+    }
+    .item-details { display: flex; flex: 1; align-items: center; gap: 10px; min-height: 88px; }
+    .item-art { width: 68px; height: 68px; flex: 0 0 68px; background: #e6bc963d; border-radius: 14px; }
+    .item-category { margin: 0 0 5px; color: #986547; font-size: 9px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; }
+    .shop-card h2 { font-size: 17px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.4px; }
+    .item-description { margin: 0; color: #8b624b; font-size: 12px; line-height: 1.4; }
+    .buy-button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 2px solid #8d4933;
+      border-radius: 10px;
+      background: #d97b4f;
+      color: #fff0d7;
+      font: 800 13px ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+      box-shadow: 0 3px 0 #8d4933, inset 0 1px 0 #eea278;
+      opacity: 1;
+      cursor: pointer;
+    }
+    .buy-button:hover:not(:disabled) { background: #e88c5d; }
+    .buy-button:disabled { background: #b4967c; border-color: #94745b; box-shadow: 0 3px 0 #94745b; cursor: not-allowed; color: #fbe4cb; }
+    .shop-card.selected { border-color: #86553b; background: #ffe4c3; }
+    .price { display: inline-flex; align-items: center; gap: 6px; }
+    .coin { width: 15px; height: 15px; border: 2px solid #ffdda2; border-radius: 50%; background: #f3b75f; box-shadow: inset 0 0 0 2px #da9349; }
+    @media (min-width: 1051px) {
+      .shop-card { padding: 10px; }
+      .item-details { gap: 7px; }
+      .item-art { width: 48px; height: 48px; flex-basis: 48px; }
+      .shop-card h2 { font-size: 15px; }
+      .item-category { font-size: 8px; letter-spacing: 1px; }
+      .item-description { font-size: 11px; }
+    }
+    @media (max-width: 1050px) {
+      .production-indicator { width: 80px; font-size: 8.5px; padding: 3px; }
+      .production-indicator.lander-indicator { width: 128px; }
+      .production-indicator.fuel-indicator { width: 108px; }
+      .shop { width: calc(100% - 24px); padding: 16px; margin-bottom: 16px; }
+      .shop-items { display: flex; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; scrollbar-color: #bc8b67 transparent; scrollbar-width: thin; }
+      .shop-card { flex: 0 0 250px; scroll-snap-align: start; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .shop-card { transition: border-color 140ms ease; }
+      .shop-card:hover { border-color: #925d42; }
+    }
+    /* The same painted, rounded controls as the colony shop. */
+    :root { --ui-ink:#583b2e; --ui-border:#a87554; --ui-paper:#f5d7b7; --ui-panel:#e9bf99; }
+    :is(#system-map,#admin-panel,#mill-panel,#game-menu,#flight-hud,#rover-hud,#observatory-panel) {
+      border:3px solid var(--ui-ink)!important; border-radius:22px!important;
+      background:var(--ui-panel)!important; color:#493126!important;
+      box-shadow:0 6px 0 var(--ui-ink),0 18px 45px #241b294d,inset 0 2px 0 #ffe0bd!important;
+      scrollbar-color:#a87554 #e9bf99;
+    }
+    :is(#system-map,#admin-panel,#mill-panel,#game-menu,#observatory-panel)::backdrop { background:#211c29b8; backdrop-filter:blur(3px); }
+    .map-header,.map-footer { background:var(--ui-panel); border-color:#b78461; }
+    #map-canvas { background:#080f1d; box-shadow:inset 0 2px 0 #583b2e; }
+    :is(#system-map,#admin-panel,#mill-panel,#game-menu,#flight-hud,#rover-hud,#observatory-panel) button,
+    :is(#admin-toggle,#map-toggle,#game-tools,#surface-takeoff),.utility-row button {
+      border:2px solid var(--ui-border)!important; border-radius:10px!important;
+      background:var(--ui-paper)!important; color:#583b2e!important;
+      box-shadow:0 3px 0 #895b43,inset 0 1px 0 #fff0d7!important;
+      font-family:ui-rounded,"Trebuchet MS",sans-serif!important; font-weight:800!important;
+      transition:background 120ms,transform 120ms,box-shadow 120ms;
+    }
+    :is(#system-map,#admin-panel,#mill-panel,#game-menu,#flight-hud,#rover-hud,#observatory-panel) button:hover:not(:disabled),
+    :is(#admin-toggle,#map-toggle,#game-tools,#surface-takeoff):hover,.utility-row button:hover {
+      background:#ffe3be!important; transform:translateY(-1px);
+    }
+    :is(#system-map,#admin-panel,#mill-panel,#game-menu,#flight-hud,#rover-hud,#observatory-panel) button:active:not(:disabled) {
+      transform:translateY(2px);box-shadow:0 1px 0 #895b43!important;
+    }
+    :is(#system-map,#admin-panel,#mill-panel,#game-menu,#flight-hud,#rover-hud,#observatory-panel) :is(input:not([type=color]):not([type=range]),select) {
+      border:2px solid #b78461!important; border-radius:9px!important; background:#ffe7c9!important;
+      color:#583b2e!important; padding:7px 9px; font:600 11px "Trebuchet MS",sans-serif;
+      box-shadow:inset 0 2px 0 #a8755426; accent-color:#c76d46;
+    }
+    :is(#system-map,#admin-panel,#mill-panel,#game-menu,#flight-hud,#rover-hud,#observatory-panel) :focus-visible {
+      outline:3px solid #d47c4d!important; outline-offset:3px;
+    }
+    :is(.map-header p,#map-world-details,#map-info,#map-object-hint,.admin-eyebrow,#admin-panel p,.admin-section h3,#admin-message,.mill-header p,.mill-orientation,.mill-help,#mill-message,.flight-subtitle,.flight-zoom,#autopilot-status,#landing-controls,#landing-telemetry,#landing-prompt small,.warp-note) { color:#79543f!important; }
+    :is(.admin-section,#admin-message,.mill-board-wrap,#mill-stats,#mill-supply,#mill-hangar,#landing-prompt,#map-object-actions) {
+      border:2px solid #b78461!important; border-radius:13px!important; background:#f5d7b7!important;
+      color:#583b2e!important; box-shadow:inset 0 1px 0 #fff0d7;
+    }
+    #map-object-actions { box-shadow:0 4px 0 #583b2e,0 8px 18px #0004!important; }
+    #system-map #map-object-close { background:transparent!important; border:0!important;box-shadow:none!important;color:#79543f!important; }
+    :is(#mill-grid button) { background:#d7b18f!important; border-color:#be906d!important; border-radius:7px!important;box-shadow:inset 0 2px 0 #a8755426!important; }
+    #mill-grid button.has-part { background:#f5d7b7!important; }
+    #mill-grid button:hover { background:#ffe3be!important; transform:none!important; }
+    #mill-grid.erase-mode button.has-part:hover { background:#e4a08a!important;border-color:#a45d47!important; }
+    #mill-palette button[aria-pressed=true],#mill-erase[aria-pressed=true],#admin-panel #admin-unlock {
+      background:#b7c99c!important;border-color:#718358!important;color:#3f5137!important;box-shadow:0 3px 0 #61704d!important;
+    }
+    :is(#mill-panel,#flight-hud,#system-map) :is(#mill-print,#mill-board,#landing-yes,#map-object-orbit,#map-object-land) {
+      background:#d8794f!important;border-color:#a65c3e!important;color:#fff2dc!important;box-shadow:0 3px 0 #874b34!important;
+    }
+    .flight-fuel-track { background:#ba9578;border:1px solid #a87554;height:7px; }
+    #flight-fuel-fill { background:#d8794f; }
+    #game-toast { border:2px solid #a87554!important;border-radius:13px!important;background:#f5d7b7!important;color:#583b2e!important;box-shadow:0 3px 0 #583b2e; }
+    #observatory-panel { width:min(520px,calc(100% - 24px));max-height:calc(100svh - 32px);overflow-y:auto;padding:22px; }
+    .observatory-header { display:flex;align-items:start;justify-content:space-between;gap:14px; }
+    .observatory-header h2 { margin:5px 0 18px;font-size:23px;line-height:1.2; }
+    .observatory-eyebrow { margin:0;color:#8b624b;font-size:10px;letter-spacing:1.5px;font-weight:800;text-transform:uppercase; }
+    #observatory-close { padding:6px 11px;font-size:19px; }
+    .observatory-illustration svg { display:block;width:100%;height:auto; }
+    .observatory-summary { display:flex;align-items:center;gap:12px;margin-top:18px; }
+    #observatory-level { flex-shrink:0;background:#b7c99c;border:2px solid #718358;border-radius:9px;padding:6px 9px;color:#3f5137;font-size:12px; }
+    #observatory-range { font-size:12px;line-height:1.5;color:#79543f; }
+    #observatory-charted { margin:15px 0 5px;font-size:14px;font-weight:800; }
+    .observatory-note { margin:0;color:#79543f;font-size:11px;line-height:1.5; }
+    #observatory-status { min-height:65px;margin:18px 0;padding:12px;border:2px solid #b78461;border-radius:12px;background:#f5d7b7;font-size:12px;line-height:1.5; }
+    .observatory-actions { display:flex;gap:10px; }
+    .observatory-actions button { flex:1;padding:12px 8px;font-size:12px; }
+    #observatory-panel button:disabled { opacity:.5;cursor:default; }
+    #observatory-panel #observatory-observe { background:#d8794f!important;border-color:#a65c3e!important;color:#fff2dc!important;box-shadow:0 3px 0 #874b34!important; }
+    .observatory-ui-telescope { transform-origin:183px 90px; }
+    .is-observing .observatory-ui-telescope { animation:observatory-sweep 4s ease-in-out infinite; }
+    @keyframes observatory-sweep { 0%,100%{transform:rotate(-4deg)}50%{transform:rotate(8deg)} }
+    .production-indicator[data-type="observatory"] { width:105px; }
+    .production-indicator[data-type="observatory"] button:disabled { opacity:.45;cursor:default; }
+    .life-drill,.life-flame,.life-glint,.life-flow,.life-printer,.life-beacon,.telescope-mount { pointer-events:none; }
+    @media(prefers-reduced-motion:reduce){.is-observing .observatory-ui-telescope{animation:none}}
+    @media(max-width:560px){#observatory-panel{padding:17px}.observatory-header h2{font-size:20px}.observatory-actions{gap:8px}.observatory-actions button{font-size:11px}}
+    #station-panel { width:min(1160px,calc(100% - 24px)); max-width:none; max-height:calc(100svh - 24px); padding:22px; border:1px solid #496178; border-radius:18px; color:#dce9f4; background:#101c2a; box-shadow:0 24px 100px #000b; }
+    #station-panel::backdrop { background:#02070de0; }
+    #station-panel header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    #station-panel h2 { margin:4px 0 12px; font-size:24px; } #station-panel small { color:#97b5c9; }
+    #station-selector { margin-left:auto; max-width:200px; padding:8px; background:#203448; color:#e0edf6; border:1px solid #46647b; border-radius:7px; } #station-selector[hidden] { display:none; }
+    #station-panel button, #station-controls button, #station-dock-prompt button, #station-docked button, #surface-zoom button, #electric-trim button { border:1px solid #46647b; border-radius:7px; background:#203448; color:#e0edf6; font:700 12px 'Trebuchet MS',sans-serif; padding:9px 12px; cursor:pointer; }
+    #station-panel button:hover:not(:disabled), #station-controls button:hover:not(:disabled), #surface-zoom button:hover { background:#31516b; }
+    #station-panel button:disabled, #station-controls button:disabled { opacity:.4; cursor:default; }
+    #station-panel :focus-visible { outline:2px solid #93d8f2; outline-offset:3px; }
+    #station-summary { color:#a9ccdf; font-size:13px; padding:12px 0 18px; }
+    .station-layout { display:grid; grid-template-columns:minmax(0,1fr) 240px; gap:18px; }
+    .station-board { min-width:0; background:#0b1420; border:1px solid #2a4054; border-radius:12px; overflow:hidden; }
+    #station-board { width:100%; height:440px; display:block; background-image:linear-gradient(#192a3b77 1px,transparent 1px),linear-gradient(90deg,#192a3b77 1px,transparent 1px); background-size:24px 24px; }
+    .station-board p { margin:0; padding:12px 16px; color:#91aabb; font-size:12px; line-height:1.5; }
+    #station-catalog { display:grid; gap:8px; }
+    #station-panel .station-module-card { display:grid; grid-template-columns:1fr auto; text-align:left; gap:5px; padding:12px; }
+    .station-module-card strong { font-size:12px; } .station-module-card span { color:#a2d7e5; font-size:11px; }
+    .station-module-card small { grid-column:1/-1; font-weight:400; font-size:11px; line-height:1.4; }
+    #station-panel .station-module-card[aria-pressed=true] { background:#294a60; border-color:#85c8df; }
+    #station-inspector { border-top:1px solid #294056; margin-top:16px; font-size:12px; line-height:1.6; color:#abc3d4; }
+    #station-inspector h3 { color:#e3eff7; margin-bottom:6px; } #station-notice { min-height:18px; margin-bottom:0; color:#8dc6de; font-size:12px; }
+    .station-node { cursor:pointer; pointer-events:auto; } .station-socket, .station-power-port { cursor:pointer; }
+    .station-socket:hover circle, .station-power-port:hover circle, .station-power-port.selected>circle:first-child { stroke:#fff; stroke-width:4px; }
+    .station-node:focus-visible .station-art { filter:drop-shadow(0 0 8px #7ccbea); }
+    .farm-spinner { transform-origin:0 0; transform-box:view-box; }
+    .working .farm-spinner { animation:antimatter-spin .2s linear infinite; }
+    .antimatter-glow { opacity:.35; } .working .antimatter-glow { opacity:1; filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 14px #bbebff); }
+    @keyframes antimatter-spin { to { transform:rotate(360deg); } }
+    #station-controls { position:absolute; top:70px; left:16px; z-index:8; display:flex; gap:6px; flex-wrap:wrap; max-width:calc(100% - 150px); }
+    #station-controls button[hidden], #surface-zoom[hidden], #station-dock-prompt[hidden], #station-docked[hidden], #electric-trim[hidden] { display:none; }
+    #station-dock-prompt, #station-docked { position:absolute; top:120px; left:16px; max-width:310px; padding:16px; background:#12273bef; border:1px solid #6b9bb6; border-radius:12px; z-index:9; color:#e8f1f7; font-size:13px; box-shadow:0 6px 24px #0007; }
+    #station-dock-prompt p { margin:0 0 7px; } #station-dock-prompt small { display:block; color:#9fb9ca; margin-bottom:12px; } #station-dock-prompt div { display:flex; gap:6px; }
+    #station-docked strong { display:block; margin-bottom:10px; } #station-docked button+button { margin-left:4px; }
+    #surface-zoom { position:absolute; bottom:50px; right:16px; display:flex; gap:4px; z-index:8; }
+    #surface-zoom button { min-width:34px; padding:7px; } #surface-zoom-reset { font-size:10px!important; }
+    .power-readout { display:block; color:#486378; font-size:7px; margin-top:2px; }
+    .core-battery { display:block; font-size:8px; white-space:normal; margin-top:4px; }
+    #electric-trim { margin-top:10px; border-top:1px solid #405369; padding-top:8px; } #electric-trim small { display:block; color:#9cb9ca; font-size:9px; }
+    #electric-trim div { display:flex; justify-content:center; gap:6px; margin:6px 0; } #electric-trim button { font-size:10px; padding:6px 9px; touch-action:none; }
+    .core-trim-nozzles .trim-flame { opacity:0; } .core-trim-nozzles.firing .trim-flame { opacity:1; }
+    @media(max-width:700px) { #station-panel { padding:14px; } .station-layout { grid-template-columns:1fr; } #station-board { height:300px; } #station-catalog { grid-template-columns:1fr 1fr; } #station-inspector { margin-top:10px; } #station-controls { top:18px; } #station-dock-prompt,#station-docked { top:68px; max-width:calc(100% - 32px); } #station-panel h2 { font-size:20px; } }
+
+      .shop-card[hidden],#mill-palette button[hidden],#hyper-drive-button[hidden],#hyper-warp[hidden]{display:none!important}
+    .anti-dialog{max-width:880px;width:94vw;max-height:88vh;overflow:auto;background:#172538;color:#e7edf8;border:1px solid #8c83b0;border-radius:18px;padding:22px;box-shadow:0 24px 80px #0009}
+    .anti-dialog::backdrop{background:#08111dcc;backdrop-filter:blur(5px)}
+    .anti-dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px}.anti-dialog h2{margin:0}.anti-dialog h3{margin:20px 0 8px;font-size:15px}.anti-dialog p{line-height:1.5;color:#bccae0}
+    .anti-dialog button,.anti-action,#hyper-drive-button{border:1px solid #8f82b0;background:#34405d;color:#eff0ff;border-radius:8px;padding:10px;cursor:pointer;font:inherit}.anti-dialog button:disabled{opacity:.4;cursor:not-allowed}.anti-dialog button[aria-pressed=true]{border-color:#c4a5ff;background:#635284}
+    .anti-dialog-content>button{margin:4px}.anti-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.anti-shop-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;text-align:center}.anti-shop-grid svg{width:100px;height:100px}.anti-shop-grid small{line-height:1.5;color:#c5d0e4}.anti-shop-grid span{color:#cfb5ff}.anti-body-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:16px 0}.anti-stock{display:block;color:#b7a0ff}.anti-action{padding:5px;font-size:11px;margin-top:5px}
+    #hyper-drive-button{margin:8px 0;background:#423963;color:#ece4ff}#hyper-warp{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;color:#f4f1ff;background:radial-gradient(ellipse at center,#aab5ff05,#6046ac66 45%,#0c122fe8);text-shadow:0 0 16px #baa2ff}#hyper-warp strong{font-size:clamp(20px,4vw,38px);letter-spacing:.3em;z-index:1}#hyper-warp span{z-index:1}.warp-tunnel{position:absolute;inset:-100%;background:repeating-conic-gradient(from 0deg,#c7cfff00 0deg 5deg,#d7d9ff99 6deg,#8770fc00 7deg 15deg);mask-image:radial-gradient(ellipse,transparent 7%,#000 25%,transparent 60%);animation:hyper-tunnel .7s linear infinite}.station-am-port.selected circle{stroke:#fff;stroke-width:6}.station-am-port:hover{filter:drop-shadow(0 0 5px #c9a6ff)}
+    @keyframes hyper-tunnel{from{transform:scale(.45) rotate(0deg);opacity:.1}to{transform:scale(1.3) rotate(9deg);opacity:1}}@media(prefers-reduced-motion:reduce){.warp-tunnel{animation:none}}@media(max-width:480px){.anti-dialog{padding:15px}.anti-shop-grid{gap:8px}.anti-shop-grid button{padding:10px}.anti-shop-grid svg{width:70px;height:70px}}
+
+    /* Resource badges stay upright and readable at every world-camera zoom. */
+    .production-indicator { width:max-content; min-width:86px; max-width:210px; height:auto; font-size:10px; white-space:normal; overflow-wrap:anywhere; transform:translate(-50%,-50%); }
+    .production-indicator .stored { font-size:9px; }
+    .production-indicator .power-readout { display:block; }
+    .production-indicator.fuel-indicator { width:142px; }
+    .production-indicator.exporter-stock { width:max-content; min-width:72px; height:auto; min-height:20px; font-size:10px; padding:3px 5px; }
+    .export-action { width:72px; height:26px; font-size:10px; transform:translate(-50%,-50%); }
+    .production-indicator[hidden],.export-action[hidden] { display:none!important; }
+    .production-indicator .anti-action { display:block; width:100%; pointer-events:auto; margin-top:5px; padding:5px 7px; font-size:10px; line-height:1.35; }
+
+
+
+.quick-tutorial,.tutorial-prompt{font:14px/1.5 system-ui,sans-serif;color:#ecf3ff;background:#101c30;border:1px solid #7898c5;border-radius:14px;box-shadow:0 12px 44px #0007;text-align:left}
+.quick-tutorial{position:fixed;left:14px;bottom:52px;width:min(310px,calc(100vw - 28px));padding:16px;z-index:10000;box-sizing:border-box}.quick-tutorial[hidden]{display:none!important}
+.quick-tutorial small,.tutorial-prompt small{color:#a7c8ff;font:700 10px/1.5 system-ui;letter-spacing:1.5px}.quick-tutorial h2,.tutorial-prompt h2{color:#f1f6ff;font:750 20px/1.2 system-ui;margin:7px 0}.quick-tutorial p,.tutorial-prompt p{color:#bdcee7;margin:8px 0 12px;font:14px/1.5 system-ui}
+.quick-tutorial button,.tutorial-prompt button,.tutorial-replay{font:600 12px/1.3 system-ui;padding:9px 13px;border:1px solid #5b779e;border-radius:8px;background:#203550;color:#e5eeff;cursor:pointer}.tutorial-prompt .tutorial-start{background:#adcaff;color:#10203b}.tutorial-prompt{padding:24px;width:min(420px,calc(100vw - 48px));box-sizing:border-box}.tutorial-prompt::backdrop{background:#050a15b8}.tutorial-prompt-actions{display:flex;gap:9px;flex-wrap:wrap}.tutorial-highlight{outline:3px solid #99c5ff!important;outline-offset:4px!important}.tutorial-replay{position:fixed;bottom:10px;left:14px;z-index:9999;padding:7px 10px;background:#17283ddd}.quick-tutorial button:focus-visible,.tutorial-prompt button:focus-visible{outline:3px solid #cee1ff;outline-offset:3px}
+@media(max-width:600px){.quick-tutorial{padding:11px;bottom:48px;width:min(275px,calc(100vw - 28px))}.quick-tutorial h2{font-size:17px}.quick-tutorial p{font-size:12px;margin-bottom:8px}}
+
+
+
+
+
+#emergency-tank{width:auto;max-width:calc(100% - 32px);padding:8px 14px;border:2px solid #81543d;border-radius:8px;background:#dea16f;color:#493126;font:800 12px/1.3 "Trebuchet MS",sans-serif;box-shadow:0 2px 0 #54392d;white-space:nowrap}
+#emergency-tank:disabled{border-color:#98715a;background:#c9ac92;color:#76563f}#emergency-tank:not(:disabled):hover{border-color:#68442f;background:#efb780}#emergency-tank:focus-visible{outline:3px solid #ffe3bf;outline-offset:3px}
+.planet-emergency{padding:5px 4px;margin-top:5px;border:1.5px solid #81543d;border-radius:5px;background:#dea16f;color:#493126;font:800 10px/1.3 "Trebuchet MS",sans-serif;box-shadow:0 1px 0 #79553f;white-space:nowrap}.planet-emergency:disabled{border-color:#a17a5d;background:#dbc0a3;color:#8b624b}.planet-emergency:not(:disabled):hover{background:#efb780}.planet-emergency:focus-visible{outline:3px solid #ffe3bf;outline-offset:2px}
+@keyframes gate-pulse{50%{opacity:.55}}.wormhole-ring{animation:gate-pulse 5s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.wormhole-ring{animation:none}}.shop-items{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:7px;scrollbar-color:#bc8b67 transparent}.shop-card{flex:0 0 200px;scroll-snap-align:start}.utility-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0;color:#694d3b;font-size:12px}.utility-row button,.utility-row input,.utility-row select{font:inherit;border:1px solid #b68b68;border-radius:8px;padding:7px;background:#f4d5b1;color:#513d30}.utility-row label{display:flex;align-items:center;gap:5px}.map-footer{height:180px;align-content:start;overflow-y:auto}#map-canvas{height:calc(100% - 256px)}#destination-search{width:115px}#resource-filter{width:110px}#game-menu{max-width:580px;width:94%;border:2px solid #8da6b3;border-radius:18px;background:#172738;color:#e4edf3;padding:22px}#game-menu button{padding:10px;margin:4px;border:1px solid #7e9bac;border-radius:8px;background:#30475c;color:#eef6fb;cursor:pointer}#game-menu input{padding:9px;border-radius:7px;max-width:100%}#game-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:10000;max-width:90%;padding:12px 18px;border:1px solid #7c9ca0;border-radius:12px;background:#172a37ee;color:#dcefe9;font-size:13px;pointer-events:none}#autopilot-controls{display:none!important}#map-world-select{display:none}#map-search-results{display:flex;gap:4px;width:100%;overflow-x:auto}#map-search-results:empty{display:none}#map-pilot-mode{padding:7px;background:#17283e;border:1px solid #465c78;border-radius:7px;color:#dce8f7;max-width:165px}#game-tools{position:fixed;right:18px;top:154px;z-index:8;background:#172738;color:#d8e8ee;border:1px solid #7b929e;border-radius:7px;padding:7px;cursor:pointer}@media(max-width:560px){.map-footer{height:270px}#map-canvas{height:calc(100% - 346px)}#game-tools{top:143px;right:8px;font-size:10px}.utility-row{font-size:11px}}
