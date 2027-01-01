@@ -1,6 +1,7 @@
 // The rules of the night: waves, scrap, weapons, upgrades and damage. VR and flat play both call into this.
 import * as THREE from '../vendor/three.min.js';
 import * as R from './rules.js';
+import {packLook,unpackLook} from './person.js';
 import {windows,buildLevel,mapId,group,spots,sign,sampleLight,rebuildGrid,flow,reachable,raySolids,lit,grim,lightSigns,updateFires,kickSign,swingSigns,shared} from './level.js';
 import {MAPS} from './maps.js';
 import {zombies,spawn,hurt,rayZombies,touch,updateZombies,clearZombies,shoveCorpse} from './zombies.js';
@@ -9,16 +10,19 @@ import {buildGrenade,buildProp,buildGlob} from './guns.js';
 import {setupGear,resetGear,restock,updateGear,build,popBarrel,rayBarrel,dropLoot,sold,ammoTag,ringBell,pads} from './gear.js';
 import {sfx} from './audio.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
-export const G={scene:null,mode:'menu',paused:true,vr:false,player:{x:0,z:0},head:V(0,1.65,0),hp:100,maxHp:100,lastHurt:9,points:0,round:0,phase:'break',rest:0,toSpawn:0,spawnT:0,kills:0,heads:0,ups:{},offer:null,slots:[null,null],cur:0,melee:null,nades:1,mod:'',over:false,time:0,best:{},waiting:false,run:null};
+export const G={scene:null,mode:'menu',paused:true,vr:false,player:{x:0,z:0},head:V(0,1.65,0),hp:100,maxHp:100,lastHurt:9,points:0,round:0,phase:'break',rest:0,toSpawn:0,spawnT:0,kills:0,heads:0,ups:{},offer:null,slots:[null,null],cur:0,melee:null,nades:1,mod:'',over:false,time:0,best:{},waiting:false,run:null,lesson:null};
 /** The view layer (VR or flat) fills these in. */
-export const hooks={shot(){},hurt(){},block(){return null;},message(){},changed(){},over(){},kill(){},weaponTaken(){},roundStart(){},hit(){},offer(){}};
+export const hooks={shot(){},hurt(){},block(){return null;},message(){},changed(){},over(){},kill(){},weaponTaken(){},roundStart(){},hit(){},offer(){},lesson(){},lessonDone(){},look(){},facing(){return {x:0,z:-1};}};
 export const heldMat=lit('uni');
 export const items=[];// things in the world you can use
 const store='boarded-up-save-v1',seen={};
-export const settings={turn:'snap',hand:'right',move:'left',vignette:true,reload:'easy',grip:'hold',volume:.8,look:1,autofire:true,gunAngle:0,quality:'auto',music:true,difficulty:'normal',map:'arcade'};
+export const settings={turn:'snap',hand:'right',move:'left',vignette:true,reload:'easy',grip:'hold',volume:.8,look:1,autofire:true,gunAngle:0,quality:'auto',music:true,difficulty:'normal',map:'market',body:''};
 export const diff=()=>R.DIFFICULTY[settings.difficulty]||R.DIFFICULTY.normal;
 export const best=()=>G.best[settings.map]||{wave:0,kills:0};
-export function loadSave(){try{const s=JSON.parse(localStorage.getItem(store)||'{}');for(const k in MAPS){const b=s.maps?.[k];if(b&&Number.isFinite(b.wave))G.best[k]={wave:Math.max(0,Math.floor(b.wave)),kills:Math.max(0,Math.floor(+b.kills||0))};}for(const k in settings)if(s.settings&&typeof s.settings[k]===typeof settings[k])settings[k]=s.settings[k];if(!R.DIFFICULTY[settings.difficulty])settings.difficulty='normal';if(!MAPS[settings.map])settings.map='arcade';for(const t of TIPS)if(s.tips?.[t.id]===true)seen[t.id]=true;}catch{}}
+export function loadSave(){try{const s=JSON.parse(localStorage.getItem(store)||'{}');for(const k in MAPS){const b=s.maps?.[k];if(b&&Number.isFinite(b.wave))G.best[k]={wave:Math.max(0,Math.floor(b.wave)),kills:Math.max(0,Math.floor(+b.kills||0))};}for(const k in settings)if(s.settings&&typeof s.settings[k]===typeof settings[k])settings[k]=s.settings[k];if(!R.DIFFICULTY[settings.difficulty])settings.difficulty='normal';if(!MAPS[settings.map])settings.map='market';for(const t of TIPS)if(s.tips?.[t.id]===true)seen[t.id]=true;}catch{}}
+/** What you look like, as chosen in the menu. */
+export const look=()=>unpackLook(settings.body);
+export function setLook(o){settings.body=packLook(o);save();hooks.look();}
 /** Which hand holds the gun. Walking stays wherever it was. */
 export function setHand(side){settings.hand=side;save();}
 export function save(){try{localStorage.setItem(store,JSON.stringify({maps:G.best,settings,tips:seen}));}catch{}}
@@ -67,7 +71,7 @@ export function reloaded(){const k=G.ups.shock;if(!k)return;const c=G.head.clone
 // ---------- damage ----------
 export function damage(z,dmg,at,dir,force,zone,{melee=false,stun=0,sever=false,quiet=false,trap=false}={}){
  if(z.dead)return;const r=hurt(z,dmg,at,dir,force,zone,{stun,sever,onMask(){sfx('roar',z.j[0]);say('The mask is off');},onPlate(){sfx('crash',at);}});
- if(r.armor){sfx('clink',at,6);spray(at,dir.clone().negate(),5,0xffd68a,2.4,.012,1,.3);}else if(!quiet)sfx(zone==='head'&&r.killed?'pop':'hit',at);
+ if(r.armor){sfx('clink',at,6);spray(at,dir.clone().negate(),5,0xffd68a,2.4,.012,1,.3);}else if(!quiet)sfx(zone==='head'&&r.killed?'pop':'hit',at);if(r.killed&&Math.random()<.6)sfx('groan',z.j[0],.8,z.kind,true);
  if(!r.killed){if(!trap)hooks.hit(z,r.armor?'armor':zone);return;}
  G.kills++;if(r.head)G.heads++;if(melee)G.run.by[G.melee||'fists']=(G.run.by[G.melee||'fists']||0)+1;if(G.ups.eat)G.hp=Math.min(G.maxHp,G.hp+G.ups.eat);hooks.kill(z,r);if(z.win.busy===z)z.win.busy=null;fallen(z);
 }
@@ -127,7 +131,7 @@ export function report(){const r=G.run,top=Object.entries(r.by).sort((a,b)=>b[1]
 
 // ---------- waves ----------
 export function newGame({vr=false}={}){
- bank();openMap();clearZombies();bursts.length=0;for(const b of globs)group().remove(b.g);globs.length=0;spawnProps();
+ G.lesson?.stop();bank();openMap();clearZombies();bursts.length=0;for(const b of globs)group().remove(b.g);globs.length=0;spawnProps();
  Object.assign(G,{mode:'play',paused:false,vr,hp:100,maxHp:100,lastHurt:9,points:R.START_SCRAP,change:0,round:0,phase:'break',toSpawn:0,rest:R.FIRST_BREAK,kills:0,heads:0,ups:{},offer:null,slots:[R.newWeapon('pistol'),null],cur:0,melee:null,nades:1,mod:'',bossDue:false,over:false,safe:0,slowT:0,waiting:vr,run:{shots:0,hits:0,planks:0,by:{},time:0,map:settings.map}});
  G.player.x=spots.start.x;G.player.z=spots.start.z;for(const w of windows){w.planks=w.max;w.tough=0;w.nails=0;for(const m of w.meshes){m.visible=true;m.position.copy(m.userData.home);}}
  lootGap=7;tipT=5;resetGear();rebuildGrid();lightSigns();flow(G.player.x,G.player.z);hooks.offer(null);hooks.changed();
@@ -135,7 +139,7 @@ export function newGame({vr=false}={}){
 function startWave(){if(G.offer)choose(0);G.round++;G.phase='wave';G.mod=R.modFor(G.round);G.toSpawn=Math.round(R.waveCount(G.round)*diff().count);G.spawnT=1;G.bossDue=R.isBoss(G.round);sfx('wave');hooks.roundStart(G.round);hooks.changed();flick=1.4;
  const fresh=R.newcomers(G.round);if(G.mod)say(R.MODS[G.mod].name,R.MODS[G.mod].text);else if(G.bossDue)say('Something big is out there');else if(fresh.length)say('New tonight',R.TYPES[fresh[0]].note);}
 function endWave(){G.phase='break';G.mod='';G.rest=R.BREAK;heal(12);if(G.ups.bombs)G.nades=Math.min(R.MAX_NADES,G.nades+G.ups.bombs);earn(6+G.round*2);sfx('clear');restock();G.offer=R.offer(G.ups);hooks.offer(G.offer);hooks.changed();}
-let flick=0,flowT=0;const api={player:G.player,head:G.head,strike,tearPlank,spit,scream,groan:z=>sfx('groan',z.j[0]),windup:z=>sfx('attack',z.j[0]),freeze:false,roar(z){sfx('roar',z.j[0]);hooks.blast?.(z.j[0].clone().setY(0),1);},leap(z){sfx('hiss',z.j[0]);},crash(z){sfx('crash',z.j[1]);spray(z.j[1],UP,18,0xb0a48c,3,.03);hooks.blast?.(z.j[1],1);}};
+let flick=0,flowT=0;const api={player:G.player,head:G.head,strike,tearPlank,spit,scream,groan:z=>sfx('groan',z.j[0],1,z.kind),windup:z=>sfx('attack',z.j[0],z.kind),freeze:false,roar(z){sfx('roar',z.j[0]);hooks.blast?.(z.j[0].clone().setY(0),1);},leap(z){sfx('hiss',z.j[0]);},crash(z){sfx('crash',z.j[1]);spray(z.j[1],UP,18,0xb0a48c,3,.03);hooks.blast?.(z.j[1],1);}};
 function spawnOne(force){const list=windows.filter(w=>reachable(w.x+w.nx,w.z+w.nz)).map(w=>({w,d:Math.hypot(w.x-G.player.x,w.z-G.player.z)+Math.random()*12+(w.busy?3:0)})).sort((a,b)=>a.d-b.d);if(!list.length)return false;const w=list[Math.floor(Math.random()*Math.min(4,list.length))].w,kind=force||R.pickType(G.round,Math.random(),G.mod),T=R.TYPES[kind],D=diff(),z=spawn(w,{kind,hp:R.waveHealth(G.round)*T.hp*D.hp,speed:(T.speed[0]+Math.random()*(T.speed[1]-T.speed[0])+Math.min(.5,G.round*.02))*D.speed});if(z&&kind==='mascot'){sfx('roar',z.j[0].set(z.x,1.8,z.z));say('The mascot is here','Make it charge, then step aside');}return !!z;}
 // short lessons, each given once, when it first matters
 const close=w=>Math.hypot(w.x-G.player.x,w.z-G.player.z)<5;
@@ -148,8 +152,8 @@ let tagKey='';
 export function update(dt){
  G.time+=dt;
  if(!G.paused&&!G.over){
-  G.run.time+=dt;if(!G.waiting)tips(dt);for(let i=bursts.length-1;i>=0;i--)if((bursts[i].t-=dt)<=0)burst(bursts.splice(i,1)[0].z);runGlobs(dt);
-  if(!G.waiting){
+  G.run.time+=dt;if(G.lesson)G.lesson.tick(dt);else if(!G.waiting)tips(dt);for(let i=bursts.length-1;i>=0;i--)if((bursts[i].t-=dt)<=0)burst(bursts.splice(i,1)[0].z);runGlobs(dt);
+  if(!G.waiting&&!G.lesson){
    if(G.phase==='break'){const was=Math.ceil(G.rest);G.rest-=dt;if(G.rest<=3&&Math.ceil(G.rest)<was&&G.rest>0)sfx('tick');if(G.rest<=0)startWave();}
    else{const alive=zombies.filter(z=>!z.dead).length;if(G.bossDue&&G.toSpawn<R.waveCount(G.round)*.6&&spawnOne('mascot'))G.bossDue=false;
     if(G.toSpawn>0){G.spawnT-=dt;if(G.spawnT<=0&&alive<R.MAX_ALIVE){G.spawnT=R.spawnDelay(G.round)*(G.mod==='stampede'?.7:1)*(.6+Math.random()*.8);if(spawnOne())G.toSpawn--;}}else if(!alive&&!G.bossDue&&!bursts.length)endWave();}}

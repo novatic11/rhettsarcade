@@ -4,7 +4,7 @@ import {boards,plate,paint,PAINT} from './scrap.js';
 import {MAPS} from './maps.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export const WALL_H=3.2,THICK=.3;
-export const ROOMS={};let PAL={},map=null,world=null;export const mapId=()=>map?.id,group=()=>world;
+export const ROOMS={};let PAL={},map=null,world=null;export const place=()=>map,mapId=()=>map?.id,group=()=>world;
 const OUT={wall:0x5a5650,trim:0x45423d,floor:[0x4a4842],ceil:0};
 const roofed=(x,z)=>{const r=roomAt(x,z);return !!r&&!map.open?.includes(r);};
 /** Takes the life out of a color: less saturation, a little dust. */

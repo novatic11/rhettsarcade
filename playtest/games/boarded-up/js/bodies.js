@@ -18,7 +18,7 @@ function head(p,{drop=0,jx=.008,nose=true,sac=false}={}){
  if(sac)p.loft([half(-.235,[[.03,.02],[.05,.01],[.06,-.03]]),half(-.2,[[.045,.085],[.085,.06],[.09,-.02]]),half(-.15,[[.045,.115],[.088,.08],[.09,-.02]]),half(-.105,[[.032,.1],[.058,.07],[.066,-.02]])],(b,i)=>[i%2?0x8d8c50:0x9d9c5e,0,.5]);
  for(const s of [-1,1]){const q=[V(s*.096,-.014,-.006),V(s*.096,-.02,-.03),V(s*.096,.034,-.034),V(s*.096,.03,-.004)],o=[V(s*.112,-.008,-.014),V(s*.114,-.012,-.032),V(s*.122,s>0?.036:.016,-.04),V(s*.118,s>0?.032:.012,-.014)];for(let i=0;i<4;i++){const j=(i+1)%4,f=[q[i],q[j],o[j],o[i]];p.face(s>0?f:f.reverse(),SKIN);}p.face(s>0?o:o.reverse(),SHADE);}
 }
-function hair(p){// what is left of it: swept back, high at the front, ragged down the neck
+export function hair(p){// what is left of it: swept back, high at the front, ragged down the neck
  const K=1.09,r=(y,h,t)=>half(y,h.map(([a,b])=>[a*K,b*K]),t);
  p.loft([r(.066,[[.028,.085],[.07,.062],[.1,.012],[.101,-.066],[.056,-.131]],.62),r(.112,[[.026,.07],[.062,.056],[.092,.01],[.093,-.07],[.05,-.126]],.3),r(.15,[[.022,.05],[.046,.04],[.064,.0],[.064,-.06],[.036,-.096]],0),r(.168,[[.014,.02],[.026,.014],[.036,-.01],[.036,-.045],[.02,-.066]],0)],(b,i)=>[i%2?FOLD:CLOTH,1]);
  // a lock is a flat-sided wedge lying against the head
@@ -27,11 +27,11 @@ function hair(p){// what is left of it: swept back, high at the front, ragged do
  for(const [x,t] of [[-.072,-.03],[-.03,-.07],[.016,-.035],[.056,-.085]])lock(x,.0,-.124,.027,x*1.12,t-.02,-.142);
  for(const s of [-1,1])lock(s*.1,.05,-.03,.012,s*.108,s>0?-.005:-.035,-.045);
 }
-function longHair(p){hair(p);
+export function longHair(p){hair(p);
  // heavy flat hanks hanging past the jaw and down the back
  for(const [x,z,w,l,t] of [[-.108,-.0,.014,.17,.01],[-.108,-.062,.014,.22,-.01],[.108,-.005,.014,.2,.012],[.108,-.067,.014,.16,-.012],[-.06,-.135,.036,.25,-.02],[.0,-.146,.036,.21,-.02],[.06,-.135,.036,.27,-.02]]){const sd=Math.abs(x)>.1,a=V(x,.085,z*.96),b=V(x*1.04,-.02,z*1.04),c=V(x*.98,.06-l,z+t);p.bar(a,b,w*.62,w*.72,[CLOTH,1],sd?2.5:.34);p.bar(b.clone().lerp(a,.06),c,w*.7,w*.16,[FOLD,1],sd?2.5:.34);}
 }
-function cap(p){
+export function cap(p){
  const K=1.1,r=(y,h,t)=>half(y,h.map(([a,b])=>[a*K,b*K]),t);
  p.loft([r(.058,[[.028,.098],[.07,.08],[.1,.02],[.101,-.066],[.056,-.131]],.16),r(.082,[[.028,.097],[.069,.079],[.098,.02],[.099,-.066],[.055,-.128]],.16),r(.14,[[.024,.07],[.054,.056],[.074,.008],[.074,-.06],[.04,-.1]],.05),r(.168,[[.014,.02],[.026,.014],[.036,-.01],[.036,-.045],[.02,-.066]],0)],(b,i)=>[b===0?0x8e887a:b===1&&(i===9||i===0||i===8)?CLOTH:i%2?FOLD:CLOTH,1]);
  const A=[V(-.085,.082,.078),V(.085,.082,.078),V(.07,.06,.19),V(-.05,.052,.196)],U=A.map(v=>V(v.x,v.y-.011,v.z));p.face([A[3],A[2],A[1],A[0]],CLOTH,1);p.face(U,0x8e887a,1);for(let i=0;i<4;i++){const j=(i+1)%4;p.face([U[j],U[i],A[i],A[j]],FOLD,1);}
@@ -64,20 +64,21 @@ function helm(p){
 // ---------- the body ----------
 /** Bone order. Each bone's own space has its joint at 0 and +Y running back up the bone. */
 export const BONES={torso:0,pelvis:1,head:2,uarmL:3,farmL:4,uarmR:5,farmR:6,thighL:7,shinL:8,thighR:9,shinR:10};
-const up=V(0,1,0),fw=V(0,0,1),dirU=s=>V(s*.2,-.8,.56).normalize(),dirF=s=>V(s*-.04,-.3,.95).normalize();
-const frame=(at,dir,hint,k=1)=>{const y=dir.clone().negate(),x=y.clone().cross(hint).normalize(),z=x.clone().cross(y).normalize();return new THREE.Matrix4().makeBasis(x.multiplyScalar(k),y.multiplyScalar(k),z.multiplyScalar(k)).setPosition(at);};
-const SH=s=>V(s*.2,.5,0),EL=s=>SH(s).addScaledVector(dirU(s),.28),down=V(0,-1,0),armHint=fw.clone().add(up);
+export const dirU=s=>V(s*.2,-.8,.56).normalize(),dirF=s=>V(s*-.04,-.3,.95).normalize();
+const up=V(0,1,0),fw=V(0,0,1);
+export const frame=(at,dir,hint,k=1)=>{const y=dir.clone().negate(),x=y.clone().cross(hint).normalize(),z=x.clone().cross(y).normalize();return new THREE.Matrix4().makeBasis(x.multiplyScalar(k),y.multiplyScalar(k),z.multiplyScalar(k)).setPosition(at);};
+export const SH=s=>V(s*.2,.5,0),EL=s=>SH(s).addScaledVector(dirU(s),.28),down=V(0,-1,0),armHint=fw.clone().add(up);
 /** The pose the body is modelled in: arms already half raised, so reaching barely bends the skin. */
-const BIND=[frame(V(0,0,0),down,fw),frame(V(0,0,0),down,fw),frame(V(0,.71,0),down,fw,1.12)];
+export const BIND=[frame(V(0,0,0),down,fw),frame(V(0,0,0),down,fw),frame(V(0,.71,0),down,fw,1.12)];
 // facing +Z, the left side is +X
 for(const s of [1,-1])BIND.push(frame(SH(s),dirU(s),armHint),frame(EL(s),dirF(s),armHint));
 for(const s of [1,-1])BIND.push(frame(V(s*.1,0,0),down,fw),frame(V(s*.1,-.45,0),down,fw));
 export const UNBIND=BIND.map(m=>m.clone().invert());
-const K=(v,a,b=a,w=0)=>(v.k=[a,b,w],v),KR=(R,a,b,w)=>(R.forEach(v=>K(v,a,b,w)),R);
+export const K=(v,a,b=a,w=0)=>(v.k=[a,b,w],v),KR=(R,a,b,w)=>(R.forEach(v=>K(v,a,b,w)),R);
 /** A twelve-point body ring: front center, round the right side, back center, round the left. */
-const ring=(y,w,d,z=0,tilt=0)=>{const h=[[0,d],[w*.44,d],[w*.88,d*.58],[w,0],[w*.88,-d*.58],[w*.44,-d],[0,-d]];return [...h,...h.slice(1,6).reverse().map(([a,b])=>[-a,b])].map(([a,b])=>V(a,y+b*tilt,b+z));};
+export const ring=(y,w,d,z=0,tilt=0)=>{const h=[[0,d],[w*.44,d],[w*.88,d*.58],[w,0],[w*.88,-d*.58],[w*.44,-d],[0,-d]];return [...h,...h.slice(1,6).reverse().map(([a,b])=>[-a,b])].map(([a,b])=>V(a,y+b*tilt,b+z));};
 /** Grows a limb out of an opening in the skin. Every ring is joined to the one before, starting with the opening's own corners. */
-function grow(p,hole,rings,paint){const n=hole.length,u=d=>V(1,0,0).addScaledVector(d,-d.x).normalize(),at=(R,t)=>{const a=u(R.d),b=R.d.clone().cross(a);return R.c.clone().addScaledVector(a,Math.cos(t)*R.r).addScaledVector(b,Math.sin(t)*(R.q||R.r));};
+export function grow(p,hole,rings,paint){const n=hole.length,u=d=>V(1,0,0).addScaledVector(d,-d.x).normalize(),at=(R,t)=>{const a=u(R.d),b=R.d.clone().cross(a);return R.c.clone().addScaledVector(a,Math.cos(t)*R.r).addScaledVector(b,Math.sin(t)*(R.q||R.r));};
  const A=rings[0],a=u(A.d),b=A.d.clone().cross(a),mid=hole.reduce((s,v)=>s.add(v),V(0,0,0)).divideScalar(n),ang=v=>{const q=v.clone().sub(mid);return Math.atan2(q.dot(b),q.dot(a));};
  let turn=0;for(let i=0;i<n;i++){let e=ang(hole[(i+1)%n])-ang(hole[i]);e-=Math.round(e/6.28319)*6.28319;turn+=e;}if(turn<0)hole=hole.slice().reverse();
  let sx=0,sy=0;for(let i=0;i<n;i++){const t=ang(hole[i])-i*6.28319/n;sx+=Math.cos(t);sy+=Math.sin(t);}const t0=Math.atan2(sy,sx);

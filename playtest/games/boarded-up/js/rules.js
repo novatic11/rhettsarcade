@@ -44,6 +44,11 @@ export const WEAPONS={
 /** Guns fed with loose shells. */
 export const SHELLS=new Set(['shotgun','double']);
 export const MELEE={bat:{name:'Bat',dmg:120,len:.72,cost:30},sledge:{name:'Sledge',dmg:270,len:.75,cost:120,knock:1.8},axe:{name:'Fire axe',dmg:420,len:.7,cost:210}};
+/** Damage of a full swing, counting upgrades. No id means a shove. */
+export const meleeDmg=(id,u={},base=SHOVE)=>(id?MELEE[id].dmg:base)*(1+.4*(u.swing||0));
+export const walkSpeed=(u={})=>1+.08*(u.legs||0);
+/** How much faster hands work with Quick Hands. */
+export const handSpeed=(u={})=>1+.3*(u.quick||0);
 /** With no melee weapon you can still shove with your fists or your gun. */
 export const SHOVE=26;
 export const SOUP={cost:22,heal:40},NADE_COST=14,MAX_NADES=4;
