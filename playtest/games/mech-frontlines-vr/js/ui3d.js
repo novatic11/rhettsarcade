@@ -6,14 +6,19 @@ const v=V(),w=V(),FONT='Bahnschrift,"Arial Narrow",Impact,sans-serif';
 
 // ---------- raised lettering: draw it small, turn the picture into as few solid blocks as possible ----------
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
-function solid(W,H,unit,depth,cut=110){const d=cx.getImageData(0,0,W,H).data,on=new Uint8Array(W*H);for(let i=0;i<W*H;i++)on[i]=d[i*4+3]>cut?1:0;const P=[],N=[],I=[];
- const face=(a,b,c,e,n)=>{const k=P.length/3;P.push(...a,...b,...c,...e);for(let i=0;i<4;i++)N.push(...n);I.push(k,k+1,k+2,k,k+2,k+3);},z=depth;
+// Blocks in picture units: x from the left edge, y up from the middle, z 0 (back) to 1 (front).
+function cut(W,H,min=110){const d=cx.getImageData(0,0,W,H).data,on=new Uint8Array(W*H);for(let i=0;i<W*H;i++)on[i]=d[i*4+3]>min?1:0;const P=[],N=[],I=[],z=1;
+ const face=(a,b,c,e,n)=>{const k=P.length/3;P.push(...a,...b,...c,...e);for(let i=0;i<4;i++)N.push(...n);I.push(k,k+1,k+2,k,k+2,k+3);};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(on[y*W+x]!==1)continue;let r=x;while(r<W&&on[y*W+r]===1)r++;let b=y+1;for(;b<H;b++){let ok=1;for(let i=x;i<r;i++)if(on[b*W+i]!==1){ok=0;break;}if(!ok)break;}for(let j=y;j<b;j++)for(let i=x;i<r;i++)on[j*W+i]=2;
-  const X=(x-W/2)*unit,Y=(H/2-b)*unit,A=(r-W/2)*unit,B=(H/2-y)*unit;face([X,Y,z],[A,Y,z],[A,B,z],[X,B,z],[0,0,1]);face([A,Y,0],[A,B,0],[A,B,z],[A,Y,z],[1,0,0]);face([X,B,0],[X,Y,0],[X,Y,z],[X,B,z],[-1,0,0]);face([X,B,z],[A,B,z],[A,B,0],[X,B,0],[0,1,0]);face([X,Y,0],[A,Y,0],[A,Y,z],[X,Y,z],[0,-1,0]);}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);return g;}
+  const X=x,Y=H/2-b,A=r,B=H/2-y;face([X,Y,z],[A,Y,z],[A,B,z],[X,B,z],[0,0,1]);face([A,Y,0],[A,B,0],[A,B,z],[A,Y,z],[1,0,0]);face([X,B,0],[X,Y,0],[X,Y,z],[X,B,z],[-1,0,0]);face([X,B,z],[A,B,z],[A,B,0],[X,B,0],[0,1,0]);face([X,Y,0],[A,Y,0],[A,Y,z],[X,Y,z],[0,-1,0]);}
+ return{P,N,I};}
+// parts: [{c: cut blocks, x}], W: full width in picture units
+function build(parts,W,unit,depth){let n=0,m=0;for(const p of parts){n+=p.c.P.length;m+=p.c.I.length;}const P=new Float32Array(n),N=new Float32Array(n),I=new Uint32Array(m);let o=0,q=0;for(const{c,x}of parts){const k=o/3;for(let i=0;i<c.P.length;i+=3){P[o+i]=(c.P[i]+x-W/2)*unit;P[o+i+1]=c.P[i+1]*unit;P[o+i+2]=c.P[i+2]*depth;}N.set(c.N,o);for(let i=0;i<c.I.length;i++)I[q+i]=c.I[i]+k;o+=c.P.length;q+=c.I.length;}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setIndex(new T.BufferAttribute(I,1));return g;}
+const GL=new Map();function glyph(c,px){const key=c+px;let g=GL.get(key);if(g)return g;const f=`700 ${px*1.36}px ${FONT}`;cx.font=f;const w=cx.measureText(c).width,W=Math.ceil(w)+6,H=Math.ceil(px*1.7);if(cv.width<W||cv.height<H){cv.width=Math.max(cv.width,W);cv.height=Math.max(cv.height,H,64);}cx.clearRect(0,0,cv.width,cv.height);cx.font=f;cx.fillStyle='#fff';cx.textAlign='left';cx.textBaseline='alphabetic';cx.fillText(c,3,px*1.35);g=cut(W,H);g.w=w;GL.set(key,g);return g;}
 // h is the height of a capital letter in metres; px how finely it is cut.
-export function textGeo(s,h=.03,o={}){const px=o.px||26,f=`700 ${px*1.36}px ${FONT}`;cx.font=f;const W=Math.max(2,Math.ceil(cx.measureText(s).width)+4),H=Math.ceil(px*1.7);if(cv.width<W||cv.height<H){cv.width=Math.max(cv.width,W);cv.height=Math.max(cv.height,H,64);}cx.clearRect(0,0,cv.width,cv.height);cx.font=f;cx.fillStyle='#fff';cx.textAlign='left';cx.textBaseline='alphabetic';cx.fillText(s,2,px*1.35);const g=solid(W,H,h/px,o.d||h*.22);g.userData.w=W*h/px;return g;}
-const IC={};export function iconGeo(k,size=.04,d=.006){return IC[k+size+d]??=(()=>{const q=48,p=icon(k).match(/ d="([^"]+)"/)[1];if(cv.width<64||cv.height<64)cv.width=cv.height=64;cx.clearRect(0,0,cv.width,cv.height);cx.save();cx.scale(q/24,q/24);cx.strokeStyle='#fff';cx.lineWidth=2.3;cx.lineJoin=cx.lineCap='round';cx.stroke(new Path2D(p));cx.restore();return solid(q,q,size/q,d);})();}
+export function textGeo(s,h=.03,o={}){const px=o.px||26,parts=[];let x=2;for(const ch of s){const c=glyph(ch,px);parts.push({c,x:x-3});x+=c.w;}const W=x+2,g=build(parts,W,h/px,o.d||h*.22);g.userData.w=W*h/px;return g;}
+const IC={};export function iconGeo(k,size=.04,d=.006){return IC[k+size+d]??=(()=>{const q=48,p=icon(k).match(/ d="([^"]+)"/)[1];if(cv.width<64||cv.height<64)cv.width=cv.height=64;cx.clearRect(0,0,cv.width,cv.height);cx.save();cx.scale(q/24,q/24);cx.strokeStyle='#fff';cx.lineWidth=2.3;cx.lineJoin=cx.lineCap='round';cx.stroke(new Path2D(p));cx.restore();return build([{c:cut(q,q),x:0}],q,size/q,d);})();}
 const MT={};export const lit=(c,e=.9)=>MT[c+e]??=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.45,metalness:.1});
 export class Label extends T.Mesh{
  constructor(s='',h=.03,c=PALE,o={}){super(new T.BufferGeometry(),lit(c,o.e??.75));this.h=h;this.o=o;this.s='';this.frustumCulled=false;this.text(s);}
