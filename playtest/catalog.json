@@ -21,5 +21,16 @@
     "cover": "/api/playtest/game/mech-frontlines-vr/cover.webp",
     "coverAlt": "The view from a mech’s cockpit as a gloved hand pushes a glowing red key and a giant oven robot looms outside.",
     "url": "/api/playtest/game/mech-frontlines-vr/index.html"
+  },
+  {
+    "id": "devolving-desktop",
+    "updatedAt": "2027-01-02T05:13:32.204Z",
+    "title": "Devolving Desktop",
+    "genre": "Roguelike",
+    "description": "You bought a computer. It has viruses. Answer e-mail, dodge fake download buttons, trace drawings, free up disk space and do 50 more kinds of desktop chores while 50 parodies of old viruses, assistants and pop-ups try to stop you. Solve a captcha to pick who gets in, then live through 10 rounds, each as long as one song. Five difficulties from Easy to Nightmare, and Clipsy will show you around.",
+    "controls": "Mouse to click, drag and draw · Keyboard to type · Esc pauses",
+    "cover": "/api/playtest/game/devolving-desktop/cover.webp",
+    "coverAlt": "An angry paperclip with red eyes climbs out of a melting old computer screen, surrounded by smiling pop-ups, hearts and a purple gorilla.",
+    "url": "/api/playtest/game/devolving-desktop/index.html"
   }
 ]
