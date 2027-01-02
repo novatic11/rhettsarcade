@@ -1,68 +1,7 @@
 // Materials and their hand-drawn textures. Every texture is painted here in code and covers 4 x 4 voxels (2 m).
 import * as T from '../vendor/three.min.js';
-
-// name, colour, price per voxel, strength (0 soft to 1 tough), flags: s structural, x explosive, g ground, o glows
-const DEF = [
-  ['air', '#000000', 0, 0, ''],
-  ['bedrock', '#4a4650', 0, 99, 'g'],
-  ['dirt', '#7a5a3c', 0.1, 0.3, 'g'],
-  ['grass', '#5fa344', 0.1, 0.25, 'g'],
-  ['asphalt', '#62636a', 0.4, 0.5, 'g'],
-  ['roadline', '#62636a', 0.4, 0.5, 'g'],
-  ['sidewalk', '#b3afa6', 0.4, 0.5, 'g'],
-  ['sand', '#ecd59a', 0.1, 0.15, 'g'],
-  ['concrete', '#b9b6ae', 1.6, 0.6, 's'],
-  ['darkconcrete', '#77777c', 1.6, 0.6, 's'],
-  ['brick', '#a9523c', 1.4, 0.45, 's'],
-  ['tanbrick', '#cda574', 1.4, 0.45, 's'],
-  ['whitewall', '#efe9dc', 1.3, 0.35, 's'],
-  ['steel', '#7f8b99', 3.5, 0.85, 's'],
-  ['glass', '#7fb0c6', 2.2, 0.05, ''],
-  ['darkglass', '#41607a', 2.4, 0.05, ''],
-  ['wood', '#a8743f', 0.9, 0.2, 's'],
-  ['leaf', '#4f9a3b', 0.3, 0.05, ''],
-  ['leaf2', '#7bb83c', 0.3, 0.05, ''],
-  ['trunk', '#6d4a2c', 0.5, 0.2, 's'],
-  ['rooftile', '#c0563c', 1.2, 0.3, 's'],
-  ['roofgravel', '#8d8880', 1.1, 0.5, 's'],
-  ['marble', '#e6e3e6', 2.6, 0.65, 's'],
-  ['gold', '#f2bf3a', 24, 0.5, 's'],
-  ['redpaint', '#d33a34', 1.6, 0.35, 's'],
-  ['bluepaint', '#2f6fd0', 1.6, 0.35, 's'],
-  ['yellowpaint', '#f2b824', 1.8, 0.6, 's'],
-  ['whitepaint', '#f3f3ef', 1.6, 0.35, 's'],
-  ['blackpaint', '#25262c', 1.6, 0.35, 's'],
-  ['greenpaint', '#2f9c62', 1.6, 0.35, 's'],
-  ['pink', '#f2a0b0', 1.4, 0.35, 's'],
-  ['mint', '#9ad9c0', 1.4, 0.35, 's'],
-  ['lemon', '#f4dd8b', 1.4, 0.35, 's'],
-  ['sky', '#93c6e8', 1.4, 0.35, 's'],
-  ['explosive', '#e0301e', 6, 0.1, 'x'],
-  ['lamp', '#fff0c0', 2, 0.1, 'o'],
-  ['neonpink', '#ff2492', 6, 0.1, 'o'],
-  ['neonblue', '#12b4ff', 6, 0.1, 'o'],
-  ['neongreen', '#2cf06a', 6, 0.1, 'o'],
-  ['neonyellow', '#ffb81c', 6, 0.1, 'o'],
-  ['tire', '#1d1e22', 1, 0.3, ''],
-  ['office', '#8fa0a8', 1, 0.1, ''],
-  ['sofa', '#c9614e', 1.2, 0.1, ''],
-  ['water', '#3d9fd0', 0.1, 0.02, ''],
-  ['planks', '#b98d5c', 0.9, 0.25, 's'],
-  ['crosswalk', '#62636a', 0.4, 0.5, 'g'],
-  ['purplewall', '#57467f', 1.6, 0.5, 's'],
-  ['tealwall', '#27616b', 1.6, 0.5, 's'],
-  ['screen', '#58e6ff', 9, 0.05, 'o'],
-  ['taillight', '#ff3528', 1, 0.1, 'o'],
-  ['shutter', '#9aa0a6', 1.4, 0.3, 's'],
-  ['carpet', '#7f4a55', 0.6, 0.3, 's'],
-];
-export const M = {}, MAT = DEF.map(([name, color, value, hard, f], id) => {
-  M[name] = id; const c = new T.Color(color);
-  return { id, name, color, value, hard, rgb: [c.r, c.g, c.b], s: f.includes('s'), x: f.includes('x'), g: f.includes('g'), o: f.includes('o') };
-});
-export const RUB = 64;                       // added to a voxel once it is rubble, so it pays almost nothing
-export const STRUCT = new Uint8Array(256), HARD = new Float32Array(256), VALUE = new Float32Array(256), EXPL = new Uint8Array(256);
-for (let i = 0; i < 256; i++) { const m = MAT[i & 63]; if (!m) continue; STRUCT[i] = m.s ? 1 : 0; HARD[i] = m.hard; VALUE[i] = i >= RUB ? m.value * 0.06 : m.value; EXPL[i] = m.x ? 1 : 0; }
+import { M, MAT } from './mats.js';
+export * from './mats.js';
 
 const N = 128;
 function rnd(seed) { let s = seed * 7919 + 17; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296; }
@@ -117,40 +56,17 @@ function paint(c, m, glow) {
   glow.a = m.o ? 255 : 0;
 }
 
+// How shiny each thing is, 0 to 1, and how deep its surface looks.
+const GLOSS = { steel: 0.55, gold: 0.9, marble: 0.6, water: 1, glass: 1, darkglass: 1, explosive: 0.45, tire: 0.15, screen: 0.6, asphalt: 0.12, roadline: 0.15, rooftile: 0.25, shutter: 0.4, planks: 0.12, sidewalk: 0.1, leaf: 0.12, leaf2: 0.12 }, DEEP = { brick: 2.2, tanbrick: 2.2, rooftile: 3, roofgravel: 2, asphalt: 1.1, grass: 2.2, dirt: 2, sand: 1, leaf: 3, leaf2: 3, trunk: 2.4, planks: 1.8, wood: 1.6, gold: 2, sidewalk: 1.6, concrete: 1.3, darkconcrete: 1.3, glass: 0, darkglass: 0, water: 1 };
+// Colour textures and, beside them, bump and shine: red and green tilt the surface, blue is gloss, alpha marks window panes.
 export function makeTextures(aniso) {
-  const n = DEF.length, data = new Uint8Array(N * N * 4 * n), cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const c = cv.getContext('2d', { willReadFrequently: true });
+  const n = MAT.length, Q = N * 2, data = new Uint8Array(Q * Q * 4 * n), bump = new Uint8Array(Q * Q * 4 * n), cv = document.createElement('canvas'); cv.width = cv.height = Q; const c = cv.getContext('2d', { willReadFrequently: true }), hgt = new Float32Array(Q * Q);
+  const soft = new Float32Array(Q * Q), r0 = rnd(99), G = 8, lat = Array.from({ length: G * G }, () => r0()); for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const u = x / Q * G, v = y / Q * G, i = u | 0, j = v | 0, f = u - i, g = v - j, s = f * f * (3 - 2 * f), w = g * g * (3 - 2 * g), L = (a, b) => lat[a % G + b % G * G]; soft[y * Q + x] = (L(i, j) * (1 - s) + L(i + 1, j) * s) * (1 - w) + (L(i, j + 1) * (1 - s) + L(i + 1, j + 1) * s) * w; }
   for (let i = 1; i < n; i++) {
-    const glow = {}; paint(c, MAT[i], glow); const px = c.getImageData(0, 0, N, N).data;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = (y * N + x) * 4, b = (i * N * N + (N - 1 - y) * N + x) * 4; data[b] = px[a]; data[b + 1] = px[a + 1]; data[b + 2] = px[a + 2]; data[b + 3] = glow.a; }
+    const m = MAT[i], glow = {}, r = rnd(i + 50), flat = m.o || /glass|screen/.test(m.name), gl = (GLOSS[m.name] ?? (/paint|pink|mint|lemon|sky/.test(m.name) ? 0.28 : 0.05)) * 255, deep = DEEP[m.name] ?? 0.8, pane = /glass/.test(m.name); c.setTransform(2, 0, 0, 2, 0, 0); paint(c, m, glow); const px = c.getImageData(0, 0, Q, Q).data;
+    for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const s = (y * Q + x) * 4, q = (Q - 1 - y) * Q + x, b = (i * Q * Q + q) * 4, k = flat ? 1 : (0.95 + r() * 0.1) * (0.9 + 0.2 * soft[y * Q + x]); for (let e = 0; e < 3; e++) data[b + e] = Math.min(255, px[s + e] * k); data[b + 3] = glow.a; hgt[q] = (data[b] * 0.3 + data[b + 1] * 0.6 + data[b + 2] * 0.1) / 255; }
+    for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const q = y * Q + x, b = (i * Q * Q + q) * 4, dx = hgt[y * Q + (x + 1) % Q] - hgt[y * Q + (x + Q - 1) % Q], dy = hgt[((y + 1) % Q) * Q + x] - hgt[((y + Q - 1) % Q) * Q + x]; bump[b] = Math.max(0, Math.min(255, 128 - dx * deep * 200)); bump[b + 1] = Math.max(0, Math.min(255, 128 - dy * deep * 200)); bump[b + 2] = gl; const u = x % 128, v = y % 128; bump[b + 3] = pane && u > 6 && u < 121 && v > 6 && v < 121 ? 255 : 0; }
   }
-  const t = new T.DataArrayTexture(data, N, N, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.colorSpace = T.SRGBColorSpace;
-  t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true;
-  return t;
-}
-
-export const shared = { uMap: { value: null }, uNight: { value: 0 }, uSky: { value: new T.Color('#bfe2ff') } };
-// One material draws the whole city and everything broken off it.
-export function voxelMaterial() {
-  const m = new T.MeshLambertMaterial({ color: 0xffffff });
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, shared);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aData; flat varying float vLayer; varying float vAo; varying vec3 vVox; flat varying vec3 vN0; varying vec3 vWorld;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLayer=aData.x; vAo=aData.y; vVox=position; vN0=normal; vWorld=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uMap; uniform float uNight; uniform vec3 uSky;
-      flat varying float vLayer; varying float vAo; varying vec3 vVox; flat varying vec3 vN0; varying vec3 vWorld;
-      float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 an=abs(vN0); vec2 tuv=an.y>.5?vVox.xz:(an.x>.5?vVox.zy:vVox.xy);
-      vec4 tx=texture(uMap,vec3(tuv*.25,vLayer+.5-.5)); vec3 glowC=vec3(0.);
-      float grime=.93+.14*h13(floor((vVox-vN0*.5)));
-      diffuseColor.rgb=tx.rgb*grime*mix(.5,1.,vAo/3.);
-      bool isGlass=vLayer>${M.glass - 0.5}&&vLayer<${M.darkglass + 0.5};
-      if(isGlass){ vec3 V=normalize(cameraPosition-vWorld); float f=pow(1.-abs(dot(V,normalize(cross(dFdx(vWorld),dFdy(vWorld))))),2.); diffuseColor.rgb=mix(diffuseColor.rgb,uSky,.18+.5*f);
-        vec3 cell=floor((vVox-vN0*.5)/vec3(4.,7.,4.)); float h=h13(cell+.5); if(h>.56) glowC=mix(vec3(1.,.72,.36),vec3(.75,.9,1.),step(.86,h))*(.35+.75*tx.g)*uNight*.95; }
-      if(tx.a>.5){ glowC=pow(tx.rgb,vec3(1.25))*mix(.35,.95,uNight); diffuseColor.rgb*=mix(.75,.12,uNight); }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glowC;');
-  };
-  return m;
+  const make = (d, srgb) => { const t = new T.DataArrayTexture(d, Q, Q, n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
+  return [make(data, true), make(bump, false)];
 }

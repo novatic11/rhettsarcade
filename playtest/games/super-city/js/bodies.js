@@ -1,6 +1,6 @@
 // Falling chunks, cars and small debris. Chunks are voxel grids of their own, so they can be broken again.
 import * as T from '../vendor/three.min.js';
-import { S, W, H, D, SEA, SIZE, get, meshVox, bake, carve } from './world.js';
+import { S, SEA, SIZE, get, meshVox, bake, carve, loadedAt } from './world.js';
 import { MAT, STRUCT, EXPL, VALUE, RUB } from './tex.js';
 
 export const bodies = [];
@@ -132,7 +132,7 @@ function impulse(b, rx, ry, rz, n, dep, dt, other) {
 }
 export function stepBodies(dt) {
   for (const b of [...bodies]) {
-    if (b.dead || b.asleep || b.drive) continue; b.age += dt; b.cool -= dt;
+    if (b.dead || b.asleep || b.drive) continue; if (!loadedAt(b.pos.x, b.pos.z) && b.pos.x > 0 && b.pos.z > 0 && b.pos.x < SIZE && b.pos.z < SIZE) { b.gone = true; drop(b); continue; } b.age += dt; b.cool -= dt;
     if (!b.held) b.v.y -= G * dt; const sp = b.v.length(); if (sp > 60) b.v.multiplyScalar(60 / sp); const wl = b.w.length(), wm = 9; if (wl > wm) b.w.multiplyScalar(wm / wl); b.w.multiplyScalar(1 - 0.25 * dt);
     b.pos.addScaledVector(b.v, dt); q0.set(b.w.x * dt * 0.5, b.w.y * dt * 0.5, b.w.z * dt * 0.5, 0).multiply(b.q); b.q.x += q0.x; b.q.y += q0.y; b.q.z += q0.z; b.q.w += q0.w; b.q.normalize(); rot(b);
     let deep = 0, dx = 0, dy = 0, dz = 0, hitV = 0, hx = 0, hy = 0, hz = 0, hits = 0; const r = b.R, pt = b.pts;
@@ -202,4 +202,4 @@ export function rayBodies(o, d, max) {
   return best;
 }
 export function refresh(b) { split(b); }
-export function setPose(b, x, y, z, yaw) { b.q.setFromAxisAngle(v0.set(0, 1, 0), yaw); b.pos.set(x, y, z); rot(b); place(b); }
+const e9 = new T.Euler(); export function setPose(b, x, y, z, yaw, pitch = 0, roll = 0) { b.q.setFromEuler(e9.set(roll, yaw, pitch, 'YZX')); b.pos.set(x, y, z); rot(b); place(b); }
