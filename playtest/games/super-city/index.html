@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Super City</title>
+<meta name="theme-color" content="#1c1a20">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="game" aria-label="Super City game view"></canvas>
+<div id="hud" hidden>
+ <div id="cross"></div><div id="says"></div>
+ <div id="tl"><div id="money">$0</div><div id="next"><span></span><div><i></i></div></div></div>
+ <div id="combo"><b></b><i></i><u></u></div>
+ <div id="pct"><b>0%</b> flattened<div><i></i></div></div>
+ <div id="toast" role="status"></div><div id="info"></div>
+ <div id="fuel"><i></i></div>
+ <div id="belt"><div id="wname"></div><div id="slots"></div></div>
+ <div id="touch"><div id="stick"><i></i></div><button id="t-fire" aria-label="Fire">FIRE</button><button id="t-jump" aria-label="Jump">JUMP</button><button id="alt" aria-label="Second action">ALT</button><button data-act="shop">SHOP</button><button data-act="pause" aria-label="Pause">II</button></div>
+</div>
+<section id="loading" class="full"><h1>SUPER<br>CITY</h1><b>Mixing concrete…</b><div id="bar"><i></i></div></section>
+<section id="menu" hidden>
+ <header><h1>SUPER CITY</h1><p>They built it. You un-build it.</p></header>
+ <div id="maps"></div>
+ <footer><span>Bank: <b id="mcash">$0</b></span><button data-act="help">How to play</button></footer>
+</section>
+<section id="pause" class="panel" hidden><h2>Paused</h2>
+ <div class="row"><button class="main" data-act="resume">Keep smashing</button><button data-act="shop">Shop</button><button data-act="rebuild">Rebuild this city</button><button data-act="spawn">I'm stuck</button><button data-act="help">How to play</button><button data-act="menu">Pick another city</button></div>
+ <div class="sets"><label>Look speed<input type="range" min="0.3" max="2.5" step="0.1" data-set="sens"></label><label>View width<input type="range" min="60" max="100" step="1" data-set="fov"></label><label>Sounds<input type="range" min="0" max="1" step="0.05" data-set="sfx"></label><label>Music<input type="range" min="0" max="1" step="0.05" data-set="music"></label><label>Graphics<select data-set="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label></div>
+</section>
+<section id="shop" class="panel wide" hidden><header><h2>Hardware store</h2><strong id="cash">$0</strong><button class="main" data-act="resume">Back to work</button></header><div id="goods"></div><h3>Upgrades</h3><div id="ups"></div></section>
+<section id="help" class="panel" hidden><h2>How to play</h2>
+ <p>Break things to earn money. Spend it on bigger ways to break things.</p>
+ <ul><li>Buildings really stand on their walls. Knock out most of one floor and everything above comes down.</li><li>Keep the damage going to raise your multiplier, up to ×5.</li><li>Red and cream barrels explode. So do cars. The bank has a vault.</li><li>People always get back up. They will complain about it.</li></ul>
+ <dl class="k"><dt>W A S D</dt><dd>Move, Shift to run</dd><dt>Space</dt><dd>Jump, or fly once you own the jetpack</dd><dt>Click</dt><dd>Use your weapon</dd><dt>Right-click or F</dt><dd>Second action</dd><dt>Wheel, 1 to 0</dt><dd>Switch weapon, Q for the last one</dd><dt>B</dt><dd>Shop</dd><dt>Esc</dt><dd>Pause</dd><dt>H</dt><dd>Hide the screen text</dd></dl>
+ <button class="main" data-act="resume">Let's go</button></section>
+</body>
+</html>

@@ -21,5 +21,16 @@
     "cover": "/api/playtest/game/mech-frontlines-vr/cover.webp",
     "coverAlt": "The view from a mech’s cockpit as a gloved hand pushes a glowing red key and a giant oven robot looms outside.",
     "url": "/api/playtest/game/mech-frontlines-vr/index.html"
+  },
+  {
+    "id": "super-city",
+    "updatedAt": "2027-01-02T07:56:12.878Z",
+    "title": "Super City",
+    "genre": "Sandbox",
+    "description": "A whole city to knock down. Smash, slice, bomb and nuke your way through three fully destructible maps: skyscraper-packed Grand Midtown, beachside Sunny Cove and the glowing streets of Neon Heights. Towers really topple when you take out their walls. Earn money from the damage and spend it on 17 weapons, from a sledgehammer to a black hole and a giant rubber duck. The people go flying, then get back up and complain.",
+    "controls": "WASD to move · Shift to run · Space to jump · Click to fire · Right-click for a second action · Wheel or 1–0 to switch weapons · B for the shop · Esc pauses · Touch controls on phones",
+    "cover": "/api/playtest/game/super-city/cover.webp",
+    "coverAlt": "A giant rubber duck crashes into a toppling skyscraper while a taxi and shouting people fly through the street.",
+    "url": "/api/playtest/game/super-city/index.html"
   }
 ]
