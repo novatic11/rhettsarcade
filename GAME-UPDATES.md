@@ -169,3 +169,7 @@ Harder again (2027-01-01): Rhett then found it too easy, even on Nightmare. Each
 ## Boarded Up co-op
 
 Rooms use the shared match service (`lib/match-rooms.mjs`, `lib/arcade-room.mjs`) with `"rooms":"public"` in `public/games.json`: every room is listed, up to four players, and no account is needed. In `public/games/boarded-up/js/`, `net.js` is the connection, `coop.js` keeps everyone's night the same, and `mates.js` draws the other players. The host's game runs the zombies, waves, traps and loot. Everyone else sends what they hit, build and pick up. Crew balance is in `rules.js` (`party`, `crewHealth`, `scrapShare`, `HELP`).
+
+## Devolving Desktop
+
+Devolving Desktop was released from Playtest on 2027-01-01 and lives in `public/games/devolving-desktop` (hand-written scripts, no libraries or build step). `js/game.js` holds the five difficulties, the captcha and the run; `js/tasks-a.js`, `-b` and `-c` the chores; `js/enemies.js` the 50 enemies; `js/pix.js` every sprite and icon, drawn in code. A round lasts as long as `snd/round.mp3`, so changing that song changes the round length. The captcha only ever picks threats. Saves are in `devolvingDesktop1`. Its two songs were supplied by Rhett and are not in the Music Player.

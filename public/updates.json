@@ -1,5 +1,20 @@
 [
  {
+  "id": "devolving-desktop-release",
+  "gameId": "devolving-desktop",
+  "date": "2027-01-02T05:31:55.186Z",
+  "title": "Devolving Desktop is here",
+  "summary": "Devolving Desktop has left Playtest and joined the main library. You bought a computer, and it has viruses.",
+  "changes": [
+   "Do more than 50 kinds of desktop chores while 50 parodies of old viruses, assistants and pop-ups get in the way.",
+   "Solve a captcha to choose which threats join your run.",
+   "Live through ten rounds, each as long as one song.",
+   "Pick from five difficulties, from Easy to Nightmare. Clipsy will show you around.",
+   "Ten new achievements earn Tokens.",
+   "Your Playtest progress carries over."
+  ]
+ },
+ {
   "id": "rustbound-remaster",
   "gameId": "rustbound",
   "date": "2027-01-01T22:55:06.618Z",

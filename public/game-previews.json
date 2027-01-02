@@ -182,5 +182,9 @@
   "boarded-up": {
     "src": "previews/boarded-up.webp",
     "alt": "Boarded Up gameplay: a pistol aimed down a wrecked supermarket aisle as zombies close in."
+  },
+  "devolving-desktop": {
+    "src": "previews/devolving-desktop.webp",
+    "alt": "Devolving Desktop gameplay: an e-mail waits for a reply while a shady salesman puppet, a purple gorilla and a cloud of hearts crowd the old desktop."
   }
 }

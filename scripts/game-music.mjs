@@ -9,6 +9,8 @@ export const GAME_MUSIC={
  'square-off/audio.js':[bus('this.musicBus=c.createGain();','this.musicBus')],
  'square-off-2/js/music.js':[bus('this.gain = ac.createGain();','this.gain')],
  'mech-frontlines/js/music.js':[bus('this.out=c.createGain();','this.out')],
+ // Its songs are plain audio elements, and a round lasts as long as its song, so they go silent instead of stopping.
+ 'devolving-desktop/js/audio.js':[['const music = {};','const music = {};setInterval(()=>{for(const k in music)music[k].muted=!!'+QUIET+';},150);']],
  'pocket-heist/sfx.js':sfx,'odd-hours/sfx.js':sfx,'ricochet-club/sfx.js':sfx,'parcel-panic/sfx.js':sfx,'arcade-tycoon/sfx.js':sfx,
  'rustbound/js/audio.js':[bus('this.musicBus = this.context.createGain();','this.musicBus')],
  'rustbound-2-colonies/js/audio.js':[bus('this.music = ctx.createGain();','this.music')],

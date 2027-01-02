@@ -1,10 +1,10 @@
 // Only these game-owned keys are portable. Never export other origin storage.
 export const SAVE_GROUPS=[
   {id:'take-flight',title:'Take Flight',keys:['takeFlightCareer1'],playtest:true},
-  {id:'devolving-desktop',title:'Devolving Desktop',keys:['devolvingDesktop1'],playtest:true},
   {id:'boarded-up',title:'Boarded Up',keys:['boarded-up-save-v1']},
   {id:'backrooms-for-survival',title:'Backrooms: For Survival',keys:['backrooms-for-survival-tree-v1','backrooms-for-survival-settings-v1','backrooms-for-survival-prologue-v1']},
  {id:'mech-frontlines',title:'Mech Frontlines',keys:['mech-frontlines-save-v1']},
+ {id:'devolving-desktop',title:'Devolving Desktop',keys:['devolvingDesktop1']},
  {id:'stellar-forge-2',title:'Stellar Forge 2',keys:['stellar-forge-2-save-v1']},
   {id:'backrooms-for-science',title:'Backrooms: For Science',keys:[],pattern:/^l0ns_[A-Za-z0-9_]{1,64}$/},
   {id:'square-off-2',title:'Square Off 2',keys:['square-off-2-save-v1']},

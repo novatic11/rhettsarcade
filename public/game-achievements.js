@@ -51,6 +51,12 @@ const boardedWave=s=>Math.max(0,...boarded(s).map(m=>num(m.wave)));
 const mech=s=>s.obj('mech-frontlines-save-v1');
 const mechWave=s=>Math.max(0,...list(mech(s).best).map(num));
 const mechTotal=k=>s=>num(obj(mech(s).tot)[k]);
+const dd=s=>s.obj('devolvingDesktop1');
+// Rounds finished in the run being played, or in any run on the score list.
+const ddRounds=s=>Math.max(0,num(obj(dd(s).run).round)-1,...list(dd(s).scores).map(obj).map(r=>r.win===true?10:num(r.round)-1));
+const ddMet=s=>truthy(obj(dd(s).seen));
+// Winning on a harder setting counts for the easier ones too.
+const ddWon=from=>s=>['easy','normal','hard','insane','nightmare'].slice(from).some(k=>num(obj(dd(s).wins)[k])>0);
 const uc2=s=>s.obj('undercroft2-save-v1');
 const UC2_CHARS=['lampwright','tinker','penitent','thief'];
 const UC2_WARDENS=['choir','bishop','astrolabe','bloom','saint','digger','siren','carillon','mothqueen','abbot','rival'];
@@ -408,6 +414,18 @@ export const GAME_ACHIEVEMENTS={
   ['arsenal','Loaded','Own all ten weapons.',200,s=>[uniq(obj(mech(s).own).w),10]],
   ['twenty-mechs','Motor Pool','Own 20 mechs.',280,s=>[uniq(obj(mech(s).own).f),20]],
   ['six-megas','Skyline','Own six Mega Mechs.',320,s=>[uniq(obj(mech(s).own).m),6]]
+ ],
+ 'devolving-desktop':[
+  ['first-round','It Is Now Safe to Continue','Finish a round.',20,s=>[ddRounds(s),1]],
+  ['five-rounds','Service Pack 5','Finish round 5 in one run.',90,s=>[ddRounds(s),5]],
+  ['easy','Shut Down Properly','Finish a run on any difficulty.',150,ddWon(0)],
+  ['normal','Professional Edition','Finish a run on Normal or harder.',200,ddWon(1)],
+  ['hard','No Firewall','Finish a run on Hard or harder.',280,ddWon(2)],
+  ['insane','Opened Every Attachment','Finish a run on Insane or harder.',360,ddWon(3)],
+  ['nightmare','Blue Screen of Life','Finish a run on Nightmare.',450,ddWon(4)],
+  ['met-ten','You Have Ten New Friends','Meet 10 different enemies.',40,s=>[ddMet(s),10]],
+  ['met-thirty','Toolbar Collector','Meet 30 different enemies.',130,s=>[ddMet(s),30]],
+  ['met-all','Virus Vault','Meet all 50 enemies.',300,s=>[ddMet(s),50]]
  ],
  'the-undercroft-2':[
   ['descent','Into the Crypt','Begin your first descent.',20,s=>[num(uc2(s).runs),1]],

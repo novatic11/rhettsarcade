@@ -66,5 +66,36 @@ const mechTotal=k=>s=>num(obj(mech(s).tot)[k]);`,
   ['medals','Decorated','Collect all 24 medals.',400,s=>[uniq(mech(s).medals),24]]`,
   update:{title:'Mech Frontlines is here',summary:'Mech Frontlines has left Playtest and joined the main library. The appliances have come alive, and they are getting bigger.',
    changes:['Pilot 38 mechs through seven ruined maps, with 20 waves, four boss titans and five more modes.','Call down one of 12 Mega Mechs and climb inside.','Swap heads, arms, legs and more on the blueprint to build a mech nobody else has.','Eleven new achievements earn Tokens.','Your Playtest progress carries over.']}
+ },
+ 'devolving-desktop':{
+  after:'mech-frontlines',needs:'js/enemies.js',color:'#3f8cf3',accent:'#7ed957',tint:'#7fb2ff',
+  info:{session:'10–35 min',
+   features:['Do more than 50 kinds of desktop chores, from answering e-mail and dodging fake download buttons to tracing drawings and freeing up disk space.','Meet 50 parodies of old viruses, assistants and pop-ups. A captcha makes you choose which ones join your run.','Live through ten rounds, each as long as one song, on five difficulties from Easy to Nightmare.'],
+   controls:['Use the mouse to click, drag and draw, and the keyboard to type.','Do the chore in the To Do list before its bar runs out. A wrong answer costs a life.','Press Esc to pause. Resume on the desktop picks up a run you left.']},
+  previewAlt:'Devolving Desktop gameplay: an e-mail waits for a reply while a shady salesman puppet, a purple gorilla and a cloud of hearts crowd the old desktop.',
+  saves:['devolvingDesktop1'],
+  record:` if(id==='devolving-desktop'){
+  const save=readJSON(storage,'devolvingDesktop1'),scores=Array.isArray(save?.scores)?save.scores:[];
+  if(!scores.length)return null;
+  return {label:'High score',value:Math.max(0,...scores.map(r=>n(r?.score))).toLocaleString(),extra:Math.min(50,Object.keys(save.seen&&typeof save.seen==='object'?save.seen:{}).length)+' of 50 enemies met'};
+ }`,
+  helpers:`const dd=s=>s.obj('devolvingDesktop1');
+// Rounds finished in the run being played, or in any run on the score list.
+const ddRounds=s=>Math.max(0,num(obj(dd(s).run).round)-1,...list(dd(s).scores).map(obj).map(r=>r.win===true?10:num(r.round)-1));
+const ddMet=s=>truthy(obj(dd(s).seen));
+// Winning on a harder setting counts for the easier ones too.
+const ddWon=from=>s=>['easy','normal','hard','insane','nightmare'].slice(from).some(k=>num(obj(dd(s).wins)[k])>0);`,
+  achievements:`  ['first-round','It Is Now Safe to Continue','Finish a round.',20,s=>[ddRounds(s),1]],
+  ['five-rounds','Service Pack 5','Finish round 5 in one run.',90,s=>[ddRounds(s),5]],
+  ['easy','Shut Down Properly','Finish a run on any difficulty.',150,ddWon(0)],
+  ['normal','Professional Edition','Finish a run on Normal or harder.',200,ddWon(1)],
+  ['hard','No Firewall','Finish a run on Hard or harder.',280,ddWon(2)],
+  ['insane','Opened Every Attachment','Finish a run on Insane or harder.',360,ddWon(3)],
+  ['nightmare','Blue Screen of Life','Finish a run on Nightmare.',450,ddWon(4)],
+  ['met-ten','You Have Ten New Friends','Meet 10 different enemies.',40,s=>[ddMet(s),10]],
+  ['met-thirty','Toolbar Collector','Meet 30 different enemies.',130,s=>[ddMet(s),30]],
+  ['met-all','Virus Vault','Meet all 50 enemies.',300,s=>[ddMet(s),50]]`,
+  update:{title:'Devolving Desktop is here',summary:'Devolving Desktop has left Playtest and joined the main library. You bought a computer, and it has viruses.',
+   changes:['Do more than 50 kinds of desktop chores while 50 parodies of old viruses, assistants and pop-ups get in the way.','Solve a captcha to choose which threats join your run.','Live through ten rounds, each as long as one song.','Pick from five difficulties, from Easy to Nightmare. Clipsy will show you around.','Ten new achievements earn Tokens.','Your Playtest progress carries over.']}
  }
 };

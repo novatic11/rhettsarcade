@@ -552,5 +552,18 @@
       "PC: WASD to move, mouse to aim and fire, R to reload, F to use, Tab for your pack.",
       "Phone: the left stick moves, drag to look, and the buttons do the rest."
     ]
+  },
+  "devolving-desktop": {
+    "session": "10–35 min",
+    "features": [
+      "Do more than 50 kinds of desktop chores, from answering e-mail and dodging fake download buttons to tracing drawings and freeing up disk space.",
+      "Meet 50 parodies of old viruses, assistants and pop-ups. A captcha makes you choose which ones join your run.",
+      "Live through ten rounds, each as long as one song, on five difficulties from Easy to Nightmare."
+    ],
+    "controls": [
+      "Use the mouse to click, drag and draw, and the keyboard to type.",
+      "Do the chore in the To Do list before its bar runs out. A wrong answer costs a life.",
+      "Press Esc to pause. Resume on the desktop picks up a run you left."
+    ]
   }
 }

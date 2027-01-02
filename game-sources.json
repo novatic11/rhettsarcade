@@ -344,5 +344,12 @@
     "mode": "bundled",
     "source": "public/games/boarded-up",
     "originalSource": "Playtest build playtest/games/boarded-up"
+  },
+  {
+    "id": "devolving-desktop",
+    "title": "Devolving Desktop",
+    "mode": "bundled",
+    "source": "public/games/devolving-desktop",
+    "originalSource": "Playtest build playtest/games/devolving-desktop"
   }
 ]

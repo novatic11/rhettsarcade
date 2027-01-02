@@ -93,6 +93,7 @@ export const GAMES={
  'backrooms-for-survival':[['js/tree.js','survival','Level'],['js/subs.js','SUBS.*','Sublevel',r=>r.twist&&{text:join('A hidden sublevel of '+(LEVELNAMES[r.of]||'another level'),TWIST[r.twist])},()=>[]]],
  'mech-frontlines':[['js/data.js','frames','Mech'],['js/data.js','megas','Mega Mech'],['js/data.js','weapons','Weapon'],['js/data.js','pods','Shoulder weapon'],['js/data.js','foes','Enemy'],['js/data.js','field','Helicopter supply'],
   ['js/skills.js','abilities','Ability'],['js/modes.js','modes','Mode'],['js/modes.js','twists','Twist'],['js/modes.js','medals','Medal'],['js/city.js','maps','Map']],
+ 'devolving-desktop':[['js/enemies.js','enemies','Enemy'],['js/tasks-a.js','chores','Chore'],['js/tasks-b.js','chores','Chore'],['js/tasks-c.js','chores','Chore'],['js/game.js','DIFF','Difficulty',r=>({text:r.sub}),facts({lives:v=>v+' lives',first:v=>'Starts with '+v+' threats'})]],
  'neon-slip':[['boss.js','weapons.*','Boss weapon',r=>({text:r.hint})],['boss.js','guns.*','Ship gun',()=>({text:'One of the guns your ship can use against a Warden.'}),facts({damage:'Damage'})],['obstacles.js','specs.*','Obstacle',r=>({name:r.label,text:r.hint[0]+r.hint.slice(1).toLowerCase()})],['shop.js','skins','Ship skin']],
  'pocket-heist':[['model.js','GEAR.*','Gear',null,facts({key:'Key:'})],['model.js','CHAPTERS','Chapter',r=>({text:r.intro})]],
  'parcel-panic':[['model.js','TOOLS.*','Tool',null,facts({key:'Key:'})]],
@@ -131,6 +132,7 @@ export const DESCRIBE={
 const scrap=n=>n?n.toLocaleString('en-US')+' Scrap':'Free';
 const rows=(key,to)=>async({load})=>Object.entries((await load())[key]).map(([k,r])=>({name:r.n,text:r.d,facts:[],...to?.(r,k)}));
 const stop=t=>/[.!?]$/.test(t)?t:t+'.';
+const unquote=s=>s.slice(1,-1).replace(/\\(.)/g,'$1');
 export const SPECIAL={
  'mech-frontlines frames':rows('FRAMES',r=>({facts:[r.role,scrap(r.cost)]})),
  'mech-frontlines megas':rows('MEGAS',r=>({text:stop(r.d)+' Attacks: '+r.k.join(', ')+'.',facts:[r.role,scrap(r.cost)]})),
@@ -143,6 +145,8 @@ export const SPECIAL={
  'mech-frontlines twists':rows('TWISTS',r=>({text:stop(r.d),facts:r.b?['+'+Math.round(r.b*100)+'% Scrap']:[]})),
  'mech-frontlines medals':rows('MEDALS',r=>({text:stop(r.d),facts:[scrap(r.r)]})),
  'mech-frontlines maps':async({load})=>Object.values((await load()).MAPS).map(m=>({name:m.name,text:m.note,facts:[]})),
+ 'devolving-desktop enemies':({code})=>[...code.matchAll(/^ *foe\('\w+', ('(?:\\.|[^'\\])*'|"[^"]*"), (?:'(?:\\.|[^'\\])*'|"[^"]*"), (\d), ('(?:\\.|[^'\\])*'|"[^"]*")/gm)].map(([,name,threat,text])=>({name:unquote(name),text:unquote(text),facts:[['','Mostly annoying','Nasty','Can cost you a life'][threat]]})),
+ 'devolving-desktop chores':({code})=>[...code.matchAll(/^ *task\('\w+', '((?:\\.|[^'\\])*)', (\d+), (\d+)/gm)].map(([,name,time,from])=>({name,text:'A chore to finish before its bar runs out. Getting it wrong costs a life.',facts:['About '+Math.round(time*1.25)+' seconds on Normal',...(from>1?['Appears from round '+from]:[])]})),
  'square-off definition':({code})=>[...code.matchAll(/definition\('([pb])_\w+','((?:\\.|[^'\\])*)','((?:\\.|[^'\\])*)','((?:\\.|[^'\\])*)'/g)].map(([,side,name,text,type])=>({kind:type==='NEW WEAPON'?'Weapon':type==='NEW ATTACK'?'Boss attack':side==='b'?'Boss upgrade':'Upgrade',name:name.replace(/\\'/g,'’'),text:text.replace(/\\'/g,'’'),facts:/^NEW /.test(type)?[]:[title(type)]})),
  'stellar-forge-2 relic':async({load})=>{const {RELICS,EFFECT,RARITY}=await load();return RELICS.map(r=>({name:r.name,text:EFFECT[r.k](r.v)+'.',facts:[RARITY[r.r].name]}));},
  'meridian-space-program part':({code})=>[...code.matchAll(/\bP\('\w+', \{ name: (['"])((?:\\.|(?!\1).)*)\1.*?\bmass: ([\d.]+).*?\bdesc: (['"])((?:\\.|(?!\4).)*)\4/g)].map(([,,name,mass,,text])=>({name:name.replace(/\\(.)/g,'$1'),text:text.replace(/\\(.)/g,'$1'),facts:['Mass '+mass+' t']})),

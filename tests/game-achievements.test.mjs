@@ -27,6 +27,7 @@ const FULL={
  'stellar-forge-2-save-v1':{stats:map(['taps','overs','golds','comets','crystals'],1e6),trophies:TROPHIES.map(t=>t.id),relics:map(ids(48)),gal:{n:30,own:map(ids(82))}},
  'backrooms-for-survival-tree-v1':{seen:['level','store','works',...SK],won:['level','store','works',...SK],ends:['exit','null','stairs']},
  'boarded-up-save-v1':{maps:map(['market','station','yard','motel','ward','farm'],{wave:40,kills:900})},
+ devolvingDesktop1:{seen:map(ids(50),1),wins:map(['easy','normal','hard','insane','nightmare'],3),scores:[{score:90000,diff:'Nightmare',round:10,win:true}],run:null},
  'mech-frontlines-save-v1':{best:[40,40,40],mb:map(['hold','blitz','rush','siege','clash'],40),medals:ids(24),own:{f:ids(38),w:ids(10),p:ids(6),m:ids(12)},tot:{kills:9999,bosses:99,fus:9,megas:9,tw3:1,maps:ids(7)}},
  'undercroft2-save-v1':{runs:99,best:60,wins:20,kills:9999,totalEmbers:9999,chars:map(['lampwright','tinker','penitent','thief'],true),seen:{weapons:map(ids(27)),relics:map(ids(36)),enemies:map(ids(23)),bosses:map(['choir','bishop','astrolabe','bloom','saint','digger','siren','carillon','mothqueen','abbot','rival'])}},
  'car-spleef-stats-v1':{wins:200,races:300},'rhettsArcade.carSpleef3d':{wins:200,played:300,mapWins:map(ids(30),9)},'crazysort.v1':{best:map(['easy','normal','hard','chaos','hyper'],200)},

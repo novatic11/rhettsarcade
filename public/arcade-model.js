@@ -61,6 +61,11 @@ export function gameRecord(id,storage){
   if(!save||!save.runs)return null;
   return {label:'Best Frontline wave',value:String(Math.max(0,...(Array.isArray(save.best)?save.best:[]).map(n))),extra:n(save.tot?.kills).toLocaleString()+' enemies destroyed'};
  }
+ if(id==='devolving-desktop'){
+  const save=readJSON(storage,'devolvingDesktop1'),scores=Array.isArray(save?.scores)?save.scores:[];
+  if(!scores.length)return null;
+  return {label:'High score',value:Math.max(0,...scores.map(r=>n(r?.score))).toLocaleString(),extra:Math.min(50,Object.keys(save.seen&&typeof save.seen==='object'?save.seen:{}).length)+' of 50 enemies met'};
+ }
  if(id==='stellar-forge-2'){
   const save=readJSON(storage,'stellar-forge-2-save-v1');
   if(!save||save.v!==1)return null;
